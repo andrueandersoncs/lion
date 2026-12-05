@@ -2668,25 +2668,21 @@
                             "number"
                           ],
                           "message": [
-                            "template",
+                            "journalRevisionMsg",
                             [
                               "quote",
-                              "Expected revision "
+                              "expected"
                             ],
                             [
-                              ".",
-                              "opts",
-                              "expectedRevision"
+                              "as",
+                              [
+                                ".",
+                                "opts",
+                                "expectedRevision"
+                              ],
+                              "number"
                             ],
-                            [
-                              "quote",
-                              ", but database is at revision "
-                            ],
-                            "baseRev",
-                            [
-                              "quote",
-                              "."
-                            ]
+                            "baseRev"
                           ]
                         }
                       ]
@@ -3922,24 +3918,16 @@
                                 "kv",
                                 "message",
                                 [
-                                  "template",
+                                  "journalRevisionMsg",
                                   [
                                     "quote",
-                                    "Revision "
+                                    "out of range"
                                   ],
                                   "targetRevision",
-                                  [
-                                    "quote",
-                                    " is out of range (current revision is "
-                                  ],
                                   [
                                     ".",
                                     "this",
                                     "_revision"
-                                  ],
-                                  [
-                                    "quote",
-                                    ")."
                                   ]
                                 ]
                               ]
@@ -5550,10 +5538,10 @@
                                 "kv",
                                 "message",
                                 [
-                                  "template",
+                                  "journalRevisionMsg",
                                   [
                                     "quote",
-                                    "Replica revision "
+                                    "behind minRevision"
                                   ],
                                   [
                                     ".",
@@ -5561,17 +5549,9 @@
                                     "_revision"
                                   ],
                                   [
-                                    "quote",
-                                    " is behind requested minRevision "
-                                  ],
-                                  [
                                     ".",
                                     "options",
                                     "minRevision"
-                                  ],
-                                  [
-                                    "quote",
-                                    "."
                                   ]
                                 ]
                               ]
@@ -7006,6 +6986,48 @@
             "idempotency",
             "revision"
           ]
+        ]
+      ]
+    },
+    {
+      "name": "journalRevisionMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Journal revision ("
+        ],
+        "kind",
+        [
+          "quote",
+          "): "
+        ],
+        "a",
+        [
+          "quote",
+          " vs "
+        ],
+        "b",
+        [
+          "quote",
+          "."
         ]
       ]
     }

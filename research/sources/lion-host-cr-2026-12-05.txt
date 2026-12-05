@@ -1,0 +1,40 @@
+Lion Code Redundancy Empirical Audit — HEAD 6fb7f402 (@lionlang/core@0.27.0)
+================================================================================
+
+1. MONOREPO SURFACE & TYPE-1/TYPE-2 BASELINE
+workspace_packages: 11 (agent, cli, core, examples, history, metrics, repl, rex, site-runtime, typesafe-ai, ui)
+non_test_ts_files: 552
+total_lion_specs: 445 (nested_outer_specs: 290, nested_verified_kernels: 59)
+kernel_ts_files: 100 (total_kernel_value_exports: 499)
+zero_importer_kernel_files: 5 (packages/cli/src/ossie-kernel.ts, packages/metrics/src/codelet-credit-kernel.ts, packages/metrics/src/reach-health-kernel.ts, packages/metrics/src/research-budget-kernel.ts, packages/repl/src/editor/fixtures-kernel.ts)
+unreachable_kernel_exports: 21 (packages/agent/src/runtime-kernel.ts#shouldTriggerCompaction, packages/cli/src/admission-kernel.ts#errorStatusForCode, packages/core/src/evaluation/wire-kernel.ts#unwrapWireRecord, packages/core/src/logic/calm-kernel.ts#isCopyNatural, packages/core/src/logic/calm-kernel.ts#isDiscardNatural, packages/core/src/logic/weights-kernel.ts#intervalHoldsAt, packages/examples/cloudflare-do-kernel.ts#isMutatingDoAction, packages/metrics/src/codelet-credit-kernel.ts#isCodeletOverfit, packages/metrics/src/codelet-credit-kernel.ts#recommendCodelet, packages/metrics/src/quality-metrics-kernel.ts#coverageCompletenessGap, packages/metrics/src/quality-metrics-kernel.ts#partitionResidual, packages/metrics/src/research-budget-kernel.ts#remainingBudgetCents, packages/metrics/src/research-scout-kernel.ts#stripArxivVersion, packages/rex/src/lua-kernel.ts#LION_REX_BEGIN_MARKER, packages/rex/src/lua-kernel.ts#LION_REX_END_MARKER, packages/typesafe-ai/src/binding-kernel.ts#isKnownTypesafeMember, packages/typesafe-ai/src/binding-kernel.ts#isNetworkTypesafeMember, packages/ui/src/graph-layout-kernel.ts#diffChangeRank, packages/ui/src/oracle-physics-kernel.ts#boxOverflowsViewportX, packages/ui/src/oracle-physics-kernel.ts#isUndersizedInteractive, packages/ui/src/verify-color-kernel.ts#meetsWcagContrast)
+quality_literal_ast_clones_spec_and_ts: 0 cross-spec AST clone groups and 0 handwritten TS AST clone groups (bun run quality reports 88.85% health while blind to Type-3/Type-4 architectural redundancy)
+
+2. LIVE RUNTIME BUGS & DRIFT CAUSED BY MULTIPLE WAYS
+bug_json_schema_dangling_refs: 1 (#/$defs/Form!=); QueryOptions has 4 keys (assert, limit, offset, order, missing stats); RelationOptions has 3 keys (key, merge, schema, missing 7 options)
+bug_prolly_double_encode_wire: 5 calls to canonicalJson(encodeWire(...)) in packages/core/src/logic/prolly.ts; encoding Exact(1/3) produces {"$lion/escaped":{"$lion/rational":["1","3"]}} and decodeWire once yields doubleEncodedRestoresExact=false
+bug_object_store_binary_utf8_tamper: writeCommitMarker and verifyCommitMarker decode raw bytes via TextDecoder before sha256Hex; tampering [0x80,0x81,0xff,0xfe] to [0x82,0x83,0xfd,0xfc] returns tamperedBinaryMarkerVerified=true
+bug_search_index_dead_wand_and_dual_engine: dualTokenizeText=true, searchIndexFloorZero=true (two parallel inverted-index search engines behind db/search: fts.ts 491 LOC vs search-index.ts 362 LOC)
+bug_lsm_spine_range_lookup_unwired: LsmSpine.rangeLookup has 0 production callers outside spine.ts
+bug_datomic_stats_parallel_loop: datomicHasParallelStatsLoop=true (queryDatabaseWithStats bypasses magic sets, Generic Join, Free Join cover, spine pushdown, and range indexes)
+bug_mcp_tool_defs_drift: mcpProtoToolDefsProdImporters=0 (mcp-protocol.ts TOOL_DEFINITIONS unused while mcp.ts reads 271-line mcp-tools.json); lion_compact schema allows only [gc] while dispatchCompactTool reads dryRun=true
+bug_rex_callback_event_schema_split: cli/rex mcp-kernel emits 6 columns (session_id before block_id + ts) while rex/conductor.json declares 5 columns (block_id before session_id)
+bug_jaz_subq_pricing_drift: jazPricingDrift=true (jaz-eval-cli.ts hardcodes 0.2/1/4 vs agent/models.ts 0.01/0.1/0.5 = 20x cached / 10x input / 8x output divergence)
+bug_spec_proof_trust_flat_readdir: specProofTrustUsesFlatReaddir=true (skips all 290 nested outer specs including 59 nested verified-kernel specs)
+bug_lint_purity_table_drift: analysis/lint.ts LINEAR_DROP_OPS misses 4 ops from calm-kernel.ts (fact, retract, shared/write, shared/update)
+bug_verify_unknown_law_fallback: verifySilentAssociativeFallback=true (verify.ts:buildLawGoal silently proves associative for any unknown law name)
+
+3. CROSS-PACKAGE MULTIPLE-WAYS & SEMI-FIT COUNTS
+escape_html_implementations: 5 files (packages/site-runtime/build-artifacts.ts, packages/ui/src/artifact.ts, packages/ui/src/compile.ts, packages/ui/src/vdom.ts, skills/lion-research/scripts/build-explorer.mjs); script_json_escapers: 4 files
+git_spawn_files: 31 files; clean_git_env_copies: 5 copies (6, 6, 7, 15, and 16 env vars)
+secret_env_scrubbing_copies: 5 copies across rex, agent, and cli
+ts_create_source_file_modules: 28 files; policy_gitattributes_parsers_in_one_file: 3
+http_server_files: 4 Node servers (+ cloudflare-do.ts = 5 HTTP/SSE servers); cli_imports_rex_listen_inversion: true
+raw_cross_package_relative_import_files: 16 files (packages/history/history.ts, packages/history/src/dist-freshness.ts, packages/history/src/plan.ts, packages/history/src/record.ts, packages/metrics/mcp-repo.ts, packages/metrics/src/jaz-eval-cli.ts, packages/metrics/src/jaz-eval.ts, packages/metrics/src/mcp-repo.ts, packages/metrics/src/merge-queue.ts, packages/metrics/src/ops-ui.ts, packages/metrics/src/policy/living-arch-and-hook-hygiene.ts, packages/metrics/src/proc-eval.ts, packages/metrics/src/queue-cli.ts, packages/metrics/src/spine-reach.ts, packages/metrics/src/work-queue.ts, packages/repl/src/editor/use-live-server.ts)
+custom_element_pan_zoom_canvases: 3 Custom Elements (packages/repl/src/editor/semantic-graph-element.ts, packages/rex/src/canvas-element.ts, packages/ui/src/circuit-element.ts)
+claude_cli_spawner_copies_in_metrics: 4 files (packages/metrics/src/agent-runner.ts, packages/metrics/src/jaz-eval-cli.ts, packages/metrics/src/corpus-run.ts, packages/metrics/skill-eval.ts)
+metrics_root_clis_bypassing_read_arguments: 12 files (capability.ts, compare.ts, extract.ts, git-hook-check.ts, merge-generated.ts, merge-main.ts, oracle.ts, pairs.ts, regen.ts, research-audit.ts, try.ts, variants.ts)
+skills_eval_grade_mjs_clones: 5 near-identical files totaling 1038 LOC
+tracked_orphan_repl_bun_lock: exists=true, bytes=106756
+core_structural_multi_ways: 4 value codecs, 4 hash implementations, 2 EUF engines, 2 MUS shrinkers, 10 raw Lion AST walkers, 5 schema combinator dispatches, 6 TLA+/transition files, 4 aggregate tables, 4 binary searches, 5 plain-object checks
+

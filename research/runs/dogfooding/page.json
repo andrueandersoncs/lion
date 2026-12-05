@@ -1,0 +1,356 @@
+{
+  "title": "Lion Repository Dogfooding Analysis (HEAD @ 6fb7f402)",
+  "summary": [
+    "string/concat",
+    "Auditing the Lion monorepo (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df non test ts files total" }, "?n"]]]],
+    " non-test TS files, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df spec generated files" }, "?n"]]]],
+    " spec-generated, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df outer monoliths ge 500 loc count" }, "?n"]]]],
+    " handwritten outer monoliths totaling ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df outer monoliths ge 500 loc sum" }, "?n"]]]],
+    " LOC) across ",
+    ["words/count", ["array/length", ["ours"]], "dogfooding option", "dogfooding options"],
+    ": Lion already excels at self-hosted core extraction, pure-Lion Mission Control, and live lion-arch Reflexion, yet leaves ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "dogfooding"]], ["to_build", "?c"]]]], "gated Stage-1 dogfooding initiative", "gated Stage-1 dogfooding initiatives"],
+    " (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "dogfooding"]], ["unexamined_adoption", "?c"]]]]],
+    ") spanning static and interactive @lionlang/ui surfaces, @lionlang/agent worker/eval unification, Goal #11 formal/TLA+ models, native db/search BM25 and vector-ann, reactive temporal JournaledDatabase + shared CLI server, @lionlang/typesafe-ai Understudy distillation, @lionlang/rex supervision, outer monolith decomposition, and repo-wide Lion CLI/language gates — with ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df dogfood workspace cycles" }, "?n"]]]],
+    " workspace cycles and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df dogfood layer violations" }, "?n"]]]],
+    " layer violations — while mechanically deferring or rejecting self-judging improvement/, removing Stage-0/canvas boundaries, and embedding LLM/shell execution inside core."
+  ],
+  "names": {
+    "df-existing-self-hosted-core-and-ops-baseline": "Baseline (Already Dogfooded): Self-hosted core extraction, pure-Lion Mission Control & fresh lion-arch",
+    "df-ui-ssr-and-unified-static-site": "DOM-free @lionlang/ui/ssr + unified static compileToHtml (45/45 UI_KINDS) for docs, blog, index, changelog & playground",
+    "df-ui-explorer-repl-chrome-and-tui": "Worker-backed @lionlang/ui sessions, REPL chrome & @lionlang/ui/tui for explorer.html, REPL, static-viewer & agent TUI",
+    "df-lion-agent-unified-workers-and-evals": "Exported headless @lionlang/agent unified across workers, proc-eval, corpus-run, skill-eval, jaz-eval & research-runner",
+    "df-tla-and-formal-specs-for-stateful-packages": "Goal #11 formal-spec.lion.json & tla-model.lion.json suites across stateful packages/examples + lion verify CI gates",
+    "df-fts-bm25-and-vector-ann-repo-search": "Native db/search BM25 fulltext relations & persistent vector-ann across Project DB MCP, docs, research viewer, explorer & scout",
+    "df-reactive-journal-temporal-db-and-shared-server": "Reactive watchQuery/ReadReplica/db/pull/db/since, cache ledger consolidation, role ACLs & shared @lionlang/cli HTTP/SSE server",
+    "df-decompose-mixed-host-monoliths-and-arch-policy": "Decompose 32 outer monoliths (>= 500 LOC) into pure Lion/specs (>80% LOC extraction) + .lion/model.json Datalog policy enforcement",
+    "df-typesafe-ai-understudy-triage-and-rubrics": "Dogfood @lionlang/typesafe-ai + createUnderstudyProxy in research-scout triage, verifyUiUx soft rubrics & agent codelets",
+    "df-rex-supervision-and-shell-adapter-fix": "Fix RexShellAdapter 15s timeout & env allowlist, and wire @lionlang/rex OSC 7501/watchable panes across metrics & agent",
+    "df-lion-cli-gates-time-quantity-and-sensitivity": "Enforce lion check/fmt/verify repo-wide, retire @utc-* macros onto time/*, and adopt quantity/*, proof/sensitivity & why",
+    "df-structural-lion-editing-merge-and-skills-cli": "Dogfood Lion's 12 structural AST edit/refactor/merge-file/doc/skill CLI subcommands in @lionlang/agent & .gitattributes",
+    "df-proof-envelopes-constrained-schema-and-ingest": "Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding & lion ingest/ossie",
+    "df-ui-oracle-stylesheet-and-smt-verification": "Dogfood @lionlang/ui browser snapshot oracle, verifyGridCellFitSmt, calibrateSkills & verifyUiStylesheet on REPL/ops/docs",
+    "df-profiler-query-stats-and-autofix-dogfooding": "Dogfood profileEvaluation, query(..., { stats: true }) & RFC 6902 suggestFixes across bench, scale, Project DB & fix",
+    "df-skills-qa-python-client-and-ci-dogfooding": "Migrate skills/lion-reasoning to JournaledDatabase, expand qa/ Lion suites, add quality/Python/verify to CI & sync .claude-plugin",
+    "df-head-lion-as-improvement-judge": "HEAD Lion self-judging improvement/ eval runs (deferred: breaks isolated judge composability)",
+    "df-remove-stage0-seeds-and-native-canvases": "Remove Stage-0 compiler seeds & rewrite 60fps canvases in JSON VDOM (deferred: cycle & high complexity)",
+    "df-embed-llm-and-shell-in-core": "Embed LLM HTTP providers & OS shell in @lionlang/core (rejected: breaks in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "dogfooding"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Recommended Stage-1 initiatives",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "dogfooding"]],
+                      ["to_build", "?c"]
+                    ]
+                  ]
+                ]
+              ],
+              "note": [
+                "string/concat",
+                "Unexamined adoptions: ",
+                [
+                  "words/number",
+                  [
+                    "array/length",
+                    [
+                      "find",
+                      "?c",
+                      [
+                        "and",
+                        ["weighed_in", "?c", ["quote", "dogfooding"]],
+                        ["unexamined_adoption", "?c"]
+                      ]
+                    ]
+                  ]
+                ],
+                "; workspace cycles: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df dogfood workspace cycles" }, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Grounded universe covered",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "dogfooding"], "?_", "?c", "?_"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "dogfooding"], "?u", "?_", "?_"]]]]
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df live tracked files total" }, "?n"]]]],
+                " tracked files (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df live tracked files unaccounted" }, "?n"]]]],
+                " unaccounted); ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df standalone proof all 10 valid count" }, "?n"]]]],
+                " standalone + ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df live all 5 grounded proofs valid count" }, "?n"]]]],
+                " live proofs valid"
+              ]
+            },
+            {
+              "label": "Outer monoliths (>= 500 LOC)",
+              "value": [
+                "words/number",
+                ["words/first", ["find", "?n", ["stated", { "counted": "df outer monoliths ge 500 loc count" }, "?n"]]]
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df outer monoliths ge 500 loc sum" }, "?n"]]]],
+                " handwritten LOC vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df irreducible core and stage0 loc" }, "?n"]]]],
+                " LOC irreducible core + Stage-0 floor"
+              ]
+            },
+            {
+              "label": "Specs with zero theorems",
+              "value": [
+                "words/number",
+                ["words/first", ["find", "?n", ["stated", { "counted": "df specs with zero theorems" }, "?n"]]]
+              ],
+              "note": [
+                "string/concat",
+                "Standalone TLA+ model files: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df standalone tla model files" }, "?n"]]]],
+                "; specs with TLA+ theorems: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df specs with tla or bmc theorems" }, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Zero-caller built capabilities",
+              "value": [
+                "words/number",
+                ["words/first", ["find", "?n", ["stated", { "counted": "df agent workspace package imports" }, "?n"]]]
+              ],
+              "note": [
+                "string/concat",
+                "@lionlang/agent pkg imports: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df agent workspace package imports" }, "?n"]]]],
+                "; Understudy callers: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df typesafe ai understudy prod callers" }, "?n"]]]],
+                "; vector-ann callers: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df vector ann prod callers" }, "?n"]]]],
+                "; repo fulltext relations: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df fulltext relations in repo models" }, "?n"]]]]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All dogfooding initiatives and guardrails weighed",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "dogfooding"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Recommended Stage-1 dogfooding roadmap (ranked by gains and independent publishers)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "dogfooding"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?global_rank"],
+              ["standing", "?candidate", "?gains", "?publishers"]
+            ],
+            { "order": ["stage", "global_rank", "candidate"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect any dogfooding initiative",
+          "choose": {
+            "candidate": {
+              "label": "Initiative",
+              "options": [
+                "aggregate/unique",
+                ["find", "?c", ["weighed_in", "?c", ["quote", "dogfooding"]]]
+              ]
+            }
+          },
+          "example": {
+            "candidate": "df-ui-ssr-and-unified-static-site"
+          },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Offers: ",
+              ["words/listed", ["find", "?f", ["offers", "candidate", "?f"]]],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "and",
+                ["offers", "candidate", "?feature"],
+                ["stated", { "lion has": "?feature" }, "?lion_has_today"]
+              ],
+              { "order": "feature" }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "df-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Empirical dogfooding counts measured at HEAD",
+          "query": [
+            "query",
+            [
+              "and",
+              ["stated", { "counted": "?metric" }, "?value"],
+              ["string/startsWith", "?metric", ["quote", "df "]]
+            ],
+            { "order": ["metric"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required gates and mitigations for recommended initiatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "dogfooding"]],
+              ["to_build", "?candidate"],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Deferred or rejected dogfooding anti-patterns and Lion alternatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "dogfooding"]],
+              ["passed_over", "?candidate", "?reason", "?detail"],
+              ["alternative_in_lion", "?candidate", "?alternative"]
+            ],
+            { "order": ["candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs & precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by empirical probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "df-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by formal proofs",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "df-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independent system precedents supporting dogfooding initiatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "dogfooding"]],
+              ["precedent", "?candidate", "?_", "?system"]
+            ],
+            { "order": ["candidate", "system"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}

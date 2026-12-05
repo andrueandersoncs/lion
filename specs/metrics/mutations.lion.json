@@ -883,7 +883,7 @@
             "find",
             [
               "quote",
-              "      database,\n      environment: task.inputs,\n    });"
+              "database, \"environment\": task.inputs });"
             ]
           ],
           [
@@ -919,7 +919,7 @@
             "find",
             [
               "quote",
-              "const made = yield* evaluate(lion, task.check, {\n      environment: task.inputs,"
+              "const made = yield* evaluate(lion, task.check, { \"environment\": task.inputs });"
             ]
           ],
           [
@@ -955,7 +955,7 @@
             "find",
             [
               "quote",
-              "evaluate(lion, [\"check\", \"result\"], {\n      database,"
+              "evaluate(lion, [\"check\", \"result\"], { database,"
             ]
           ],
           [
@@ -991,7 +991,7 @@
             "find",
             [
               "quote",
-              "mine.filter((each) => each.verdict?.passed === true).length"
+              "(mine.filter(((each) => each.verdict?.passed === true))).length"
             ]
           ],
           [
@@ -1135,7 +1135,7 @@
             "find",
             [
               "quote",
-              "  return outside\n"
+              "return outside"
             ]
           ],
           [
@@ -1297,7 +1297,7 @@
             "find",
             [
               "quote",
-              "        .filter((entry) => entry.isDirectory())\n"
+              ".filter(((entry) => entry.isDirectory()))"
             ]
           ],
           [
@@ -3279,7 +3279,7 @@
           ],
           "find": [
             "quote",
-            "            repository: true,\n            seconds: slowestIn(folder),"
+            "\"repository\": true, \"seconds\": slowestIn(folder),"
           ],
           "replace": [
             "quote",
@@ -3308,7 +3308,7 @@
           ],
           "find": [
             "quote",
-            "            seconds: slowestIn(folder),"
+            "\"seconds\": slowestIn(folder),"
           ],
           "replace": [
             "quote",
@@ -4052,7 +4052,7 @@
           ],
           "find": [
             "quote",
-            "[\"number/greaterThan\", [\"array/length\", \"?ts\"], 1]"
+            "[\n      \"number/greaterThan\",\n      [\n        \"array/length\",\n        \"?ts\"\n      ],\n      1\n    ]"
           ],
           "replace": [
             "quote",
@@ -4081,7 +4081,7 @@
           ],
           "find": [
             "quote",
-            "[\"several\", \"?r\", \"?k\", \"?s\", \"?ts\"],\n    [\"not\", [\"kept\", \"?r\", \"?_\"]]"
+            "[\n      \"several\",\n      \"?r\",\n      \"?k\",\n      \"?s\",\n      \"?ts\"\n    ],\n    [\n      \"not\",\n      [\n        \"kept\",\n        \"?r\",\n        \"?_\"\n      ]\n    ]"
           ],
           "replace": [
             "quote",
@@ -4377,7 +4377,7 @@
           ],
           "find": [
             "quote",
-            "  return failed.length === 0\n    ? undefined"
+            "return failed.length === 0 ? undefined"
           ],
           "replace": [
             "quote",
@@ -10813,7 +10813,7 @@
           ],
           "find": [
             "quote",
-            ") =>\n  takes(2, check, \"a value and a schema\");"
+            ") =>\n  takes(2, check, \"value, schema\");"
           ],
           "replace": [
             "quote",

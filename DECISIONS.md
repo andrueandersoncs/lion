@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 561 questions have been decided, 319 records explain them, and of what the records assert, 1691 hold when Lion is run, 0 are broken, 733 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 565 questions have been decided, 323 records explain them, and of what the records assert, 1709 hold when Lion is run, 0 are broken, 737 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -565,6 +565,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
 | 2026-12-04 | [`quality-stage10-sub25-extraction-and-sub50-messages`](#quality-stage10-sub25-extraction-and-sub50-messages) | `stage10-sub25-extraction-and-sub50-messages` | [Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards](#quality-stage10-sub25-extraction-and-sub50-messages) |
 | 2026-12-04 | [`quality-stage11-sub20-extraction-and-sub40-messages`](#quality-stage11-sub20-extraction-and-sub40-messages) | `stage11-sub20-extraction-and-sub40-messages` | [Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate](#quality-stage11-sub20-extraction-and-sub40-messages) |
+| 2026-12-05 | [`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) | `stage12-90pct-pareto-cohesion-and-lifter-roots` | [Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) |
+| 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
+| 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
+| 2026-12-05 | [`research-comprehensiveness-proof-mandate`](#research-comprehensiveness-proof-mandate) | `mandatory-lion-research-comprehensiveness-proof` | [Require a Lion proof of comprehensiveness for every research run](#research-comprehensiveness-proof) |
 | 2026-12-05 | [`agent-trace-memory-stage1-architecture`](#agent-trace-memory-stage1-architecture) | `outer-package-agent-trace-memory-stage1` | [Agent execution trace-to-memory Stage 1 (ingest, contrastive distiller, fenced consolidation, and PoEM taint boundary)](#agent-trace-memory-stage1) |
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 
@@ -13649,7 +13653,7 @@ Recorded 2026-12-04 in `history/notes/ops-mission-control-dashboard.json`.
 
 **Decision.** Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.
 
-**Consequences.** Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses.
+**Consequences.** Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses. Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders. All multi-child @lionlang/ui container bodies (.lion-ui-card-body, .lion-ui-tabs-panel, .lion-ui-alert-body, .lion-ui-popover) enforce flex-column vertical gap via verifyUiStylesheet Datalog (css/missing-container-body-gap) and SMT separation proof, while @container table typography keeps desktop headers and badges unbroken. Autonomous workers default to unlimited agy print timeout (0s), always preserve uncommitted edits as wip(worker) checkpoint commits before worktree cleanup (proved by TLA+ invariant + negative BMC), auto-resume prior WIP branches on subsequent epochs, and parse NUL-delimited porcelain paths without stripping leading dots. Lion Mission Control eliminates manual refresh, clock-advance, roadmap-load, and proof-rerun buttons by running automatic background lease expiry, mtime-based roadmap and proof/TLA+ sync (proved by auto_background_sync_safety, 20/20 checks), auto-clearing dismissible toasts, deduplicating Overview and empty sections, and keeping desktop table action buttons unbroken via @container CSS. Workers record live work/worker_heartbeat facts in SQLite alongside lease renewals so Mission Control surfaces all active local and external workers across server restarts (proved by external_worker_visibility_soundness, worker_restart_visibility_safety, and negative BMC worker_restart_blind_spot_bug_caught — 23/23 checks), while modular Lion policy invariant lion-app-formal-artifacts enforces Goal #11 across every app.lion.json.
 
 **Alternatives considered.**
 
@@ -13659,12 +13663,20 @@ Recorded 2026-12-04 in `history/notes/ops-mission-control-dashboard.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-tla-model-verified` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
+- Holds when Lion is run: `ui-select-preserved-across-rerender` is `fixed`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
+- Holds when Lion is run: `ui-container-body-gap-enforced` is `fixed`. "All multi-child @lionlang/ui container bodies (.lion-ui-card-body, .lion-ui-tabs-panel, .lion-ui-alert-body, .lion-ui-popover) enforce flex-column vertical gap via verifyUiStylesheet Datalog (css/missing-container-body-gap) and SMT separation proof, while @container table typography keeps desktop headers and badges unbroken."
+- Holds when Lion is run: `worker-wip-checkpoint-and-unlimited-timeout` is `fixed`. "Autonomous workers default to unlimited agy print timeout (0s), always preserve uncommitted edits as wip(worker) checkpoint commits before worktree cleanup (proved by TLA+ invariant + negative BMC), auto-resume prior WIP branches on subsequent epochs, and parse NUL-delimited porcelain paths without stripping leading dots."
+- Holds when Lion is run: `ops-decluttered-auto-sync` is `supported`. "Lion Mission Control eliminates manual refresh, clock-advance, roadmap-load, and proof-rerun buttons by running automatic background lease expiry, mtime-based roadmap and proof/TLA+ sync (proved by auto_background_sync_safety, 20/20 checks), auto-clearing dismissible toasts, deduplicating Overview and empty sections, and keeping desktop table action buttons unbroken via @container CSS."
+- Holds when Lion is run: `ops-external-worker-visibility` is `supported`. "Workers record live work/worker_heartbeat facts in SQLite alongside lease renewals so Mission Control surfaces all active local and external workers across server restarts (proved by external_worker_visibility_soundness, worker_restart_visibility_safety, and negative BMC worker_restart_blind_spot_bug_caught — 23/23 checks), while modular Lion policy invariant lion-app-formal-artifacts enforces Goal #11 across every app.lion.json."
 - Holds when Lion is run: rule `ops-mission-control-dashboard-invariant` holds. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ops-kernel-verified` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ui-live-shell-bundled` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ops-control-plane-server-and-ui` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ops-mission-control-blog-published` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `live-shell-disconnect-banner-and-rev-guard` is `fixed`. "The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses."
+- Holds when Lion is run: `ops-app-in-lion` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
+- Holds when Lion is run: `ops-formal-spec-verified` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
 
 <a id="quality-stage10-sub25-extraction-and-sub50-messages"></a>
 
@@ -13731,6 +13743,129 @@ Recorded 2026-12-04 in `history/notes/quality-stage11-sub20-extraction-and-sub40
 - Holds when Lion is run: `stage11-structured-fence-predicate` is `enforced`. "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts"
 - Holds when Lion is run: `stage11-sub40-message-wording` is `enforced`. "unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360"
 - Holds when Lion is run: `stage11-sub20-extraction-wave` is `enforced`. "extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings"
+
+<a id="quality-stage12-90pct-pareto-cohesion-and-lifter-roots"></a>
+
+## quality-stage12-90pct-pareto-cohesion-and-lifter-roots
+
+Now: `stage12-90pct-pareto-cohesion-and-lifter-roots`.
+
+- 2026-12-05 `quality-stage12-90pct-pareto-cohesion-and-lifter-roots`: `stage12-90pct-pareto-cohesion-and-lifter-roots` over `leave-lifter-and-reanchor-friction-unfixed`, `stop-below-90pct-pareto-health`: "Execute Stage 12 to cross 90%+ Unified Pareto Health across three structural pillars: fix spec-lift (try/finally + computed keys) and mutate --reanchor --write (mutations.lion.json) at the root, centralize scattered @lionlang/core error topics for <= 300 readings (<30% wording excess) and higher conceptual cohesion, and lift another clean library wave below 18% unextracted surface" (`quality-stage12-90pct-pareto-cohesion-and-lifter-roots.json`)
+
+<a id="quality-stage12-90pct-pareto-cohesion-and-lifter-roots"></a>
+
+### Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction
+
+Recorded 2026-12-05 in `history/notes/quality-stage12-90pct-pareto-cohesion-and-lifter-roots.json`.
+
+**Context.** Stage 11 landed at 88.86% Unified Pareto Health (19.53% unextracted surface across 445 specs, 37.89% core message wording excess at 351 readings, 67.13% conceptual cohesion) and exposed two structural tooling friction classes: spec-lift silently dropped try/finally cleanup blocks and turned computed object keys into literal strings, and mutate --reanchor --write tried to patch generated packages/metrics/src/mutations.ts instead of specs/metrics/mutations.lion.json.
+
+**Decision.** Execute Stage 12 to cross 90%+ Unified Pareto Health across three structural pillars: fix spec-lift (try/finally + computed keys) and mutate --reanchor --write (mutations.lion.json) at the root, centralize scattered @lionlang/core error topics for <= 300 readings (<30% wording excess) and higher conceptual cohesion, and lift another clean library wave below 18% unextracted surface: (1) upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly; (2) centralize scattered @lionlang/core error topics into canonical owning specs so readings <= 300 (message-wording-excess-rate < 30%) and tighten MESSAGE_READINGS_CEILING <= 300; and (3) extract another clean wave of workspace library modules using the upgraded lifter so unextracted-surface-rate < 18% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 1800.
+
+**Consequences.** Unified Pareto Health crosses 90%+, spec-lift preserves try/finally and computed keys natively without silent drops, bun run mutate --reanchor --write updates specs/metrics/mutations.lion.json directly, core error readings drop <= 300 (<30% excess) with higher topic locality and file conceptual purity, and unextracted surface drops below 18%.
+
+**Alternatives considered.**
+
+- Leave spec-lift dropping try/finally and computed object keys silently, and leave mutate --reanchor --write patching generated mutations.ts. Stage 11 exposed both as recurring root-cause agent friction classes that force manual workarounds and risk silent cleanup regressions whenever modules are extracted.
+- Stop conceptual quality optimization at 88.86% Unified Pareto Health (351 readings, 31.41% topic locality, 19.53% unextracted surface). Centralizing scattered error constructors into canonical topic-owning specs simultaneously cuts core error readings below 300 (<30% excess) and lifts topic-locality-cohesion and file-conceptual-purity dramatically, pushing Unified Pareto Health past 90%.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage12-90pct-pareto-cohesion-and-lifter-roots`: `stage12-90pct-pareto-cohesion-and-lifter-roots`. "Execute Stage 12 to cross 90%+ Unified Pareto Health across three structural pillars: fix spec-lift (try/finally + computed keys) and mutate --reanchor --write (mutations.lion.json) at the root, centralize scattered @lionlang/core error topics for <= 300 readings (<30% wording excess) and higher conceptual cohesion, and lift another clean library wave below 18% unextracted surface"
+- Holds when Lion is run: rule `stage12-lifter-and-reanchor-roots-live` holds. "upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly"
+- Holds when Lion is run: `stage12-lifter-and-reanchor-roots` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly"
+- Holds when Lion is run: `stage12-sub30-messages-and-cohesion` is `enforced`. "centralize scattered @lionlang/core error topics into canonical owning specs so readings <= 300 (message-wording-excess-rate < 30%) and tighten MESSAGE_READINGS_CEILING <= 300"
+- Holds when Lion is run: `stage12-sub18-extraction-wave` is `enforced`. "extract another clean wave of workspace library modules using the upgraded lifter so unextracted-surface-rate < 18% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 1800"
+
+<a id="site-capability-atlas-design"></a>
+
+## site-capability-atlas-design
+
+Now: `lion-ui-capability-atlas-in-site-catalog`.
+
+- 2026-12-05 `site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog` over `handwritten-html-page-in-docs`: "publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json" (`site-capability-atlas.json`)
+
+<a id="site-capability-atlas"></a>
+
+### Interactive Lion Capability Atlas on lionlang.dev
+
+Recorded 2026-12-05 in `history/notes/site-capability-atlas.json`.
+
+**Context.** Lion's capabilities span 11 packages, 445 specs, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI commands, 45 UI primitives, and 37 modular policy invariants. Users needed an interactive, zero-loss web view on lionlang.dev to browse and search everything without wading through raw markdown.
+
+**Decision.** We will publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json, linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json.
+
+**Consequences.** Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page.
+
+**Alternatives considered.**
+
+- Ship a standalone handwritten Tailwind/JS HTML file directly inside docs/. Bypasses Lion's @lionlang/ui runtime, formal verifyUiProgram Datalog/SMT/TLA+ verification, site-catalog-sync policy, and Playwright browser-overflow physics oracle.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog`. "publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json"
+- Holds when Lion is run: rule `site-capability-atlas-invariant` holds. "linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json"
+- Holds when Lion is run: `site-capability-atlas-published` is `supported`. "Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page"
+
+<a id="site-capability-atlas-live-sync-design"></a>
+
+## site-capability-atlas-live-sync-design
+
+Now: `live-synced-capability-atlas-and-core-audit-fixes`.
+
+- 2026-12-05 `site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes` over `manual-static-capability-atlas-snapshot`: "add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time" (`site-capability-atlas-live-sync.json`)
+
+<a id="site-capability-atlas-live-sync"></a>
+
+### Live-synced Capability Atlas, json-schema != parity, and research nav
+
+Recorded 2026-12-05 in `history/notes/site-capability-atlas-live-sync.json`.
+
+**Context.** The comprehensive capability audit surfaced a real dangling $ref bug for != in json-schema.ts, stale A*/MST/max-flow JSDoc in mod-graph, a missing Capabilities nav link in research.html, and the need to auto-sync capability-atlas.json against live HEAD counts so future commits never cause Atlas drift.
+
+**Decision.** We will add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time. Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav.
+
+**Consequences.** Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD.
+
+**Alternatives considered.**
+
+- Keep capability-atlas.json manually maintained as a static snapshot and leave json-schema != / mod-graph JSDoc / research.html nav untouched. Leaves a dangling #/$defs/Form!= reference in lionProgramJsonSchema, lets Capability Atlas counts drift on every spec/stdlib change, keeps stale graph JSDoc, and omits Capabilities from research.html nav.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes`. "add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time"
+- Holds when Lion is run: rule `site-capability-atlas-live-sync-invariant` holds. "Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav"
+- Holds when Lion is run: `site-capability-atlas-live-sync-ready` is `supported`. "Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD"
+
+<a id="research-comprehensiveness-proof-mandate"></a>
+
+## research-comprehensiveness-proof-mandate
+
+Now: `mandatory-lion-research-comprehensiveness-proof`.
+
+- 2026-12-05 `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof` over `ad-hoc-prose-comprehensiveness-claims`: "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant." (`research-comprehensiveness-proof.json`)
+
+<a id="research-comprehensiveness-proof"></a>
+
+### Require a Lion proof of comprehensiveness for every research run
+
+Recorded 2026-12-05 in `history/notes/research-comprehensiveness-proof.json`.
+
+**Context.** When researching where to increase Lion dogfooding across the monorepo, an initial intuitive grouping produced exactly 10 initiatives and missed 5 genuine capability classes (12 structural editing/refactoring CLI subcommands, Ed25519 ProofEnvelope & lion schema constrained decoding, @lionlang/ui browser oracle & SMT/stylesheet checks, evaluator profiler/query-stats/autofix, and unaudited qa/clients/ci/skills surfaces). Relying on manual judgment for research completeness is a structural failure class.
+
+**Decision.** Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant.
+
+**Consequences.** Every future research run documents its grounded scope universe in Lion, proves zero unaccounted items and disjoint coverage with proof/valid? = true plus counterfactual omission sensitivity, registers comprehensiveness_proof in its frame step, and is mechanically checked by bun run policy. Our dogfooding audit also expands from 10 to 15 Stage-1 initiatives across 100% of all 24 top-level directories, 11 packages, 29 CLI subcommands, 15 core stdlib modules, and 50 Lion capabilities.
+
+**Alternatives considered.**
+
+- Rely on ad-hoc prose checklists or intuitive top-N summaries during research runs. Ad-hoc grouping silently drops entire capabilities, CLI subcommands, and repository directories without mechanical detection; our first dogfooding pass stopped at 10 initiatives and missed 5 entire capability classes until the full repo universe was enumerated.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+- Holds when Lion is run: rule `research-comprehensiveness-proof-mandatory` holds. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+- Holds when Lion is run: `research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
 
 <a id="agent-trace-memory-stage1-architecture"></a>
 

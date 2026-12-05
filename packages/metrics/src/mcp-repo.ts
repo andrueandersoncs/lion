@@ -1,327 +1,25 @@
+// Generated from specs/metrics/mcp-repo.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Unified Lion Project Database & Live Workspace MCP Brain.
- * Unifies Lion's internal models under collision-free namespaces (`hist/*`,
- * `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) while
- * preserving `session_*` working-memory relations and legacy summary views.
- * Guarantees: lossless history/research/policy/docs/spec/reach loading,
- * git-tree-SHA keyed WAL refresh (`refreshRepoBrain`), cross-domain
- * `work/preflight` & `work/stale_observation` Datalog queries, role-scoped
- * `DatabasePermissions.writableRelations` ACLs, and read-only `imp/note`.
+ * Unified Lion Project Database & Live Workspace MCP Brain. Unifies Lion's internal models under collision-free namespaces (`hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) while preserving `session_*` working-memory relations and legacy summary views. Guarantees: lossless history/research/policy/docs/spec/reach loading, git-tree-SHA keyed WAL refresh (`refreshRepoBrain`), cross-domain `work/preflight` & `work/stale_observation` Datalog queries, role-scoped `DatabasePermissions.writableRelations` ACLs, and read-only `imp/note`.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
  */
+
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
-import {
-  isObjectStoreFenceError,
-  openObjectStoreJournal,
-} from "@lionlang/core/logic/object-store";
+import { isObjectStoreFenceError, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect, Result } from "effect";
-import {
-  handleMcpRequest,
-  type JsonRpcRequest,
-  type JsonRpcResponse,
-  type LionMcpOptions,
-  LionRuntimeSession,
-} from "../../cli/src/mcp.ts";
-import {
-  exportOssieBundle,
-  OSSIE_EXPORT_FILES,
-  type OssieBundle,
-} from "../../cli/src/ossie.ts";
+import { handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { exportOssieBundle, OSSIE_EXPORT_FILES, type OssieBundle } from "../../cli/src/ossie.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
-import {
-  collectRepoFacts,
-  factsToLionAtoms,
-  loadPolicyProgram,
-} from "./policy.ts";
-import {
-  collectMissingAtomRelations,
-  collectReachedTestsForPaths,
-  collectUnifiedCodeAtoms,
-  collectUnifiedDocsAtoms,
-  collectUnifiedHistoryAtoms,
-  collectUnifiedImprovementAtoms,
-  collectUnifiedPolicyAtoms,
-  collectUnifiedResearchAtoms,
-  computeProjectSchemaDigest,
-  computeProjectTreeKey,
-  formatProjectPrimeHuman,
-  hashRepoFile,
-  PROJECT_DB_SCHEMA_VERSION,
-  resolveSharedProjectDbPath,
-} from "./project-db-collectors.ts";
+import { collectRepoFacts, factsToLionAtoms, loadPolicyProgram } from "./policy.ts";
+import { collectMissingAtomRelations, collectReachedTestsForPaths, collectUnifiedCodeAtoms, collectUnifiedDocsAtoms, collectUnifiedHistoryAtoms, collectUnifiedImprovementAtoms, collectUnifiedPolicyAtoms, collectUnifiedResearchAtoms, computeProjectSchemaDigest, computeProjectTreeKey, formatProjectPrimeHuman, hashRepoFile, PROJECT_DB_SCHEMA_VERSION, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
-
-/**
- * Governed session working-memory schema for AI coding agents working in Lion.
- *
- * Enforces an explicit completion invariant: no `session_task` may be marked
- * `"done"` unless a matching `session_verification(task_id, proof)` fact exists.
- */
-export const SESSION_MEMORY_PROGRAM: readonly unknown[] = [
-  "begin",
-  [
-    "relation",
-    "session_task",
-    ["id", "title", "status"],
-    {
-      certified: true,
-      description:
-        "Tracked engineering task in the current AI coding session with status pending, in_progress, or done",
-      key: ["id"],
-      synonyms: ["todo", "work_item", "task", "step"],
-    },
-  ],
-  [
-    "relation",
-    "session_verification",
-    ["task_id", "proof"],
-    {
-      certified: true,
-      description:
-        "Concrete verification evidence (command output, test run, or recording) backing a session task",
-      references: { task_id: ["session_task", "id"] },
-      synonyms: ["evidence", "test_proof", "verification"],
-    },
-  ],
-  [
-    "relation",
-    "session_constraint",
-    ["id", "rule_text", "source"],
-    {
-      certified: true,
-      description:
-        "Active repository or user constraint that must be preserved during the session",
-      key: ["id"],
-      synonyms: ["constraint", "requirement", "guardrail"],
-    },
-  ],
-  [
-    "relation",
-    "session_decision",
-    ["id", "topic", "choice"],
-    {
-      certified: true,
-      description:
-        "Design or implementation choice recorded during the coding session",
-      key: ["id"],
-      synonyms: ["choice", "adr", "design_decision"],
-    },
-  ],
-  [
-    "relation",
-    "supersedes",
-    ["newer_id", "older_id"],
-    {
-      certified: true,
-      description:
-        "Records that a newer session decision supersedes an earlier decision",
-      references: {
-        newer_id: ["session_decision", "id"],
-        older_id: ["session_decision", "id"],
-      },
-      synonyms: ["replaces", "overrides"],
-    },
-  ],
-  [
-    "relation",
-    "active_decision",
-    ["id", "topic", "choice"],
-    {
-      certified: true,
-      description:
-        "Session decisions currently in force (not superseded by any newer decision)",
-      references: { id: ["session_decision", "id"] },
-      synonyms: ["current_decision"],
-    },
-  ],
-  [
-    "rule",
-    ["active_decision", "?id", "?topic", "?choice"],
-    ["session_decision", "?id", "?topic", "?choice"],
-    ["not", ["supersedes", "?_", "?id"]],
-  ],
-  [
-    "relation",
-    "contradicts",
-    ["id_a", "id_b", "reason"],
-    {
-      certified: true,
-      description:
-        "Records a conflict between two session decisions until one is superseded",
-      references: {
-        id_a: ["session_decision", "id"],
-        id_b: ["session_decision", "id"],
-      },
-      synonyms: ["conflicts_with", "inconsistent_with"],
-    },
-  ],
-  [
-    "relation",
-    "unresolved_contradiction",
-    ["id_a", "id_b", "reason"],
-    {
-      certified: true,
-      description:
-        "Contradiction between two session decisions that are both still active",
-      references: {
-        id_a: ["session_decision", "id"],
-        id_b: ["session_decision", "id"],
-      },
-      synonyms: ["active_conflict", "open_contradiction"],
-    },
-  ],
-  [
-    "rule",
-    ["unresolved_contradiction", "?a", "?b", "?reason"],
-    ["contradicts", "?a", "?b", "?reason"],
-    ["active_decision", "?a", "?_", "?_"],
-    ["active_decision", "?b", "?_", "?_"],
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["session_task", "?id", "?_", "done"],
-      ["not", ["session_verification", "?id", "?_"]],
-    ],
-    { assert: "none" },
-  ],
-];
-
-const LEGACY_SUMMARY_SCHEMA: readonly unknown[] = [
-  [
-    "relation",
-    "history_decision",
-    ["id", "title", "area", "chose"],
-    {
-      certified: true,
-      description:
-        "Legacy summary projection of history/notes/*.json (see lossless hist/decision)",
-      key: ["id"],
-      synonyms: ["adr", "design_record", "project_decision"],
-    },
-  ],
-  [
-    "relation",
-    "history_release",
-    ["id", "pkg", "version"],
-    {
-      certified: true,
-      description: "Published package version from history/releases/*.json",
-      synonyms: ["release", "shipped_version"],
-    },
-  ],
-  [
-    "relation",
-    "research_source",
-    ["id", "title", "publisher", "kind"],
-    {
-      certified: true,
-      description: "Legacy projection of res/source from research/steps/*.json",
-      key: ["id"],
-      synonyms: ["paper", "citation", "reference_doc"],
-    },
-  ],
-  [
-    "relation",
-    "research_assumption",
-    ["id", "statement"],
-    {
-      certified: true,
-      description: "Legacy projection of res/assumption",
-      key: ["id"],
-      synonyms: ["hypothesis", "research_invariant"],
-    },
-  ],
-  [
-    "relation",
-    "research_lead",
-    ["id", "statement"],
-    {
-      certified: true,
-      description: "Legacy projection of res/lead",
-      key: ["id"],
-      synonyms: ["investigation", "research_thread"],
-    },
-  ],
-];
-
-export type ProjectDbRole = "admin" | "conductor" | "evaluator" | "worker";
-
-const WORKER_WRITABLE_RELATIONS: readonly string[] = [
-  "session_task",
-  "session_verification",
-  "session_constraint",
-  "session_decision",
-  "supersedes",
-  "contradicts",
-  "work/task",
-  "work/blocks",
-  "work/lease",
-  "work/scope_lock",
-  "work/observation",
-  "work/friction_event",
-  "work/merge_item",
-];
-
-const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [
-  ...WORKER_WRITABLE_RELATIONS,
-  "work/clock",
-  "code/snapshot",
-  "code/file_hash",
-];
-
-const EVALUATOR_WRITABLE_RELATIONS: readonly string[] = [
-  "eval/run",
-  "work/telemetry",
-  "work/friction_event",
-];
-
-/**
- * Returns least-privilege `DatabasePermissions` for a Unified Project DB role.
- * Workers may only mutate `session_*` and `work/*` relations (`writableRelations`)
- * and cannot tamper with `hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, or `eval/*`.
- */
-export const projectDbPermissionsForRole = (
-  role: ProjectDbRole
-): DatabasePermissions => {
-  switch (role) {
-    case "worker":
-      return {
-        declareRelations: false,
-        declareSchemas: false,
-        mutateInvariants: false,
-        mutateRules: false,
-        persistDefinitions: false,
-        writableRelations: WORKER_WRITABLE_RELATIONS,
-      };
-    case "conductor":
-      return {
-        declareRelations: false,
-        declareSchemas: false,
-        mutateInvariants: false,
-        mutateRules: false,
-        persistDefinitions: false,
-        writableRelations: CONDUCTOR_WRITABLE_RELATIONS,
-      };
-    case "evaluator":
-      return {
-        declareRelations: false,
-        declareSchemas: false,
-        mutateInvariants: false,
-        mutateRules: false,
-        persistDefinitions: false,
-        writableRelations: EVALUATOR_WRITABLE_RELATIONS,
-      };
-    default:
-      return {};
-  }
-};
 
 export interface RepoBrainOptions {
   readonly fast?: boolean;
@@ -339,13 +37,6 @@ export interface RepoBrainOptions {
   readonly skipRefreshIfInitialized?: boolean;
 }
 
-const SQLITE_BUSY_RE = /SQLITE_BUSY|database is locked/i;
-
-/** Returns true when an error reflects a transient multi-process shared-WAL epoch fence or CAS contention. */
-export const isTransientWalFenceError = (err: unknown): boolean =>
-  isObjectStoreFenceError(err) ||
-  SQLITE_BUSY_RE.test(err instanceof Error ? err.message : String(err));
-
 export interface PreflightFinding {
   readonly detail: string;
   readonly kind: string;
@@ -360,511 +51,6 @@ export interface StaleObservation {
   readonly path: string;
 }
 
-const q = (s: string): readonly ["quote", string] => ["quote", s];
-
-const loadJsonIfPresent = (filePath: string): unknown | undefined =>
-  existsSync(filePath)
-    ? (JSON.parse(readFileSync(filePath, "utf8")) as unknown)
-    : undefined;
-
-const collectDerivedFactAtoms = (
-  repoRoot: string,
-  options: RepoBrainOptions,
-  treeKey: string
-): Effect.Effect<readonly unknown[], unknown> =>
-  Effect.gen(function* () {
-    const atoms: unknown[] = [
-      [
-        "code/snapshot",
-        q("head"),
-        q(treeKey),
-        PROJECT_DB_SCHEMA_VERSION,
-        Date.now(),
-      ],
-    ];
-    if (options.includePolicyFacts !== false && options.fast !== true) {
-      const lion = yield* load(join(repoRoot, CORE));
-      atoms.push(...factsToLionAtoms(collectRepoFacts(repoRoot, lion)));
-    }
-    if (options.includeHistory !== false) {
-      atoms.push(...collectUnifiedHistoryAtoms(repoRoot));
-    }
-    if (options.includeResearch !== false) {
-      atoms.push(...collectUnifiedResearchAtoms(repoRoot));
-    }
-    atoms.push(...collectUnifiedPolicyAtoms(repoRoot));
-    if (options.includeDocs !== false) {
-      atoms.push(...collectUnifiedDocsAtoms(repoRoot));
-    }
-    atoms.push(
-      ...collectUnifiedCodeAtoms(repoRoot, {
-        ...(options.hashPaths === undefined
-          ? {}
-          : { hashPaths: options.hashPaths }),
-        includeReach: options.includeReach !== false && options.fast !== true,
-      })
-    );
-    if (options.includeImprovement !== false) {
-      atoms.push(...collectUnifiedImprovementAtoms(repoRoot));
-    }
-    return atoms;
-  });
-
-const buildSchemaForms = (
-  repoRoot: string,
-  options: RepoBrainOptions
-): unknown[] => {
-  const policyRoot =
-    existsSync(join(repoRoot, "policy/repo-invariants.json")) ||
-    existsSync(join(repoRoot, "policy/rules.json"))
-      ? repoRoot
-      : REPOSITORY;
-  const forms: unknown[] = [
-    loadPolicyProgram(policyRoot),
-    SESSION_MEMORY_PROGRAM,
-    ...LEGACY_SUMMARY_SCHEMA,
-  ];
-  const projectDbOntology =
-    loadJsonIfPresent(join(repoRoot, "policy/project-db.json")) ??
-    loadJsonIfPresent(join(REPOSITORY, "policy/project-db.json"));
-  if (projectDbOntology !== undefined) {
-    forms.push(projectDbOntology);
-  }
-  const workQueueOntology =
-    loadJsonIfPresent(join(repoRoot, "policy/work-queue.json")) ??
-    loadJsonIfPresent(join(REPOSITORY, "policy/work-queue.json"));
-  if (workQueueOntology !== undefined) {
-    forms.push(workQueueOntology);
-  }
-  if (options.includeMessageRules !== false) {
-    const msgRules =
-      loadJsonIfPresent(
-        join(repoRoot, "packages/metrics/src/message-rules.json")
-      ) ??
-      loadJsonIfPresent(
-        join(REPOSITORY, "packages/metrics/src/message-rules.json")
-      );
-    if (msgRules !== undefined) {
-      forms.push(msgRules);
-    }
-  }
-  return forms;
-};
-
-export const collectDeclaredPolicyRelations = (
-  node: unknown,
-  out: Set<string> = new Set()
-): readonly string[] => {
-  if (!Array.isArray(node) || node.length === 0) {
-    return [...out];
-  }
-  if (node[0] === "relation" && typeof node[1] === "string") {
-    out.add(node[1]);
-    return [...out];
-  }
-  if (node[0] === "begin") {
-    for (let i = 1; i < node.length; i += 1) {
-      collectDeclaredPolicyRelations(node[i], out);
-    }
-  }
-  return [...out];
-};
-
-const checkSeedResponse = (
-  res: JsonRpcResponse | undefined
-): Effect.Effect<void, Error> => {
-  if (res?.error) {
-    return Effect.fail(
-      new Error(`Failed to seed repo brain: ${res.error.message}`)
-    );
-  }
-  const result = res?.result as
-    | { readonly isError?: boolean; readonly content?: { text?: string }[] }
-    | undefined;
-  if (result?.isError) {
-    return Effect.fail(
-      new Error(
-        `Failed to commit repo brain seed: ${result.content?.[0]?.text ?? "unknown error"}`
-      )
-    );
-  }
-  return Effect.void;
-};
-
-const readStoredSnapshot = (
-  session: LionRuntimeSession
-): Effect.Effect<
-  | {
-      readonly schemaDigest: string;
-      readonly schemaVersion: number;
-      readonly treeSha: string;
-    }
-  | undefined,
-  never
-> =>
-  Effect.gen(function* () {
-    if (!session.database.relations.has("code/snapshot")) {
-      return undefined;
-    }
-    const res = yield* session
-      .evalReadOnly([
-        "query",
-        ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"],
-      ])
-      .pipe(Effect.orElseSucceed(() => undefined));
-    const rows = (res?.value ?? []) as readonly Record<string, unknown>[];
-    const row = rows[0];
-    if (row === undefined) {
-      return undefined;
-    }
-    const digestRes = yield* session
-      .evalReadOnly([
-        "query",
-        ["code/snapshot", q("schema_digest"), "?digest", "?_", "?_"],
-      ])
-      .pipe(Effect.orElseSucceed(() => undefined));
-    const digestRows = (digestRes?.value ?? []) as readonly Record<
-      string,
-      unknown
-    >[];
-    return {
-      schemaDigest: String(digestRows[0]?.digest ?? ""),
-      schemaVersion: Number(row.schema_version ?? 0),
-      treeSha: String(row.tree_sha ?? ""),
-    };
-  });
-
-const collectDeclaredRelationNames = (
-  form: unknown,
-  out: Set<string>
-): void => {
-  if (!Array.isArray(form) || form.length === 0) {
-    return;
-  }
-  if (form[0] === "begin") {
-    for (let i = 1; i < form.length; i += 1) {
-      collectDeclaredRelationNames(form[i], out);
-    }
-    return;
-  }
-  if (form[0] === "relation" && typeof form[1] === "string") {
-    out.add(form[1]);
-  }
-};
-
-/**
- * Returns true iff `schemaForms` declares at least one relation not yet
- * present in `existingRelations` (e.g., when a new modular `policy/invariants/*.json`
- * file lands after a persistent SQLite WAL Project DB was first created).
- */
-export const hasMissingSchemaRelations = (
-  existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>,
-  schemaForms: readonly unknown[]
-): boolean => {
-  const declared = new Set<string>();
-  for (const form of schemaForms) {
-    collectDeclaredRelationNames(form, declared);
-  }
-  for (const name of declared) {
-    if (!existingRelations.has(name)) {
-      return true;
-    }
-  }
-  return false;
-};
-
-/**
- * Refreshes derived repository facts (`hist/decision`, `res/candidate`, `pol/*`,
- * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key, schema
- * version, or modular ontology digest changed, while preserving live agent
- * `session_*` and `work/*` commits.
- */
-export const refreshRepoBrain = (
-  session: LionRuntimeSession,
-  repoRoot: string = REPOSITORY,
-  options: RepoBrainOptions = {}
-): Effect.Effect<
-  { readonly refreshed: boolean; readonly treeKey: string },
-  unknown
-> =>
-  Effect.gen(function* () {
-    const treeKey = computeProjectTreeKey(repoRoot);
-    const schemaDigest = computeProjectSchemaDigest(repoRoot);
-    const stored = yield* readStoredSnapshot(session);
-    const schemaForms = buildSchemaForms(repoRoot, options);
-    const missingSchema = hasMissingSchemaRelations(
-      session.database.relations,
-      schemaForms
-    );
-    const isFresh =
-      !missingSchema &&
-      stored !== undefined &&
-      stored.treeSha === treeKey &&
-      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION &&
-      stored.schemaDigest === schemaDigest;
-    if (isFresh) {
-      return { refreshed: false, treeKey };
-    }
-    const atoms = [
-      ...(yield* collectDerivedFactAtoms(repoRoot, options, treeKey)),
-      [
-        "code/snapshot",
-        q("schema_digest"),
-        q(schemaDigest),
-        PROJECT_DB_SCHEMA_VERSION,
-        Date.now(),
-      ],
-    ];
-    const declaredRelations = new Set<string>(
-      session.database.relations.keys()
-    );
-    const missingRelations = collectMissingAtomRelations(
-      atoms,
-      declaredRelations
-    );
-    const needsSchema =
-      missingSchema ||
-      !session.database.relations.has("hist/decision") ||
-      stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION ||
-      stored?.schemaDigest !== schemaDigest ||
-      missingRelations.length > 0;
-    const forms: unknown[] = needsSchema ? schemaForms : [];
-    if (atoms.length > 0) {
-      forms.push(["fact", ...atoms]);
-    }
-    const program = ["begin", ...forms];
-    const res = yield* handleMcpRequest(session, {
-      id: needsSchema ? "seed" : "refresh",
-      jsonrpc: "2.0",
-      method: "tools/call",
-      params: {
-        arguments: { program },
-        name: "lion_commit",
-      },
-    });
-    yield* checkSeedResponse(res);
-    return { refreshed: true, treeKey };
-  });
-
-const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
-  session.database.relations.has("hist/decision") &&
-  session.database.relations.has("work/task");
-
-const openReadOnlyRepoBrain = (
-  repoRoot: string,
-  options: RepoBrainOptions
-): Effect.Effect<LionRuntimeSession, unknown> =>
-  Effect.gen(function* () {
-    const session = yield* LionRuntimeSession.create({
-      ...(options.mcpOptions ?? {}),
-      replica: true,
-    });
-    if (!hasInitializedProjectSchema(session)) {
-      const schemaProgram = ["begin", ...buildSchemaForms(repoRoot, options)];
-      yield* run(schemaProgram, session.environment, {
-        database: session.database,
-      });
-    }
-    return session;
-  });
-
-/**
- * Opens the Unified Lion Project Database, seeding an empty store or refreshing
- * derived repository facts whenever the git-tree key or schema version changed.
- *
- * When `options.readOnly` is true, opens in replica mode without claiming a
- * writer epoch or writing WAL entries (loading schema strictly in memory if
- * the store is empty). Writable sessions recover automatically from transient
- * multi-process `writerEpoch` fencing during refresh.
- */
-export const openRepoBrain = (
-  options: RepoBrainOptions = {}
-): Effect.Effect<LionRuntimeSession, unknown> => {
-  const repoRoot = options.repoRoot ?? REPOSITORY;
-  if (options.readOnly === true) {
-    return openReadOnlyRepoBrain(repoRoot, options);
-  }
-  return Effect.gen(function* () {
-    const maxAttempts = 6;
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const session = yield* LionRuntimeSession.create(
-        options.mcpOptions ?? {}
-      );
-      if (
-        options.skipRefreshIfInitialized === true &&
-        hasInitializedProjectSchema(session)
-      ) {
-        return session;
-      }
-      const outcome = yield* Effect.result(
-        refreshRepoBrain(session, repoRoot, options)
-      );
-      if (Result.isSuccess(outcome)) {
-        return session;
-      }
-      const journal = options.mcpOptions?.objectStoreJournal;
-      if (
-        attempt + 1 < maxAttempts &&
-        journal !== undefined &&
-        isTransientWalFenceError(outcome.failure)
-      ) {
-        yield* Effect.promise(
-          () => new Promise((r) => setTimeout(r, 25 * (attempt + 1)))
-        );
-        yield* journal.claimWriter();
-        continue;
-      }
-      return yield* Effect.fail(outcome.failure);
-    }
-    return yield* Effect.fail(
-      new Error("Exceeded shared-WAL retry attempts while opening repo brain")
-    );
-  });
-};
-
-/** Queries `work/preflight` across spec targets, standing rules, friction traps, active locks, and reached tests. */
-export const queryWorkPreflight = (
-  session: LionRuntimeSession,
-  paths: readonly string[],
-  repoRoot: string = REPOSITORY
-): Effect.Effect<readonly PreflightFinding[], unknown> =>
-  Effect.gen(function* () {
-    const findings: PreflightFinding[] = [];
-    const seen = new Set<string>();
-    const addFinding = (f: PreflightFinding): void => {
-      const key = `${f.path}\u0000${f.kind}\u0000${f.ref}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        findings.push(f);
-      }
-    };
-    for (const path of paths) {
-      const res = yield* session.evalReadOnly([
-        "query",
-        ["work/preflight", q(path), "?kind", "?ref", "?detail"],
-      ]);
-      const rows = (res.value ?? []) as readonly Record<string, unknown>[];
-      for (const row of rows) {
-        addFinding({
-          detail: String(row.detail ?? ""),
-          kind: String(row.kind ?? ""),
-          path,
-          ref: String(row.ref ?? ""),
-        });
-      }
-    }
-    for (const edge of collectReachedTestsForPaths(repoRoot, paths)) {
-      addFinding({
-        detail: `Run via bunx vitest run ${edge.test}`,
-        kind: "reached_test",
-        path: edge.path,
-        ref: edge.test,
-      });
-    }
-    return findings.sort(
-      (a, b) =>
-        a.path.localeCompare(b.path) ||
-        a.kind.localeCompare(b.kind) ||
-        a.ref.localeCompare(b.ref)
-    );
-  });
-
-/** Records an agent's file-hash observation (`work/observation`) and current `code/file_hash`. */
-export const recordFileObservation = (
-  session: LionRuntimeSession,
-  agentId: string,
-  relPath: string,
-  repoRoot: string = REPOSITORY,
-  epoch = 1
-): Effect.Effect<string, unknown> =>
-  Effect.gen(function* () {
-    const hash = hashRepoFile(repoRoot, relPath);
-    yield* session.commit([
-      "fact",
-      ["code/file_hash", q(relPath), q(hash)],
-      ["work/observation", q(agentId), q(relPath), q(hash), epoch],
-    ]);
-    return hash;
-  });
-
-/** Refreshes `code/file_hash` for all observed files and returns derived `work/stale_observation` warnings. */
-export const queryStaleObservations = (
-  session: LionRuntimeSession,
-  repoRoot: string = REPOSITORY
-): Effect.Effect<readonly StaleObservation[], unknown> =>
-  Effect.gen(function* () {
-    const obsRes = yield* session.evalReadOnly([
-      "query",
-      ["work/observation", "?agent", "?path", "?obs", "?_"],
-    ]);
-    const obsRows = (obsRes.value ?? []) as readonly Record<string, unknown>[];
-    const uniquePaths = [
-      ...new Set(obsRows.map((r) => String(r.path ?? "")).filter(Boolean)),
-    ];
-    if (uniquePaths.length > 0 && session.mode === "writer") {
-      const updates = uniquePaths.map((p) => [
-        "code/file_hash",
-        q(p),
-        q(hashRepoFile(repoRoot, p)),
-      ]);
-      yield* session.commit(["fact", ...updates]);
-    }
-    const staleRes = yield* session.evalReadOnly([
-      "query",
-      [
-        "work/stale_observation",
-        "?agent",
-        "?path",
-        "?observed_hash",
-        "?current_hash",
-      ],
-    ]);
-    const staleRows = (staleRes.value ?? []) as readonly Record<
-      string,
-      unknown
-    >[];
-    return staleRows.map((row) => ({
-      agentId: String(row.agent ?? ""),
-      currentHash: String(row.current_hash ?? ""),
-      observedHash: String(row.observed_hash ?? ""),
-      path: String(row.path ?? ""),
-    }));
-  });
-
-/** Helper to invoke an MCP tool directly against a `LionRuntimeSession`. */
-export const callRepoTool = (
-  session: LionRuntimeSession,
-  name: string,
-  args: Record<string, unknown> = {}
-): Effect.Effect<JsonRpcResponse | undefined> =>
-  handleMcpRequest(session, {
-    id: `call-${name}`,
-    jsonrpc: "2.0",
-    method: "tools/call",
-    params: { arguments: args, name },
-  } as JsonRpcRequest);
-
-/**
- * Exports the unified workspace brain ontology as an Apache Ossie 3-file YAML
- * bundle (`concepts.yaml`, `relationships.yaml`, `properties.yaml`).
- */
-export const exportRepoOssie = (
-  session: LionRuntimeSession,
-  outputDir?: string
-): OssieBundle => {
-  const bundle = exportOssieBundle(session.database, {
-    includeInferredFks: true,
-    modelName: "Lion Unified Project Database & Agent Ontology",
-  });
-  if (outputDir !== undefined) {
-    mkdirSync(outputDir, { recursive: true });
-    for (const file of OSSIE_EXPORT_FILES) {
-      writeFileSync(join(outputDir, file), bundle[file], "utf8");
-    }
-  }
-  return bundle;
-};
-
 export interface ProjectPrimeCliOptions {
   readonly ephemeral?: boolean | undefined;
   readonly fast: boolean;
@@ -875,114 +61,440 @@ export interface ProjectPrimeCliOptions {
   readonly unknownFlags: readonly string[];
 }
 
-const PRIME_USAGE = `Usage: bun run project:prime [options]
+export type ProjectDbRole = "admin" | "conductor" | "evaluator" | "worker";
 
-Options:
-  --files <p1,p2,...>  Target repo paths to run work/preflight against
-  --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)
-  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL
-  --json               Emit structured JSON briefing
-  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)
-  --help               Show this help message
-`;
+export const SESSION_MEMORY_PROGRAM: readonly unknown[] = ["begin", ["relation", "session_task", ["id", "title", "status"], { "certified": true, "description": "Tracked engineering task in the current AI coding session with status pending, in_progress, or done", "key": ["id"], "synonyms": ["todo", "work_item", "task", "step"] }], ["relation", "session_verification", ["task_id", "proof"], { "certified": true, "description": "Concrete verification evidence (command output, test run, or recording) backing a session task", "references": { "task_id": ["session_task", "id"] }, "synonyms": ["evidence", "test_proof", "verification"] }], ["relation", "session_constraint", ["id", "rule_text", "source"], { "certified": true, "description": "Active repository or user constraint that must be preserved during the session", "key": ["id"], "synonyms": ["constraint", "requirement", "guardrail"] }], ["relation", "session_decision", ["id", "topic", "choice"], { "certified": true, "description": "Design or implementation choice recorded during the coding session", "key": ["id"], "synonyms": ["choice", "adr", "design_decision"] }], ["relation", "supersedes", ["newer_id", "older_id"], { "certified": true, "description": "Records that a newer session decision supersedes an earlier decision", "references": { "newer_id": ["session_decision", "id"], "older_id": ["session_decision", "id"] }, "synonyms": ["replaces", "overrides"] }], ["relation", "active_decision", ["id", "topic", "choice"], { "certified": true, "description": "Session decisions currently in force (not superseded by any newer decision)", "references": { "id": ["session_decision", "id"] }, "synonyms": ["current_decision"] }], ["rule", ["active_decision", "?id", "?topic", "?choice"], ["session_decision", "?id", "?topic", "?choice"], ["not", ["supersedes", "?_", "?id"]]], ["relation", "contradicts", ["id_a", "id_b", "reason"], { "certified": true, "description": "Records a conflict between two session decisions until one is superseded", "references": { "id_a": ["session_decision", "id"], "id_b": ["session_decision", "id"] }, "synonyms": ["conflicts_with", "inconsistent_with"] }], ["relation", "unresolved_contradiction", ["id_a", "id_b", "reason"], { "certified": true, "description": "Contradiction between two session decisions that are both still active", "references": { "id_a": ["session_decision", "id"], "id_b": ["session_decision", "id"] }, "synonyms": ["active_conflict", "open_contradiction"] }], ["rule", ["unresolved_contradiction", "?a", "?b", "?reason"], ["contradicts", "?a", "?b", "?reason"], ["active_decision", "?a", "?_", "?_"], ["active_decision", "?b", "?_", "?_"]], ["invariant", ["and", ["session_task", "?id", "?_", "done"], ["not", ["session_verification", "?id", "?_"]]], { "assert": "none" }]];
 
-const detectDirtyRepoFiles = (repoRoot: string): string[] => {
-  const res = spawnSync("git", ["status", "--porcelain"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-    env: cleanGitEnv(),
-  });
-  if (res.status !== 0) {
-    return [];
+const LEGACY_SUMMARY_SCHEMA: readonly unknown[] = [["relation", "history_decision", ["id", "title", "area", "chose"], { "certified": true, "description": "Legacy summary projection of history/notes/*.json (see lossless hist/decision)", "key": ["id"], "synonyms": ["adr", "design_record", "project_decision"] }], ["relation", "history_release", ["id", "pkg", "version"], { "certified": true, "description": "Published package version from history/releases/*.json", "synonyms": ["release", "shipped_version"] }], ["relation", "research_source", ["id", "title", "publisher", "kind"], { "certified": true, "description": "Legacy projection of res/source from research/steps/*.json", "key": ["id"], "synonyms": ["paper", "citation", "reference_doc"] }], ["relation", "research_assumption", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/assumption", "key": ["id"], "synonyms": ["hypothesis", "research_invariant"] }], ["relation", "research_lead", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/lead", "key": ["id"], "synonyms": ["investigation", "research_thread"] }]];
+
+const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item"];
+
+const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "code/snapshot", "code/file_hash"];
+
+const EVALUATOR_WRITABLE_RELATIONS: readonly string[] = ["eval/run", "work/telemetry", "work/friction_event"];
+
+const SQLITE_BUSY_RE = /SQLITE_BUSY|database is locked/i;
+
+const PRIME_USAGE = "Usage: bun run project:prime [options]\n\nOptions:\n  --files <p1,p2,...>  Target repo paths to run work/preflight against\n  --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)\n  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL\n  --json               Emit structured JSON briefing\n  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --help               Show this help message\n";
+
+export const projectDbPermissionsForRole = (role: ProjectDbRole): DatabasePermissions => {
+  if (role === "worker") {
+    {
+      return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": WORKER_WRITABLE_RELATIONS };
+    }
   }
-  return res.stdout
-    .split("\n")
-    .map((line) => line.slice(3).trim())
-    .filter((p) => p.length > 0);
+  if (role === "conductor") {
+    {
+      return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": CONDUCTOR_WRITABLE_RELATIONS };
+    }
+  }
+  if (role === "evaluator") {
+    {
+      return { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, "writableRelations": EVALUATOR_WRITABLE_RELATIONS };
+    }
+  }
+  return {  };
 };
 
-/** Executes `bun run project:prime` and prints a grounded preflight briefing. */
-export const runProjectPrimeCli = async (
-  args: ProjectPrimeCliOptions
-): Promise<void> => {
+export const isTransientWalFenceError = (err: unknown): boolean =>
+  isObjectStoreFenceError(err) || SQLITE_BUSY_RE.test((err instanceof Error ? err.message : String(err)));
+
+const q = (s: string): readonly ["quote", string] =>
+  ["quote", s];
+
+const loadJsonIfPresent = (filePath: string): unknown | undefined =>
+  existsSync(filePath) ? (JSON.parse(readFileSync(filePath, "utf8")) as unknown) : undefined;
+
+const collectDerivedFactAtoms = (repoRoot: string, options: RepoBrainOptions, treeKey: string): Effect.Effect<readonly unknown[], unknown> =>
+  Effect.gen(function* () {
+  const atoms = [["code/snapshot", q("head"), q(treeKey), PROJECT_DB_SCHEMA_VERSION, Date.now()]] as unknown[];
+  if ((options.includePolicyFacts !== false) && (options.fast !== true)) {
+    {
+      const lion = yield* load(join(repoRoot, CORE));
+      atoms.push(...(factsToLionAtoms(collectRepoFacts(repoRoot, lion))));
+    }
+  }
+  if (options.includeHistory !== false) {
+    {
+      atoms.push(...(collectUnifiedHistoryAtoms(repoRoot)));
+    }
+  }
+  if (options.includeResearch !== false) {
+    {
+      atoms.push(...(collectUnifiedResearchAtoms(repoRoot)));
+    }
+  }
+  atoms.push(...(collectUnifiedPolicyAtoms(repoRoot)));
+  if (options.includeDocs !== false) {
+    {
+      atoms.push(...(collectUnifiedDocsAtoms(repoRoot)));
+    }
+  }
+  atoms.push(...(collectUnifiedCodeAtoms(repoRoot, { ...((options.hashPaths === undefined ? {  } : { "hashPaths": options.hashPaths })), "includeReach": (options.includeReach !== false) && (options.fast !== true) })));
+  if (options.includeImprovement !== false) {
+    {
+      atoms.push(...(collectUnifiedImprovementAtoms(repoRoot)));
+    }
+  }
+  return atoms;
+});
+
+const buildSchemaForms = (repoRoot: string, options: RepoBrainOptions): unknown[] => {
+  const policyRoot = existsSync(join(repoRoot, "policy/repo-invariants.json")) || existsSync(join(repoRoot, "policy/rules.json")) ? repoRoot : REPOSITORY;
+  const forms = [loadPolicyProgram(policyRoot), SESSION_MEMORY_PROGRAM, ...(LEGACY_SUMMARY_SCHEMA)];
+  const projectDbOntology = loadJsonIfPresent(join(repoRoot, "policy/project-db.json")) ?? loadJsonIfPresent(join(REPOSITORY, "policy/project-db.json"));
+  if (projectDbOntology !== undefined) {
+    {
+      forms.push(projectDbOntology);
+    }
+  }
+  const workQueueOntology = loadJsonIfPresent(join(repoRoot, "policy/work-queue.json")) ?? loadJsonIfPresent(join(REPOSITORY, "policy/work-queue.json"));
+  if (workQueueOntology !== undefined) {
+    {
+      forms.push(workQueueOntology);
+    }
+  }
+  if (options.includeMessageRules !== false) {
+    {
+      const msgRules = loadJsonIfPresent(join(repoRoot, "packages/metrics/src/message-rules.json")) ?? loadJsonIfPresent(join(REPOSITORY, "packages/metrics/src/message-rules.json"));
+      if (msgRules !== undefined) {
+        {
+          forms.push(msgRules);
+        }
+      }
+    }
+  }
+  return forms;
+};
+
+export const collectDeclaredPolicyRelations = (node: unknown, out: Set<string> = new Set()): readonly string[] => {
+  if (!(Array.isArray(node)) || (node.length === 0)) {
+    {
+      return [...(out)];
+    }
+  }
+  if ((node[0] === "relation") && ((typeof node[1]) === "string")) {
+    {
+      out.add(node[1]);
+      return [...(out)];
+    }
+  }
+  if (node[0] === "begin") {
+    {
+      for (let i = 1; i < node.length; i += 1) {
+        {
+          collectDeclaredPolicyRelations(node[i], out);
+        }
+      }
+    }
+  }
+  return [...(out)];
+};
+
+const checkSeedResponse = (res: JsonRpcResponse | undefined): Effect.Effect<void, Error> => {
+  if (res?.error) {
+    {
+      return Effect.fail(new Error(`Failed to seed repo brain: ${res.error.message}`));
+    }
+  }
+  const result = res?.result as | { readonly isError?: boolean; readonly content?: { text?: string }[] }
+    | undefined;
+  if (result?.isError) {
+    {
+      return Effect.fail(new Error(`Failed to commit repo brain seed: ${(((result.content ?? []))[0])?.text ?? "unknown error"}`));
+    }
+  }
+  return Effect.void;
+};
+
+const readStoredSnapshot = (session: LionRuntimeSession): Effect.Effect<
+  | {
+      readonly schemaDigest: string;
+      readonly schemaVersion: number;
+      readonly treeSha: string;
+    }
+  | undefined,
+  never
+> =>
+  Effect.gen(function* () {
+  if (!(session.database.relations.has("code/snapshot"))) {
+    {
+      return undefined;
+    }
+  }
+  const res = yield* (session.evalReadOnly(["query", ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"]])).pipe(Effect.orElseSucceed((() => undefined)));
+  const rows = (res?.value ?? []) as readonly Record<string, unknown>[];
+  const row = rows[0];
+  if (row === undefined) {
+    {
+      return undefined;
+    }
+  }
+  const digestRes = yield* (session.evalReadOnly(["query", ["code/snapshot", q("schema_digest"), "?digest", "?_", "?_"]])).pipe(Effect.orElseSucceed((() => undefined)));
+  const digestRows = (digestRes?.value ?? []) as readonly Record<
+      string,
+      unknown
+    >[];
+  return { "schemaDigest": String((digestRows[0]?.digest ?? "")), "schemaVersion": Number((row.schema_version ?? 0)), "treeSha": String((row.tree_sha ?? "")) };
+});
+
+const collectDeclaredRelationNames = (form: unknown, out: Set<string>): void => {
+  if (!(Array.isArray(form)) || (form.length === 0)) {
+    {
+      return;
+    }
+  }
+  if (form[0] === "begin") {
+    {
+      for (let i = 1; i < form.length; i += 1) {
+        {
+          collectDeclaredRelationNames(form[i], out);
+        }
+      }
+      return;
+    }
+  }
+  if ((form[0] === "relation") && ((typeof form[1]) === "string")) {
+    {
+      out.add(form[1]);
+    }
+  }
+};
+
+export const hasMissingSchemaRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, schemaForms: readonly unknown[]): boolean => {
+  const declared = new Set<string>();
+  for (const form of schemaForms) {
+    {
+      collectDeclaredRelationNames(form, declared);
+    }
+  }
+  for (const name of declared) {
+    {
+      if (!(existingRelations.has(name))) {
+        {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+};
+
+export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string = REPOSITORY, options: RepoBrainOptions = {  }): Effect.Effect<
+  { readonly refreshed: boolean; readonly treeKey: string },
+  unknown
+> =>
+  Effect.gen(function* () {
+  const treeKey = computeProjectTreeKey(repoRoot);
+  const schemaDigest = computeProjectSchemaDigest(repoRoot);
+  const stored = yield* readStoredSnapshot(session);
+  const schemaForms = buildSchemaForms(repoRoot, options);
+  const missingSchema = hasMissingSchemaRelations(session.database.relations, schemaForms);
+  const isFresh = (((!(missingSchema) && (stored !== undefined)) && (stored.treeSha === treeKey)) && (stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION)) && (stored.schemaDigest === schemaDigest);
+  if (isFresh) {
+    {
+      return { "refreshed": false, treeKey };
+    }
+  }
+  const atoms = [...((yield* collectDerivedFactAtoms(repoRoot, options, treeKey))), ["code/snapshot", q("schema_digest"), q(schemaDigest), PROJECT_DB_SCHEMA_VERSION, Date.now()]] as unknown[];
+  const declaredRelations = new Set<string>(session.database.relations.keys());
+  const missingRelations = collectMissingAtomRelations(atoms, declaredRelations);
+  const needsSchema = (((missingSchema || !(session.database.relations.has("hist/decision"))) || (stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION)) || (stored?.schemaDigest !== schemaDigest)) || (missingRelations.length > 0);
+  const forms = needsSchema ? schemaForms : [];
+  if (atoms.length > 0) {
+    {
+      forms.push(["fact", ...(atoms)]);
+    }
+  }
+  const program = ["begin", ...(forms)];
+  const res = yield* handleMcpRequest(session, { "id": (needsSchema ? "seed" : "refresh"), "jsonrpc": "2.0", "method": "tools/call", "params": { "arguments": { program }, "name": "lion_commit" } });
+  yield* checkSeedResponse(res);
+  return { "refreshed": true, treeKey };
+});
+
+const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
+  session.database.relations.has("hist/decision") && session.database.relations.has("work/task") && session.database.relations.has("work/worker_heartbeat");
+
+const openReadOnlyRepoBrain = (repoRoot: string, options: RepoBrainOptions): Effect.Effect<LionRuntimeSession, unknown> =>
+  Effect.gen(function* () {
+  const session = yield* LionRuntimeSession.create({ ...((options.mcpOptions ?? {  })), "replica": true });
+  if (!(hasInitializedProjectSchema(session))) {
+    {
+      const schemaProgram = ["begin", ...(buildSchemaForms(repoRoot, options))];
+      yield* run(schemaProgram, session.environment, { "database": session.database });
+    }
+  }
+  return session;
+});
+
+export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<LionRuntimeSession, unknown> => {
+  const repoRoot = options.repoRoot ?? REPOSITORY;
+  if (options.readOnly === true) {
+    {
+      return openReadOnlyRepoBrain(repoRoot, options);
+    }
+  }
+  return Effect.gen(function* () {
+  const maxAttempts = 6;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    {
+      const session = yield* LionRuntimeSession.create((options.mcpOptions ?? {  }));
+      if ((options.skipRefreshIfInitialized === true) && hasInitializedProjectSchema(session)) {
+        {
+          return session;
+        }
+      }
+      const outcome = yield* Effect.result(refreshRepoBrain(session, repoRoot, options));
+      if (Result.isSuccess(outcome)) {
+        {
+          return session;
+        }
+      }
+      const journal = options.mcpOptions?.objectStoreJournal;
+      if ((((attempt + 1) < maxAttempts) && (journal !== undefined)) && isTransientWalFenceError(outcome.failure)) {
+        {
+          yield* Effect.promise((() => new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))))));
+          yield* journal.claimWriter();
+          continue;
+        }
+      }
+      return yield* Effect.fail(outcome.failure);
+    }
+  }
+  return yield* Effect.fail(new Error("Exceeded shared-WAL retry attempts while opening repo brain"));
+});
+};
+
+export const queryWorkPreflight = (session: LionRuntimeSession, paths: readonly string[], repoRoot: string = REPOSITORY): Effect.Effect<readonly PreflightFinding[], unknown> =>
+  Effect.gen(function* () {
+  const findings = [] as PreflightFinding[];
+  const seen = new Set<string>();
+  const addFinding = (f: PreflightFinding) => {
+  const key = `${f.path}\u0000${f.kind}\u0000${f.ref}`;
+  if (!(seen.has(key))) {
+    {
+      seen.add(key);
+      findings.push(f);
+    }
+  }
+};
+  for (const path of paths) {
+    {
+      const res = yield* session.evalReadOnly(["query", ["work/preflight", q(path), "?kind", "?ref", "?detail"]]);
+      const rows = (res.value ?? []) as readonly Record<string, unknown>[];
+      for (const row of rows) {
+        {
+          addFinding({ "detail": String((row.detail ?? "")), "kind": String((row.kind ?? "")), path, "ref": String((row.ref ?? "")) });
+        }
+      }
+    }
+  }
+  for (const edge of collectReachedTestsForPaths(repoRoot, paths)) {
+    {
+      addFinding({ "detail": `Run via bunx vitest run ${edge.test}`, "kind": "reached_test", "path": edge.path, "ref": edge.test });
+    }
+  }
+  return findings.sort(((a, b) => (a.path.localeCompare(b.path) || a.kind.localeCompare(b.kind)) || a.ref.localeCompare(b.ref)));
+});
+
+export const recordFileObservation = (session: LionRuntimeSession, agentId: string, relPath: string, repoRoot: string = REPOSITORY, epoch: unknown = 1): Effect.Effect<string, unknown> =>
+  Effect.gen(function* () {
+  const hash = hashRepoFile(repoRoot, relPath);
+  yield* session.commit(["fact", ["code/file_hash", q(relPath), q(hash)], ["work/observation", q(agentId), q(relPath), q(hash), epoch]]);
+  return hash;
+});
+
+export const queryStaleObservations = (session: LionRuntimeSession, repoRoot: string = REPOSITORY): Effect.Effect<readonly StaleObservation[], unknown> =>
+  Effect.gen(function* () {
+  const obsRes = yield* session.evalReadOnly(["query", ["work/observation", "?agent", "?path", "?obs", "?_"]]);
+  const obsRows = (obsRes.value ?? []) as readonly Record<string, unknown>[];
+  const uniquePaths = [...(new Set((obsRows.map(((r) => String((r.path ?? ""))))).filter(Boolean)))];
+  if ((uniquePaths.length > 0) && (session.mode === "writer")) {
+    {
+      const updates = uniquePaths.map(((p) => ["code/file_hash", q(p), q(hashRepoFile(repoRoot, p))]));
+      yield* session.commit(["fact", ...(updates)]);
+    }
+  }
+  const staleRes = yield* session.evalReadOnly(["query", ["work/stale_observation", "?agent", "?path", "?observed_hash", "?current_hash"]]);
+  const staleRows = (staleRes.value ?? []) as readonly Record<
+      string,
+      unknown
+    >[];
+  return staleRows.map(((row) => ({ "agentId": String((row.agent ?? "")), "currentHash": String((row.current_hash ?? "")), "observedHash": String((row.observed_hash ?? "")), "path": String((row.path ?? "")) })));
+});
+
+export const callRepoTool = (session: LionRuntimeSession, name: string, args: Record<string, unknown> = {  }): Effect.Effect<JsonRpcResponse | undefined> =>
+  handleMcpRequest(session, ({ "id": `call-${name}`, "jsonrpc": "2.0", "method": "tools/call", "params": { "arguments": args, name } } as JsonRpcRequest));
+
+export const exportRepoOssie = (session: LionRuntimeSession, outputDir?: string): OssieBundle => {
+  const bundle = exportOssieBundle(session.database, { "includeInferredFks": true, "modelName": "Lion Unified Project Database & Agent Ontology" });
+  if (outputDir !== undefined) {
+    {
+      mkdirSync(outputDir, { "recursive": true });
+      for (const file of OSSIE_EXPORT_FILES) {
+        {
+          writeFileSync(join(outputDir, file), bundle[file], "utf8");
+        }
+      }
+    }
+  }
+  return bundle;
+};
+
+const detectDirtyRepoFiles = (repoRoot: string): string[] => {
+  const res = spawnSync("git", ["status", "--porcelain"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+  if (res.status !== 0) {
+    {
+      return [];
+    }
+  }
+  return ((res.stdout.split("\n")).map(((line) => (line.slice(3)).trim()))).filter(((p) => p.length > 0));
+};
+
+export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<void> => {
   if (args.unknownFlags.length > 0) {
-    console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
-    console.error(PRIME_USAGE);
-    process.exit(2);
+    {
+      console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
+      console.error(PRIME_USAGE);
+      process.exit(2);
+    }
   }
   if (args.help) {
-    process.stdout.write(PRIME_USAGE);
-    return;
+    {
+      process.stdout.write(PRIME_USAGE);
+      return;
+    }
   }
-  await Effect.runPromise(
-    Effect.gen(function* () {
-      let sqliteStore: SqliteObjectStore | undefined;
-      try {
-        const storePath =
-          args.ephemeral === true
-            ? undefined
-            : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
-        const mcpOptions =
-          storePath === undefined
-            ? {}
-            : yield* Effect.gen(function* () {
-                mkdirSync(dirname(storePath), { recursive: true });
-                sqliteStore = yield* SqliteObjectStore.open(storePath);
-                const journal = yield* openObjectStoreJournal(
-                  sqliteStore,
-                  "project-db/"
-                );
-                return { objectStoreJournal: journal, store: journal };
-              });
-        const targetFiles =
-          args.files.length > 0 ? args.files : detectDirtyRepoFiles(REPOSITORY);
-        const session = yield* openRepoBrain({
-          fast: args.fast,
-          hashPaths: targetFiles,
-          mcpOptions,
-          repoRoot: REPOSITORY,
-        });
-        const countRel = (rel: string): number =>
-          session.database.facts.get(rel)?.size ?? 0;
-        const preflight = yield* queryWorkPreflight(session, targetFiles);
-        const staleObservations = yield* queryStaleObservations(
-          session,
-          REPOSITORY
-        );
-        const snapRows = (yield* session.evalReadOnly([
-          "query",
-          ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"],
-        ])).value as readonly Record<string, unknown>[];
-        const summary = {
-          counts: {
-            docGuidelines: countRel("doc/guideline"),
-            docPages: countRel("doc/page"),
-            histDecisions: countRel("hist/decision"),
-            histNotes: countRel("hist/note"),
-            histRules: countRel("hist/rule"),
-            impNotes: countRel("imp/note"),
-            polFriction: countRel("pol/friction"),
-            polInvariants: countRel("pol/invariant_file"),
-            resCandidates: countRel("res/candidate"),
-            resSources: countRel("res/source"),
-            specTargets: countRel("code/spec_target"),
-          },
-          fast: args.fast,
-          preflight,
-          revision: session.revision,
-          snapshot: snapRows[0] ?? null,
-          staleObservations,
-          storePath: storePath ?? "ephemeral",
-          targetFiles,
-        };
-        if (args.json) {
+  return await Effect.runPromise(Effect.gen(function* () {
+  let sqliteStore: SqliteObjectStore | undefined;
+  try {
+    {
+      const storePath = args.ephemeral === true ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
+      const mcpOptions = storePath === undefined ? {  } : (yield* Effect.gen(function* () {
+  mkdirSync(dirname(storePath), { "recursive": true });
+  sqliteStore = yield* SqliteObjectStore.open(storePath);
+  const journal = yield* openObjectStoreJournal(sqliteStore, "project-db/");
+  return { "objectStoreJournal": journal, "store": journal };
+}));
+      const targetFiles = args.files.length > 0 ? args.files : detectDirtyRepoFiles(REPOSITORY);
+      const session = yield* openRepoBrain({ "fast": args.fast, "hashPaths": targetFiles, mcpOptions, "repoRoot": REPOSITORY });
+      const countRel = (rel: string) => (session.database.facts.get(rel))?.size ?? 0;
+      const preflight = yield* queryWorkPreflight(session, targetFiles);
+      const staleObservations = yield* queryStaleObservations(session, REPOSITORY);
+      const snapRows = ((yield* session.evalReadOnly(["query", ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"]]))).value as readonly Record<string, unknown>[];
+      const summary = { "counts": { "docGuidelines": countRel("doc/guideline"), "docPages": countRel("doc/page"), "histDecisions": countRel("hist/decision"), "histNotes": countRel("hist/note"), "histRules": countRel("hist/rule"), "impNotes": countRel("imp/note"), "polFriction": countRel("pol/friction"), "polInvariants": countRel("pol/invariant_file"), "resCandidates": countRel("res/candidate"), "resSources": countRel("res/source"), "specTargets": countRel("code/spec_target") }, "fast": args.fast, preflight, "revision": session.revision, "snapshot": (snapRows[0] ?? null), staleObservations, "storePath": (storePath ?? "ephemeral"), targetFiles };
+      if (args.json) {
+        {
           process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
           return;
         }
-        process.stdout.write(formatProjectPrimeHuman(summary));
-      } finally {
-        sqliteStore?.close();
       }
-    })
-  );
+      process.stdout.write(formatProjectPrimeHuman(summary));
+    }
+  } finally {
+    {
+      sqliteStore?.close();
+    }
+  }
+}));
 };

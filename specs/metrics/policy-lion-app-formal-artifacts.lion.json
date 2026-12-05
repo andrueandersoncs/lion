@@ -1,0 +1,219 @@
+{
+  "module": "policy-lion-app-formal-artifacts",
+  "target": "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing AGENTS.md Goal #11: every standalone Lion app (app.lion.json) must ship sibling formal-spec.lion.json (proof/prove|proof/smt + proof/valid?) and tla-model.lion.json (proof/invariant|proof/bmc|proof/liveness|proof/refines).",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "relative"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "LionAppFormalGap": "{\n  readonly appPath: string;\n  readonly detail: string;\n  readonly missingKind: \"formal-spec\" | \"tla-model\";\n}"
+  },
+  "constants": [
+    {
+      "name": "LION_APP_SCAN_ROOTS",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": ["array/make", ["quote", "packages"], ["quote", "apps"]]
+    },
+    {
+      "name": "lionAppFormalArtifactsExtension",
+      "export": true,
+      "afterFunctions": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectLionAppFormalArtifactAtoms", "repoRoot"]],
+        "formatHint": "formatLionAppFormalHint",
+        "name": ["quote", "lion-app-formal-artifacts"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "walkAppLionFiles",
+      "export": false,
+      "params": [
+        ["dir", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return"]],
+        [
+          "for-of",
+          "ent",
+          ["readdirSync", "dir", { "withFileTypes": true }],
+          [
+            "block",
+            ["define", "name", [".", "ent", "name"]],
+            ["if", ["or", ["=", "name", ["quote", "node_modules"]], ["=", "name", ["quote", "dist"]], [".call", "name", "startsWith", ["quote", "."]]], ["continue"]],
+            ["define", "full", ["join", "dir", "name"]],
+            [
+              "if",
+              [".call", "ent", "isDirectory"],
+              ["walkAppLionFiles", "full", "out"],
+              ["if", ["and", [".call", "ent", "isFile"], ["=", "name", ["quote", "app.lion.json"]]], ["array/push!", "out", "full"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectJsonStringTokens",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/string?", "node"], ["block", [".call", "out", "add", "node"], ["return"]]],
+        ["if", ["value/array?", "node"], ["block", ["for-of", "item", "node", ["collectJsonStringTokens", "item", "out"]], ["return"]]],
+        [
+          "if",
+          ["and", ["value/object?", "node"], ["not", ["value/null?", "node"]]],
+          [
+            "for-of",
+            "val",
+            [".call", ["global", "Object"], "values", ["as", "node", "Record<string, unknown>"]],
+            ["collectJsonStringTokens", "val", "out"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditLionAppDirectory",
+      "export": true,
+      "doc": "Audits a Lion app directory containing app.lion.json for sibling formal-spec.lion.json and tla-model.lion.json covering Lion proof and TLA+ primitives.",
+      "params": [
+        ["appRelPath", "string"],
+        ["appDir", "string"]
+      ],
+      "returns": "readonly LionAppFormalGap[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "gaps", ["as", ["array/make"], "LionAppFormalGap[]"]],
+        ["define", "formalPath", ["join", "appDir", ["quote", "formal-spec.lion.json"]]],
+        [
+          "if",
+          ["not", ["existsSync", "formalPath"]],
+          ["array/push!", "gaps", { "appPath": "appRelPath", "detail": ["quote", "missing sibling formal-spec.lion.json"], "missingKind": ["quote", "formal-spec"] }],
+          [
+            "try",
+            [
+              "block",
+              ["define", "parsed", ["object/json-parse", ["readFileSync", "formalPath", ["quote", "utf8"]]]],
+              ["define", "tokens", ["new", "Set<string>"]],
+              ["collectJsonStringTokens", "parsed", "tokens"],
+              ["define", "hasProofOp", ["or", [".call", "tokens", "has", ["quote", "proof/prove"]], [".call", "tokens", "has", ["quote", "proof/smt"]], [".call", "tokens", "has", ["quote", "proof/bounds"]]]],
+              ["define", "hasValidCheck", [".call", "tokens", "has", ["quote", "proof/valid?"]]],
+              [
+                "if",
+                ["or", ["not", "hasProofOp"], ["not", "hasValidCheck"]],
+                ["array/push!", "gaps", { "appPath": "appRelPath", "detail": ["quote", "formal-spec.lion.json must include proof/prove|proof/smt|proof/bounds and proof/valid?"], "missingKind": ["quote", "formal-spec"] }]
+              ]
+            ],
+            "_fErr",
+            ["array/push!", "gaps", { "appPath": "appRelPath", "detail": ["quote", "formal-spec.lion.json is not valid JSON"], "missingKind": ["quote", "formal-spec"] }]
+          ]
+        ],
+        ["define", "tlaPath", ["join", "appDir", ["quote", "tla-model.lion.json"]]],
+        [
+          "if",
+          ["not", ["existsSync", "tlaPath"]],
+          ["array/push!", "gaps", { "appPath": "appRelPath", "detail": ["quote", "missing sibling tla-model.lion.json"], "missingKind": ["quote", "tla-model"] }],
+          [
+            "try",
+            [
+              "block",
+              ["define", "parsed", ["object/json-parse", ["readFileSync", "tlaPath", ["quote", "utf8"]]]],
+              ["define", "tokens", ["new", "Set<string>"]],
+              ["collectJsonStringTokens", "parsed", "tokens"],
+              ["define", "hasTlaOp", ["or", [".call", "tokens", "has", ["quote", "proof/invariant"]], [".call", "tokens", "has", ["quote", "proof/bmc"]], [".call", "tokens", "has", ["quote", "proof/liveness"]], [".call", "tokens", "has", ["quote", "proof/refines"]]]],
+              [
+                "if",
+                ["not", "hasTlaOp"],
+                ["array/push!", "gaps", { "appPath": "appRelPath", "detail": ["quote", "tla-model.lion.json must include proof/invariant, proof/bmc, proof/liveness, or proof/refines"], "missingKind": ["quote", "tla-model"] }]
+              ]
+            ],
+            "_tErr",
+            ["array/push!", "gaps", { "appPath": "appRelPath", "detail": ["quote", "tla-model.lion.json is not valid JSON"], "missingKind": ["quote", "tla-model"] }]
+          ]
+        ],
+        ["return", "gaps"]
+      ]
+    },
+    {
+      "name": "collectLionAppFormalArtifactAtoms",
+      "export": true,
+      "doc": "Collects lion_app_formal_artifact_gap Lion fact atoms across all app.lion.json apps under packages/ and apps/.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "appFiles", ["as", ["array/make"], "string[]"]],
+        ["for-of", "rootRel", "LION_APP_SCAN_ROOTS", ["walkAppLionFiles", ["join", "repoRoot", "rootRel"], "appFiles"]],
+        [".call", "appFiles", "sort"],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "absApp",
+          "appFiles",
+          [
+            "block",
+            ["define", "relApp", [".call", ["relative", "repoRoot", "absApp"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            [
+              "for-of",
+              "g",
+              ["auditLionAppDirectory", "relApp", ["dirname", "absApp"]],
+              ["array/push!", "atoms", ["array/make", ["quote", "lion_app_formal_artifact_gap"], ["array/make", ["quote", "quote"], [".", "g", "appPath"]], ["array/make", ["quote", "quote"], [".", "g", "missingKind"]], ["array/make", ["quote", "quote"], [".", "g", "detail"]]]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatLionAppFormalHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "cond",
+          [
+            ["=", [".", "violation", "kind"], ["quote", "lion-app-missing-formal-spec"]],
+            ["template", ["quote", "add sibling formal-spec.lion.json next to "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") using proof/prove or proof/smt with proof/valid?"]]
+          ],
+          [
+            ["=", [".", "violation", "kind"], ["quote", "lion-app-missing-tla-model"]],
+            ["template", ["quote", "add sibling tla-model.lion.json next to "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") using proof/invariant, proof/bmc, proof/liveness, or proof/refines"]]
+          ],
+          ["else", ["undefined"]]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

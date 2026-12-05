@@ -82,17 +82,19 @@ export interface OpsWorkerRunReport {
   readonly magnitude: string;
   readonly missingDeliverables: readonly string[];
   readonly ok: boolean;
+  readonly resumedFromBranch: string | undefined;
   readonly taskId: string;
   readonly taskTitle: string | undefined;
   readonly tokens: number;
   readonly turns: number;
+  readonly wipSaved: boolean;
 }
 
 export interface OpsManagedProcess {
   readonly command: string;
   readonly exitCode: number | null;
   readonly id: string;
-  readonly kind: "digest" | "merge-queue" | "scout" | "worker";
+  readonly kind: "digest" | "merge-queue" | "research" | "scout" | "worker";
   readonly logLines: readonly string[];
   readonly pid: number | undefined;
   readonly startedAt: string;
@@ -105,6 +107,15 @@ export interface OpsInboxItem {
   readonly id: string;
   readonly level: string;
   readonly notes: string;
+  readonly title: string;
+  readonly url: string;
+}
+
+export interface OpsScoutLeadItem {
+  readonly domain: string;
+  readonly id: string;
+  readonly level: string;
+  readonly source: string;
   readonly title: string;
   readonly url: string;
 }
@@ -137,6 +148,18 @@ export interface OpsBranchSummary {
   readonly workerBranches: readonly string[];
 }
 
+export interface OpsLiveWorkerItem {
+  readonly agentId: string;
+  readonly alive: boolean;
+  readonly branch: string;
+  readonly epoch: number;
+  readonly phase: string;
+  readonly pid: number | undefined;
+  readonly source: "heartbeat" | "lease";
+  readonly taskId: string;
+  readonly updatedAtMs: number;
+}
+
 export interface OpsSnapshot {
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
@@ -144,11 +167,13 @@ export interface OpsSnapshot {
   readonly frictionEvents: readonly OpsFrictionItem[];
   readonly frontier: OpsFrontierSummary;
   readonly inboxItems: readonly OpsInboxItem[];
+  readonly liveWorkers: readonly OpsLiveWorkerItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly processes: readonly OpsManagedProcess[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
+  readonly scoutLeads: readonly OpsScoutLeadItem[];
   readonly storePath: string;
   readonly tasks: readonly OpsTaskItem[];
   readonly telemetry: readonly OpsTelemetryItem[];
@@ -169,11 +194,31 @@ const readWorkerRunReports = (repoRoot: string): readonly OpsWorkerRunReport[] =
         const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
         const tid = String((raw["taskId"] ?? f));
         const ep = Number((raw["epoch"] ?? 1));
-        out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": `${tid}-e${ep}`, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)) });
+        out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": `${tid}-e${ep}`, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true) });
       }
     } catch (parseErr) {
       undefined;
     }
+  }
+  return out;
+};
+
+/** Reads persisted harvested leads from .cache/research-scout/latest-harvest.json written by bun run research-scout harvest. */
+export const readLatestScoutLeads = (repoRoot: string): readonly OpsScoutLeadItem[] => {
+  const harvestPath = join(repoRoot, ".cache/research-scout/latest-harvest.json");
+  if (!(existsSync(harvestPath))) {
+    return [];
+  }
+  const out = [] as OpsScoutLeadItem[];
+  try {
+    {
+      const parsed = JSON.parse(readFileSync(harvestPath, "utf8")) as { readonly leads?: readonly Record<string, unknown>[] };
+      for (const raw of parsed.leads ?? []) {
+        out.push({ "domain": String((raw["domain"] ?? "pl_compilers")), "id": String((raw["id"] ?? "lead")), "level": String((raw["level"] ?? "system")), "source": String((raw["channel"] ?? "scout")), "title": String((raw["title"] ?? "")), "url": String((raw["url"] ?? "")) });
+      }
+    }
+  } catch (scoutErr) {
+    undefined;
   }
   return out;
 };
@@ -318,6 +363,21 @@ const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   return { dailyCapCents, dateCompact, spentTodayCents, spentWeekCents, weeklyCapCents };
 };
 
+/** Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited). */
+export const isLocalPidAlive = (pid: number): boolean => {
+  if (!(Number.isInteger(pid)) || (pid <= 0)) {
+    return false;
+  }
+  try {
+    {
+      process.kill(pid, 0);
+      return true;
+    }
+  } catch (killErr) {
+    return (killErr !== null) && ((typeof killErr) === "object") && (((killErr as { readonly code?: string })).code === "EPERM");
+  }
+};
+
 /** Collects a complete read-only Mission Control snapshot of Lion's work queue, active leases, scope locks, telemetry, friction events, worker runs, MAP-Elites frontier, research budget, inbox, roadmap, branches, and managed processes. */
 export const collectOpsSnapshot = async (options: {
   readonly cachedRoadmap?: readonly RoadmapCandidateItem[] | undefined;
@@ -334,6 +394,7 @@ export const collectOpsSnapshot = async (options: {
   const mergeItems = [] as OpsMergeItem[];
   const telemetry = [] as OpsTelemetryItem[];
   const frictionEvents = [] as OpsFrictionItem[];
+  const hbRows = [] as Record<string, unknown>[];
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
   const handle = options.handle !== undefined ? options.handle : (await openSharedQueueSession(repoRoot, resolvedStore, { "readOnly": true }));
@@ -347,6 +408,14 @@ export const collectOpsSnapshot = async (options: {
       const blockedTaskRows = await queryRows(handle.session, ["query", ["work/blocked", "?id"]]);
       const telRows = await queryRows(handle.session, ["query", ["work/telemetry", "?run_id", "?agent", "?mag", "?turns", "?tokens", "?cost", "?afi", "?hfi", "?passed"]]);
       const fricRows = await queryRows(handle.session, ["query", ["work/friction_event", "?id", "?agent", "?source", "?category", "?summary", "?turn"]]);
+      if (handle.session.database.relations.has("work/worker_heartbeat")) {
+        {
+          const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
+          for (const hbr of rawHbs) {
+            hbRows.push(hbr);
+          }
+        }
+      }
       const depsByTask = new Map<string, string[]>();
       for (const br of blockRows) {
         {
@@ -379,8 +448,9 @@ export const collectOpsSnapshot = async (options: {
       for (const t of qSnap.tasks) {
         {
           const tid = String((t["id"] ?? ""));
+          const st = String((t["status"] ?? "open"));
           const lease = leaseByTask.get(tid);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": expiredSet.has(tid), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": String((t["status"] ?? "open")), "title": String((t["title"] ?? tid)) });
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && (lease !== undefined) && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
         }
       }
       tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
@@ -421,5 +491,48 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  const branches = readOpsBranches(repoRoot);
+  const taskStatusById = new Map<string, string>();
+  const taskExpiredById = new Map<string, boolean>();
+  for (const ti of tasks) {
+    {
+      taskStatusById.set(ti.id, ti.status);
+      taskExpiredById.set(ti.id, ti.hasExpiredLease);
+    }
+  }
+  const liveWorkers = [] as OpsLiveWorkerItem[];
+  const seenWorkerTasks = new Set<string>();
+  for (const hbr of hbRows) {
+    {
+      const ph = String((hbr["phase"] ?? "stopped"));
+      if (ph === "stopped") {
+        continue;
+      }
+      const tid = String((hbr["task"] ?? ""));
+      const tst = taskStatusById.get(tid);
+      if ((tst === "done") || (taskExpiredById.get(tid) === true)) {
+        continue;
+      }
+      const rawPid = Number((hbr["pid"] ?? 0));
+      const pidOpt = rawPid > 0 ? rawPid : undefined;
+      const alive = pidOpt !== undefined ? isLocalPidAlive(pidOpt) : true;
+      if (!(alive)) {
+        continue;
+      }
+      seenWorkerTasks.add(tid);
+      liveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": Number((hbr["epoch"] ?? 1)), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
+    }
+  }
+  for (const ti of tasks) {
+    if ((ti.status === "claimed") && !(ti.hasExpiredLease) && (ti.leaseAgent !== undefined) && !(seenWorkerTasks.has(ti.id))) {
+      {
+        const ep = ti.leaseEpoch ?? 1;
+        const matchedBranch = branches.workerBranches.find(((b: string) => b.includes(ti.id)));
+        seenWorkerTasks.add(ti.id);
+        liveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
+      }
+    }
+  }
+  liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
+  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
 };

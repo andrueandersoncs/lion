@@ -180,6 +180,7 @@
         "makeBoundsAcc",
         "mergeBoundsInto",
         "minus",
+        "proofSpecLogicError",
         "quadraticBoundsOf",
         "ratioBoundsOf",
         "solve",
@@ -13433,271 +13434,275 @@
                 "using"
               ]
             ],
-        [
-          "if",
-          [
-            "=",
-            "rawUsing",
             [
-              "undefined"
-            ]
-          ],
-          [
-            "begin",
+              "if",
+              [
+                "=",
+                "rawUsing",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "rawUsing"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "proofSpecLogicError",
+                      [
+                        "quote",
+                        "proof/prove"
+                      ],
+                      [
+                        "quote",
+                        "using list"
+                      ],
+                      [
+                        "show",
+                        "rawUsing"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "lemmas",
+              [
+                "array/make"
+              ],
+              "VerifiedLemma[]"
+            ],
+            [
+              "for-of",
+              "item",
+              "rawUsing",
+              [
+                "define",
+                "goal",
+                [
+                  "cond",
+                  [
+                    [
+                      "isRecord",
+                      "item"
+                    ],
+                    [
+                      ".call",
+                      "provedGoals",
+                      "get",
+                      "item"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "or",
+                    [
+                      "or",
+                      [
+                        "not",
+                        [
+                          "isRecord",
+                          "item"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "item",
+                            "proved"
+                          ],
+                          true
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "verifyProof",
+                        "item"
+                      ]
+                    ]
+                  ],
+                  [
+                    "=",
+                    "goal",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      ".call",
+                      "Effect",
+                      "fail",
+                      [
+                        "proofSpecLogicError",
+                        [
+                          "quote",
+                          "proof/prove"
+                        ],
+                        [
+                          "quote",
+                          "using item"
+                        ],
+                        [
+                          "show",
+                          "item"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "exists",
+                [
+                  "cond",
+                  [
+                    [
+                      "isForm",
+                      "goal",
+                      [
+                        "quote",
+                        "not"
+                      ]
+                    ],
+                    [
+                      "existsParts",
+                      [
+                        "index",
+                        [
+                          ".",
+                          "goal",
+                          "parts"
+                        ],
+                        0
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "exists",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "lemmas",
+                    "push",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "body",
+                        [
+                          ".",
+                          "exists",
+                          "body"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "params",
+                        [
+                          ".",
+                          "exists",
+                          "params"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "proof",
+                        [
+                          ".",
+                          "item",
+                          "proof"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
             [
               "return",
               [
                 ".call",
                 "Effect",
                 "succeed",
-                [
-                  "array/make"
-                ]
+                "lemmas"
               ]
             ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              ".call",
-              [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              "rawUsing"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "logicError",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "The proof/prove option \"using\" must be a list of proved values, but found "
-                  ],
-                  [
-                    "show",
-                    "rawUsing"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "lemmas",
-          [
-            "array/make"
-          ],
-          "VerifiedLemma[]"
-        ],
-        [
-          "for-of",
-          "item",
-          "rawUsing",
-          [
-            "define",
-            "goal",
-            [
-              "cond",
-              [
-                [
-                  "isRecord",
-                  "item"
-                ],
-                [
-                  ".call",
-                  "provedGoals",
-                  "get",
-                  "item"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "undefined"
-                ]
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              "or",
-              [
-                "or",
-                [
-                  "or",
-                  [
-                    "not",
-                    [
-                      "isRecord",
-                      "item"
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      "=",
-                      [
-                        ".",
-                        "item",
-                        "proved"
-                      ],
-                      true
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "verifyProof",
-                    "item"
-                  ]
-                ]
-              ],
-              [
-                "=",
-                "goal",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "begin",
-              [
-                "return",
-                [
-                  "logicError",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "The proof/prove option \"using\" expects verified proofs returned by proof/prove, but found "
-                    ],
-                    [
-                      "show",
-                      "item"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ],
-          [
-            "define",
-            "exists",
-            [
-              "cond",
-              [
-                [
-                  "isForm",
-                  "goal",
-                  [
-                    "quote",
-                    "not"
-                  ]
-                ],
-                [
-                  "existsParts",
-                  [
-                    "index",
-                    [
-                      ".",
-                      "goal",
-                      "parts"
-                    ],
-                    0
-                  ]
-                ]
-              ],
-              [
-                "else",
-                [
-                  "undefined"
-                ]
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              "not",
-              [
-                "=",
-                "exists",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "begin",
-              [
-                ".call",
-                "lemmas",
-                "push",
-                [
-                  "object/spread",
-                  [
-                    "kv",
-                    "body",
-                    [
-                      ".",
-                      "exists",
-                      "body"
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "params",
-                    [
-                      ".",
-                      "exists",
-                      "params"
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "proof",
-                    [
-                      ".",
-                      "item",
-                      "proof"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "Effect",
-            "succeed",
-            "lemmas"
-          ]
-        ]
           ]
         ]
       ]
@@ -16901,49 +16906,58 @@
               [
                 "yield*",
                 [
-                  "logicError",
+                  ".call",
+                  "Effect",
+                  "fail",
                   [
-                    "template",
+                    "proofSpecLogicError",
                     [
                       "quote",
-                      "proof/bounds cannot solve waiting goal "
-                    ],
-                    [
-                      "show",
-                      [
-                        "?.",
-                        [
-                          "index",
-                          [
-                            ".",
-                            "choice",
-                            "waiting"
-                          ],
-                          0
-                        ],
-                        "goal"
-                      ]
+                      "proof/bounds"
                     ],
                     [
                       "quote",
-                      ": "
+                      "waiting goal"
                     ],
                     [
-                      "??",
+                      "template",
                       [
-                        "?.",
+                        "show",
                         [
-                          "index",
+                          "?.",
                           [
-                            ".",
-                            "choice",
-                            "waiting"
+                            "index",
+                            [
+                              ".",
+                              "choice",
+                              "waiting"
+                            ],
+                            0
                           ],
-                          0
-                        ],
-                        "why"
+                          "goal"
+                        ]
                       ],
-                      ""
+                      [
+                        "quote",
+                        ": "
+                      ],
+                      [
+                        "??",
+                        [
+                          "?.",
+                          [
+                            "index",
+                            [
+                              ".",
+                              "choice",
+                              "waiting"
+                            ],
+                            0
+                          ],
+                          "why"
+                        ],
+                        ""
+                      ]
                     ]
                   ]
                 ]
@@ -17118,12 +17132,18 @@
                 [
                   "yield*",
                   [
-                    "logicError",
+                    ".call",
+                    "Effect",
+                    "fail",
                     [
-                      "template",
+                      "proofSpecLogicError",
                       [
                         "quote",
-                        "proof/bounds expects a numeric target, but found a "
+                        "proof/bounds"
+                      ],
+                      [
+                        "quote",
+                        "numeric target"
                       ],
                       [
                         ".",
@@ -17133,10 +17153,6 @@
                           "sym"
                         ],
                         "kind"
-                      ],
-                      [
-                        "quote",
-                        "."
                       ]
                     ]
                   ]
@@ -17192,8 +17208,24 @@
                 [
                   "yield*",
                   [
-                    "logicError",
-                    "proof/bounds does not support nonlinear fractions with both a nonlinear numerator and symbolic denominator."
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "proofSpecLogicError",
+                      [
+                        "quote",
+                        "proof/bounds"
+                      ],
+                      [
+                        "quote",
+                        "nonlinear fraction"
+                      ],
+                      [
+                        "quote",
+                        "unsupported"
+                      ]
+                    ]
                   ]
                 ]
               ]

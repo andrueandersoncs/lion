@@ -1,0 +1,4255 @@
+{
+  "description": "Lifted from packages/agent/src/models.ts",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "tier"
+                ],
+                [
+                  "quote",
+                  "frontier-minimal"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "fromEntries",
+                [
+                  ".call",
+                  "FRONTIER_MINIMAL_TOOL_KEYS",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "key"
+                    ],
+                    [
+                      "array/make",
+                      "key",
+                      [
+                        "index",
+                        "AGENT_TOOL_SCHEMAS",
+                        "key"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/spread",
+                [
+                  "...",
+                  "AGENT_TOOL_SCHEMAS"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "enableShellExec"
+            ],
+            true
+          ],
+          [
+            "block",
+            [
+              "set-index!",
+              [
+                "as",
+                "base",
+                "Record<string, unknown>"
+              ],
+              [
+                "quote",
+                "shell-exec"
+              ],
+              [
+                "index",
+                "SHELL_EXEC_TOOL_SCHEMA",
+                [
+                  "quote",
+                  "shell-exec"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "base"
+        ]
+      ],
+      "export": true,
+      "name": "buildAgentToolSchemas",
+      "params": [
+        [
+          "options",
+          "BuildAgentToolSchemasOptions",
+          {}
+        ]
+      ],
+      "returns": "Record<string, unknown>",
+      "runtimeOnly": true
+    },
+    {
+      "body": {
+        "args": [
+          "as",
+          [
+            "??",
+            [
+              ".",
+              "call",
+              "input"
+            ],
+            {}
+          ],
+          "Record<string, unknown>"
+        ],
+        "id": [
+          ".",
+          "call",
+          "toolCallId"
+        ],
+        "tool": [
+          ".",
+          "call",
+          "toolName"
+        ]
+      },
+      "export": false,
+      "name": "toAgentToolCall",
+      "params": [
+        [
+          "call",
+          "{\n  readonly input?: unknown;\n  readonly toolCallId: string;\n  readonly toolName: string;\n}"
+        ]
+      ],
+      "returns": "AgentToolCall",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "requested",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            "SUBQ_MIN_RECOMMENDED_MAX_TOKENS",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              "requested"
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "normalizeMaxOutputTokens",
+      "params": [
+        [
+          "requested",
+          "number | undefined"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "cond",
+        [
+          [
+            "instanceof",
+            "err",
+            "Error"
+          ],
+          "err"
+        ],
+        [
+          "else",
+          [
+            "new",
+            "Error",
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              "err"
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "toError",
+      "params": [
+        [
+          "err",
+          "unknown"
+        ]
+      ],
+      "returns": "Error",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        ".call",
+        "Effect",
+        "catch",
+        [
+          "operation"
+        ],
+        [
+          "lambda",
+          [
+            "error"
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "attempt",
+                  [
+                    ".",
+                    "options",
+                    "maxRetries"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "isRetryableSubqError",
+                    "error"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    "error"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "delayMs",
+              [
+                "computeBackoffMs",
+                "attempt",
+                [
+                  ".",
+                  "options",
+                  "baseRetryDelayMs"
+                ],
+                [
+                  ".",
+                  "options",
+                  "maxRetryDelayMs"
+                ],
+                [
+                  ".call",
+                  "options",
+                  "random"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "next",
+              [
+                "runWithRetry",
+                "operation",
+                "options",
+                [
+                  "number/add",
+                  "attempt",
+                  1
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "delayMs",
+                    0
+                  ],
+                  [
+                    ".call",
+                    "Effect",
+                    "flatMap",
+                    [
+                      ".call",
+                      "Effect",
+                      "sleep",
+                      "delayMs"
+                    ],
+                    [
+                      "lambda",
+                      [],
+                      "next"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  "next"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "runWithRetry",
+      "params": [
+        [
+          "operation",
+          "() => Effect.Effect<A, Error>"
+        ],
+        [
+          "options",
+          "{\n    readonly baseRetryDelayMs: number;\n    readonly maxRetries: number;\n    readonly maxRetryDelayMs: number;\n    readonly random: () => number;\n  }"
+        ],
+        [
+          "attempt",
+          "number",
+          0
+        ]
+      ],
+      "returns": "Effect.Effect<A, Error>",
+      "runtimeOnly": true,
+      "typeParams": [
+        "A"
+      ]
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "modelId",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "modelId"
+            ],
+            "SUBQ_DEFAULT_MODEL_ID"
+          ]
+        ],
+        [
+          "define",
+          "reasoningEffort",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "reasoningEffort"
+            ],
+            [
+              "quote",
+              "high"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxConcurrentRequests",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "maxConcurrentRequests"
+              ],
+              "SUBQ_DEFAULT_MAX_CONCURRENT_REQUESTS"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxConcurrentInputTokens",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "maxConcurrentInputTokens"
+              ],
+              "SUBQ_DEFAULT_MAX_CONCURRENT_INPUT_TOKENS"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxRetries",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "maxRetries"
+              ],
+              4
+            ]
+          ]
+        ],
+        [
+          "define",
+          "baseRetryDelayMs",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "baseRetryDelayMs"
+              ],
+              250
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxRetryDelayMs",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            "baseRetryDelayMs",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "maxRetryDelayMs"
+              ],
+              8000
+            ]
+          ]
+        ],
+        [
+          "define",
+          "random",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "random"
+            ],
+            [
+              ".",
+              [
+                "global",
+                "Math"
+              ],
+              "random"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "clampedMaxOutputTokens",
+          [
+            "normalizeMaxOutputTokens",
+            [
+              ".",
+              "options",
+              "maxOutputTokens"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "apiKey",
+          [
+            "??",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "apiKey"
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                "SUBQ_API_KEY"
+              ]
+            ],
+            [
+              ".",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "env"
+              ],
+              "SUBQUADRATIC_API_KEY"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "model",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "model"
+            ],
+            [
+              "ts/call",
+              [
+                "createSubquadratic",
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "apiKey",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "apiKey": "apiKey"
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "baseURL"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "baseURL": [
+                            ".",
+                            "options",
+                            "baseURL"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "options",
+                            "fetch"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "fetch": [
+                            ".",
+                            "options",
+                            "fetch"
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "modelId"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "requestSemaphore",
+          [
+            ".call",
+            "Semaphore",
+            "makeUnsafe",
+            "maxConcurrentRequests"
+          ]
+        ],
+        [
+          "define",
+          "tokenSemaphore",
+          [
+            ".call",
+            "Semaphore",
+            "makeUnsafe",
+            "maxConcurrentInputTokens"
+          ]
+        ],
+        [
+          "define",
+          "withConcurrencyGate",
+          [
+            "lambda",
+            [
+              [
+                "estimatedTokens",
+                "number"
+              ],
+              [
+                "effect",
+                "Effect.Effect<any, Error>"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "tokenPermits",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "min",
+                  "maxConcurrentInputTokens",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "max",
+                    1,
+                    "estimatedTokens"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".call",
+                  "requestSemaphore",
+                  "withPermit",
+                  [
+                    "ts/call",
+                    [
+                      ".call",
+                      "tokenSemaphore",
+                      "withPermits",
+                      "tokenPermits"
+                    ],
+                    "effect"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "activeTools",
+          [
+            "buildAgentToolSchemas",
+            [
+              "object/spread",
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "enableShellExec"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {}
+                  ],
+                  [
+                    "else",
+                    {
+                      "enableShellExec": [
+                        ".",
+                        "options",
+                        "enableShellExec"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "tier"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {}
+                  ],
+                  [
+                    "else",
+                    {
+                      "tier": [
+                        ".",
+                        "options",
+                        "tier"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "invokeGenerate",
+          [
+            "lambda",
+            [
+              [
+                "prompt",
+                "AgentModelPrompt"
+              ],
+              [
+                "effort",
+                "SubqReasoningEffort"
+              ],
+              [
+                "maxOutputTokens",
+                "number | undefined"
+              ]
+            ],
+            [
+              ".call",
+              "Effect",
+              "tryPromise",
+              {
+                "catch": "toError",
+                "try": [
+                  "lambda",
+                  [],
+                  [
+                    "generateText",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              [
+                                ".",
+                                "prompt",
+                                "instructions"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            {}
+                          ],
+                          [
+                            "else",
+                            {
+                              "instructions": [
+                                ".",
+                                "prompt",
+                                "instructions"
+                              ]
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "prop",
+                        "maxRetries",
+                        0
+                      ],
+                      [
+                        "prop",
+                        "messages",
+                        [
+                          ".",
+                          "prompt",
+                          "messages"
+                        ]
+                      ],
+                      [
+                        "prop",
+                        "model",
+                        "model"
+                      ],
+                      [
+                        "prop",
+                        "providerOptions",
+                        {
+                          "subquadratic": {
+                            "reasoningEffort": "effort",
+                            "strictJsonSchema": true
+                          }
+                        }
+                      ],
+                      [
+                        "prop",
+                        "tools",
+                        [
+                          "as",
+                          [
+                            "as",
+                            "activeTools",
+                            "unknown"
+                          ],
+                          "ToolSet"
+                        ]
+                      ],
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "maxOutputTokens",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            {}
+                          ],
+                          [
+                            "else",
+                            {
+                              "maxOutputTokens": "maxOutputTokens"
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "toAgentResponse",
+          [
+            "lambda",
+            [
+              [
+                "res",
+                "{\n    readonly finishReason?: string | undefined;\n    readonly reasoning?: readonly {\n      readonly providerMetadata?: Record<string, unknown> | undefined;\n      readonly text?: string | undefined;\n      readonly type?: string | undefined;\n    }[];\n    readonly text?: string | undefined;\n    readonly toolCalls?: readonly {\n      readonly input?: unknown;\n      readonly toolCallId: string;\n      readonly toolName: string;\n    }[];\n    readonly usage?: {\n      readonly inputTokenDetails?:\n        | { readonly cacheReadTokens?: number | undefined }\n        | undefined;\n      readonly inputTokens?: number | undefined;\n      readonly outputTokenDetails?:\n        | { readonly reasoningTokens?: number | undefined }\n        | undefined;\n      readonly outputTokens?: number | undefined;\n    };\n  }"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "toolCalls",
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "res",
+                      "toolCalls"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  "map",
+                  "toAgentToolCall"
+                ]
+              ],
+              [
+                "define",
+                "reasoningInfo",
+                [
+                  "extractEncryptedReasoning",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "res",
+                      "reasoning"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "usage",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "res",
+                        "usage"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "extractUsage",
+                      [
+                        ".",
+                        "res",
+                        "usage"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "reasoningInfo",
+                            "encryptedReasoning"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "encryptedReasoning": [
+                            ".",
+                            "reasoningInfo",
+                            "encryptedReasoning"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "res",
+                            "finishReason"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "finishReason": [
+                            ".",
+                            "res",
+                            "finishReason"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "model",
+                    "modelId"
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "reasoningInfo",
+                            "reasoningText"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "reasoning": [
+                            ".",
+                            "reasoningInfo",
+                            "reasoningText"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          ".",
+                          "res",
+                          "text"
+                        ],
+                        {
+                          "text": [
+                            ".",
+                            "res",
+                            "text"
+                          ]
+                        }
+                      ],
+                      [
+                        "else",
+                        {}
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "toolCalls",
+                            "length"
+                          ],
+                          0
+                        ],
+                        {
+                          "toolCalls": "toolCalls"
+                        }
+                      ],
+                      [
+                        "else",
+                        {}
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "usage",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "usage": "usage"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "resolvedSystemPrompt",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "systemPrompt"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              "DEFAULT_AGENT_SYSTEM_PROMPT"
+            ],
+            [
+              "else",
+              [
+                ".",
+                "options",
+                "systemPrompt"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "generate": [
+              "lambda",
+              [
+                "request"
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "prompt",
+                  [
+                    "toModelPrompt",
+                    "request",
+                    [
+                      "object/spread",
+                      [
+                        "prop",
+                        "provider",
+                        [
+                          "quote",
+                          "subq"
+                        ]
+                      ],
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                "resolvedSystemPrompt",
+                                "length"
+                              ],
+                              0
+                            ],
+                            {
+                              "systemPrompt": "resolvedSystemPrompt"
+                            }
+                          ],
+                          [
+                            "else",
+                            {}
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "estimatedInput",
+                  [
+                    "number/add",
+                    [
+                      "estimateMessagesTokens",
+                      [
+                        ".",
+                        "prompt",
+                        "messages"
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "prompt",
+                            "instructions"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "else",
+                        [
+                          "estimateTokens",
+                          [
+                            ".",
+                            "prompt",
+                            "instructions"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "withConcurrencyGate",
+                    "estimatedInput",
+                    [
+                      "effect/gen",
+                      [
+                        "define",
+                        "first",
+                        [
+                          "yield*",
+                          [
+                            "runWithRetry",
+                            [
+                              "lambda",
+                              [],
+                              [
+                                "invokeGenerate",
+                                "prompt",
+                                "reasoningEffort",
+                                "clampedMaxOutputTokens"
+                              ]
+                            ],
+                            {
+                              "baseRetryDelayMs": "baseRetryDelayMs",
+                              "maxRetries": "maxRetries",
+                              "maxRetryDelayMs": "maxRetryDelayMs",
+                              "random": "random"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "parsed",
+                        [
+                          "toAgentResponse",
+                          "first"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "isLengthBlank",
+                        [
+                          "and",
+                          [
+                            "and",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "parsed",
+                                "finishReason"
+                              ],
+                              [
+                                "quote",
+                                "length"
+                              ]
+                            ],
+                            [
+                              "not",
+                              [
+                                "and",
+                                [
+                                  ".",
+                                  "parsed",
+                                  "text"
+                                ],
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    [
+                                      ".",
+                                      "parsed",
+                                      "text"
+                                    ],
+                                    "length"
+                                  ],
+                                  0
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              "??",
+                              [
+                                "?.",
+                                [
+                                  ".",
+                                  "parsed",
+                                  "toolCalls"
+                                ],
+                                "length"
+                              ],
+                              0
+                            ],
+                            0
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "not",
+                          "isLengthBlank"
+                        ],
+                        [
+                          "block",
+                          [
+                            "return",
+                            "parsed"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "recovered",
+                        [
+                          "yield*",
+                          [
+                            "runWithRetry",
+                            [
+                              "lambda",
+                              [],
+                              [
+                                "invokeGenerate",
+                                "prompt",
+                                [
+                                  "quote",
+                                  "low"
+                                ],
+                                [
+                                  "undefined"
+                                ]
+                              ]
+                            ],
+                            {
+                              "baseRetryDelayMs": "baseRetryDelayMs",
+                              "maxRetries": "maxRetries",
+                              "maxRetryDelayMs": "maxRetryDelayMs",
+                              "random": "random"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "recoveredParsed",
+                        [
+                          "toAgentResponse",
+                          "recovered"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          [
+                            "not",
+                            [
+                              "and",
+                              [
+                                ".",
+                                "recoveredParsed",
+                                "text"
+                              ],
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "recoveredParsed",
+                                    "text"
+                                  ],
+                                  "length"
+                                ],
+                                0
+                              ]
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              "??",
+                              [
+                                "?.",
+                                [
+                                  ".",
+                                  "recoveredParsed",
+                                  "toolCalls"
+                                ],
+                                "length"
+                              ],
+                              0
+                            ],
+                            0
+                          ]
+                        ],
+                        [
+                          "block",
+                          [
+                            "return",
+                            [
+                              "yield*",
+                              [
+                                ".call",
+                                "Effect",
+                                "fail",
+                                [
+                                  "new",
+                                  "Error",
+                                  [
+                                    "quote",
+                                    "SubQ Savant exhausted output tokens on reasoning (finish_reason=length, empty content) even after low-effort recovery."
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        "recoveredParsed"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "summarize": [
+              "lambda",
+              [
+                "messages"
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "transcript",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "messages",
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "m"
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "["
+                          ],
+                          [
+                            ".",
+                            "m",
+                            "role"
+                          ],
+                          [
+                            "quote",
+                            "] "
+                          ],
+                          [
+                            ".",
+                            "m",
+                            "content"
+                          ]
+                        ]
+                      ]
+                    ],
+                    "join",
+                    [
+                      "quote",
+                      "\n"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "prompt",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Summarize the key facts, decisions, and open work from this agent conversation concisely:\n\n"
+                    ],
+                    "transcript"
+                  ]
+                ],
+                [
+                  "define",
+                  "estimatedInput",
+                  [
+                    "estimateTokens",
+                    "prompt"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "withConcurrencyGate",
+                    "estimatedInput",
+                    [
+                      "runWithRetry",
+                      [
+                        "lambda",
+                        [],
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          {
+                            "catch": "toError",
+                            "try": [
+                              "ts/async-lambda",
+                              [],
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "res",
+                                  [
+                                    "ts/await",
+                                    [
+                                      "generateText",
+                                      {
+                                        "maxRetries": 0,
+                                        "model": "model",
+                                        "prompt": "prompt",
+                                        "providerOptions": {
+                                          "subquadratic": {
+                                            "reasoningEffort": [
+                                              "quote",
+                                              "low"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  [
+                                    ".",
+                                    "res",
+                                    "text"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          }
+                        ]
+                      ],
+                      {
+                        "baseRetryDelayMs": "baseRetryDelayMs",
+                        "maxRetries": "maxRetries",
+                        "maxRetryDelayMs": "maxRetryDelayMs",
+                        "random": "random"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        ]
+      ],
+      "export": true,
+      "name": "createSubqModelAdapter",
+      "params": [
+        [
+          "options",
+          "SubqModelAdapterOptions",
+          {}
+        ]
+      ],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "modelId",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "modelId"
+            ],
+            "FIREWORKS_DEFAULT_MODEL_ID"
+          ]
+        ],
+        [
+          "define",
+          "apiKey",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "apiKey"
+            ],
+            [
+              ".",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "env"
+              ],
+              "FIREWORKS_API_KEY"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "model",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "model"
+            ],
+            [
+              "ts/call",
+              [
+                "createFireworks",
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "apiKey",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        {}
+                      ],
+                      [
+                        "else",
+                        {
+                          "apiKey": "apiKey"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "modelId"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "activeTools",
+          [
+            "buildAgentToolSchemas",
+            [
+              "object/spread",
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "enableShellExec"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {}
+                  ],
+                  [
+                    "else",
+                    {
+                      "enableShellExec": [
+                        ".",
+                        "options",
+                        "enableShellExec"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "tier"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {}
+                  ],
+                  [
+                    "else",
+                    {
+                      "tier": [
+                        ".",
+                        "options",
+                        "tier"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "resolvedSystemPrompt",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "systemPrompt"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              "DEFAULT_AGENT_SYSTEM_PROMPT"
+            ],
+            [
+              "else",
+              [
+                ".",
+                "options",
+                "systemPrompt"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "generate": [
+              "lambda",
+              [
+                "request"
+              ],
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": "toError",
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "prompt",
+                        [
+                          "toModelPrompt",
+                          "request",
+                          [
+                            "object/spread",
+                            [
+                              "prop",
+                              "provider",
+                              [
+                                "quote",
+                                "fireworks"
+                              ]
+                            ],
+                            [
+                              "...",
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "number/greaterThan",
+                                    [
+                                      ".",
+                                      "resolvedSystemPrompt",
+                                      "length"
+                                    ],
+                                    0
+                                  ],
+                                  {
+                                    "systemPrompt": "resolvedSystemPrompt"
+                                  }
+                                ],
+                                [
+                                  "else",
+                                  {}
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "res",
+                        [
+                          "ts/await",
+                          [
+                            "generateText",
+                            [
+                              "object/spread",
+                              [
+                                "...",
+                                [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      [
+                                        ".",
+                                        "prompt",
+                                        "instructions"
+                                      ],
+                                      [
+                                        "undefined"
+                                      ]
+                                    ],
+                                    {}
+                                  ],
+                                  [
+                                    "else",
+                                    {
+                                      "instructions": [
+                                        ".",
+                                        "prompt",
+                                        "instructions"
+                                      ]
+                                    }
+                                  ]
+                                ]
+                              ],
+                              [
+                                "prop",
+                                "messages",
+                                [
+                                  ".",
+                                  "prompt",
+                                  "messages"
+                                ]
+                              ],
+                              [
+                                "prop",
+                                "model",
+                                "model"
+                              ],
+                              [
+                                "prop",
+                                "tools",
+                                [
+                                  "as",
+                                  [
+                                    "as",
+                                    "activeTools",
+                                    "unknown"
+                                  ],
+                                  "ToolSet"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "toolCalls",
+                        [
+                          ".call",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "res",
+                              "toolCalls"
+                            ],
+                            [
+                              "array/make"
+                            ]
+                          ],
+                          "map",
+                          "toAgentToolCall"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "usage",
+                        [
+                          "extractUsage",
+                          [
+                            ".",
+                            "res",
+                            "usage"
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          "object/spread",
+                          [
+                            "prop",
+                            "finishReason",
+                            [
+                              ".",
+                              "res",
+                              "finishReason"
+                            ]
+                          ],
+                          [
+                            "prop",
+                            "model",
+                            "modelId"
+                          ],
+                          [
+                            "...",
+                            [
+                              "cond",
+                              [
+                                [
+                                  ".",
+                                  "res",
+                                  "text"
+                                ],
+                                {
+                                  "text": [
+                                    ".",
+                                    "res",
+                                    "text"
+                                  ]
+                                }
+                              ],
+                              [
+                                "else",
+                                {}
+                              ]
+                            ]
+                          ],
+                          [
+                            "...",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    "toolCalls",
+                                    "length"
+                                  ],
+                                  0
+                                ],
+                                {
+                                  "toolCalls": "toolCalls"
+                                }
+                              ],
+                              [
+                                "else",
+                                {}
+                              ]
+                            ]
+                          ],
+                          [
+                            "...",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "usage",
+                                  [
+                                    "undefined"
+                                  ]
+                                ],
+                                {}
+                              ],
+                              [
+                                "else",
+                                {
+                                  "usage": "usage"
+                                }
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            "summarize": [
+              "lambda",
+              [
+                "messages"
+              ],
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": "toError",
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "transcript",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            "messages",
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                "m"
+                              ],
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "["
+                                ],
+                                [
+                                  ".",
+                                  "m",
+                                  "role"
+                                ],
+                                [
+                                  "quote",
+                                  "] "
+                                ],
+                                [
+                                  ".",
+                                  "m",
+                                  "content"
+                                ]
+                              ]
+                            ]
+                          ],
+                          "join",
+                          [
+                            "quote",
+                            "\n"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "res",
+                        [
+                          "ts/await",
+                          [
+                            "generateText",
+                            {
+                              "model": "model",
+                              "prompt": [
+                                "template",
+                                [
+                                  "quote",
+                                  "Summarize the key facts, decisions, and open work from this agent conversation concisely:\n\n"
+                                ],
+                                "transcript"
+                              ]
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".",
+                          "res",
+                          "text"
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          }
+        ]
+      ],
+      "export": true,
+      "name": "createFireworksModelAdapter",
+      "params": [
+        [
+          "options",
+          "FireworksModelAdapterOptions",
+          {}
+        ]
+      ],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "normalized",
+          [
+            ".call",
+            [
+              "??",
+              [
+                "ts/opt-mcall",
+                "raw",
+                "trim"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "normalized",
+              [
+                "quote",
+                "frontier-minimal"
+              ]
+            ],
+            [
+              "=",
+              "normalized",
+              [
+                "quote",
+                "guided-scaffold"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              "normalized"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "fallback"
+        ]
+      ],
+      "export": false,
+      "name": "resolveExplicitTier",
+      "params": [
+        [
+          "raw",
+          "string | undefined"
+        ],
+        [
+          "fallback",
+          "AgentHarnessTier"
+        ]
+      ],
+      "returns": "AgentHarnessTier",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "explicit",
+          [
+            "ts/opt-mcall",
+            [
+              ".",
+              "env",
+              "LION_AGENT_PROVIDER"
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "define",
+          "subqKey",
+          [
+            "??",
+            [
+              ".",
+              "env",
+              "SUBQ_API_KEY"
+            ],
+            [
+              ".",
+              "env",
+              "SUBQUADRATIC_API_KEY"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "useSubq",
+          [
+            "or",
+            [
+              "or",
+              [
+                "=",
+                "explicit",
+                [
+                  "quote",
+                  "subq"
+                ]
+              ],
+              [
+                "=",
+                "explicit",
+                [
+                  "quote",
+                  "subquadratic"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "explicit",
+                  [
+                    "quote",
+                    "fireworks"
+                  ]
+                ]
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Boolean"
+                ],
+                "subqKey"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "systemPrompt",
+          [
+            "??",
+            [
+              ".",
+              "env",
+              "LION_AGENT_SYSTEM_PROMPT"
+            ],
+            "DEFAULT_AGENT_SYSTEM_PROMPT"
+          ]
+        ],
+        [
+          "if",
+          "useSubq",
+          [
+            "block",
+            [
+              "define",
+              "modelId",
+              [
+                "??",
+                [
+                  ".",
+                  "env",
+                  "SUBQ_MODEL_ID"
+                ],
+                "SUBQ_DEFAULT_MODEL_ID"
+              ]
+            ],
+            [
+              "define",
+              "rawEffort",
+              [
+                "ts/opt-mcall",
+                [
+                  ".",
+                  "env",
+                  "SUBQ_REASONING_EFFORT"
+                ],
+                "toLowerCase"
+              ]
+            ],
+            [
+              "define",
+              "reasoningEffort",
+              [
+                "cond",
+                [
+                  [
+                    "or",
+                    [
+                      "=",
+                      "rawEffort",
+                      [
+                        "quote",
+                        "low"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "rawEffort",
+                      [
+                        "quote",
+                        "max"
+                      ]
+                    ]
+                  ],
+                  "rawEffort"
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "high"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tier",
+              [
+                "resolveExplicitTier",
+                [
+                  ".",
+                  "env",
+                  "LION_AGENT_TIER"
+                ],
+                [
+                  "quote",
+                  "frontier-minimal"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "profile",
+              [
+                "index",
+                "AGENT_TIER_PROFILES",
+                "tier"
+              ]
+            ],
+            [
+              "define",
+              "pricing",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "modelId",
+                    "SUBQ_DEFAULT_MODEL_ID"
+                  ],
+                  "SUBQ_SAVANT_PRICING_PER_MILLION"
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "prop",
+                  "autoCompactMode",
+                  [
+                    ".",
+                    "profile",
+                    "autoCompactMode"
+                  ]
+                ],
+                [
+                  "prop",
+                  "compactThreshold",
+                  "SUBQ_DEFAULT_COMPACT_THRESHOLD"
+                ],
+                [
+                  "prop",
+                  "contextLimit",
+                  "SUBQ_DEFAULT_CONTEXT_LIMIT"
+                ],
+                [
+                  "prop",
+                  "contextWindow",
+                  "SUBQ_DEFAULT_CONTEXT_WINDOW"
+                ],
+                [
+                  "prop",
+                  "model",
+                  [
+                    "createSubqModelAdapter",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "subqKey",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            {}
+                          ],
+                          [
+                            "else",
+                            {
+                              "apiKey": "subqKey"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "prop",
+                        "modelId",
+                        "modelId"
+                      ],
+                      [
+                        "prop",
+                        "reasoningEffort",
+                        "reasoningEffort"
+                      ],
+                      [
+                        "prop",
+                        "systemPrompt",
+                        "systemPrompt"
+                      ],
+                      [
+                        "prop",
+                        "tier",
+                        "tier"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "prop",
+                  "modelId",
+                  "modelId"
+                ],
+                [
+                  "...",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "pricing",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      {}
+                    ],
+                    [
+                      "else",
+                      {
+                        "pricingPerMillionTokens": "pricing"
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "prop",
+                  "provider",
+                  [
+                    "quote",
+                    "subq"
+                  ]
+                ],
+                [
+                  "prop",
+                  "systemPrompt",
+                  "systemPrompt"
+                ],
+                [
+                  "prop",
+                  "tier",
+                  "tier"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "modelId",
+          [
+            "??",
+            [
+              ".",
+              "env",
+              "FIREWORKS_MODEL_ID"
+            ],
+            "FIREWORKS_DEFAULT_MODEL_ID"
+          ]
+        ],
+        [
+          "define",
+          "fireworksKey",
+          [
+            ".",
+            "env",
+            "FIREWORKS_API_KEY"
+          ]
+        ],
+        [
+          "define",
+          "tier",
+          [
+            "resolveExplicitTier",
+            [
+              ".",
+              "env",
+              "LION_AGENT_TIER"
+            ],
+            [
+              "quote",
+              "guided-scaffold"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "profile",
+          [
+            "index",
+            "AGENT_TIER_PROFILES",
+            "tier"
+          ]
+        ],
+        [
+          "return",
+          {
+            "autoCompactMode": [
+              ".",
+              "profile",
+              "autoCompactMode"
+            ],
+            "compactThreshold": "FIREWORKS_DEFAULT_COMPACT_THRESHOLD",
+            "contextLimit": "FIREWORKS_DEFAULT_CONTEXT_LIMIT",
+            "model": [
+              "createFireworksModelAdapter",
+              [
+                "object/spread",
+                [
+                  "...",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "fireworksKey",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      {}
+                    ],
+                    [
+                      "else",
+                      {
+                        "apiKey": "fireworksKey"
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "prop",
+                  "modelId",
+                  "modelId"
+                ],
+                [
+                  "prop",
+                  "systemPrompt",
+                  "systemPrompt"
+                ],
+                [
+                  "prop",
+                  "tier",
+                  "tier"
+                ]
+              ]
+            ],
+            "modelId": "modelId",
+            "provider": [
+              "quote",
+              "fireworks"
+            ],
+            "systemPrompt": "systemPrompt",
+            "tier": "tier"
+          }
+        ]
+      ],
+      "export": true,
+      "name": "resolveAgentModelFromEnv",
+      "params": [
+        [
+          "env",
+          "Readonly<Record<string, string | undefined>>",
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "env"
+          ]
+        ]
+      ],
+      "returns": "ResolvedAgentModelConfig",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "agent-models",
+  "target": "packages/agent/src/models.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "@ai-sdk/fireworks",
+      "names": [
+        "createFireworks"
+      ]
+    },
+    {
+      "from": "@ai-sdk/subquadratic",
+      "names": [
+        "createSubquadratic"
+      ]
+    },
+    {
+      "from": "ai",
+      "names": [
+        "generateText",
+        "tool"
+      ],
+      "typeNames": [
+        "LanguageModel",
+        "ModelMessage",
+        "ToolSet"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect",
+        "Semaphore"
+      ]
+    },
+    {
+      "from": "zod",
+      "names": [
+        "z"
+      ]
+    },
+    {
+      "from": "./governance.ts",
+      "typeNames": [
+        "AtifTrajectoryExport"
+      ]
+    },
+    {
+      "from": "./model-helpers.ts",
+      "names": [
+        "computeBackoffMs",
+        "estimateMessagesTokens",
+        "extractEncryptedReasoning",
+        "extractUsage",
+        "isRetryableSubqError",
+        "toModelPrompt"
+      ]
+    },
+    {
+      "from": "./replay.ts",
+      "names": [
+        "ReplayDriftError as ReplayDriftErrorImpl"
+      ],
+      "typeNames": [
+        "AtifTrajectoryDiff as AtifTrajectoryDiffSpec",
+        "RecordedModelTurn as RecordedModelTurnSpec",
+        "RecordingModelAdapter as RecordingModelAdapterSpec",
+        "ReplayModelAdapterOptions as ReplayModelAdapterOptionsSpec",
+        "ReplayModelAdapter as ReplayModelAdapterSpec"
+      ]
+    },
+    {
+      "from": "./runtime.ts",
+      "names": [
+        "estimateTokens"
+      ],
+      "typeNames": [
+        "AgentAutoCompactMode",
+        "AgentModelPricing",
+        "AgentModelRequest",
+        "AgentModelResponse",
+        "AgentResourceMeter",
+        "AgentToolCall",
+        "ModelAdapter"
+      ]
+    }
+  ],
+  "interfaces": {
+    "AgentTierProfile": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly description: string;\n  readonly tier: AgentHarnessTier;\n}",
+    "BuildAgentToolSchemasOptions": "{\n  readonly enableShellExec?: boolean;\n  readonly tier?: AgentHarnessTier;\n}",
+    "ToModelMessagesOptions": "{\n  readonly provider?: AgentModelProvider;\n  readonly systemPrompt?: string;\n}",
+    "AgentModelPrompt": "{\n  readonly instructions?: string;\n  readonly messages: ModelMessage[];\n}",
+    "SubqModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly baseRetryDelayMs?: number;\n  readonly baseURL?: string;\n  readonly enableShellExec?: boolean;\n  readonly fetch?: typeof fetch;\n  readonly maxConcurrentInputTokens?: number;\n  readonly maxConcurrentRequests?: number;\n  readonly maxOutputTokens?: number;\n  readonly maxRetries?: number;\n  readonly maxRetryDelayMs?: number;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly random?: () => number;\n  readonly reasoningEffort?: SubqReasoningEffort;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
+    "FireworksModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly enableShellExec?: boolean;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
+    "ResolvedAgentModelConfig": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly model: ModelAdapter;\n  readonly modelId: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly provider: AgentModelProvider;\n  readonly systemPrompt: string;\n  readonly tier: AgentHarnessTier;\n}"
+  },
+  "types": {
+    "SubqReasoningEffort": "\"high\" | \"low\" | \"max\"",
+    "AgentModelProvider": "\"fireworks\" | \"subq\"",
+    "AgentHarnessTier": "\"frontier-minimal\" | \"guided-scaffold\"",
+    "AtifTrajectoryDiff": "AtifTrajectoryDiffSpec",
+    "RecordedModelTurn": "RecordedModelTurnSpec",
+    "RecordingModelAdapter": "RecordingModelAdapterSpec",
+    "ReplayModelAdapter": "ReplayModelAdapterSpec",
+    "ReplayModelAdapterOptions": "ReplayModelAdapterOptionsSpec"
+  },
+  "constants": [
+    {
+      "export": true,
+      "name": "SUBQ_DEFAULT_MODEL_ID",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "quote",
+          "subq-savant-1.4"
+        ],
+        "const"
+      ]
+    },
+    {
+      "export": true,
+      "name": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+      "runtimeOnly": true,
+      "value": 256000
+    },
+    {
+      "export": true,
+      "name": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+      "runtimeOnly": true,
+      "value": 200
+    },
+    {
+      "export": true,
+      "name": "SUBQ_DEFAULT_CONTEXT_WINDOW",
+      "runtimeOnly": true,
+      "value": 4000000
+    },
+    {
+      "export": true,
+      "name": "SUBQ_DEFAULT_MAX_CONCURRENT_REQUESTS",
+      "runtimeOnly": true,
+      "value": 10
+    },
+    {
+      "export": true,
+      "name": "SUBQ_DEFAULT_MAX_CONCURRENT_INPUT_TOKENS",
+      "runtimeOnly": true,
+      "value": 5000000
+    },
+    {
+      "export": true,
+      "name": "SUBQ_MIN_RECOMMENDED_MAX_TOKENS",
+      "runtimeOnly": true,
+      "value": 16000
+    },
+    {
+      "export": true,
+      "name": "SUBQ_SAVANT_PRICING_PER_MILLION",
+      "runtimeOnly": true,
+      "type": "AgentModelPricing",
+      "value": {
+        "cachedInput": 0.01,
+        "input": 0.1,
+        "output": 0.5
+      }
+    },
+    {
+      "export": true,
+      "name": "FIREWORKS_DEFAULT_MODEL_ID",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "quote",
+          "accounts/fireworks/routers/kimi-k2p5-turbo"
+        ],
+        "const"
+      ]
+    },
+    {
+      "export": true,
+      "name": "FIREWORKS_DEFAULT_COMPACT_THRESHOLD",
+      "runtimeOnly": true,
+      "value": 4000
+    },
+    {
+      "export": true,
+      "name": "FIREWORKS_DEFAULT_CONTEXT_LIMIT",
+      "runtimeOnly": true,
+      "value": 40
+    },
+    {
+      "export": true,
+      "name": "AGENT_TIER_PROFILES",
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Record<AgentHarnessTier, AgentTierProfile>\n>",
+      "value": {
+        "frontier-minimal": {
+          "autoCompactMode": [
+            "quote",
+            "overflow_only"
+          ],
+          "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+          "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+          "description": [
+            "quote",
+            "Minimal frontier-model profile: overflow-only fallback compaction, declarative context curation, and lean high-leverage tools."
+          ],
+          "tier": [
+            "quote",
+            "frontier-minimal"
+          ]
+        },
+        "guided-scaffold": {
+          "autoCompactMode": [
+            "quote",
+            "threshold"
+          ],
+          "compactThreshold": "FIREWORKS_DEFAULT_COMPACT_THRESHOLD",
+          "contextLimit": "FIREWORKS_DEFAULT_CONTEXT_LIMIT",
+          "description": [
+            "quote",
+            "Guided lower-tier profile: automatic threshold compaction and full explicit structured retrieval tool suite."
+          ],
+          "tier": [
+            "quote",
+            "guided-scaffold"
+          ]
+        }
+      }
+    },
+    {
+      "export": true,
+      "name": "DEFAULT_AGENT_SYSTEM_PROMPT",
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          "array/make",
+          [
+            "quote",
+            "You run inside Lion's declarative reactive agent loop: each turn sends the active conversation view, executes any safe tools you call, and records every message, tool result, and decision in a lossless append-only Lion journal."
+          ],
+          [
+            "quote",
+            "How you plan and solve the task is yours to decide. Static workspace, recursion depth, tool-step, and budget boundaries are enforced by the host."
+          ],
+          [
+            "quote",
+            "Use lion-eval to run read-only Lion queries, aggregations, or proofs directly over the journal (including system_prompt, tool_schema, turn_history, subagent_run, message, session_message, active_decision, and tool_output_spill). Use subagent-invoke to delegate isolated subtasks on copy-on-write forks with optional custom instructions, returnSchemaJson, or trajectory capture. When shell-exec is enabled, pass a workload-matched timeout_s instead of polling."
+          ],
+          [
+            "quote",
+            "Working memory is curated declaratively via context-curate (omit, replace, or restore message seqs) without deleting L2 history; omit completed tool-call/result pairs together so tool pairing stays valid. Curate mainly at large subtask boundaries because editing earlier turns rebuilds provider prompt caches."
+          ],
+          [
+            "quote",
+            "Each turn appends a [harness] status line with turn count, active context size, cumulative tokens and cache hit rate, optional cost, and elapsed time. Reply without calling a tool when the task is complete."
+          ]
+        ],
+        "join",
+        [
+          "quote",
+          "\n\n"
+        ]
+      ]
+    },
+    {
+      "export": true,
+      "name": "AGENT_TOOL_SCHEMAS",
+      "runtimeOnly": true,
+      "value": {
+        "context-curate": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Declaratively omit, replace, or restore message seqs in the active prompt view while keeping immutable L2 messages intact."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "action": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "enum",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "omit"
+                      ],
+                      [
+                        "quote",
+                        "replace"
+                      ],
+                      [
+                        "quote",
+                        "restore"
+                      ]
+                    ]
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Curation operation to apply."
+                  ]
+                ],
+                "reason": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional rationale for omit, or null."
+                  ]
+                ],
+                "seqs": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "array",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ]
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Positive message sequence numbers to curate."
+                  ]
+                ],
+                "summary": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Concise replacement summary when action is replace, or null."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "edit-file": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Edit a file by replacing exactly one matching string."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "new-string": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Replacement text."
+                  ]
+                ],
+                "old-string": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Exact text to replace once."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "File path to edit."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "lion-check": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Statically analyze, lint, and generate RFC 6902 auto-fix patches for a Lion JSON program without running it."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "applyFixes": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Pass true to return patched program, or null/false."
+                  ]
+                ],
+                "programJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Lion JSON program as a string."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "lion-eval": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Evaluate a pure, read-only Lion JSON program (queries, aggregations, proofs, or spill inspection) inside the safeStdlib sandbox."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "programJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Lion JSON expression as a string."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "log-describe": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Inspect observed column shapes, row counts, and optional samples of journal relations."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "all": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Pass true to describe all relations, or null/false."
+                  ]
+                ],
+                "cursor": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Pagination cursor offset, or null."
+                  ]
+                ],
+                "includeSamples": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Pass true to include bounded sample rows, or null/false."
+                  ]
+                ],
+                "limit": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Maximum rows to inspect, or null."
+                  ]
+                ],
+                "relation": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Target relation name (defaults to message), or null."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "log-read": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Read a sequence-range window of immutable L2 messages from the current session."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "fromSeq": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Starting message sequence number, or null."
+                  ]
+                ],
+                "limit": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Maximum messages to return, or null."
+                  ]
+                ],
+                "toSeq": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Ending message sequence number, or null."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "log-search": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Run full-text BM25 search over journal relations such as message, agent_note, l0_entry, or tool_output_spill."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "limit": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Maximum matching rows, or null."
+                  ]
+                ],
+                "query": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Search terms."
+                  ]
+                ],
+                "relation": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relation to search (defaults to message), or null."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "memory-commit": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Commit structured Lion facts or rules to the agent's journaled LogicDatabase (agent_note, agent_decision, supersedes)."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "programJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Lion JSON mutation program."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "memory-preview": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Preview counterfactual changes against the agent's journaled Lion memory using assuming without mutating state."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "changesJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "JSON array of Lion change forms."
+                  ]
+                ],
+                "goalJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Lion find/query goal expression."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "memory-query": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Run a read-only Lion query over the agent's journaled LogicDatabase inside the safeStdlib sandbox."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "programJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Lion JSON query expression as a string."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "read-directory": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "List files in a directory."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Directory path to read."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "read-file": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Read a UTF-8 file from the workspace (middle-truncated with lossless spill when exceeding maxToolOutputChars)."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "File path to read."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "sessions-list": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "List archived prior agent sessions in reverse chronological order."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "limit": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Maximum sessions to return, or null."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "sessions-read": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Read a sequence window of immutable messages from an archived prior session."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "fromSeq": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Starting sequence number, or null."
+                  ]
+                ],
+                "limit": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Maximum messages to return, or null."
+                  ]
+                ],
+                "sessionId": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Archived session identifier."
+                  ]
+                ],
+                "toSeq": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Ending sequence number, or null."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "sessions-search": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Search archived prior session messages using Lion full-text retrieval."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "limit": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Maximum matching rows, or null."
+                  ]
+                ],
+                "query": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Search terms."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "subagent-invoke": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Spawn an isolated recursive CoW subagent fork sharing the host BudgetPool and depth/concurrency limits, with optional custom instructions, structured inputs, Lion returnSchemaJson, helper definitions, and lossless trajectory capture."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "allowedToolsJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional JSON array of tool names permitted on the child fork (all other tools are declaratively blocked via policy_blocked_tool), or null."
+                  ]
+                ],
+                "blockedToolsJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional JSON array of tool names declaratively blocked on the child fork via policy_blocked_tool, or null."
+                  ]
+                ],
+                "helperDefinitionsJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional JSON array of persisted Lion define forms to seed into the child fork, or null."
+                  ]
+                ],
+                "includeTrajectory": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Pass true to include the lossless child trajectory slice in the result, or null/false."
+                  ]
+                ],
+                "inputsJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional JSON object of structured inputs rendered with bounded secret redaction, or null."
+                  ]
+                ],
+                "instructions": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional child system prompt override (e.g. verbatim from system_prompt relation), or null."
+                  ]
+                ],
+                "maxSteps": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional child reconciliation step cap, or null."
+                  ]
+                ],
+                "returnSchemaJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional Lion schema JSON expression to validate the child's final return value, or null."
+                  ]
+                ],
+                "task": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Prompt/task for the child subagent."
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "export": true,
+      "name": "SHELL_EXEC_TOOL_SCHEMA",
+      "runtimeOnly": true,
+      "value": {
+        "shell-exec": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Execute a shell command inside the configured policy-gated sandbox with a workload-matched timeout_s."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "command": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Shell command to execute."
+                  ]
+                ],
+                "timeout_s": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Command timeout in seconds (bounded by host maxTimeoutS), or null for default."
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "export": false,
+      "name": "FRONTIER_MINIMAL_TOOL_KEYS",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "context-curate"
+          ],
+          [
+            "quote",
+            "edit-file"
+          ],
+          [
+            "quote",
+            "lion-check"
+          ],
+          [
+            "quote",
+            "lion-eval"
+          ],
+          [
+            "quote",
+            "memory-commit"
+          ],
+          [
+            "quote",
+            "read-directory"
+          ],
+          [
+            "quote",
+            "read-file"
+          ],
+          [
+            "quote",
+            "subagent-invoke"
+          ]
+        ],
+        "const"
+      ]
+    },
+    {
+      "export": true,
+      "name": "ReplayDriftError",
+      "runtimeOnly": true,
+      "value": "ReplayDriftErrorImpl"
+    }
+  ],
+  "reExports": [
+    {
+      "from": "./model-helpers.ts",
+      "names": [
+        "computeBackoffMs",
+        "formatResourceMeterLine",
+        "isEncryptedReasoningTrace",
+        "isRetryableSubqError",
+        "toModelMessages",
+        "toModelPrompt"
+      ]
+    },
+    {
+      "from": "./replay.ts",
+      "names": [
+        "atifToRecordedTurns",
+        "computeRequestFingerprint",
+        "createRecordingModelAdapter",
+        "createReplayModelAdapter",
+        "diffAtifTrajectories",
+        "extractRecordedTurnsFromJournal"
+      ]
+    }
+  ]
+}

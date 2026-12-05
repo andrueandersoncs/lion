@@ -11,12 +11,6 @@
       ]
     },
     {
-      "from": "@/logic/bmc",
-      "names": [
-        "proofSpecLogicError"
-      ]
-    },
-    {
       "from": "@/logic/ltl-kernel",
       "fromSpec": "specs/ltl-kernel.lion.json",
       "names": [
@@ -44,6 +38,12 @@
       "from": "@/types/evaluation",
       "typeNames": [
         "EvaluationError"
+      ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "proofSpecLogicError"
       ]
     }
   ],

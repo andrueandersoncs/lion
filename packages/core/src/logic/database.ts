@@ -16,7 +16,7 @@ import { rewriteQueries } from "@/logic/magic";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { maintain, type Pass, type Rows } from "@/logic/maintain";
 import { addNet, aggregateKind, answer, answerKey, type Change, changedAnswers, each, EMPTY, forgetBehind, found, isHomeQuestion, keyColumns, type LogicEffect, Model, type NetCounts, readable, type Sink, splitNet, term, type Tuple, tupleOf, TupleSet, UNDIRECTED, undo, type Vars } from "@/logic/model";
-import { applyQueryOptions, type Assertion, assertionProblem, exampleOf, parseQueryOptions, validateRelationParts } from "@/logic/query-options";
+import { applyQueryOptions, type Assertion, assertionProblem, changeBreaksInvariantMsg, exampleOf, invariantRejectedMsg, mergeRuleAggregateMismatchMsg, mergeRuleColumnMismatchMsg, parseQueryOptions, validateRelationParts } from "@/logic/query-options";
 import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import { asked, components, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, mentioned, reachableFrom, stronglyConnected } from "@/logic/strata";
 import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isData, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, pushMap, type RelationInfo, type RelationMetadata, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
@@ -886,7 +886,7 @@ const commit = (database: LogicDatabase, describe: string, change: () => Undo, u
     undo();
     return Effect.fail(limitError);
   }
-  return upkeep.after.pipe(Effect.andThen(checkInvariants(database, database.invariants, `${describe} breaks an invariant, so nothing changed.`, facts, prev)), Effect.tap((() => (facts === undefined) || (database.spines.size === 0) ? Effect.void : syncSpinesAfterChange(database, facts.net()))), Effect.tap((() => Effect.sync((() => {
+  return upkeep.after.pipe(Effect.andThen(checkInvariants(database, database.invariants, changeBreaksInvariantMsg(describe), facts, prev)), Effect.tap((() => (facts === undefined) || (database.spines.size === 0) ? Effect.void : syncSpinesAfterChange(database, facts.net()))), Effect.tap((() => Effect.sync((() => {
   database.revision += 1;
   if (database.model !== undefined) {
     forgetBehind(database.model);
@@ -1007,7 +1007,7 @@ const checkAggregateShapes = (rules: readonly CompiledRule[]) => {
       const earlier = shapes.get(relation.name);
       if ((earlier !== undefined) && (earlier !== shape)) {
         const merge = mergeOption(relation);
-        return merge === undefined ? `Every rule that aggregates into "${relation.name}" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but ${show(rule.source)} differs from an earlier rule.` : `"${relation.name}" merges ${show(merge)}, so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but ${show(rule.source)} differs.`;
+        return merge === undefined ? mergeRuleAggregateMismatchMsg(relation.name, show(rule.source)) : mergeRuleColumnMismatchMsg(relation.name, show(merge), show(rule.source));
       }
       shapes.set(relation.name, shape);
     }
@@ -1594,7 +1594,7 @@ export const addInvariant = (database: LogicDatabase, invariant: Invariant) => {
   if (database.restoringSnapshot) {
     return register;
   }
-  return (checkInvariants(database, [invariant], "This invariant does not hold, so it was not added.")).pipe(Effect.andThen(register));
+  return (checkInvariants(database, [invariant], invariantRejectedMsg())).pipe(Effect.andThen(register));
 };
 
 /** Explains how a ground relation call holds, or why it does not, in `model`. */

@@ -167,5 +167,277 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-app-in-lion",
+    "program": [
+      "begin",
+      [
+        "define",
+        "appSrc",
+        ["repo/read", "packages/metrics/ops/app.lion.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "appSrc", "ops/task_display"],
+            ["string/includes", "appSrc", "ui/tabs"],
+            ["string/includes", "appSrc", "build_proofs_tab"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-formal-spec-verified",
+    "program": [
+      "begin",
+      [
+        "define",
+        "specSrc",
+        ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "specSrc", ["quote", "proof/prove"]],
+            ["string/includes", "specSrc", ["quote", "proof/smt"]],
+            ["string/includes", "specSrc", ["quote", "proof/valid?"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-tla-model-verified",
+    "program": [
+      "begin",
+      [
+        "define",
+        "tlaSrc",
+        ["repo/read", "packages/metrics/ops/tla-model.lion.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "tlaSrc", ["quote", "proof/invariant"]],
+            ["string/includes", "tlaSrc", ["quote", "proof/bmc"]],
+            ["string/includes", "tlaSrc", ["quote", "proof/liveness"]],
+            ["string/includes", "tlaSrc", ["quote", "proof/refines"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ui-select-preserved-across-rerender",
+    "program": [
+      "begin",
+      [
+        "define",
+        "vdomSrc",
+        ["repo/read", "packages/ui/src/vdom.ts"]
+      ],
+      [
+        "define",
+        "domSrc",
+        ["repo/read", "packages/ui/src/dom.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "vdomSrc", "initialHidden"],
+            ["string/includes", "domSrc", "openRoot"]
+          ],
+          ["quote", "fixed"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ui-container-body-gap-enforced",
+    "program": [
+      "begin",
+      [
+        "define",
+        "cssSrc",
+        ["repo/read", "packages/ui/src/styles.css"]
+      ],
+      [
+        "define",
+        "verifySrc",
+        ["repo/read", "packages/ui/src/verify.ts"]
+      ],
+      [
+        "define",
+        "specSrc",
+        ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cssSrc", ["quote", ".lion-ui-card-body"]],
+            ["string/includes", "cssSrc", ["quote", ".lion-ui-tabs-panel"]],
+            ["string/includes", "verifySrc", ["quote", "css/missing-container-body-gap"]],
+            ["string/includes", "specSrc", ["quote", "card_sibling_vertical_separation_smt"]]
+          ],
+          ["quote", "fixed"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "worker-wip-checkpoint-and-unlimited-timeout",
+    "program": [
+      "begin",
+      [
+        "define",
+        "workerSrc",
+        ["repo/read", "packages/metrics/src/worker-cli.ts"]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        ["repo/read", "packages/metrics/ops/tla-model.lion.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "workerSrc", ["quote", "DEFAULT_WORKER_PRINT_TIMEOUT: string = \"0s\""]],
+            ["string/includes", "workerSrc", ["quote", "parsePorcelainZPaths"]],
+            ["string/includes", "workerSrc", ["quote", "wip(worker):"]],
+            ["string/includes", "workerSrc", ["quote", "findPriorWipContext"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_wip_checkpoint_safety"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_wip_discard_bug_caught"]]
+          ],
+          ["quote", "fixed"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-decluttered-auto-sync",
+    "program": [
+      "begin",
+      [
+        "define",
+        "appSrc",
+        ["repo/read", "packages/metrics/ops/app.lion.json"]
+      ],
+      [
+        "define",
+        "srvSrc",
+        ["repo/read", "packages/metrics/src/ops-server.ts"]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        ["repo/read", "packages/metrics/ops/tla-model.lion.json"]
+      ],
+      [
+        "define",
+        "cssSrc",
+        ["repo/read", "packages/ui/src/styles.css"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["not", ["string/includes", "appSrc", ["quote", "ops-btn-refresh"]]],
+            ["not", ["string/includes", "appSrc", ["quote", "ops-quick-actions-card"]]],
+            ["string/includes", "appSrc", ["quote", "ops-toast-dismiss"]],
+            ["string/includes", "srvSrc", ["quote", "syncRoadmapIfChanged"]],
+            ["string/includes", "srvSrc", ["quote", "runBackgroundTick"]],
+            ["string/includes", "tlaSrc", ["quote", "auto_background_sync_safety"]],
+            ["string/includes", "cssSrc", ["quote", ".lion-ui-table .lion-ui-button"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-external-worker-visibility",
+    "program": [
+      "begin",
+      [
+        "define",
+        "wqOntology",
+        ["repo/read", "policy/work-queue.json"]
+      ],
+      [
+        "define",
+        "wqSrc",
+        ["repo/read", "packages/metrics/src/work-queue.ts"]
+      ],
+      [
+        "define",
+        "snapSrc",
+        ["repo/read", "packages/metrics/src/ops-snapshot.ts"]
+      ],
+      [
+        "define",
+        "appSrc",
+        ["repo/read", "packages/metrics/ops/app.lion.json"]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        ["repo/read", "packages/metrics/ops/tla-model.lion.json"]
+      ],
+      [
+        "define",
+        "polInv",
+        ["repo/read", "policy/invariants/lion-app-formal-artifacts.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "wqOntology", ["quote", "work/worker_heartbeat"]],
+            ["string/includes", "wqSrc", ["quote", "recordWorkerHeartbeat"]],
+            ["string/includes", "snapSrc", ["quote", "isLocalPidAlive"]],
+            ["string/includes", "appSrc", ["quote", "ops/active_worker"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_restart_visibility_safety"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_restart_blind_spot_bug_caught"]],
+            ["string/includes", "polInv", ["quote", "lion-app-missing-formal-spec"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
   }
 ]

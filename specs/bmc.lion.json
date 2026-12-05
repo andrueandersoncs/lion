@@ -96,6 +96,12 @@
       "typeNames": [
         "EvaluationError"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "proofSpecLogicError"
+      ]
     }
   ],
   "interfaces": {
@@ -162,44 +168,6 @@
       ]
     },
     {
-      "name": "proofSpecMsg",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "caller",
-          "string"
-        ],
-        [
-          "kind",
-          "string"
-        ],
-        [
-          "detail",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "body": [
-        "template",
-        "caller",
-        [
-          "quote",
-          " invalid spec ("
-        ],
-        "kind",
-        [
-          "quote",
-          "): "
-        ],
-        "detail",
-        [
-          "quote",
-          "."
-        ]
-      ]
-    },
-    {
       "name": "proofSpecError",
       "runtimeOnly": true,
       "params": [
@@ -218,48 +186,14 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        ".call",
+        "Effect",
+        "fail",
         [
-          "proofSpecMsg",
+          "proofSpecLogicError",
           "caller",
           "kind",
           "detail"
-        ]
-      ]
-    },
-    {
-      "name": "proofSpecLogicError",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "caller",
-          "string"
-        ],
-        [
-          "kind",
-          "string"
-        ],
-        [
-          "detail",
-          "string"
-        ]
-      ],
-      "returns": "LogicError",
-      "body": [
-        "new",
-        "LogicError",
-        [
-          "object/spread",
-          [
-            "kv",
-            "message",
-            [
-              "proofSpecMsg",
-              "caller",
-              "kind",
-              "detail"
-            ]
-          ]
         ]
       ]
     },
@@ -698,7 +632,7 @@
                 [
                   "mustReturn",
                   "label",
-                  "a goal or boolean",
+                  "goal or boolean",
                   "value"
                 ]
               ]

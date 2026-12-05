@@ -86,4 +86,21 @@ export const renderUi = (node: UiNode, container: HTMLElement, options: RenderUi
   ensureOutsideDismiss(container.ownerDocument);
   const vnode = lowerUiToVNode(node, { ...((options.classes ? { "classes": options.classes } : {  })), ...((options.onAction ? { "onAction": options.onAction } : {  })), "onSelectClose": closeSelect, "onSelectToggle": toggleSelect, ...((options.unstyled === undefined ? {  } : { "unstyled": options.unstyled })) });
   patchDom(container, vnode);
+  for (const openRoot of [...(OPEN_SELECTS)]) {
+    if (openRoot.isConnected === false) {
+      OPEN_SELECTS.delete(openRoot);
+    } else {
+      {
+        openRoot.classList.add("is-open");
+        const openTrigger = openRoot.querySelector<HTMLButtonElement>("[data-select-trigger]");
+        if (openTrigger) {
+          openTrigger.setAttribute("aria-expanded", "true");
+        }
+        const openMenu = openRoot.querySelector<HTMLElement>("[data-select-menu]");
+        if (openMenu) {
+          openMenu.hidden = false;
+        }
+      }
+    }
+  }
 };

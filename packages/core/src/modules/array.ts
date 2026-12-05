@@ -17,7 +17,7 @@ const MAX_RANGE = 1_000_000;
 const List = Schema.Array(Schema.Any);
 
 /** A list with an item in it, as Scheme's car and cdr take. */
-const Filled = List.check(Schema.isMinLength(1, { "expected": "a value that is not empty" }));
+const Filled = List.check(Schema.isMinLength(1, { "expected": "not empty" }));
 
 const keyResult = (input: string, value: unknown) =>
   ((typeof value) === "string") && (value !== "__proto__") ? Effect.succeed(value) : logicError(`array/group-by needs its function to give a record key, but for ${input} it gives ${show(value)}.`);

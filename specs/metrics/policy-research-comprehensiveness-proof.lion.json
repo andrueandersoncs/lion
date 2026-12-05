@@ -1,0 +1,541 @@
+{
+  "module": "metrics-policy-research-comprehensiveness-proof",
+  "target": "packages/metrics/src/policy/research-comprehensiveness-proof.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing that research/steps/01-frame.{src.,}json declares comprehensiveness_proof(4) and incomplete_comprehensiveness(3), every registered comprehensiveness_proof points to a valid Lion proof program (proof/prove + proof/valid? + counterfactual assuming) with covered >= universe > 0, and every research run added at or after 20261205-094500 ships a verified Lion proof of comprehensiveness.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "ComprehensivenessProofRecord": "{\n  readonly covered: number;\n  readonly probePath: string;\n  readonly run: string;\n  readonly stepFile: string;\n  readonly universe: number;\n}",
+    "ComprehensivenessIssue": "{\n  readonly detail: string;\n  readonly kind: string;\n  readonly subject: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "RESEARCH_STEPS_REL",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "research/steps"]
+    },
+    {
+      "name": "FRAME_FILES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          ["quote", "research/steps/01-frame.src.json"],
+          ["quote", "research/steps/01-frame.json"]
+        ],
+        "const"
+      ]
+    },
+    {
+      "name": "MANDATE_STEP_CUTOFF",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "20261205-094500"]
+    },
+    {
+      "name": "researchComprehensivenessProofExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectResearchComprehensivenessProofAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatResearchComprehensivenessProofHint",
+        "name": ["quote", "research-comprehensiveness-proof"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "isValidComprehensivenessCounts",
+      "export": true,
+      "doc": "Returns true iff universe > 0 and covered >= universe.",
+      "params": [
+        ["universe", "number"],
+        ["covered", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "universe", 0],
+        ["number/greaterThanOrEqualTo", "covered", "universe"]
+      ]
+    },
+    {
+      "name": "stepRequiresComprehensivenessProof",
+      "export": true,
+      "doc": "Returns true iff a timestamp-slug research step filename was introduced on or after the comprehensiveness mandate cutoff (20261205-094500).",
+      "params": [["stepFile", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "prefix",
+          [".call", "stepFile", "slice", 0, 15]
+        ],
+        [
+          "and",
+          ["boolean/not", ["=", [".call", "stepFile", "indexOf", ["quote", "-"]], -1]],
+          [".call", ["regex", "^\\d{8}-\\d{6}$", ""], "test", "prefix"],
+          ["string/greaterThanOrEqualTo", "prefix", "MANDATE_STEP_CUTOFF"]
+        ]
+      ]
+    },
+    {
+      "name": "findFrameRelationArity",
+      "export": false,
+      "params": [
+        ["program", "unknown"],
+        ["relName", "string"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "program"]],
+          ["block", ["return", 0]]
+        ],
+        [
+          "for-of",
+          "form",
+          "program",
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                [".call", ["global", "Array"], "isArray", "form"],
+                ["=", ["index", "form", 0], ["quote", "relation"]],
+                ["=", ["index", "form", 1], "relName"],
+                [".call", ["global", "Array"], "isArray", ["index", "form", 2]]
+              ],
+              ["block", ["return", [".", ["index", "form", 2], "length"]]]
+            ]
+          ]
+        ],
+        ["return", 0]
+      ]
+    },
+    {
+      "name": "scanStepFacts",
+      "export": false,
+      "params": [
+        ["stepFile", "string"],
+        ["program", "unknown"],
+        ["proofs", "Map<string, ComprehensivenessProofRecord>"],
+        ["mandatedRuns", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "program"]],
+          ["block", ["return"]]
+        ],
+        ["define", "isMandated", ["stepRequiresComprehensivenessProof", "stepFile"]],
+        [
+          "for-of",
+          "form",
+          "program",
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                ["not", [".call", ["global", "Array"], "isArray", "form"]],
+                ["not", ["=", ["index", "form", 0], ["quote", "fact"]]]
+              ],
+              ["block", ["continue"]]
+            ],
+            [
+              "for-of",
+              "atom",
+              [".call", "form", "slice", 1],
+              [
+                "block",
+                [
+                  "if",
+                  ["not", [".call", ["global", "Array"], "isArray", "atom"]],
+                  ["block", ["continue"]]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    "isMandated",
+                    ["=", ["index", "atom", 0], ["quote", "weighed_in"]],
+                    ["=", ["typeof", ["index", "atom", 2]], ["quote", "string"]]
+                  ],
+                  ["block", [".call", "mandatedRuns", "add", ["index", "atom", 2]]]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["=", ["index", "atom", 0], ["quote", "comprehensiveness_proof"]],
+                    ["=", ["typeof", ["index", "atom", 1]], ["quote", "string"]],
+                    ["=", ["typeof", ["index", "atom", 2]], ["quote", "number"]],
+                    ["=", ["typeof", ["index", "atom", 3]], ["quote", "number"]],
+                    ["=", ["typeof", ["index", "atom", 4]], ["quote", "string"]]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "proofs",
+                      "set",
+                      ["index", "atom", 1],
+                      {
+                        "covered": ["index", "atom", 3],
+                        "probePath": ["index", "atom", 4],
+                        "run": ["index", "atom", 1],
+                        "stepFile": "stepFile",
+                        "universe": ["index", "atom", 2]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validateComprehensivenessProbeFile",
+      "export": true,
+      "doc": "Validates that a registered comprehensiveness proof path exists inside research/probes/ and contains proof/prove, proof/valid?, and counterfactual assuming checks.",
+      "params": [
+        ["repoRoot", "string"],
+        ["record", "ComprehensivenessProofRecord"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isValidComprehensivenessCounts", [".", "record", "universe"], [".", "record", "covered"]]],
+          [
+            "block",
+            [
+              "return",
+              [
+                "template",
+                ["quote", "invalid coverage counts covered="],
+                [".", "record", "covered"],
+                ["quote", " universe="],
+                [".", "record", "universe"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", [".", "record", "probePath"], "startsWith", ["quote", "research/probes/"]]],
+            ["not", [".call", [".", "record", "probePath"], "endsWith", ["quote", ".json"]]],
+            [".call", [".", "record", "probePath"], "includes", ["quote", ".."]]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "template",
+                ["quote", "probe path must live under research/probes/*.json, got "],
+                [".", "record", "probePath"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "fullPath", ["join", "repoRoot", [".", "record", "probePath"]]],
+        [
+          "if",
+          ["not", ["existsSync", "fullPath"]],
+          [
+            "block",
+            [
+              "return",
+              [
+                "template",
+                ["quote", "missing Lion comprehensiveness proof file "],
+                [".", "record", "probePath"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "raw", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+        [
+          "if",
+          ["not", [".call", "raw", "includes", ["quote", "\"proof/prove\""]]],
+          ["block", ["return", ["quote", "comprehensiveness proof must include proof/prove obligations"]]]
+        ],
+        [
+          "if",
+          ["not", [".call", "raw", "includes", ["quote", "\"proof/valid?\""]]],
+          ["block", ["return", ["quote", "comprehensiveness proof must verify obligations with proof/valid?"]]]
+        ],
+        [
+          "if",
+          ["not", [".call", "raw", "includes", ["quote", "\"assuming\""]]],
+          ["block", ["return", ["quote", "comprehensiveness proof must include a counterfactual assuming omission check"]]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "collectResearchComprehensivenessProofAtoms",
+      "export": true,
+      "doc": "Collects research_comp_frame_relation and research_comp_issue Lion fact atoms for the repository.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "rel",
+          "FRAME_FILES",
+          [
+            "block",
+            ["define", "full", ["join", "repoRoot", "rel"]],
+            [
+              "if",
+              ["existsSync", "full"],
+              [
+                "block",
+                ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", "full", ["quote", "utf8"]]]],
+                [
+                  "define",
+                  "cpArity",
+                  ["findFrameRelationArity", "parsed", ["quote", "comprehensiveness_proof"]]
+                ],
+                [
+                  "define",
+                  "icArity",
+                  ["findFrameRelationArity", "parsed", ["quote", "incomplete_comprehensiveness"]]
+                ],
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "research_comp_frame_relation"],
+                    ["array/make", ["quote", "quote"], "rel"],
+                    ["array/make", ["quote", "quote"], ["quote", "comprehensiveness_proof"]],
+                    ["cond", [["=", "cpArity", 4], 4], ["else", 0]]
+                  ]
+                ],
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "research_comp_frame_relation"],
+                    ["array/make", ["quote", "quote"], "rel"],
+                    ["array/make", ["quote", "quote"], ["quote", "incomplete_comprehensiveness"]],
+                    ["cond", [["=", "icArity", 3], 3], ["else", 0]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "stepsDir", ["join", "repoRoot", "RESEARCH_STEPS_REL"]],
+        [
+          "if",
+          ["not", ["existsSync", "stepsDir"]],
+          ["block", ["return", "atoms"]]
+        ],
+        ["define", "proofs", ["new", "Map<string, ComprehensivenessProofRecord>"]],
+        ["define", "mandatedRuns", ["new", "Set<string>"]],
+        [
+          "define",
+          "stepFiles",
+          [
+            ".call",
+            [
+              ".call",
+              ["readdirSync", "stepsDir"],
+              "filter",
+              ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".json"]]]
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "for-of",
+          "sf",
+          "stepFiles",
+          [
+            "block",
+            [
+              "define",
+              "parsed",
+              [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "stepsDir", "sf"], ["quote", "utf8"]]]
+            ],
+            ["scanStepFacts", "sf", "parsed", "proofs", "mandatedRuns"]
+          ]
+        ],
+        [
+          "for-of",
+          "run",
+          [".call", [".call", ["global", "Array"], "from", "mandatedRuns"], "sort"],
+          [
+            "block",
+            [
+              "if",
+              ["not", [".call", "proofs", "has", "run"]],
+              [
+                "block",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "research_comp_issue"],
+                    ["array/make", ["quote", "quote"], ["quote", "missing-proof"]],
+                    ["array/make", ["quote", "quote"], "run"],
+                    ["array/make", ["quote", "quote"], ["quote", "no comprehensiveness_proof fact registered for research run"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "rec",
+          [".call", ["global", "Array"], "from", [".call", "proofs", "values"]],
+          [
+            "block",
+            ["define", "err", ["validateComprehensivenessProbeFile", "repoRoot", "rec"]],
+            [
+              "if",
+              ["not", ["=", "err", ["undefined"]]],
+              [
+                "block",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "research_comp_issue"],
+                    ["array/make", ["quote", "quote"], ["quote", "invalid-proof"]],
+                    ["array/make", ["quote", "quote"], [".", "rec", "run"]],
+                    ["array/make", ["quote", "quote"], "err"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatResearchComprehensivenessProofHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["=", [".", "violation", "kind"], ["quote", "research-comprehensiveness-frame-drift"]],
+          [
+            "template",
+            ["quote", "declare `comprehensiveness_proof(4)` and `incomplete_comprehensiveness(3)` in `"],
+            [".", "violation", "subject"],
+            ["quote", "`"]
+          ]
+        ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "research-comprehensiveness-proof-missing"]],
+          [
+            "template",
+            ["quote", "add a Lion proof of comprehensiveness (`proof/prove` + `proof/valid?` + `assuming`) for research run `"],
+            [".", "violation", "subject"],
+            ["quote", "` ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "valid_comprehensiveness_counts_reject_omission",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?u", 0],
+                ["=", ["isValidComprehensivenessCounts", "?u", "?c"], true]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?u", 0],
+                ["number/lessThan", "?c", "?u"],
+                ["=", ["isValidComprehensivenessCounts", "?u", "?c"], true]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?u", 0],
+                ["number/greaterThanOrEqualTo", "?c", "?u"],
+                ["=", ["isValidComprehensivenessCounts", "?u", "?c"], false]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}
