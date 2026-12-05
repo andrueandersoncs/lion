@@ -43,6 +43,10 @@
       "typeNames": ["RoadmapCandidateItem"]
     },
     {
+      "from": "./research-quality-kernel.ts",
+      "names": ["extractVerdictExcerpt"]
+    },
+    {
       "from": "./research-runner.ts",
       "names": ["loadResearchCharter", "todayCompactUtc"]
     },
@@ -63,7 +67,8 @@
     "OpsFrictionItem": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: string;\n  readonly summary: string;\n  readonly turn: number;\n}",
     "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsManagedProcess": "{\n  readonly command: string;\n  readonly exitCode: number | null;\n  readonly id: string;\n  readonly kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  readonly logLines: readonly string[];\n  readonly pid: number | undefined;\n  readonly startedAt: string;\n  readonly status: \"exited\" | \"running\" | \"stopped\";\n}",
-    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
+    "OpsResearchRunReport": "{\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
@@ -72,7 +77,7 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -121,6 +126,75 @@
                   "taskTitle": ["if", ["=", ["typeof", ["index", "raw", ["quote", "taskTitle"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "taskTitle"]], "string"], ["undefined"]],
                   "tokens": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "tokens"]], 0]],
                   "turns": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "turns"]], 0]],
+                  "wipSaved": ["=", ["index", "raw", ["quote", "wipSaved"]], true]
+                }
+              ]
+            ],
+            "parseErr",
+            ["undefined"]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "readResearchRunReports",
+      "export": false,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly OpsResearchRunReport[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "dir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
+        ["if", ["not", ["existsSync", "dir"]], ["return", ["array/make"]]],
+        ["define", "files", [".call", [".call", ["readdirSync", "dir"], "filter", ["lambda", [["f", "string"]], [".call", "f", "endsWith", ["quote", ".json"]]]], "sort"]],
+        ["define", "out", ["as", ["array/make"], "OpsResearchRunReport[]"]],
+        [
+          "for-of",
+          "f",
+          [".call", [".call", "files", "slice", -20], "reverse"],
+          [
+            "try",
+            [
+              "block",
+              ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "dir", "f"], ["quote", "utf8"]]], "Record<string, unknown>"]],
+              ["define", "audit", ["as", ["??", ["index", "raw", ["quote", "audit"]], {}], "Record<string, unknown>"]],
+              ["define", "sc", ["as", ["??", ["index", "audit", ["quote", "scorecard"]], {}], "Record<string, unknown>"]],
+              ["define", "repMd", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "reportMarkdown"]], ["quote", ""]]]],
+              ["define", "rawVerdict", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "verdictSummary"]], ["quote", ""]]]],
+              ["define", "cleanVerdict", ["if", ["number/greaterThan", [".", "repMd", "length"], 0], ["extractVerdictExcerpt", "repMd"], "rawVerdict"]],
+              [
+                ".call",
+                "out",
+                "push",
+                {
+                  "branchName": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "branchName"]], ["quote", ""]]],
+                  "candidatesCount": ["ts/call", ["global", "Number"], ["??", ["index", "audit", ["quote", "candidatesCount"]], 0]],
+                  "changedFiles": ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "changedFiles"]]], [".call", ["as", ["index", "raw", ["quote", "changedFiles"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["array/make"]],
+                  "closedObligationsCount": ["ts/call", ["global", "Number"], ["??", ["index", "audit", ["quote", "closedObligationsCount"]], 0]],
+                  "commitSha": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "commitSha"]], ["quote", ""]]],
+                  "completedAt": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "completedAt"]], ["quote", ""]]],
+                  "costCents": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "costCents"]], 0]],
+                  "costUsd": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "costUsd"]], 0]],
+                  "domain": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "domain"]], ["quote", ""]]],
+                  "error": ["if", ["=", ["typeof", ["index", "raw", ["quote", "error"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "error"]], "string"], ["undefined"]],
+                  "externalPublishersCount": ["ts/call", ["global", "Number"], ["??", ["index", "audit", ["quote", "externalPublishersCount"]], 0]],
+                  "failingGates": ["if", [".call", ["global", "Array"], "isArray", ["index", "sc", ["quote", "failingGates"]]], [".call", ["as", ["index", "sc", ["quote", "failingGates"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["array/make"]],
+                  "id": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "id"]], "f"]],
+                  "leadId": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "leadId"]], ["quote", ""]]],
+                  "level": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "level"]], ["quote", "system"]]],
+                  "liveCapProbesCount": ["ts/call", ["global", "Number"], ["??", ["index", "audit", ["quote", "liveCapProbesCount"]], 0]],
+                  "ok": ["=", ["index", "raw", ["quote", "ok"]], true],
+                  "passedCount": ["ts/call", ["global", "Number"], ["??", ["index", "sc", ["quote", "passedCount"]], 0]],
+                  "repairAttempted": ["=", ["index", "raw", ["quote", "repairAttempted"]], true],
+                  "reportMarkdown": "repMd",
+                  "slug": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "slug"]], ["quote", ""]]],
+                  "title": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "title"]], ["quote", ""]]],
+                  "tokens": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "tokens"]], 0]],
+                  "totalCount": ["ts/call", ["global", "Number"], ["??", ["index", "sc", ["quote", "totalCount"]], 12]],
+                  "turns": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "turns"]], 0]],
+                  "url": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "url"]], ["quote", ""]]],
+                  "verdictSummary": "cleanVerdict",
                   "wipSaved": ["=", ["index", "raw", ["quote", "wipSaved"]], true]
                 }
               ]
@@ -316,10 +390,14 @@
                   "push",
                   {
                     "addedAt": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "addedAt"]], ["quote", ""]]],
+                    "branchName": ["if", ["=", ["typeof", ["index", "item", ["quote", "branchName"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "branchName"]], "string"], ["undefined"]],
                     "domain": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "domain"]], ["quote", "pl_compilers"]]],
                     "id": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "id"]], ["template", ["quote", "inbox-"], "idx"]]],
                     "level": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "level"]], ["quote", "system"]]],
-                    "notes": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "notes"]], ["quote", ""]]],
+                    "notes": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "notes"]], ["index", "item", ["quote", "note"]], ["quote", ""]]],
+                    "qualityScore": ["if", ["=", ["typeof", ["index", "item", ["quote", "qualityScore"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "qualityScore"]], "string"], ["undefined"]],
+                    "runId": ["if", ["=", ["typeof", ["index", "item", ["quote", "runId"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "runId"]], "string"], ["undefined"]],
+                    "status": ["if", ["=", ["typeof", ["index", "item", ["quote", "status"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "status"]], "string"], ["undefined"]],
                     "title": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "title"]], ["index", "item", ["quote", "url"]], ["quote", "Untitled lead"]]],
                     "url": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "url"]], ["quote", ""]]]
                   }
@@ -800,6 +878,7 @@
             "liveWorkers": "liveWorkers",
             "mergeItems": "mergeItems",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
+            "researchRuns": ["readResearchRunReports", "repoRoot"],
             "roadmap": "roadmap",
             "roadmapLoaded": "roadmapLoaded",
             "scopeLocks": "scopeLocks",

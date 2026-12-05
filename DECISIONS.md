@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 568 questions have been decided, 326 records explain them, and of what the records assert, 1726 hold when Lion is run, 0 are broken, 740 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 569 questions have been decided, 327 records explain them, and of what the records assert, 1728 hold when Lion is run, 0 are broken, 741 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -573,6 +573,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`quality-stage13-92pct-pareto-locality-and-sub15-extraction`](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) | `stage13-92pct-pareto-locality-and-sub15-extraction` | [Stage 13: Crossing 92%+ Unified Pareto Health via fail-closed spec-lift, core error locality centralization, sub-15% extraction, and script deduplication](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) |
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
+| 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 
 <a id="program-representation"></a>
@@ -14009,6 +14010,37 @@ Recorded 2026-12-05 in `history/notes/ops-autonomy-logs-and-multitab.json`.
 - Holds when Lion is run: `ops-multitab-url-hash-isolation` is `supported`. "@lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another."
 - Holds when Lion is run: `work-lease-active-claimed-only` is `fixed`. "policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status."
 - Holds when Lion is run: `ops-continuous-autonomy-controls` is `supported`. "Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks)."
+
+<a id="autonomous-research-execution-and-ops-qa-design"></a>
+
+## autonomous-research-execution-and-ops-qa-design
+
+Now: `autonomous-research-execution-pipeline-with-quality-gates`.
+
+- 2026-12-05 `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates` over `template-only-stage-worktree`: "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection" (`autonomous-research-execution-and-ops-qa.json`)
+
+<a id="autonomous-research-execution-and-ops-qa"></a>
+
+### Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.json`.
+
+**Context.** Live browser QA dogfooding of Lion Mission Control (bun run ops) on https://arxiv.org/abs/2610.17184 revealed that Run Research Cycle only staged an empty worktree and 35-line template digest without actually executing research, Load/Refresh Adoption Roadmap blocked the HTTP event loop synchronously, Research Inbox had zero URL metadata auto-fill or Research Now trigger, and Staged Research Branches were read-only dead ends.
+
+**Decision.** We will execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection by implementing specs/metrics/research-quality-kernel.lion.json and specs/metrics/research-execute.lion.json, wiring bun run research-runner execute into Mission Control, adding loadResearchRoadmapAsync, upgrading Mission Control's pure Lion app/formal-spec/tla-model, and dogfooding end-to-end on arXiv:2610.17184.
+
+**Consequences.** Upgrades bun run research-runner and bun run ops to execute end-to-end autonomous deep research with formally verified 12-gate quality checks, automatic self-repair, non-blocking roadmap loading, arXiv/URL auto-fill, inline report inspection, and HITL merge/discard actions.
+
+**Alternatives considered.**
+
+- Leave Run Research Cycle staging template-only digest worktrees without executing deep research or quality audits. Fails to research submitted links (such as arXiv papers), leaves staged branches empty of Lion ontology/probes/reports, and blocks Mission Control event loop on roadmap refresh.
+- Run ad-hoc manual research without upgrading the autonomous research system. Leaves the structural pipeline gap unfixed and fails dogfooding parity with manual Lion research.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+- Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+- Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 
 <a id="agent-trace-memory-stage3-architecture"></a>
 

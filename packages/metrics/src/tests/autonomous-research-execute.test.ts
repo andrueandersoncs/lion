@@ -1,0 +1,277 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Effect, Schema } from "effect";
+import {
+  buildAutonomousResearchPrompt,
+  executeAutonomousResearchLead,
+  hydrateResearchLeadMetadata,
+} from "../research-execute.ts";
+import {
+  deriveResearchSlug,
+  deriveShortPrefixFromSlug,
+  evaluateResearchQualityGates,
+  extractArxivIdFromUrl,
+  extractVerdictExcerpt,
+  inferDomainFromText,
+  inferLevelFromText,
+  type ResearchQualityChecks,
+  selectResearchRunDecision,
+} from "../research-quality-kernel.ts";
+import { loadResearchCharter, parseRunnerArgs } from "../research-runner.ts";
+import { assertBranchIsolatedSafety } from "../research-runner-kernel.ts";
+import { REPOSITORY } from "../sources.ts";
+
+const paperNumArb = Arbitrary.schema(
+  Schema.Int.check(Schema.isBetween({ minimum: 10_000, maximum: 99_999 }))
+);
+const yearMonthArb = Arbitrary.schema(
+  Schema.Int.check(Schema.isBetween({ minimum: 2001, maximum: 2612 }))
+);
+const versionArb = Arbitrary.schema(
+  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 9 }))
+);
+const slugWordArb = Arbitrary.schema(
+  Schema.String.check(Schema.isPattern(/^[a-z]{3,12}$/))
+);
+
+const allTrueChecks = (): ResearchQualityChecks => ({
+  artifactsOk: true,
+  corroboratedPublishersOk: true,
+  formalProofPresent: true,
+  hostProbePresent: true,
+  liveCapProbesPresent: true,
+  obligationsClosed: true,
+  pageBuiltOk: true,
+  policyOk: true,
+  quotesOk: true,
+  replayOk: true,
+  reportSubstantive: true,
+  zeroMisquoted: true,
+  zeroUnexamined: true,
+  zeroUnquoted: true,
+});
+
+describe("Autonomous Research Execution Engine & Verified Quality Kernel", () => {
+  it.prop(
+    "extractArxivIdFromUrl normalizes abs/pdf/html URLs, deriveResearchSlug always produces branch-safe slugs, and 12-gate scorecard fails closed on any failing gate",
+    {
+      failGate: Schema.Literals([
+        "none",
+        "quotesOk",
+        "replayOk",
+        "zeroUnquoted",
+        "zeroMisquoted",
+        "zeroUnexamined",
+        "obligationsClosed",
+        "reportSubstantive",
+        "pageBuiltOk",
+        "corroboratedPublishersOk",
+        "hostProbePresent",
+        "formalProofPresent",
+        "liveCapProbesPresent",
+        "policyOk",
+        "artifactsOk",
+      ]),
+      num: paperNumArb,
+      repairAttempted: Schema.Boolean,
+      ver: versionArb,
+      word: slugWordArb,
+      ym: yearMonthArb,
+    },
+    ({ failGate, num, repairAttempted, ver, word, ym }) => {
+      const id = `${ym}.${num}`;
+      expect(extractArxivIdFromUrl(`https://arxiv.org/abs/${id}`)).toBe(id);
+      expect(
+        extractArxivIdFromUrl(`https://arxiv.org/abs/${id}v${ver}?ref=test`)
+      ).toBe(id);
+      expect(
+        extractArxivIdFromUrl(`https://arxiv.org/pdf/${id}v${ver}.pdf`)
+      ).toBe(id);
+      expect(
+        extractArxivIdFromUrl(`https://arxiv.org/html/${id}v${ver}#S2`)
+      ).toBe(id);
+      expect(extractArxivIdFromUrl(`https://example.org/${word}`)).toBe("");
+
+      const slug = deriveResearchSlug(
+        `${word}: Autonomous Discovery Benchmark`,
+        `https://arxiv.org/abs/${id}`,
+        `inbox-${num}`
+      );
+      expect(slug).toBe(word);
+      expect(
+        assertBranchIsolatedSafety(`research/auto/20261205-${slug}`, false)
+      ).toBe(true);
+      expect(deriveResearchSlug("main", "https://example.org/a", "main")).toBe(
+        "research-lead"
+      );
+
+      const prefix = deriveShortPrefixFromSlug(slug);
+      expect(prefix.length).toBeGreaterThanOrEqual(2);
+      expect(prefix.length).toBeLessThanOrEqual(4);
+
+      expect(
+        inferDomainFromText(
+          "DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck cs.CL",
+          "pl_compilers"
+        )
+      ).toBe("ai_agents_neurosymbolic");
+      expect(
+        inferLevelFromText(
+          "Moldable Inspector Interaction Pattern Survey",
+          "system"
+        )
+      ).toBe("ux_pattern");
+
+      const base = allTrueChecks();
+      const checks: ResearchQualityChecks =
+        failGate === "none" ? base : { ...base, [failGate]: false };
+      const sc = evaluateResearchQualityGates(checks);
+      expect(sc.totalCount).toBe(12);
+      if (failGate === "none") {
+        expect(sc.passedAll).toBe(true);
+        expect(sc.passedCount).toBe(12);
+        expect(sc.failingGates).toEqual([]);
+        expect(sc.badgeTone).toBe("ok");
+        expect(selectResearchRunDecision(sc.passedAll, repairAttempted)).toBe(
+          "commit_staged"
+        );
+      } else {
+        expect(sc.passedAll).toBe(false);
+        expect(sc.passedCount).toBe(11);
+        expect(sc.failingGates).toHaveLength(1);
+        expect(selectResearchRunDecision(sc.passedAll, repairAttempted)).toBe(
+          repairAttempted ? "save_wip_fail" : "run_repair"
+        );
+      }
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.effect.prop(
+    "hydrateResearchLeadMetadata parses arXiv Atom metadata, builds full research prompts, and executeAutonomousResearchLead dry-runs safely with research-runner execute CLI parsing",
+    {
+      num: paperNumArb,
+      word: slugWordArb,
+    },
+    ({ num, word }) =>
+      Effect.promise(async () => {
+        const arxivId = `2610.${num}`;
+        const url = `https://arxiv.org/abs/${arxivId}`;
+        const mockFetch = ((
+          input: string | URL | Request
+        ): Promise<Response> => {
+          const u = String(input);
+          if (u.includes("export.arxiv.org/api/query")) {
+            return Promise.resolve(
+              new Response(
+                `<?xml version="1.0"?><feed><entry><title>${word}System: Autonomous Discovery Agents</title><summary>We present an autonomous discovery agent with fast proxy yardsticks.</summary><published>2026-10-12T17:54:30Z</published><category term="cs.CL"/><author><name>Alice Researcher</name></author></entry></feed>`,
+                { status: 200 }
+              )
+            );
+          }
+          return Promise.resolve(
+            new Response("<html><title>Fallback</title></html>", {
+              status: 200,
+            })
+          );
+        }) as typeof fetch;
+
+        const meta = await hydrateResearchLeadMetadata(
+          url,
+          "",
+          "pl_compilers",
+          "system",
+          mockFetch
+        );
+        expect(meta.arxivId).toBe(arxivId);
+        expect(meta.title).toBe(`${word}System: Autonomous Discovery Agents`);
+        expect(meta.domain).toBe("ai_agents_neurosymbolic");
+        expect(meta.htmlUrl).toBe(`https://arxiv.org/html/${arxivId}`);
+        expect(meta.publishedCompact).toBe("20261012");
+        expect(meta.slug).toBe(`${word}system`);
+
+        const prompt = buildAutonomousResearchPrompt(
+          meta,
+          deriveShortPrefixFromSlug(meta.slug),
+          "20261205",
+          "Existing runs: nonstop-research",
+          [
+            `research/sources/${deriveShortPrefixFromSlug(meta.slug)}-paper-full.txt`,
+          ],
+          "Focus on Lion improvement loop",
+          ""
+        );
+        expect(prompt).toContain(meta.title);
+        expect(prompt).toContain("12 strict Lion quality gates");
+        expect(prompt).toContain("Focus on Lion improvement loop");
+
+        const parsedArgs = parseRunnerArgs([
+          "execute",
+          "--url",
+          url,
+          "--runner",
+          "agy",
+          "--model",
+          "gemini-4-neon-high",
+          "--dry-run",
+          "--json",
+        ]);
+        expect(parsedArgs.command).toBe("execute");
+        expect(parsedArgs.url).toBe(url);
+        expect(parsedArgs.runner).toBe("agy");
+        expect(parsedArgs.model).toBe("gemini-4-neon-high");
+        expect(parsedArgs.dryRun).toBe(true);
+
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-res-exec-dry-"));
+        try {
+          const charter = loadResearchCharter(REPOSITORY);
+          const dryRep = await executeAutonomousResearchLead({
+            charter,
+            dateCompact: "20261205",
+            dryRun: true,
+            fetchFn: mockFetch,
+            leadId: `inbox-${num}`,
+            ledgerPath: join(tmpDir, "ledger.json"),
+            repoRoot: REPOSITORY,
+            url,
+          });
+          expect(dryRep.dryRun).toBe(true);
+          expect(dryRep.ok).toBe(true);
+          expect(dryRep.branchName).toBe(
+            `research/auto/20261205-${word}system`
+          );
+          expect(dryRep.domain).toBe("ai_agents_neurosymbolic");
+        } finally {
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "extractVerdictExcerpt always picks clean prose under ## Verdict and never leaks **Run:** headers or markdown syntax",
+    { slug: slugWordArb, verdictCore: slugWordArb },
+    ({ slug, verdictCore }) => {
+      const md = [
+        `# ${slug} Evaluation Report`,
+        "",
+        `**Run:** \`${slug}\` (steps 20261205-150000-${slug}-frame, 20261205-150001-${slug}-sources)`,
+        `**Primary subject:** Author et al., *${slug}* (arXiv:2610.17184)`,
+        "",
+        "---",
+        "",
+        "## Verdict",
+        "",
+        `**Adopt** \`${verdictCore}\` co-discovery in \`@lionlang/metrics\` with zero core LOC and mandatory true-eval confirmation.`,
+      ].join("\n");
+      const excerpt = extractVerdictExcerpt(md);
+      expect(excerpt).toContain(`Adopt ${verdictCore} co-discovery`);
+      expect(excerpt.startsWith("Run:")).toBe(false);
+      expect(excerpt).not.toContain("**");
+      expect(excerpt).not.toContain("`");
+      expect(excerpt.length).toBeLessThanOrEqual(320);
+    }
+  );
+});

@@ -48,6 +48,7 @@ export interface AgentRunRequest {
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
   readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
+  readonly onProgress?: ((line: string) => void) | undefined;
   readonly printTimeout?: string | undefined;
   readonly prompt: string;
   readonly rolloutId?: string | undefined;
@@ -362,16 +363,61 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
   const child = spawn(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "env": inv.env, "stdio": ["ignore", "pipe", "pipe"] });
   const stdoutChunks: string[] = [];
   const stderrChunks: string[] = [];
+  let lineBuf: string = "";
+  const emitProgressLine = (rawLine: string) => {
+  if (req.onProgress === undefined) {
+    return;
+  }
+  const t = rawLine.trim();
+  if (!(t.startsWith("{"))) {
+    return;
+  }
+  try {
+    {
+      const obj = JSON.parse(t) as Record<string, unknown>;
+      if (obj["event"] === "step_update") {
+        {
+          const su = (obj["step_update"] ?? {  }) as Record<string, unknown>;
+          const st = String((su["state"] ?? ""));
+          const tp = String((su["step_type"] ?? ""));
+          const idx = Number((su["step_index"] ?? 0));
+          if ((tp === "tool") && (st === "DONE")) {
+            {
+              const ti = (su["tool_info"] ?? {  }) as Record<string, unknown>;
+              const tn = String((su["tool_name"] ?? (ti["name"] ?? "tool")));
+              req.onProgress(`[step ${idx}] tool: ${tn}`);
+            }
+          }
+          if ((tp === "agent_response") && (st === "DONE")) {
+            req.onProgress(`[step ${idx}] agent turn completed`);
+          }
+        }
+      }
+    }
+  } catch (progErr) {
+    undefined;
+  }
+};
   child.stdout.setEncoding("utf8");
   child.stderr.setEncoding("utf8");
   child.stdout.on("data", ((chunk) => {
-  const text = String(chunk);
-  stdoutChunks.push(text);
+  const txt = String(chunk);
+  stdoutChunks.push(txt);
   if (req.onLogChunk !== undefined) {
     try {
-      req.onLogChunk("stdout", text);
+      req.onLogChunk("stdout", txt);
     } catch (cbErr) {
       undefined;
+    }
+  }
+  if (req.onProgress !== undefined) {
+    {
+      lineBuf = `${lineBuf}${txt}`;
+      const parts = lineBuf.split("\n");
+      lineBuf = parts.pop() ?? "";
+      for (const pl of parts) {
+        emitProgressLine(pl);
+      }
     }
   }
 }));

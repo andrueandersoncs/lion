@@ -1,0 +1,367 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "fenced-worktree-fleet-and-pinned-judge",
+      "Isolated git-worktree worker pool (bun run worker), Kleppmann fenced leases, speculative AIMD merge queue, pinned improvement/ judge (@lionlang/cli@0.14.0), evalKey preflight sanity, and CoW fork held-out metaOptimize"
+    ],
+    [
+      "candidate",
+      "noise-resolved-kendall-fidelity-gate",
+      "Noise-resolved Kendall-tau proxy fidelity test (pooled log-residual sigma_hat 95% UCB with 1% separation floor, tau >= 0.5, one-sided permutation alpha = 0.05, continuous post-true-eval drift invalidation) plus Student-t LCB candidate selection in @lionlang/metrics"
+    ],
+    [
+      "candidate",
+      "sandboxed-per-target-yardstick-codiscovery",
+      "Per-target yardstick co-discovery in @lionlang/metrics and @lionlang/agent declaring target T, Amdahl share w_T, and measured cost ratio r = c_f / c_g across reduced-input, profiling, filtered-test, and static-cost proxies under strict sandbox and true-eval confirmation"
+    ],
+    [
+      "candidate",
+      "bottom-up-progress-fleet-orchestrator",
+      "Lightweight bottom-up fleet orchestrator layered over work-queue.ts, worker-cli.ts, and compute-slots.ts adding duplicate-target deduplication, stall termination, fleet briefing, cross-worker transfer, true-eval-verified patch combination, and progress-weighted compute-slot allocation"
+    ],
+    [
+      "candidate",
+      "multi-fidelity-gepa-and-meta-optimize-funnel",
+      "Multi-fidelity yardstick inner loop inside gepa-procedure.ts and metaOptimize screening weak prompt/procedure/helper candidates cheaply before expensive multi-seed LLM proc-eval or jaz-eval true evaluations while preserving pinned-judge and CoW held-out gates"
+    ],
+    [
+      "candidate",
+      "unvalidated-proxy-hill-climbing",
+      "Hill-climbing and accepting agent-synthesized proxy yardstick scores without continuous Kendall-tau fidelity validation or true-evaluation confirmation"
+    ],
+    [
+      "candidate",
+      "unsandboxed-yardstick-script-execution",
+      "Running arbitrary agent-authored yardstick scripts directly on the host with ambient environment secrets and write access to improvement/ judge surfaces"
+    ],
+    [
+      "candidate",
+      "yardstick-orchestrator-in-core",
+      "Embedding LLM yardstick synthesis, wall-clock benchmark runners, and git-worktree fleet orchestration inside @lionlang/core"
+    ],
+
+    ["weighed_in", "fenced-worktree-fleet-and-pinned-judge", "duodiscover"],
+    ["weighed_in", "noise-resolved-kendall-fidelity-gate", "duodiscover"],
+    ["weighed_in", "sandboxed-per-target-yardstick-codiscovery", "duodiscover"],
+    ["weighed_in", "bottom-up-progress-fleet-orchestrator", "duodiscover"],
+    ["weighed_in", "multi-fidelity-gepa-and-meta-optimize-funnel", "duodiscover"],
+    ["weighed_in", "unvalidated-proxy-hill-climbing", "duodiscover"],
+    ["weighed_in", "unsandboxed-yardstick-script-execution", "duodiscover"],
+    ["weighed_in", "yardstick-orchestrator-in-core", "duodiscover"],
+
+    [
+      "uses",
+      "fenced-worktree-fleet-and-pinned-judge",
+      "isolated worktree worker fleet with fenced leases, AIMD merge queue, and pinned judge"
+    ],
+    [
+      "uses",
+      "noise-resolved-kendall-fidelity-gate",
+      "noise-resolved rank-correlation proxy fidelity testing"
+    ],
+    [
+      "uses",
+      "sandboxed-per-target-yardstick-codiscovery",
+      "per-target cheap proxy co-discovery paired with true-evaluation confirmation"
+    ],
+    [
+      "uses",
+      "bottom-up-progress-fleet-orchestrator",
+      "progress-driven adaptive resource allocation and bottom-up fleet orchestration"
+    ],
+    [
+      "uses",
+      "multi-fidelity-gepa-and-meta-optimize-funnel",
+      "multi-fidelity proxy inner loop gating expensive LLM and benchmark evaluations"
+    ],
+    [
+      "uses",
+      "unvalidated-proxy-hill-climbing",
+      "unvalidated proxy hill-climbing without fidelity testing or true-eval confirmation"
+    ],
+    [
+      "uses",
+      "unsandboxed-yardstick-script-execution",
+      "unsandboxed agent-authored yardstick execution with ambient host and judge-surface access"
+    ],
+    [
+      "uses",
+      "yardstick-orchestrator-in-core",
+      "LLM yardstick synthesis and git-worktree fleet orchestration inside @lionlang/core"
+    ],
+
+    [
+      "offers",
+      "fenced-worktree-fleet-and-pinned-judge",
+      "fenced git-worktree worker fleet with speculative AIMD merge queue, pinned judge, and preflight evalKey sanity"
+    ],
+    [
+      "offers",
+      "noise-resolved-kendall-fidelity-gate",
+      "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation"
+    ],
+    [
+      "offers",
+      "noise-resolved-kendall-fidelity-gate",
+      "pooled log-residual relative noise estimation and Student-t LCB candidate selection"
+    ],
+    [
+      "offers",
+      "sandboxed-per-target-yardstick-codiscovery",
+      "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation"
+    ],
+    [
+      "offers",
+      "sandboxed-per-target-yardstick-codiscovery",
+      "measured yardstick speedup ratio tracking across reduced-input, profiling, filtered-test, and static-cost proxies"
+    ],
+    [
+      "offers",
+      "bottom-up-progress-fleet-orchestrator",
+      "bottom-up worker fleet orchestration with stall termination, briefing, cross-worker transfer, and patch combination"
+    ],
+    [
+      "offers",
+      "bottom-up-progress-fleet-orchestrator",
+      "progress-weighted true-evaluation compute-slot allocation"
+    ],
+    [
+      "offers",
+      "multi-fidelity-gepa-and-meta-optimize-funnel",
+      "multi-fidelity yardstick inner-loop screening for gepa-procedure and metaOptimize"
+    ],
+    [
+      "offers",
+      "unvalidated-proxy-hill-climbing",
+      "unvalidated proxy-only candidate promotion skipping true evaluations"
+    ],
+    [
+      "offers",
+      "unsandboxed-yardstick-script-execution",
+      "unsandboxed agent yardstick scripts with host-environment and judge-file access"
+    ],
+    [
+      "offers",
+      "yardstick-orchestrator-in-core",
+      "in-core LLM yardstick synthesis and git-worktree fleet orchestration"
+    ],
+
+    [
+      "on",
+      "bottom-up-progress-fleet-orchestrator",
+      "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation"
+    ],
+    [
+      "on",
+      "bottom-up-progress-fleet-orchestrator",
+      "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation"
+    ],
+    [
+      "on",
+      "multi-fidelity-gepa-and-meta-optimize-funnel",
+      "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation"
+    ],
+    [
+      "on",
+      "multi-fidelity-gepa-and-meta-optimize-funnel",
+      "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation"
+    ],
+
+    ["concern", "duo-c-fidelity-warmup-and-small-sample-power"],
+    ["concern", "duo-c-rank-drift-and-alpha-sensitivity"],
+    ["concern", "duo-c-no-faithful-yardstick-fallback"],
+    ["concern", "duo-c-yardstick-sandbox-and-reward-hacking"],
+    ["concern", "duo-c-fleet-token-and-cache-write-spend"],
+    ["concern", "duo-c-combine-semantic-conflicts"],
+    ["concern", "duo-c-task-wide-proxy-amdahl-breakdown"],
+    ["concern", "duo-c-unvalidated-proxy-goodhart-drift"],
+    ["concern", "duo-c-unsandboxed-yardstick-breaks-judge-and-secret-isolation"],
+
+    ["concern_meta", "duo-c-fidelity-warmup-and-small-sample-power", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "duo-c-rank-drift-and-alpha-sensitivity", "inherent_limit", "always_on"],
+    ["concern_meta", "duo-c-no-faithful-yardstick-fallback", "inherent_limit", "always_on"],
+    ["concern_meta", "duo-c-yardstick-sandbox-and-reward-hacking", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "duo-c-fleet-token-and-cache-write-spend", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "duo-c-combine-semantic-conflicts", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "duo-c-task-wide-proxy-amdahl-breakdown", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "duo-c-unvalidated-proxy-goodhart-drift", "composability_break", "always_on"],
+    ["concern_meta", "duo-c-unsandboxed-yardstick-breaks-judge-and-secret-isolation", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "duo-c-fidelity-warmup-and-small-sample-power",
+      "Reuse content-hashed true evaluations across workers sharing a yardstick, allow m >= 2 floor for multi-hour evaluations, and skip yardstick warmup under short budgets (< 8 true-eval equivalents)"
+    ],
+    [
+      "mitigation",
+      "duo-c-yardstick-sandbox-and-reward-hacking",
+      "Run agent-authored yardsticks strictly inside safeStdlib+ExecutionMeter or env-scrubbed read-only worktrees, block writes to improvement/ judge surfaces, and require true-eval confirmation for every accepted gain"
+    ],
+    [
+      "mitigation",
+      "duo-c-fleet-token-and-cache-write-spend",
+      "Enforce BudgetPool dollar/turn caps, terminate stalled workers early, and support fast low-cost coding backbones (Flash/Haiku tiers) where DuoDiscover yields 1.25x-1.30x lift at 5.1x lower API cost"
+    ],
+    [
+      "mitigation",
+      "duo-c-combine-semantic-conflicts",
+      "Route multi-worker candidate merges through a dedicated combine step verified by full true evaluation and merge-queue binary bisection before accepting any combined patch"
+    ],
+    [
+      "mitigation",
+      "duo-c-task-wide-proxy-amdahl-breakdown",
+      "Scope GEPA and metaOptimize yardsticks per targeted failure class or module rather than one trimmed repo-wide proxy, and gate final promotion on pinned-judge and CoW held-out suites"
+    ],
+
+    [
+      "alternative_in_lion",
+      "unvalidated-proxy-hill-climbing",
+      "Pair every yardstick with noise-resolved Kendall-tau fidelity validation and pinned-judge true-eval confirmation (noise-resolved-kendall-fidelity-gate)"
+    ],
+    [
+      "alternative_in_lion",
+      "unsandboxed-yardstick-script-execution",
+      "Execute yardsticks strictly inside safeStdlib+ExecutionMeter or env-scrubbed read-only worktrees preserving improvement/ pinned-judge isolation"
+    ],
+    [
+      "alternative_in_lion",
+      "yardstick-orchestrator-in-core",
+      "Keep @lionlang/core 100% pure in-memory (0 added LOC) and implement fidelity gates, yardstick co-discovery, and fleet orchestration strictly in @lionlang/metrics and @lionlang/agent"
+    ],
+
+    [
+      "assumption",
+      "duo-a-lion-evals-are-fast",
+      "Lion's deterministic improvement-loop checks already finish in under 60 seconds composite so evaluation cost is not a bottleneck"
+    ],
+    [
+      "assumption",
+      "duo-a-lion-stats-include-rank-fidelity",
+      "Lion's @lionlang/metrics harness-stats and eval-gates already include noise-resolved Kendall-tau proxy fidelity testing"
+    ],
+    [
+      "assumption",
+      "duo-a-any-fast-yardstick-helps-search",
+      "Adding fast per-target yardsticks improves autonomous optimization even without continuous fidelity testing"
+    ],
+    [
+      "assumption",
+      "duo-a-core-stays-pure-and-safe",
+      "All 5 DuoDiscover safety, SMT drift-invalidation, TLA+ inductive invariant, and ready<->busy refinement proofs verify in Lion's kernel with 0 @lionlang/core fleet files"
+    ],
+
+    ["expects", "duo-a-lion-evals-are-fast", { "counted": "duo composite six check eval s" }, 60],
+    [
+      "expects",
+      "duo-a-lion-stats-include-rank-fidelity",
+      { "lion has": "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation" },
+      true
+    ],
+    [
+      "expects",
+      "duo-a-any-fast-yardstick-helps-search",
+      { "covers": "duo-c-unvalidated-proxy-goodhart-drift", "by": "unvalidated proxy hill-climbing without fidelity testing or true-eval confirmation" },
+      true
+    ],
+    ["expects", "duo-a-core-stays-pure-and-safe", { "counted": "duo valid safety and refinement proofs count" }, 5],
+
+    [
+      "obligation",
+      "duo-ob-lion-eval-bottleneck-and-gaps",
+      "Empirically audit Lion's improvement/seen records, @lionlang/metrics, and @lionlang/agent to prove Lion faces a real >15-minute evaluation bottleneck (1,006 s composite across 6 checks) and lacks noise-resolved Kendall-tau fidelity gates, per-target yardstick co-discovery, and bottom-up orchestrator actions while keeping 0 fleet files in @lionlang/core"
+    ],
+    [
+      "obligation",
+      "duo-ob-amdahl-kendall-and-throughput-bounds",
+      "Prove with kernel-checked proof/bounds (proof/valid? = true) exact Amdahl speedup bounds [1.25, 2], m=6 Kendall tau>=0.5 concordance bounds [12, 15], 8-hour throughput jump from 28 direct evals to 468 yardstick candidates on Lion's 1,006 s eval, and [$2,294, $11,470] API savings across 10-50 kernels"
+    ],
+    [
+      "obligation",
+      "duo-ob-fidelity-safety-bmc-and-refinement",
+      "Prove all 5 safety, SMT drift-invalidation, TLA+ inductive invariant, and 7-state ready<->busy refinement proofs pass with proof/valid? = true, verify proof/bmc catches an injected unconfirmed-promotion bug, and execute a pure-Lion Datalog noise-resolved Kendall-tau validation/invalidation prototype"
+    ],
+    [
+      "obligation",
+      "duo-ob-outer-package-boundary-and-guardrails",
+      "Verify all 4 Stage-1 and Stage-2 adoptions live strictly outside @lionlang/core (0 core LOC) with 0 unexamined_adoption candidates while unvalidated proxy climbing and unsandboxed yardsticks defer (breaks composability), core orchestration conflicts with Lion guarantees, and Lion's existing fenced worktree fleet + pinned judge derives Lion does this already"
+    ],
+
+    [
+      "comprehensiveness_proof",
+      "duodiscover",
+      30,
+      30,
+      "research/probes/duo-comprehensiveness-proof.json"
+    ]
+  ],
+
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "duo-ob-lion-eval-bottleneck-and-gaps",
+      "proved",
+      "Live host audit across 29 improvement/seen logs (188 ran records) measures 1,006 s (16.8 min) composite across 6 deterministic checks (affected --check 532 s, tests 170 s, scale 106 s, history check 96 s, pairs 65 s, stale 37 s), benchmarks.ts taking Math.min over 3 runs (no Student-t LCB), 0 Kendall-tau/drift-invalidation/yardstick-codiscovery/bottom-up-orchestrator mechanisms, and 0 fleet files across 174 @lionlang/core modules"
+    ],
+    ["stated", { "counted": "duo composite six check eval s" }, "?sec"],
+    ["number/greaterThanOrEqualTo", "?sec", 900],
+    ["stated", { "counted": "duo core yardstick or fleet files" }, 0],
+    ["stated", { "lion has": "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation" }, false],
+    ["stated", { "lion has": "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation" }, false],
+    ["stated", { "lion has": "bottom-up worker fleet orchestration with stall termination, briefing, cross-worker transfer, and patch combination" }, false]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "duo-ob-amdahl-kendall-and-throughput-bounds",
+      "bounded",
+      "Exact Lion proof/bounds (proof/valid? = true) certify Amdahl ceiling [1.25, 2] for w_T in [0.2, 0.5], m=6 Kendall tau>=0.5 requires [12, 15] concordant pairs (<=3 discordant), 8h candidate throughput jumps from 28 direct 1,006s evals to 468 40s yardstick candidates (+10 true evals), and kernel API savings span [229400, 1147000] cents ($2,294-$11,470) across 10-50 kernels"
+    ],
+    ["stated", { "counted": "duo kendall m6 min concordant" }, 12],
+    ["stated", { "counted": "duo direct 8h eval cap" }, 28],
+    ["stated", { "counted": "duo yardstick 8h candidates cap" }, 468],
+    ["stated", { "counted": "duo kernel savings cents min" }, 229400],
+    ["stated", { "counted": "duo kernel savings cents max" }, 1147000]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "duo-ob-fidelity-safety-bmc-and-refinement",
+      "proved",
+      "All 5 kernel proofs (no_unconfirmed_gain_safety, sandboxed_yardstick_isolation, drift_invalidation_smt, yardstick_promotion_invariant, duo_worker_refines) pass proof/valid? = true, proof/bmc catches the injected unconfirmed-promotion bug, and the pure-Lion Datalog noise-resolved Kendall-tau prototype validates the faithful yardstick (5 concordant, 0 discordant) while invalidating the drifted yardstick (2 concordant, 3 discordant)"
+    ],
+    ["stated", { "counted": "duo valid safety and refinement proofs count" }, 5],
+    ["stated", { "counted": "duo datalog faithful resolved concordant" }, 5],
+    ["stated", { "counted": "duo datalog drifted resolved discordant" }, 3]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "duo-ob-outer-package-boundary-and-guardrails",
+      "proved",
+      "All 4 Stage-1 and Stage-2 adoptions stay outside @lionlang/core (0 core LOC) with 0 unexamined_adoption candidates; unvalidated-proxy-hill-climbing and unsandboxed-yardstick-script-execution derive defer (breaks composability), yardstick-orchestrator-in-core derives conflicts with what Lion guarantees, and fenced-worktree-fleet-and-pinned-judge derives Lion does this already"
+    ],
+    ["not", ["and", ["weighed_in", "?c", "duodiscover"], ["unexamined_adoption", "?c"]]],
+    ["verdict", "fenced-worktree-fleet-and-pinned-judge", "Lion does this already"],
+    ["verdict", "noise-resolved-kendall-fidelity-gate", "worth adopting"],
+    ["verdict", "sandboxed-per-target-yardstick-codiscovery", "worth adopting"],
+    ["verdict", "bottom-up-progress-fleet-orchestrator", "worth adopting in part"],
+    ["verdict", "multi-fidelity-gepa-and-meta-optimize-funnel", "worth adopting in part"],
+    ["verdict", "unvalidated-proxy-hill-climbing", "defer (breaks composability)"],
+    ["verdict", "unsandboxed-yardstick-script-execution", "defer (breaks composability)"],
+    ["verdict", "yardstick-orchestrator-in-core", "conflicts with what Lion guarantees"]
+  ],
+
+  [
+    "invariant",
+    ["and", ["weighed_in", "?c", ["quote", "duodiscover"]], ["unexamined_adoption", "?c"]],
+    { "assert": "none" }
+  ],
+  "duo-framed"
+]

@@ -8,8 +8,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
+import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead } from "./research-execute.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
@@ -126,28 +128,34 @@ export interface RunnerCliOptions {
   readonly channel: string | undefined;
   readonly channels: readonly string[];
   readonly checkGitStaleness: boolean;
-  readonly command: "digest" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield";
+  readonly command: "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield";
   readonly costCents: number;
   readonly domain: string | undefined;
   readonly dryRun: boolean;
   readonly id: string | undefined;
   readonly json: boolean;
+  readonly leadId: string | undefined;
   readonly ledgerPath: string | undefined;
   readonly level: string | undefined;
   readonly limit: number;
+  readonly model: string | undefined;
+  readonly notes: string | undefined;
   readonly outcome: string | undefined;
+  readonly printTimeout: string | undefined;
   readonly promoted: boolean;
   readonly runId: string | undefined;
+  readonly runner: AgentRunnerKind | undefined;
   readonly slots: number;
   readonly spentTodayCents: number | undefined;
   readonly spentWeekCents: number | undefined;
   readonly storePath: string | undefined;
+  readonly url: string | undefined;
   readonly writeDigest: string | undefined;
 }
 
-export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "ledger", "level", "limit", "outcome", "run", "slots", "spent-today-cents", "spent-week-cents", "store", "write-digest"];
+export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "lead-id", "ledger", "level", "limit", "model", "notes", "outcome", "print-timeout", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
 
-export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "dry-run", "id", "json", "ledger", "level", "limit", "no-git-stale", "outcome", "promoted", "run", "slots", "spent-today-cents", "spent-week-cents", "store", "write-digest"];
+export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "dry-run", "id", "json", "lead-id", "ledger", "level", "limit", "model", "no-git-stale", "notes", "outcome", "print-timeout", "promoted", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
 
 export const SLUG_SANITIZE_RE: RegExp = new RegExp("[^a-z0-9-]+", "g");
 
@@ -186,8 +194,8 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const args = readArguments(argv, RUNNER_VALUE_OPTIONS);
   assertKnownFlags("research-runner", args, RUNNER_KNOWN_FLAGS);
   const rawCmd = args.rest[0] || "digest";
-  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record") && (rawCmd !== "roadmap") && (rawCmd !== "promote")) {
-    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | pull | yield | stage | ledger | record | roadmap | promote`);
+  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "execute") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record") && (rawCmd !== "roadmap") && (rawCmd !== "promote")) {
+    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | execute | pull | yield | stage | ledger | record | roadmap | promote`);
   }
   const rawCadence = args.option("cadence") || "daily";
   if ((rawCadence !== "daily") && (rawCadence !== "weekly")) {
@@ -202,7 +210,8 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const costOpt = args.option("cost-cents");
   const spentTodayOpt = args.option("spent-today-cents");
   const spentWeekOpt = args.option("spent-week-cents");
-  return { "allStage1": args.flag("all-stage1"), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "outcome": args.option("outcome"), "promoted": args.flag("promoted"), "runId": args.option("run"), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "writeDigest": args.option("write-digest") };
+  const runnerOpt = args.option("runner");
+  return { "allStage1": args.flag("all-stage1"), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
 };
 
 /** Plans a branch-isolated nonstop research cycle combining charter constraints, MAP-Elites frontier leads, Lion demand-pull health signals, and per-level isolated yield calibration. */
@@ -438,6 +447,77 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       const rid = ridOpt;
       const updated = recordResearchLedgerEntry(lp, { "branchName": (options.branchName || ""), "channel": (options.channel || "manual"), "costCents": options.costCents, "dateCompact": dc, "domain": (options.domain || "pl_compilers"), "id": rid, "level": (options.level || "system"), "outcome": (options.outcome || (options.promoted ? "promote_to_deep_dive" : "discard_branch")), "promoted": options.promoted, "weekKey": isoWeekKeyFromDateCompact(dc) });
       console.log(JSON.stringify({ "entries": updated.length, "ledgerPath": lp, "recordedId": rid }, null, 2));
+      return;
+    }
+  }
+  if (options.command === "execute") {
+    {
+      const charter = loadResearchCharter(REPOSITORY);
+      const dc = todayCompactUtc();
+      let targetUrl: string = options.url ?? "";
+      let targetLeadId: string = options.leadId ?? "";
+      let targetTitle: string = "";
+      let targetDomain: string | undefined = options.domain;
+      let targetLevel: string | undefined = options.level;
+      let targetNotes: string = options.notes ?? "";
+      const inboxPath = join(REPOSITORY, "research/inbox.json");
+      if ((targetUrl.length === 0) && existsSync(inboxPath)) {
+        try {
+          {
+            const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
+            const inboxItems = rawInbox.items ?? [];
+            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => String((it["status"] ?? "")) !== "staged"));
+            if (picked !== undefined) {
+              {
+                targetUrl = String((picked["url"] ?? ""));
+                targetLeadId = String((picked["id"] ?? "inbox-lead"));
+                targetTitle = String((picked["title"] ?? ""));
+                if (targetDomain === undefined) {
+                  targetDomain = String((picked["domain"] ?? ""));
+                }
+                if (targetLevel === undefined) {
+                  targetLevel = String((picked["level"] ?? ""));
+                }
+                if (targetNotes.length === 0) {
+                  targetNotes = String((picked["notes"] ?? picked["note"]));
+                }
+              }
+            }
+          }
+        } catch (inboxReadErr) {
+          undefined;
+        }
+      }
+      if (targetUrl.length === 0) {
+        {
+          const planned = await planScheduledResearchCycle({ "cadence": options.cadence, "checkGitStaleness": options.checkGitStaleness, "ledgerPath": options.ledgerPath, "repoRoot": REPOSITORY, "requestedSlots": 1 });
+          const top = planned.plannedRuns[0];
+          if (top === undefined) {
+            throw new Error("No eligible research lead found in inbox or frontier.");
+          }
+          targetUrl = top.url;
+          targetLeadId = top.id;
+          targetTitle = top.title;
+          if (targetDomain === undefined) {
+            targetDomain = top.domain;
+          }
+          if (targetLevel === undefined) {
+            targetLevel = top.level;
+          }
+        }
+      }
+      if (targetLeadId.length === 0) {
+        targetLeadId = `url-${dc}`;
+      }
+      const execRep = await executeAutonomousResearchLead({ charter, "dateCompact": dc, "domain": targetDomain, "dryRun": options.dryRun, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "repoRoot": REPOSITORY, "runner": options.runner, "title": targetTitle, "url": targetUrl });
+      if (!(execRep.ok)) {
+        process.exitCode = 1;
+      }
+      if (options.json) {
+        console.log(JSON.stringify(execRep, null, 2));
+      } else {
+        console.log(`Autonomous research run ${execRep.slug} (${execRep.branchName}): ok=${execRep.ok} gates=${execRep.audit.scorecard.passedCount}/${execRep.audit.scorecard.totalCount} | merge: ${execRep.mergeCommand}`);
+      }
       return;
     }
   }

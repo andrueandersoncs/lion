@@ -1,0 +1,231 @@
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "duo_mechanism", ["mech"], { "key": ["mech"] }],
+  ["relation", "lion_host_module", ["mod"], { "key": ["mod"] }],
+  ["relation", "external_publisher", ["pub"], { "key": ["pub"] }],
+  ["relation", "formal_obligation", ["ob"], { "key": ["ob"] }],
+  ["relation", "run_candidate", ["id", "verdict"], { "key": ["id"] }],
+
+  ["relation", "mech_audit", ["mech", "status", "ref"]],
+  ["relation", "host_audit", ["mod", "status", "ref"], { "key": ["mod"] }],
+  ["relation", "pub_audit", ["pub", "source_id"], { "key": ["pub"] }],
+  ["relation", "ob_audit", ["ob", "status"], { "key": ["ob"] }],
+
+  ["relation", "unaccounted_mech", ["mech"]],
+  ["rule", ["unaccounted_mech", "?m"], ["duo_mechanism", "?m"], ["not", ["mech_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "double_counted_mech", ["mech"]],
+  [
+    "rule",
+    ["double_counted_mech", "?m"],
+    ["mech_audit", "?m", "?s1", "?r1"],
+    ["mech_audit", "?m", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_mech_candidate", ["mech"]],
+  [
+    "rule",
+    ["unmapped_mech_candidate", "?m"],
+    ["mech_audit", "?m", "?_", "?ref"],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "?_"],
+    ["not", ["mech_audit", "?_", "?_", "?id"]]
+  ],
+
+  ["relation", "unchecked_host_module", ["mod"]],
+  ["rule", ["unchecked_host_module", "?m"], ["lion_host_module", "?m"], ["not", ["host_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "unchecked_publisher", ["pub"]],
+  ["rule", ["unchecked_publisher", "?p"], ["external_publisher", "?p"], ["not", ["pub_audit", "?p", "?_"]]],
+
+  ["relation", "unclosed_obligation", ["ob"]],
+  ["rule", ["unclosed_obligation", "?o"], ["formal_obligation", "?o"], ["not", ["ob_audit", "?o", "closed"]]],
+
+  [
+    "fact",
+    ["run_candidate", "sandboxed-per-target-yardstick-codiscovery", "adopt_stage1"],
+    ["run_candidate", "noise-resolved-kendall-fidelity-gate", "adopt_stage1"],
+    ["run_candidate", "bottom-up-progress-fleet-orchestrator", "adopt_stage2"],
+    ["run_candidate", "multi-fidelity-gepa-and-meta-optimize-funnel", "adopt_stage2"],
+    ["run_candidate", "fenced-worktree-fleet-and-pinned-judge", "already_covered"],
+    ["run_candidate", "unvalidated-proxy-hill-climbing", "defer_composability"],
+    ["run_candidate", "unsandboxed-yardstick-script-execution", "defer_composability"],
+    ["run_candidate", "yardstick-orchestrator-in-core", "reject_core_guarantee"],
+
+    ["duo_mechanism", "per-target-yardstick-codiscovery"],
+    ["duo_mechanism", "noise-resolved-kendall-and-student-t-lcb"],
+    ["duo_mechanism", "bottom-up-fleet-orchestration"],
+    ["duo_mechanism", "multi-fidelity-gepa-meta-opt"],
+    ["duo_mechanism", "fenced-worktree-and-pinned-judge"],
+    ["duo_mechanism", "unvalidated-proxy-search"],
+    ["duo_mechanism", "unsandboxed-yardstick-exec"],
+    ["duo_mechanism", "in-core-fleet-orchestrator"],
+
+    ["mech_audit", "per-target-yardstick-codiscovery", "adopt_stage1", "sandboxed-per-target-yardstick-codiscovery"],
+    ["mech_audit", "noise-resolved-kendall-and-student-t-lcb", "adopt_stage1", "noise-resolved-kendall-fidelity-gate"],
+    ["mech_audit", "bottom-up-fleet-orchestration", "adopt_stage2", "bottom-up-progress-fleet-orchestrator"],
+    ["mech_audit", "multi-fidelity-gepa-meta-opt", "adopt_stage2", "multi-fidelity-gepa-and-meta-optimize-funnel"],
+    ["mech_audit", "fenced-worktree-and-pinned-judge", "already_covered", "fenced-worktree-fleet-and-pinned-judge"],
+    ["mech_audit", "unvalidated-proxy-search", "defer_composability", "unvalidated-proxy-hill-climbing"],
+    ["mech_audit", "unsandboxed-yardstick-exec", "defer_composability", "unsandboxed-yardstick-script-execution"],
+    ["mech_audit", "in-core-fleet-orchestrator", "reject_core_guarantee", "yardstick-orchestrator-in-core"],
+
+    ["lion_host_module", "packages/metrics/src/benchmarks.ts"],
+    ["lion_host_module", "packages/metrics/src/harness-stats.ts"],
+    ["lion_host_module", "packages/metrics/src/eval-gates.ts"],
+    ["lion_host_module", "packages/metrics/src/evolution-search.ts"],
+    ["lion_host_module", "packages/metrics/src/gepa-procedure.ts"],
+    ["lion_host_module", "packages/agent/src/meta-optimize.ts"],
+    ["lion_host_module", "packages/metrics/src/worker-cli.ts"],
+    ["lion_host_module", "packages/metrics/src/work-queue.ts"],
+    ["lion_host_module", "packages/metrics/src/merge-queue.ts"],
+    ["lion_host_module", "packages/metrics/src/compute-slots.ts"],
+    ["lion_host_module", "packages/metrics/src/affected.ts"],
+
+    ["host_audit", "packages/metrics/src/benchmarks.ts", "gap_candidate", "noise-resolved-kendall-fidelity-gate"],
+    ["host_audit", "packages/metrics/src/harness-stats.ts", "gap_candidate", "noise-resolved-kendall-fidelity-gate"],
+    ["host_audit", "packages/metrics/src/eval-gates.ts", "gap_candidate", "noise-resolved-kendall-fidelity-gate"],
+    ["host_audit", "packages/metrics/src/evolution-search.ts", "gap_candidate", "sandboxed-per-target-yardstick-codiscovery"],
+    ["host_audit", "packages/metrics/src/gepa-procedure.ts", "gap_candidate", "multi-fidelity-gepa-and-meta-optimize-funnel"],
+    ["host_audit", "packages/agent/src/meta-optimize.ts", "gap_candidate", "multi-fidelity-gepa-and-meta-optimize-funnel"],
+    ["host_audit", "packages/metrics/src/worker-cli.ts", "gap_candidate", "bottom-up-progress-fleet-orchestrator"],
+    ["host_audit", "packages/metrics/src/work-queue.ts", "already_covered", "fenced-worktree-fleet-and-pinned-judge"],
+    ["host_audit", "packages/metrics/src/merge-queue.ts", "already_covered", "fenced-worktree-fleet-and-pinned-judge"],
+    ["host_audit", "packages/metrics/src/compute-slots.ts", "gap_candidate", "bottom-up-progress-fleet-orchestrator"],
+    ["host_audit", "packages/metrics/src/affected.ts", "already_covered", "fenced-worktree-fleet-and-pinned-judge"],
+
+    ["external_publisher", "Google, UC Berkeley & Stanford (DuoDiscover)"],
+    ["external_publisher", "Oxford, Mila & Cambridge (Skalse et al.)"],
+    ["external_publisher", "OpenAI"],
+    ["external_publisher", "Samsung AI Center Cambridge"],
+    ["external_publisher", "CMU, UC Berkeley & UW (Hyperband)"],
+    ["external_publisher", "University of Freiburg & Bosch (BOHB)"],
+    ["external_publisher", "Algorithmic Superintelligence"],
+
+    ["pub_audit", "Google, UC Berkeley & Stanford (DuoDiscover)", "duo-paper-full"],
+    ["pub_audit", "Oxford, Mila & Cambridge (Skalse et al.)", "duo-skalse-reward-gaming"],
+    ["pub_audit", "OpenAI", "duo-gao-overopt"],
+    ["pub_audit", "Samsung AI Center Cambridge", "duo-zero-cost-proxies"],
+    ["pub_audit", "CMU, UC Berkeley & UW (Hyperband)", "duo-hyperband"],
+    ["pub_audit", "University of Freiburg & Bosch (BOHB)", "duo-bohb-mfo"],
+    ["pub_audit", "Algorithmic Superintelligence", "duo-openevolve-readme"],
+
+    ["formal_obligation", "duo-ob-lion-eval-bottleneck-and-gaps"],
+    ["formal_obligation", "duo-ob-amdahl-kendall-and-throughput-bounds"],
+    ["formal_obligation", "duo-ob-fidelity-safety-bmc-and-refinement"],
+    ["formal_obligation", "duo-ob-outer-package-boundary-and-guardrails"],
+
+    ["ob_audit", "duo-ob-lion-eval-bottleneck-and-gaps", "closed"],
+    ["ob_audit", "duo-ob-amdahl-kendall-and-throughput-bounds", "closed"],
+    ["ob_audit", "duo-ob-fidelity-safety-bmc-and-refinement", "closed"],
+    ["ob_audit", "duo-ob-outer-package-boundary-and-guardrails", "closed"]
+  ],
+
+  ["define", "p_mechs", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unaccounted_mech", "?m"]]], 0]]],
+  ["define", "p_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?m", ["double_counted_mech", "?m"]]], 0]]],
+  ["define", "p_mapped", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unmapped_mech_candidate", "?m"]]], 0]]],
+  ["define", "p_no_orphans", ["proof/prove", ["=", ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]], 0]]],
+  ["define", "p_hosts", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unchecked_host_module", "?m"]]], 0]]],
+  ["define", "p_pubs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unchecked_publisher", "?p"]]], 0]]],
+  ["define", "p_obs", ["proof/prove", ["=", ["array/length", ["find", "?o", ["unclosed_obligation", "?o"]]], 0]]],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_mech_omission_caught",
+    [
+      "assuming",
+      ["retract", ["mech_audit", "noise-resolved-kendall-and-student-t-lcb", "adopt_stage1", "noise-resolved-kendall-fidelity-gate"]],
+      ["array/length", ["find", "?m", ["unaccounted_mech", "?m"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_host_omission_caught",
+    [
+      "assuming",
+      ["retract", ["host_audit", "packages/metrics/src/benchmarks.ts", "gap_candidate", "noise-resolved-kendall-fidelity-gate"]],
+      ["array/length", ["find", "?m", ["unchecked_host_module", "?m"]]]
+    ]
+  ],
+
+  ["define", "n_mechs", ["array/length", ["find", "?m", ["duo_mechanism", "?m"]]]],
+  ["define", "n_hosts", ["array/length", ["find", "?m", ["lion_host_module", "?m"]]]],
+  ["define", "n_pubs", ["array/length", ["find", "?p", ["external_publisher", "?p"]]]],
+  ["define", "n_obs", ["array/length", ["find", "?o", ["formal_obligation", "?o"]]]],
+  ["define", "universe_total", ["number/add", "n_mechs", ["number/add", "n_hosts", ["number/add", "n_pubs", "n_obs"]]]],
+  [
+    "define",
+    "all_8_proofs_valid",
+    [
+      "and",
+      ["proof/valid?", "p_mechs"],
+      ["proof/valid?", "p_disjoint"],
+      ["proof/valid?", "p_mapped"],
+      ["proof/valid?", "p_no_orphans"],
+      ["proof/valid?", "p_hosts"],
+      ["proof/valid?", "p_pubs"],
+      ["proof/valid?", "p_obs"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+  {
+    "all_8_proofs_valid": "all_8_proofs_valid",
+    "comprehensive": [
+      "and",
+      "all_8_proofs_valid",
+      ["=", "injected_mech_omission_caught", 1],
+      ["=", "injected_host_omission_caught", 1],
+      ["=", ["coverageGap", "universe_total", 30], 0]
+    ],
+    "injected_host_omission_caught": "injected_host_omission_caught",
+    "injected_mech_omission_caught": "injected_mech_omission_caught",
+    "n_hosts": "n_hosts",
+    "n_mechs": "n_mechs",
+    "n_obs": "n_obs",
+    "n_pubs": "n_pubs",
+    "universe_total": "universe_total"
+  }
+]
