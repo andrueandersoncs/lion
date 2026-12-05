@@ -1,0 +1,164 @@
+// Generated from specs/ui/live-shell.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Reusable browser shell mounting server-driven @lionlang/ui UiNode trees over loopback HTTP+SSE with X-Lion-Ops CSRF action dispatch (bundled to dist/live-shell.js).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { renderUi } from "./dom.ts";
+import type { UiNode } from "./types.ts";
+
+export interface LiveUiPayload {
+  readonly error?: string | undefined;
+  readonly rev?: number | undefined;
+  readonly tree?: UiNode | undefined;
+}
+
+/** Mounts a server-driven @lionlang/ui container connected to <apiBase>/ui, <apiBase>/action, and <apiBase>/events. */
+export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops", theme: "dark" | "light" = "light"): () => void => {
+  let closed: boolean = false;
+  let inFlight: boolean = false;
+  let lastRev: number = 0;
+  let eventSource: EventSource | null = null;
+  let bannerEl: HTMLElement | null = null;
+  const setDisconnected = (reason: string | undefined) => {
+  if (closed) {
+    return;
+  }
+  if (reason === undefined) {
+    {
+      if (bannerEl !== null) {
+        bannerEl.remove();
+      }
+      bannerEl = null;
+      return;
+    }
+  }
+  const doc = root.ownerDocument;
+  if (doc === null) {
+    return;
+  }
+  if (bannerEl === null) {
+    {
+      bannerEl = doc.createElement("div");
+      bannerEl.setAttribute("role", "alert");
+      bannerEl.setAttribute("data-lion-live-status", "disconnected");
+      bannerEl.style.cssText = "position:sticky;top:0;z-index:9999;background:#7f1d1d;color:#fef2f2;padding:10px 16px;font:600 13px/1.4 system-ui,-apple-system,sans-serif;border-bottom:1px solid #991b1b;text-align:center;";
+      const parent = root.parentNode;
+      if (parent !== null) {
+        parent.insertBefore(bannerEl, root);
+      }
+    }
+  }
+  bannerEl.textContent = `Disconnected from local server (${reason}) — start \`bun run ops\` to reconnect (auto-reconnecting…).`;
+};
+  let applyTree: (tree: UiNode | undefined, rev?: number) => void = (_t: UiNode | undefined, _r: number | undefined) => undefined;
+  const dispatchAction = async (action: unknown, value: unknown) => {
+  if (closed) {
+    return;
+  }
+  try {
+    {
+      const res = await fetch(`${apiBase}/action`, { "body": JSON.stringify({ action, value }), "headers": { "Content-Type": "application/json", "X-Lion-Ops": "1" }, "method": "POST" });
+      const payload = (await res.json()) as LiveUiPayload;
+      setDisconnected(undefined);
+      applyTree(payload.tree, payload.rev);
+    }
+  } catch (err) {
+    {
+      setDisconnected("server unreachable");
+      console.error("Lion live-shell action failed:", err);
+    }
+  }
+};
+  applyTree = (tree: UiNode | undefined, rev: number | undefined = undefined) => {
+  if (closed || (tree === undefined)) {
+    return;
+  }
+  if ((rev !== undefined) && (rev < lastRev)) {
+    return;
+  }
+  if (rev !== undefined) {
+    lastRev = rev;
+  }
+  return renderUi(tree, root, { "onAction": dispatchAction, theme });
+};
+  const fetchInitial = async () => {
+  if (closed || inFlight) {
+    return;
+  }
+  inFlight = true;
+  try {
+    {
+      const res = await fetch(`${apiBase}/ui`);
+      const payload = (await res.json()) as LiveUiPayload;
+      setDisconnected(undefined);
+      applyTree(payload.tree, payload.rev);
+      inFlight = false;
+    }
+  } catch (err) {
+    {
+      inFlight = false;
+      setDisconnected("server unreachable");
+      console.error("Lion live-shell load failed:", err);
+    }
+  }
+};
+  fetchInitial();
+  if ((typeof EventSource) !== "undefined") {
+    {
+      eventSource = new EventSource(`${apiBase}/events`);
+      eventSource.addEventListener("open", (() => {
+  lastRev = 0;
+  return setDisconnected(undefined);
+}));
+      eventSource.addEventListener("error", (() => setDisconnected("live stream offline")));
+      eventSource.addEventListener("ui", ((ev: Event) => {
+  try {
+    {
+      const msg = ev as MessageEvent;
+      const payload = JSON.parse(String(msg.data)) as LiveUiPayload;
+      setDisconnected(undefined);
+      applyTree(payload.tree, payload.rev);
+    }
+  } catch (parseErr) {
+    undefined;
+  }
+}));
+    }
+  }
+  return () => {
+  closed = true;
+  if (bannerEl !== null) {
+    bannerEl.remove();
+  }
+  bannerEl = null;
+  if (eventSource !== null) {
+    eventSource.close();
+  }
+};
+};
+
+const autoBootLiveShell = (): boolean => {
+  if ((typeof document) === "undefined") {
+    return false;
+  }
+  const boot = () => {
+  const root = document.getElementById("lion-live-root");
+  if (root === null) {
+    return;
+  }
+  const apiBase = root.getAttribute("data-api-base") || "/api/ops";
+  const rawTheme = root.getAttribute("data-theme");
+  const theme = rawTheme === "dark" ? "dark" : "light";
+  return mountLiveUiShell(root, apiBase, theme);
+};
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+  return true;
+};
+
+const LIVE_SHELL_BOOTED = autoBootLiveShell();

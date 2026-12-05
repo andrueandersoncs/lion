@@ -1,0 +1,202 @@
+{
+  "module": "metrics-ops-kernel",
+  "target": "packages/metrics/src/ops-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified loopback security, port clamping, action allowlisting, task/frontier semantic tones, and inbox URL validation kernel for Lion Mission Control (bun run ops).",
+  "types": {
+    "OpsTone": "\"ok\" | \"warn\" | \"error\" | \"accent\" | \"muted\""
+  },
+  "constants": [
+    {
+      "name": "ALLOWED_OPS_ACTIONS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "add-inbox-lead"],
+        ["quote", "advance-clock"],
+        ["quote", "clear-toast"],
+        ["quote", "enqueue-task"],
+        ["quote", "promote-candidate"],
+        ["quote", "promote-run"],
+        ["quote", "refresh"],
+        ["quote", "refresh-roadmap"],
+        ["quote", "release-task"],
+        ["quote", "remove-inbox-lead"],
+        ["quote", "run-merge-queue"],
+        ["quote", "run-research-digest"],
+        ["quote", "run-scout-harvest"],
+        ["quote", "select-process"],
+        ["quote", "select-run"],
+        ["quote", "set-tab"],
+        ["quote", "start-worker"],
+        ["quote", "stop-process"],
+        ["quote", "update-draft"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampOpsPort",
+      "doc": "Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040.",
+      "params": [["port", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "port", 0], 3040],
+        [["number/lessThan", "port", 1024], 1024],
+        [["number/greaterThan", "port", 65535], 65535],
+        ["else", "port"]
+      ]
+    },
+    {
+      "name": "isLoopbackHost",
+      "doc": "Fail-closed localhost binding guard: returns true iff host is 127.0.0.1, localhost, or ::1.",
+      "params": [["host", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "host"]]],
+        [
+          "or",
+          ["=", "norm", ["quote", "127.0.0.1"]],
+          ["=", "norm", ["quote", "localhost"]],
+          ["=", "norm", ["quote", "::1"]]
+        ]
+      ]
+    },
+    {
+      "name": "isAllowedOpsAction",
+      "doc": "Returns true iff actionType is in ALLOWED_OPS_ACTIONS.",
+      "params": [["actionType", "string"]],
+      "returns": "boolean",
+      "body": ["array/includes?", "ALLOWED_OPS_ACTIONS", "actionType"]
+    },
+    {
+      "name": "taskStatusTone",
+      "doc": "Maps a CALM work/task status, blocked flag, and expired-lease flag deterministically to an @lionlang/ui semantic tone.",
+      "params": [
+        ["status", "string"],
+        ["isBlocked", "boolean"],
+        ["hasExpiredLease", "boolean"]
+      ],
+      "returns": "OpsTone",
+      "body": [
+        "cond",
+        [["=", "status", ["quote", "done"]], ["quote", "ok"]],
+        ["hasExpiredLease", ["quote", "error"]],
+        ["isBlocked", ["quote", "warn"]],
+        [["or", ["=", "status", ["quote", "claimed"]], ["=", "status", ["quote", "open"]]], ["quote", "accent"]],
+        ["else", ["quote", "muted"]]
+      ]
+    },
+    {
+      "name": "frontierCellTone",
+      "doc": "Maps a MAP-Elites domain x level coverage count to a heatmap badge tone (0 uncovered = muted, 1 = accent, >= 2 = ok).",
+      "params": [["runCount", "number"]],
+      "returns": "OpsTone",
+      "body": [
+        "cond",
+        [["number/greaterThanOrEqualTo", "runCount", 2], ["quote", "ok"]],
+        [["=", "runCount", 1], ["quote", "accent"]],
+        ["else", ["quote", "muted"]]
+      ]
+    },
+    {
+      "name": "validateInboxUrl",
+      "doc": "Validates a human-submitted research inbox URL: requires http:// or https:// scheme, non-empty dotted host, and zero whitespace.",
+      "params": [["rawUrl", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "s", ["string/trim", "rawUrl"]],
+        [
+          "and",
+          [
+            "or",
+            ["string/startsWith", "s", ["quote", "https://"]],
+            ["string/startsWith", "s", ["quote", "http://"]]
+          ],
+          ["number/greaterThan", ["string/length", "s"], 10],
+          ["string/includes", "s", ["quote", "."]],
+          ["not", ["string/includes", "s", ["quote", " "]]]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampOpsPort always yields a port inside [1024, 65535]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampOpsPort", "?p"], 1024],
+              ["number/greaterThan", ["clampOpsPort", "?p"], 65535]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts",
+      "goal": [
+        "and",
+        ["=", ["isLoopbackHost", ["quote", "127.0.0.1"]], true],
+        ["=", ["isLoopbackHost", ["quote", "localhost"]], true],
+        ["=", ["isLoopbackHost", ["quote", "::1"]], true],
+        ["=", ["isLoopbackHost", ["quote", "0.0.0.0"]], false],
+        ["=", ["isLoopbackHost", ["quote", "192.168.1.5"]], false]
+      ]
+    },
+    {
+      "name": "isAllowedOpsAction accepts known control actions and rejects arbitrary strings",
+      "goal": [
+        "and",
+        ["=", ["isAllowedOpsAction", ["quote", "enqueue-task"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "promote-candidate"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "start-worker"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "stop-process"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "exec-shell"]], false]
+      ]
+    },
+    {
+      "name": "taskStatusTone prioritizes done > expired lease > blocked > active/open",
+      "goal": [
+        "and",
+        ["=", ["taskStatusTone", ["quote", "done"], true, true], ["quote", "ok"]],
+        ["=", ["taskStatusTone", ["quote", "claimed"], false, true], ["quote", "error"]],
+        ["=", ["taskStatusTone", ["quote", "open"], true, false], ["quote", "warn"]],
+        ["=", ["taskStatusTone", ["quote", "open"], false, false], ["quote", "accent"]],
+        ["=", ["taskStatusTone", ["quote", "unknown"], false, false], ["quote", "muted"]]
+      ]
+    },
+    {
+      "name": "frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok",
+      "goal": [
+        "and",
+        ["=", ["frontierCellTone", 0], ["quote", "muted"]],
+        ["=", ["frontierCellTone", 1], ["quote", "accent"]],
+        ["=", ["frontierCellTone", 2], ["quote", "ok"]],
+        ["=", ["frontierCellTone", 5], ["quote", "ok"]]
+      ]
+    },
+    {
+      "name": "validateInboxUrl accepts clean http/https URLs and rejects file/javascript/whitespace inputs",
+      "goal": [
+        "and",
+        ["=", ["validateInboxUrl", ["quote", "https://arxiv.org/abs/2504.08066"]], true],
+        ["=", ["validateInboxUrl", ["quote", "http://example.com/paper"]], true],
+        ["=", ["validateInboxUrl", ["quote", "file:///etc/passwd"]], false],
+        ["=", ["validateInboxUrl", ["quote", "javascript:alert(1)"]], false],
+        ["=", ["validateInboxUrl", ["quote", "https://bad url.com"]], false]
+      ]
+    }
+  ]
+}

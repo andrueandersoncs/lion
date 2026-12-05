@@ -30,7 +30,8 @@
     "./verify": "./dist/verify.mjs",
     "./package.json": "./package.json",
     "./styles.css": "./src/styles.css",
-    "./static-viewer.js": "./dist/static-viewer.js"
+    "./static-viewer.js": "./dist/static-viewer.js",
+    "./live-shell.js": "./dist/live-shell.js"
   },
   "files": [
     "dist",
@@ -39,7 +40,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "tsdown && bun build src/static-viewer.ts --target browser --format iife --minify --outfile dist/static-viewer.js"
+    "build": "tsdown && bun build src/static-viewer.ts --target browser --format iife --minify --outfile dist/static-viewer.js && bun build src/live-shell.ts --target browser --format iife --minify --outfile dist/live-shell.js"
   },
   "dependencies": {
     "@lionlang/core": "workspace:*",

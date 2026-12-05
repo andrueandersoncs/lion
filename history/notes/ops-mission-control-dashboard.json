@@ -1,0 +1,101 @@
+{
+  "alternatives": [
+    {
+      "option": "Build a React or external frontend app inside packages/metrics with inline HTML script strings",
+      "rejected": "Violates Lion's dom-boundary-hygiene and no-inline-js-strings policies, duplicates @lionlang/ui rendering, and fragments state between browser and server."
+    },
+    {
+      "option": "Keep workers, researchers, and queue management strictly terminal-only via separate CLIs",
+      "rejected": "Leaves no visual DAG of work/blocks dependencies, no live 9x6 MAP-Elites coverage matrix, no live process log stream, and requires juggling 6 separate CLIs to inspect and control autonomous runs."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
+      "says": {
+        "area": "metrics",
+        "because": "Driving the entire Mission Control interface from formally verified @lionlang/ui trees over loopback HTTP+SSE respects strict DOM-boundary hygiene while giving one-click control over tasks, workers, research promotion, inbox leads, and merge-queue draining.",
+        "chose": "server-driven-lion-ui-ops-control-plane",
+        "decision": "ops-mission-control-dashboard-design",
+        "over": [
+          "inline-js-react-metrics-app",
+          "terminal-only-ops-clis"
+        ]
+      }
+    },
+    {
+      "quote": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-kernel-verified",
+            "is": "supported"
+          },
+          {
+            "behavior": "ui-live-shell-bundled",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-control-plane-server-and-ui",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-mission-control-blog-published",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-mission-control-dashboard-invariant",
+        "statement": "Lion Mission Control enforces loopback-only binding, strict action allowlisting, read-only WAL snapshots, formally verified @lionlang/ui trees, and zero inline JS or core changes."
+      }
+    },
+    {
+      "quote": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-kernel-verified",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ui-live-shell-bundled",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-control-plane-server-and-ui",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
+      "says": {
+        "area": "docs",
+        "behavior": "ops-mission-control-blog-published",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "9e34b15"
+      ],
+      "quote": "The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses.",
+      "says": {
+        "area": "metrics",
+        "behavior": "live-shell-disconnect-banner-and-rev-guard",
+        "is": "fixed"
+      }
+    }
+  ],
+  "consequences": "Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses.",
+  "context": "Lion now runs autonomous multi-worktree workers (bun run worker), nonstop research loops (research-scout/research-runner), a Research-to-Queue bridge, and a CALM SQLite WAL work/merge queue, creating a need for a unified visual control plane to inspect and manage all three live.",
+  "decision": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
+  "title": "Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items"
+}

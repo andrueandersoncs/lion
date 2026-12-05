@@ -57,6 +57,7 @@
           "bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight",
           "bun run queue <enqueue|claim|complete|status|watch>    # live CALM work queue & swarm watch over shared SQLite WAL",
           "bun run worker [--concurrency N --watch --drain-merge-queue] # parallel async agy/claude worktree pool + telemetry",
+          "bun run ops [--port 3040 --with-roadmap --once-snapshot] # Lion Mission Control loopback HTTP+SSE UI & API",
           "bun run merge-queue [--branches b1,b2] [--dry-run]     # speculative git-worktree batch merge conductor",
           "bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)",
           "bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint",

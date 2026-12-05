@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 557 questions have been decided, 315 records explain them, and of what the records assert, 1668 hold when Lion is run, 0 are broken, 729 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 558 questions have been decided, 316 records explain them, and of what the records assert, 1674 hold when Lion is run, 0 are broken, 730 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -562,6 +562,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`proc-eval-from-db-live-telemetry-and-gepa`](#proc-eval-from-db-live-telemetry-and-gepa) | `proc-eval-from-db-shared-wal-ingestion` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
 | 2026-12-04 | [`worker-live-telemetry-observations-and-watch-daemon`](#worker-live-telemetry-observations-and-watch-daemon) | `closed-loop-worker-telemetry-staleness-and-watch-daemon` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
 | 2026-12-04 | [`quality-stage9-conceptual-clones-and-spec-lift`](#quality-stage9-conceptual-clones-and-spec-lift) | `stage9-three-pillar-quality-upgrade` | [Stage 9: Zero handwritten TS AST clones, core message template unification, and spec-lift namespace/JSDoc lifting](#quality-stage9-conceptual-clones-and-spec-lift) |
+| 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
 | 2026-12-04 | [`quality-stage10-sub25-extraction-and-sub50-messages`](#quality-stage10-sub25-extraction-and-sub50-messages) | `stage10-sub25-extraction-and-sub50-messages` | [Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards](#quality-stage10-sub25-extraction-and-sub50-messages) |
 
 <a id="program-representation"></a>
@@ -13626,6 +13627,41 @@ Recorded 2026-12-04 in `history/notes/quality-stage9-conceptual-clones-and-spec-
 - Holds when Lion is run: `stage9-spec-lift-namespace-and-jsdoc` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests"
 - Holds when Lion is run: `stage9-zero-handwritten-ts-clones` is `enforced`. "eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli"
 - Holds when Lion is run: `stage9-conceptual-ratchets-tightened` is `enforced`. "unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING"
+
+<a id="ops-mission-control-dashboard-design"></a>
+
+## ops-mission-control-dashboard-design
+
+Now: `server-driven-lion-ui-ops-control-plane`.
+
+- 2026-12-04 `ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane` over `inline-js-react-metrics-app`, `terminal-only-ops-clis`: "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes." (`ops-mission-control-dashboard.json`)
+
+<a id="ops-mission-control-dashboard"></a>
+
+### Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items
+
+Recorded 2026-12-04 in `history/notes/ops-mission-control-dashboard.json`.
+
+**Context.** Lion now runs autonomous multi-worktree workers (bun run worker), nonstop research loops (research-scout/research-runner), a Research-to-Queue bridge, and a CALM SQLite WAL work/merge queue, creating a need for a unified visual control plane to inspect and manage all three live.
+
+**Decision.** Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.
+
+**Consequences.** Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses.
+
+**Alternatives considered.**
+
+- Build a React or external frontend app inside packages/metrics with inline HTML script strings. Violates Lion's dom-boundary-hygiene and no-inline-js-strings policies, duplicates @lionlang/ui rendering, and fragments state between browser and server.
+- Keep workers, researchers, and queue management strictly terminal-only via separate CLIs. Leaves no visual DAG of work/blocks dependencies, no live 9x6 MAP-Elites coverage matrix, no live process log stream, and requires juggling 6 separate CLIs to inspect and control autonomous runs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: rule `ops-mission-control-dashboard-invariant` holds. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-kernel-verified` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ui-live-shell-bundled` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-control-plane-server-and-ui` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-mission-control-blog-published` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `live-shell-disconnect-banner-and-rev-guard` is `fixed`. "The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses."
 
 <a id="quality-stage10-sub25-extraction-and-sub50-messages"></a>
 

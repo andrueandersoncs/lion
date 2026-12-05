@@ -1,0 +1,929 @@
+{
+  "module": "metrics-ops-server",
+  "target": "packages/metrics/src/ops-server.ts",
+  "tier": "compiled-module",
+  "description": "Loopback-only HTTP+SSE control plane server for Lion Mission Control (bun run ops) serving @lionlang/ui live-shell, live OpsSnapshot JSON, SSE updates, SQLite WAL mutations, inbox/roadmap promotion, and managed worker/researcher subprocess supervision.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawn"],
+      "typeNames": ["ChildProcess"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readFileSync", "writeFileSync"]
+    },
+    {
+      "from": "node:http",
+      "names": ["createServer"],
+      "typeNames": ["IncomingMessage", "Server", "ServerResponse"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv"]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "validateInboxUrl"]
+    },
+    {
+      "from": "./ops-snapshot.ts",
+      "names": ["collectOpsSnapshot", "readResearchInbox"],
+      "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot"]
+    },
+    {
+      "from": "./ops-ui.ts",
+      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState"],
+      "typeNames": ["OpsUiState"]
+    },
+    {
+      "from": "./queue-cli.ts",
+      "names": ["openSharedQueueSession", "withSharedQueueRetry"],
+      "typeNames": ["SharedQueueSessionHandle"]
+    },
+    {
+      "from": "./research-promote.ts",
+      "names": ["loadResearchRoadmap", "promoteRoadmapCandidatesToQueue"],
+      "typeNames": ["RoadmapCandidateItem"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": ["advanceWorkClock", "enqueueWorkTask", "releaseWorkLease"]
+    }
+  ],
+  "interfaces": {
+    "OpsServerOptions": "{\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
+    "OpsServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly url: string;\n}",
+    "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
+  },
+  "constants": [
+    {
+      "name": "OPS_INDEX_HTML",
+      "export": false,
+      "type": "string",
+      "value": [
+        "quote",
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n"
+      ]
+    },
+    {
+      "name": "OPS_EXTRA_CSS",
+      "export": false,
+      "type": "string",
+      "value": [
+        "quote",
+        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "readRequestBody",
+      "export": false,
+      "params": [["req", "IncomingMessage"]],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "new",
+        "Promise",
+        [
+          "lambda",
+          [["resolve", ""], ["reject", ""]],
+          [
+            "begin",
+            ["define", "chunks", ["as", ["array/make"], "Buffer[]"]],
+            ["let", "total", 0, "number"],
+            [
+              ".call",
+              "req",
+              "on",
+              ["quote", "data"],
+              [
+                "lambda",
+                [["chunk", "Buffer"]],
+                [
+                  "begin",
+                  ["set!", "total", ["number/add", "total", [".", "chunk", "length"]]],
+                  ["if", ["number/greaterThan", "total", 262144], ["ts/call", "reject", ["new", "Error", ["quote", "Request body exceeds 256 KB limit"]]]],
+                  [".call", "chunks", "push", "chunk"]
+                ]
+              ]
+            ],
+            [".call", "req", "on", ["quote", "end"], ["lambda", [], ["ts/call", "resolve", [".call", [".call", ["global", "Buffer"], "concat", "chunks"], "toString", ["quote", "utf8"]]]]],
+            [".call", "req", "on", ["quote", "error"], "reject"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sendJson",
+      "export": false,
+      "params": [
+        ["res", "ServerResponse"],
+        ["status", "number"],
+        ["payload", "unknown"],
+        ["origin", "string | undefined = undefined"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set!", [".", "res", "statusCode"], "status"],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/json; charset=utf-8"]],
+        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+        [
+          "if",
+          ["and", ["!=", "origin", ["undefined"]], ["or", [".call", "origin", "startsWith", ["quote", "http://localhost:"]], [".call", "origin", "startsWith", ["quote", "http://127.0.0.1:"]]]],
+          [
+            "block",
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Origin"], "origin"],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Headers"], ["quote", "Content-Type, X-Lion-Ops"]],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Methods"], ["quote", "GET, POST, OPTIONS"]]
+          ]
+        ],
+        [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
+        ["return"]
+      ]
+    },
+    {
+      "name": "writeInboxItems",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["items", "readonly OpsInboxItem[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inboxPath", ["join", "repoRoot", ["quote", "research/inbox.json"]]],
+        ["mkdirSync", ["dirname", "inboxPath"], { "recursive": true }],
+        [
+          "writeFileSync",
+          "inboxPath",
+          [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              {
+                "description": ["quote", "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."],
+                "items": "items",
+                "version": 1
+              },
+              null,
+              2
+            ],
+            ["quote", "\n"]
+          ],
+          ["quote", "utf8"]
+        ],
+        ["return"]
+      ]
+    },
+    {
+      "name": "startOpsServer",
+      "export": true,
+      "async": true,
+      "doc": "Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision.",
+      "params": [["options", "OpsServerOptions = {}"]],
+      "returns": "Promise<OpsServerHandle>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "repoRoot", ["??", [".", "options", "repoRoot"], "REPOSITORY"]],
+        ["define", "host", ["??", [".", "options", "host"], ["quote", "127.0.0.1"]]],
+        ["if", ["not", ["isLoopbackHost", "host"]], ["throw", ["new", "Error", ["template", ["quote", "Security guard: bun run ops only binds to loopback hosts (127.0.0.1, localhost, ::1); refused "], "host"]]]],
+        ["define", "requestedPort", ["if", ["=", [".", "options", "port"], 0], 0, ["clampOpsPort", ["??", [".", "options", "port"], 3040]]]],
+        ["define", "storePath", [".", "options", "storePath"]],
+        ["define", "pollMs", ["??", [".", "options", "pollIntervalMs"], 2500]],
+        ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
+        ["let", "pollInFlight", false, "boolean"],
+        ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
+        ["let", "rev", 1, "number"],
+        ["let", "cachedRoadmap", ["undefined"], "readonly RoadmapCandidateItem[] | undefined"],
+        ["let", "procSeq", 0, "number"],
+        ["define", "procs", ["as", ["array/make"], "ManagedProcRecord[]"]],
+        ["define", "sseClients", ["new", "Set<ServerResponse>"]],
+        [
+          "define",
+          "snapshotProcs",
+          [
+            "lambda",
+            [],
+            [
+              ".call",
+              "procs",
+              "map",
+              [
+                "lambda",
+                [["p", "ManagedProcRecord"]],
+                {
+                  "command": [".", "p", "command"],
+                  "exitCode": [".", "p", "exitCode"],
+                  "id": [".", "p", "id"],
+                  "kind": [".", "p", "kind"],
+                  "logLines": [".call", [".", "p", "logLines"], "slice"],
+                  "pid": [".", "p", "pid"],
+                  "startedAt": [".", "p", "startedAt"],
+                  "status": [".", "p", "status"]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "buildCurrentSnapshot",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "try",
+              [
+                "return",
+                [
+                  "ts/await",
+                  [
+                    "collectOpsSnapshot",
+                    {
+                      "cachedRoadmap": "cachedRoadmap",
+                      "handle": "replicaHandle",
+                      "processes": ["ts/call", "snapshotProcs"],
+                      "repoRoot": "repoRoot",
+                      "storePath": "storePath"
+                    }
+                  ]
+                ]
+              ],
+              "syncErr",
+              [
+                "block",
+                ["try", ["ts/call", [".", "replicaHandle", "close"]], "closeErr", ["undefined"]],
+                ["set!", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
+                [
+                  "return",
+                  [
+                    "ts/await",
+                    [
+                      "collectOpsSnapshot",
+                      {
+                        "cachedRoadmap": "cachedRoadmap",
+                        "handle": "replicaHandle",
+                        "processes": ["ts/call", "snapshotProcs"],
+                        "repoRoot": "repoRoot",
+                        "storePath": "storePath"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["let", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]], "OpsSnapshot"],
+        [
+          "if",
+          ["=", [".", "options", "includeInitialRoadmap"], true],
+          [
+            "try",
+            [
+              "block",
+              ["define", "rm", ["loadResearchRoadmap", "repoRoot"]],
+              ["set!", "cachedRoadmap", [".", "rm", "items"]],
+              ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]
+            ],
+            "initRmErr",
+            ["undefined"]
+          ]
+        ],
+        [
+          "define",
+          "broadcastUi",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["set!", "rev", ["number/add", "rev", 1]],
+              ["define", "tree", ["buildOpsDashboardUi", "latestSnap", "uiState"]],
+              ["define", "frame", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "rev": "rev", "tree": "tree" }], ["quote", "\n\n"]]],
+              [
+                "for-of",
+                "client",
+                "sseClients",
+                [
+                  "try",
+                  [".call", "client", "write", "frame"],
+                  "writeErr",
+                  [".call", "sseClients", "delete", "client"]
+                ]
+              ],
+              ["return", "tree"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "spawnManaged",
+          [
+            "lambda",
+            [["kind", "\"digest\" | \"merge-queue\" | \"scout\" | \"worker\""], ["args", "readonly string[]"]],
+            [
+              "begin",
+              ["set!", "procSeq", ["number/add", "procSeq", 1]],
+              ["define", "id", ["template", "kind", ["quote", "-"], "procSeq"]],
+              ["define", "cmdText", ["template", ["quote", "bun "], [".call", "args", "join", ["quote", " "]]]],
+              ["define", "child", ["spawn", ["quote", "bun"], ["array/make", ["spread", "args"]], { "cwd": "repoRoot", "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
+              [
+                "define",
+                "rec",
+                [
+                  "as",
+                  {
+                    "child": "child",
+                    "command": "cmdText",
+                    "exitCode": ["null"],
+                    "id": "id",
+                    "kind": "kind",
+                    "logLines": ["array/make", ["template", ["quote", "[started] "], "cmdText"]],
+                    "pid": [".", "child", "pid"],
+                    "startedAt": [".call", ["new", "Date"], "toISOString"],
+                    "status": ["quote", "running"]
+                  },
+                  "ManagedProcRecord"
+                ]
+              ],
+              [".call", "procs", "unshift", "rec"],
+              ["if", ["number/greaterThan", [".", "procs", "length"], 20], [".call", "procs", "pop"]],
+              [
+                "define",
+                "appendChunk",
+                [
+                  "lambda",
+                  [["chunk", "Buffer"]],
+                  [
+                    "begin",
+                    [
+                      "for-of",
+                      "line",
+                      [".call", [".call", "chunk", "toString", ["quote", "utf8"]], "split", ["quote", "\n"]],
+                      [
+                        "if",
+                        ["number/greaterThan", [".", [".call", "line", "trim"], "length"], 0],
+                        [
+                          "block",
+                          [".call", [".", "rec", "logLines"], "push", "line"],
+                          ["if", ["number/greaterThan", [".", [".", "rec", "logLines"], "length"], 80], [".call", [".", "rec", "logLines"], "shift"]]
+                        ]
+                      ]
+                    ],
+                    ["ts/call", "broadcastUi"]
+                  ]
+                ]
+              ],
+              ["if", ["!=", [".", "child", "stdout"], ["null"]], [".call", [".", "child", "stdout"], "on", ["quote", "data"], "appendChunk"]],
+              ["if", ["!=", [".", "child", "stderr"], ["null"]], [".call", [".", "child", "stderr"], "on", ["quote", "data"], "appendChunk"]],
+              [
+                ".call",
+                "child",
+                "on",
+                ["quote", "close"],
+                [
+                  "lambda",
+                  [["code", "number | null"]],
+                  [
+                    "begin",
+                    ["set!", [".", "rec", "child"], ["null"]],
+                    ["set!", [".", "rec", "exitCode"], "code"],
+                    ["if", ["=", [".", "rec", "status"], ["quote", "running"]], ["set!", [".", "rec", "status"], ["quote", "exited"]]],
+                    [".call", [".", "rec", "logLines"], "push", ["template", ["quote", "[exited code="], ["??", "code", -1], ["quote", "]"]]],
+                    [
+                      ".call",
+                      ["ts/call", "buildCurrentSnapshot"],
+                      "then",
+                      [
+                        "lambda",
+                        [["s", "OpsSnapshot"]],
+                        [
+                          "begin",
+                          ["set!", "latestSnap", "s"],
+                          ["ts/call", "broadcastUi"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["return", "rec"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "handleAction",
+          [
+            "ts/async-lambda",
+            [["action", "Record<string, unknown>"], ["value", "unknown"]],
+            [
+              "begin",
+              ["define", "type", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "type"]], ["quote", ""]]]],
+              ["if", ["not", ["isAllowedOpsAction", "type"]], ["throw", ["new", "Error", ["template", ["quote", "Unsupported ops action: "], "type"]]]],
+              [
+                "if",
+                ["=", "type", ["quote", "set-tab"]],
+                [
+                  "block",
+                  ["define", "nextTab", ["as", ["ts/call", ["global", "String"], ["??", ["??", ["index", "action", ["quote", "tab"]], "value"], ["quote", "overview"]]], "OpsUiState[\"activeTab\"]"]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": "nextTab" }]],
+                  ["return", ["quote", "Switched view"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "update-draft"]],
+                [
+                  "block",
+                  ["define", "field", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "field"]], ["quote", ""]]]],
+                  ["define", "nextDrafts", ["as", ["object/spread", [".", "uiState", "drafts"], {}], "Record<string, unknown>"]],
+                  ["set!", ["index", "nextDrafts", "field"], "value"],
+                  ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["as", ["as", "nextDrafts", "unknown"], "OpsUiState[\"drafts\"]"] }]],
+                  ["return", ["quote", "Updated draft"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "select-run"]],
+                [
+                  "block",
+                  ["set!", "uiState", ["object/spread", "uiState", { "selectedRunId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "runId"]], ["quote", ""]]] }]],
+                  ["return", ["quote", "Selected run report"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "select-process"]],
+                [
+                  "block",
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "processId"]], ["quote", ""]]] }]],
+                  ["return", ["quote", "Opened process log"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "clear-toast"]],
+                [
+                  "block",
+                  ["set!", "uiState", ["object/spread", "uiState", { "toast": ["undefined"] }]],
+                  ["return", ["quote", "Cleared notice"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "refresh"]],
+                [
+                  "block",
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["quote", "Refreshed live Mission Control snapshot"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "refresh-roadmap"]],
+                [
+                  "block",
+                  ["define", "rm", ["loadResearchRoadmap", "repoRoot"]],
+                  ["set!", "cachedRoadmap", [".", "rm", "items"]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Loaded "], [".", [".", "rm", "items"], "length"], ["quote", " open to_build research candidates"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "enqueue-task"]],
+                [
+                  "block",
+                  ["define", "d", [".", "uiState", "drafts"]],
+                  ["define", "tid", [".call", [".", "d", "taskId"], "trim"]],
+                  ["define", "ttl", [".call", [".", "d", "taskTitle"], "trim"]],
+                  ["if", ["or", ["=", [".", "tid", "length"], 0], ["=", [".", "ttl", "length"], 0]], ["throw", ["new", "Error", ["quote", "Task ID and Title are required to enqueue a task."]]]],
+                  ["define", "deps", [".call", [".call", [".call", [".", "d", "taskBlockedBy"], "split", ["quote", ","]], "map", ["lambda", [["s", "string"]], [".call", "s", "trim"]]], "filter", ["lambda", [["s", "string"]], ["number/greaterThan", [".", "s", "length"], 0]]]],
+                  ["define", "mag", ["as", [".", "d", "taskMagnitude"], "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\""]],
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "storePath",
+                      ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueWorkTask", [".", "h", "session"], { "blockedBy": "deps", "createdAtMs": [".call", ["global", "Date"], "now"], "id": "tid", "magnitude": "mag", "title": "ttl" }]]]
+                    ]
+                  ],
+                  ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "taskBlockedBy": ["quote", ""], "taskId": ["quote", ""], "taskTitle": ["quote", ""] }] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Enqueued task "], "tid", ["quote", " ["], "mag", ["quote", "]"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "release-task"]],
+                [
+                  "block",
+                  ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]]],
+                  ["define", "aid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "agentId"]], ["quote", ""]]]],
+                  ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "action", ["quote", "epoch"]], 1]]],
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "storePath",
+                      ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["releaseWorkLease", [".", "h", "session"], { "agentId": "aid", "epoch": "ep", "taskId": "tid" }]]]
+                    ]
+                  ],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Released lease on "], "tid", ["quote", " (epoch "], "ep", ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "advance-clock"]],
+                [
+                  "block",
+                  ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "storePath",
+                      ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], "nowMs"]]]
+                    ]
+                  ],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Advanced work/clock to "], "nowMs"]]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "promote-candidate"]], ["=", "type", ["quote", "promote-run"]]],
+                [
+                  "block",
+                  ["define", "candId", ["if", ["=", ["typeof", ["index", "action", ["quote", "candidateId"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "candidateId"]], "string"], ["undefined"]]],
+                  ["define", "runId", ["if", ["=", ["typeof", ["index", "action", ["quote", "runId"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "runId"]], "string"], ["undefined"]]],
+                  ["define", "rep", ["ts/await", ["promoteRoadmapCandidatesToQueue", { "candidateIds": ["if", ["!=", "candId", ["undefined"]], ["array/make", "candId"], ["array/make"]], "dryRun": false, "repoRoot": "repoRoot", "runId": "runId", "storePath": "storePath" }]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Promoted "], [".", "rep", "enqueuedCount"], ["quote", " candidate(s) into work queue (skipped "], [".", "rep", "skippedCount"], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "add-inbox-lead"]],
+                [
+                  "block",
+                  ["define", "d", [".", "uiState", "drafts"]],
+                  ["define", "rawUrl", [".call", [".", "d", "inboxUrl"], "trim"]],
+                  ["if", ["not", ["validateInboxUrl", "rawUrl"]], ["throw", ["new", "Error", ["quote", "Inbox URL must be a valid http:// or https:// URL without spaces."]]]],
+                  ["define", "title", ["if", ["number/greaterThan", [".", [".call", [".", "d", "inboxTitle"], "trim"], "length"], 0], [".call", [".", "d", "inboxTitle"], "trim"], "rawUrl"]],
+                  ["define", "existing", ["readResearchInbox", "repoRoot"]],
+                  ["define", "nextId", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]],
+                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": [".", "d", "inboxDomain"], "id": "nextId", "level": [".", "d", "inboxLevel"], "notes": [".", "d", "inboxNotes"], "title": "title", "url": "rawUrl" }]]],
+                  ["writeInboxItems", "repoRoot", "nextItems"],
+                  ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxNotes": ["quote", ""], "inboxTitle": ["quote", ""], "inboxUrl": ["quote", ""] }] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Added inbox lead: "], "title"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "remove-inbox-lead"]],
+                [
+                  "block",
+                  ["define", "lid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "leadId"]], ["quote", ""]]]],
+                  ["define", "kept", [".call", ["readResearchInbox", "repoRoot"], "filter", ["lambda", [["it", "OpsSnapshot[\"inboxItems\"][number]"]], ["!=", [".", "it", "id"], "lid"]]]],
+                  ["writeInboxItems", "repoRoot", "kept"],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Removed inbox lead "], "lid"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "start-worker"]],
+                [
+                  "block",
+                  ["define", "d", [".", "uiState", "drafts"]],
+                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], [".", "d", "workerConcurrency"], ["quote", "--runner"], [".", "d", "workerRunner"]]],
+                  ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
+                  ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
+                  ["if", [".", "d", "workerOnce"], [".call", "cmdArgs", "push", ["quote", "--once"]]],
+                  ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Started "], [".", "proc", "id"], ["quote", " (PID "], ["??", [".", "proc", "pid"], ["quote", "?"]], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "run-scout-harvest"]],
+                [
+                  "block",
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "scout"], ["array/make", ["quote", "run"], ["quote", "research-scout"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]]]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Started research scout harvest ("], [".", "proc", "id"], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "run-research-digest"]],
+                [
+                  "block",
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "digest"], ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "digest"], ["quote", "--cadence"], ["quote", "daily"]]]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Started daily research digest ("], [".", "proc", "id"], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "run-merge-queue"]],
+                [
+                  "block",
+                  ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"]]],
+                  ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
+                  ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Started merge-queue cycle ("], [".", "proc", "id"], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "stop-process"]],
+                [
+                  "block",
+                  ["define", "pidTarget", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "processId"]], ["quote", ""]]]],
+                  ["define", "found", [".call", "procs", "find", ["lambda", [["p", "ManagedProcRecord"]], ["=", [".", "p", "id"], "pidTarget"]]]],
+                  ["if", ["and", ["!=", "found", ["undefined"]], ["!=", [".", "found", "child"], ["null"]]], ["block", ["set!", [".", "found", "status"], ["quote", "stopped"]], [".call", [".", "found", "child"], "kill", ["quote", "SIGTERM"]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Sent SIGTERM to "], "pidTarget"]]
+                ]
+              ],
+              ["return", ["quote", "OK"]]
+            ]
+          ]
+        ],
+        ["define", "localShellJs", ["join", "repoRoot", ["quote", "packages/ui/dist/live-shell.js"]]],
+        ["define", "shellJsPath", ["if", ["existsSync", "localShellJs"], "localShellJs", ["join", "REPOSITORY", ["quote", "packages/ui/dist/live-shell.js"]]]],
+        ["define", "localUiCss", ["join", "repoRoot", ["quote", "packages/ui/src/styles.css"]]],
+        ["define", "uiCssPath", ["if", ["existsSync", "localUiCss"], "localUiCss", ["join", "REPOSITORY", ["quote", "packages/ui/src/styles.css"]]]],
+        [
+          "define",
+          "server",
+          [
+            "createServer",
+            [
+              "ts/async-lambda",
+              [["req", "IncomingMessage"], ["res", "ServerResponse"]],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "rawUrl", ["??", [".", "req", "url"], ["quote", "/"]]],
+                  ["define", "pathOnly", ["??", ["index", [".call", "rawUrl", "split", ["quote", "?"]], 0], ["quote", "/"]]],
+                  ["define", "origin", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "origin"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "origin"]], "string"], ["undefined"]]],
+                  [
+                    "if",
+                    ["=", [".", "req", "method"], ["quote", "OPTIONS"]],
+                    [
+                      "block",
+                      ["sendJson", "res", 204, { "ok": true }, "origin"],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]],
+                    [
+                      "block",
+                      ["set!", [".", "res", "statusCode"], 200],
+                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+                      [".call", "res", "end", "OPS_INDEX_HTML"],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
+                    [
+                      "block",
+                      ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return"]]],
+                      ["set!", [".", "res", "statusCode"], 200],
+                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
+                      [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
+                    [
+                      "block",
+                      ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
+                      ["set!", [".", "res", "statusCode"], 200],
+                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
+                      [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/snapshot"]]],
+                    [
+                      "block",
+                      ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                      ["sendJson", "res", 200, "latestSnap", "origin"],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/ui"]]],
+                    [
+                      "block",
+                      ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                      ["sendJson", "res", 200, { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState"] }, "origin"],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/events"]]],
+                    [
+                      "block",
+                      ["set!", [".", "res", "statusCode"], 200],
+                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/event-stream; charset=utf-8"]],
+                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-cache"]],
+                      [".call", "res", "setHeader", ["quote", "Connection"], ["quote", "keep-alive"]],
+                      [".call", "sseClients", "add", "res"],
+                      [".call", "res", "write", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState"] }], ["quote", "\n\n"]]],
+                      [".call", "req", "on", ["quote", "close"], ["lambda", [], [".call", "sseClients", "delete", "res"]]],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "POST"]], ["=", "pathOnly", ["quote", "/api/ops/action"]]],
+                    [
+                      "block",
+                      ["if", ["!=", ["index", [".", "req", "headers"], ["quote", "x-lion-ops"]], ["quote", "1"]], ["block", ["sendJson", "res", 403, { "error": ["quote", "Missing X-Lion-Ops: 1 CSRF header."] }, "origin"], ["return"]]],
+                      ["define", "rawBody", ["ts/await", ["readRequestBody", "req"]]],
+                      ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "rawBody"], "{ readonly action?: Record<string, unknown>; readonly value?: unknown }"]],
+                      ["define", "act", ["??", [".", "parsed", "action"], {}]],
+                      ["define", "actType", ["ts/call", ["global", "String"], ["??", ["index", "act", ["quote", "type"]], ["quote", ""]]]],
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
+                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "clear-toast"]]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]],
+                          ["define", "tree", ["ts/call", "broadcastUi"]],
+                          ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
+                        ],
+                        "actErr",
+                        [
+                          "block",
+                          ["define", "errText", ["if", ["instanceof", "actErr", "Error"], [".", "actErr", "message"], ["ts/call", ["global", "String"], "actErr"]]],
+                          ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "errText", "tone": ["quote", "error"] } }]],
+                          ["define", "tree", ["ts/call", "broadcastUi"]],
+                          ["sendJson", "res", 400, { "error": "errText", "ok": false, "rev": "rev", "tree": "tree" }, "origin"]
+                        ]
+                      ],
+                      ["return"]
+                    ]
+                  ],
+                  ["sendJson", "res", 404, { "error": ["template", ["quote", "Not found: "], "pathOnly"] }, "origin"]
+                ],
+                "reqErr",
+                ["sendJson", "res", 500, { "error": ["if", ["instanceof", "reqErr", "Error"], [".", "reqErr", "message"], ["ts/call", ["global", "String"], "reqErr"]] }, ["undefined"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pollTimer",
+          [
+            "if",
+            ["number/greaterThan", "pollMs", 0],
+            [
+              "ts/call",
+              ["global", "setInterval"],
+              [
+                "lambda",
+                [],
+                [
+                  "if",
+                  ["and", ["number/greaterThan", [".", "sseClients", "size"], 0], ["not", "pollInFlight"]],
+                  [
+                    "block",
+                    ["set!", "pollInFlight", true],
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        ["ts/call", "buildCurrentSnapshot"],
+                        "then",
+                        [
+                          "lambda",
+                          [["s", "OpsSnapshot"]],
+                          [
+                            "begin",
+                            ["set!", "latestSnap", "s"],
+                            ["ts/call", "broadcastUi"]
+                          ]
+                        ]
+                      ],
+                      "finally",
+                      ["lambda", [], ["set!", "pollInFlight", false]]
+                    ]
+                  ]
+                ]
+              ],
+              "pollMs"
+            ],
+            ["undefined"]
+          ]
+        ],
+        [
+          "ts/await",
+          [
+            "new",
+            "Promise",
+            [
+              "lambda",
+              [["resolve", ""], ["reject", ""]],
+              [
+                "begin",
+                [".call", "server", "once", ["quote", "error"], "reject"],
+                [".call", "server", "listen", "requestedPort", "host", ["lambda", [], ["ts/call", "resolve", ["undefined"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "addr", [".call", "server", "address"]],
+        ["define", "actualPort", ["if", ["and", ["!=", "addr", ["null"]], ["=", ["typeof", "addr"], ["quote", "object"]]], [".", "addr", "port"], "requestedPort"]],
+        [
+          "return",
+          {
+            "close": [
+              "ts/async-lambda",
+              [],
+              [
+                "begin",
+                ["if", ["!=", "pollTimer", ["undefined"]], ["ts/call", ["global", "clearInterval"], "pollTimer"]],
+                [
+                  "for-of",
+                  "p",
+                  "procs",
+                  ["if", ["!=", [".", "p", "child"], ["null"]], [".call", [".", "p", "child"], "kill", ["quote", "SIGTERM"]]]
+                ],
+                [
+                  "for-of",
+                  "c",
+                  "sseClients",
+                  ["try", [".call", "c", "end"], "endErr", ["undefined"]]
+                ],
+                [".call", "sseClients", "clear"],
+                ["try", ["ts/call", [".", "replicaHandle", "close"]], "repCloseErr", ["undefined"]],
+                [
+                  "ts/await",
+                  [
+                    "new",
+                    "Promise",
+                    ["lambda", [["resolve", ""]], [".call", "server", "close", ["lambda", [], ["ts/call", "resolve", ["undefined"]]]]]
+                  ]
+                ]
+              ]
+            ],
+            "host": "host",
+            "port": "actualPort",
+            "server": "server",
+            "url": ["template", ["quote", "http://"], "host", ["quote", ":"], "actualPort"]
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

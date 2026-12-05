@@ -1,0 +1,155 @@
+{
+  "module": "metrics-ops-entry",
+  "target": "packages/metrics/ops.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for Lion Mission Control (bun run ops) — loopback HTTP+SSE control plane visualizing and managing workers, researchers, and queued items.",
+  "imports": [
+    {
+      "from": "./src/ops-kernel.ts",
+      "names": ["clampOpsPort"]
+    },
+    {
+      "from": "./src/ops-server.ts",
+      "names": ["startOpsServer"]
+    },
+    {
+      "from": "./src/ops-snapshot.ts",
+      "names": ["collectOpsSnapshot"]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": ["readArguments"]
+    }
+  ],
+  "interfaces": {
+    "OpsCliOptions": "{\n  readonly help: boolean;\n  readonly host: string;\n  readonly includeRoadmap: boolean;\n  readonly json: boolean;\n  readonly onceSnapshot: boolean;\n  readonly port: number;\n  readonly storePath: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
+  },
+  "constants": [
+    {
+      "name": "KNOWN_OPS_FLAGS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": ["array/make", ["quote", "help"], ["quote", "json"], ["quote", "once-snapshot"], ["quote", "with-roadmap"]]
+    },
+    {
+      "name": "OPS_CLI_USAGE",
+      "export": false,
+      "type": "string",
+      "value": [
+        "quote",
+        "Usage: bun run ops [options]\n\nOptions:\n  --port <n>          Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>       Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>      Override shared SQLite WAL path\n  --with-roadmap      Preload open research roadmap on startup\n  --once-snapshot     Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json              Emit structured JSON output\n  --help              Show this help message\n"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseOpsArgs",
+      "export": true,
+      "doc": "Parses CLI arguments for bun run ops with strict unknown-flag validation.",
+      "params": [["argv", "readonly string[]"]],
+      "returns": "OpsCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "host"], ["quote", "port"], ["quote", "store"]]]],
+        ["define", "rawPort", [".call", "args", "option", ["quote", "port"]]],
+        ["define", "parsedPort", ["if", ["!=", "rawPort", ["undefined"]], ["ts/call", ["global", "Number"], "rawPort"], 3040]],
+        [
+          "return",
+          {
+            "help": [".call", "args", "flag", ["quote", "help"]],
+            "host": ["??", [".call", "args", "option", ["quote", "host"]], ["quote", "127.0.0.1"]],
+            "includeRoadmap": [".call", "args", "flag", ["quote", "with-roadmap"]],
+            "json": [".call", "args", "flag", ["quote", "json"]],
+            "onceSnapshot": [".call", "args", "flag", ["quote", "once-snapshot"]],
+            "port": ["clampOpsPort", ["if", [".call", ["global", "Number"], "isFinite", "parsedPort"], "parsedPort", 3040]],
+            "storePath": [".call", "args", "option", ["quote", "store"]],
+            "unknownFlags": [".call", "args", "unknownFlags", "KNOWN_OPS_FLAGS"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runOpsCli",
+      "export": true,
+      "async": true,
+      "doc": "Executes bun run ops CLI (either one-shot JSON snapshot or live loopback HTTP+SSE Mission Control server).",
+      "params": [["opts", "OpsCliOptions"]],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "opts", "unknownFlags"], "length"], 0],
+          [
+            "block",
+            [".call", ["global", "console"], "error", ["template", ["quote", "Unknown option(s): "], [".call", [".", "opts", "unknownFlags"], "join", ["quote", ", "]]]],
+            [".call", ["global", "console"], "error", "OPS_CLI_USAGE"],
+            [".call", ["global", "process"], "exit", 2]
+          ]
+        ],
+        [
+          "if",
+          [".", "opts", "help"],
+          [
+            "block",
+            [".call", [".", ["global", "process"], "stdout"], "write", "OPS_CLI_USAGE"],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".", "opts", "onceSnapshot"],
+          [
+            "block",
+            ["define", "snap", ["ts/await", ["collectOpsSnapshot", { "includeRoadmap": [".", "opts", "includeRoadmap"], "storePath": [".", "opts", "storePath"] }]]],
+            [".call", [".", ["global", "process"], "stdout"], "write", ["template", [".call", ["global", "JSON"], "stringify", "snap", null, 2], ["quote", "\n"]]],
+            ["return"]
+          ]
+        ],
+        ["define", "handle", ["ts/await", ["startOpsServer", { "host": [".", "opts", "host"], "includeInitialRoadmap": [".", "opts", "includeRoadmap"], "port": [".", "opts", "port"], "storePath": [".", "opts", "storePath"] }]]],
+        [
+          ".call",
+          [".", ["global", "process"], "stdout"],
+          "write",
+          ["template", ["quote", "Lion Mission Control running at "], [".", "handle", "url"], ["quote", " (API: "], [".", "handle", "url"], ["quote", "/api/ops/snapshot)\nPress Ctrl+C to stop.\n"]]
+        ],
+        [
+          "define",
+          "shutdown",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "begin",
+              ["ts/await", ["ts/call", [".", "handle", "close"]]],
+              [".call", ["global", "process"], "exit", 0]
+            ]
+          ]
+        ],
+        [".call", ["global", "process"], "once", ["quote", "SIGINT"], "shutdown"],
+        [".call", ["global", "process"], "once", ["quote", "SIGTERM"], "shutdown"],
+        ["return"]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            ["ts/await", ["runOpsCli", ["parseOpsArgs", [".call", [".", ["global", "process"], "argv"], "slice", 2]]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

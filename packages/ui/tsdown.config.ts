@@ -20,6 +20,7 @@ export default defineConfig({
     customExports(pkg) {
       pkg["./styles.css"] = "./src/styles.css";
       pkg["./static-viewer.js"] = "./dist/static-viewer.js";
+      pkg["./live-shell.js"] = "./dist/live-shell.js";
       return pkg;
     },
   },
