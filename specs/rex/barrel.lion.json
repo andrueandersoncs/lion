@@ -196,6 +196,19 @@
         ]
       },
       {
+        "from": "./supervision-kernel.ts",
+        "reExportNames": [
+          "REX_DEFAULT_MAX_TIMEOUT_S",
+          "REX_MIN_TIMEOUT_S",
+          "clampRexShellTimeoutS",
+          "computeRexCommandTimeoutMs",
+          "computeSupervisionProgress",
+          "isRexRuntimeEnvActive",
+          "matchesRexEnvAllowlistEntry",
+          "shouldEnableRexSupervision"
+        ]
+      },
+      {
         "from": "./bridge.ts",
         "reExportNames": [
           "executeRexMcpTool",

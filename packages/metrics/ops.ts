@@ -5,10 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { openInRexBrowser, shouldEnableRexSupervision } from "@lionlang/rex";
 import { clampOpsPort } from "./src/ops-kernel.ts";
 import { startOpsServer } from "./src/ops-server.ts";
 import { collectOpsSnapshot } from "./src/ops-snapshot.ts";
-import { runOpsFormalVerification } from "./src/ops-ui.ts";
 import { readArguments } from "./src/report.ts";
 
 export interface OpsCliOptions {
@@ -18,21 +18,21 @@ export interface OpsCliOptions {
   readonly json: boolean;
   readonly onceSnapshot: boolean;
   readonly port: number;
+  readonly rex: boolean;
   readonly storePath: string | undefined;
   readonly unknownFlags: readonly string[];
-  readonly verifyProofsJson: boolean;
 }
 
-export const KNOWN_OPS_FLAGS: readonly string[] = ["help", "json", "once-snapshot", "verify-proofs-json", "with-roadmap"];
+export const KNOWN_OPS_FLAGS: readonly string[] = ["help", "json", "once-snapshot", "rex", "with-roadmap"];
 
-const OPS_CLI_USAGE: string = "Usage: bun run ops [options]\n\nOptions:\n  --port <n>          Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>       Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>      Override shared SQLite WAL path\n  --with-roadmap      Preload open research roadmap on startup\n  --once-snapshot     Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json              Emit structured JSON output\n  --help              Show this help message\n";
+const OPS_CLI_USAGE: string = "Usage: bun run ops [options]\n\nOptions:\n  --port <n>          Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>       Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>      Override shared SQLite WAL path\n  --with-roadmap      Preload open research roadmap on startup\n  --rex               Enable Superlogical Rex OSC 7501 supervision and open dashboard in Rex browser\n  --once-snapshot     Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json              Emit structured JSON output\n  --help              Show this help message\n";
 
 /** Parses CLI arguments for bun run ops with strict unknown-flag validation. */
 export const parseOpsArgs = (argv: readonly string[]): OpsCliOptions => {
   const args = readArguments(argv, ["host", "port", "store"]);
   const rawPort = args.option("port");
   const parsedPort = rawPort !== undefined ? Number(rawPort) : 3040;
-  return { "help": args.flag("help"), "host": (args.option("host") ?? "127.0.0.1"), "includeRoadmap": args.flag("with-roadmap"), "json": args.flag("json"), "onceSnapshot": args.flag("once-snapshot"), "port": clampOpsPort((Number.isFinite(parsedPort) ? parsedPort : 3040)), "storePath": args.option("store"), "unknownFlags": args.unknownFlags(KNOWN_OPS_FLAGS), "verifyProofsJson": args.flag("verify-proofs-json") };
+  return { "help": args.flag("help"), "host": (args.option("host") ?? "127.0.0.1"), "includeRoadmap": args.flag("with-roadmap"), "json": args.flag("json"), "onceSnapshot": args.flag("once-snapshot"), "port": clampOpsPort((Number.isFinite(parsedPort) ? parsedPort : 3040)), "rex": args.flag("rex"), "storePath": args.option("store"), "unknownFlags": args.unknownFlags(KNOWN_OPS_FLAGS) };
 };
 
 /** Executes bun run ops CLI (either one-shot JSON snapshot or live loopback HTTP+SSE Mission Control server). */
@@ -50,13 +50,6 @@ export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
       return;
     }
   }
-  if (opts.verifyProofsJson) {
-    {
-      const checks = runOpsFormalVerification();
-      process.stdout.write(`${JSON.stringify(checks)}\n`);
-      return;
-    }
-  }
   if (opts.onceSnapshot) {
     {
       const snap = await collectOpsSnapshot({ "includeRoadmap": opts.includeRoadmap, "storePath": opts.storePath });
@@ -64,7 +57,10 @@ export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
       return;
     }
   }
-  const handle = await startOpsServer({ "host": opts.host, "includeInitialRoadmap": opts.includeRoadmap, "port": opts.port, "storePath": opts.storePath });
+  const handle = await startOpsServer({ "host": opts.host, "includeInitialRoadmap": opts.includeRoadmap, "port": opts.port, "rex": opts.rex, "storePath": opts.storePath });
+  if (!(opts.json) && shouldEnableRexSupervision(opts.rex, (process.env.REX_BLOCK ?? ""), (process.env.REX_SERVER ?? ""))) {
+    openInRexBrowser(handle.url);
+  }
   process.stdout.write(`Lion Mission Control running at ${handle.launchUrl}\nBearer token (mode 0600): ${handle.tokenPath}\nAPI (Authorization: Bearer): ${handle.url}/api/ops/snapshot\nPress Ctrl+C to stop.\n`);
   const shutdown = async () => {
   await handle.close();

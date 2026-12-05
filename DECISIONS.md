@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 587 questions have been decided, 343 records explain them, and of what the records assert, 1797 hold when Lion is run, 0 are broken, 761 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 588 questions have been decided, 344 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 762 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -573,6 +573,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`quality-stage13-92pct-pareto-locality-and-sub15-extraction`](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) | `stage13-92pct-pareto-locality-and-sub15-extraction` | [Stage 13: Crossing 92%+ Unified Pareto Health via fail-closed spec-lift, core error locality centralization, sub-15% extraction, and script deduplication](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) |
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
+| 2026-12-05 | [`rex-supervision-and-shell-adapter-fix-design`](#rex-supervision-and-shell-adapter-fix-design) | `timeout-safe-gated-rex-supervision` | [Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision](#rex-supervision-and-shell-adapter-fix) |
 | 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
 | 2026-12-05 | [`autonomous-worker-queue-resilience-design`](#autonomous-worker-queue-resilience-design) | `root-cause-autonomous-worker-queue-architecture` | [Autonomous worker queue resilience, WAL compaction, and derived-artifact-aware merge queue](#autonomous-worker-queue-resilience) |
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
@@ -14028,6 +14029,40 @@ Recorded 2026-12-05 in `history/notes/ops-autonomy-logs-and-multitab.json`.
 - Holds when Lion is run: `ops-multitab-url-hash-isolation` is `supported`. "@lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another."
 - Holds when Lion is run: `work-lease-active-claimed-only` is `fixed`. "policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status."
 - Holds when Lion is run: `ops-continuous-autonomy-controls` is `supported`. "Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks)."
+
+<a id="rex-supervision-and-shell-adapter-fix-design"></a>
+
+## rex-supervision-and-shell-adapter-fix-design
+
+Now: `timeout-safe-gated-rex-supervision`.
+
+- 2026-12-05 `rex-supervision-and-shell-adapter-fix-design`: `timeout-safe-gated-rex-supervision` over `bump-global-15s-default-only`, `unconditional-rex-activation`: "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent." (`rex-supervision-and-shell-adapter-fix.json`)
+
+<a id="rex-supervision-and-shell-adapter-fix"></a>
+
+### Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision
+
+Recorded 2026-12-05 in `history/notes/rex-supervision-and-shell-adapter-fix.json`.
+
+**Context.** The dogfooding audit (research/runs/dogfooding/report.md) proved via proof/prove that RexShellAdapter drops effectiveTimeout while RexClient.defaultRunner kills commands at 15,000ms (witness {?req_s: 16}), filterRexSafeEnv strips LION_* vars without an allowlist option, and @lionlang/rex has 0 imports in @lionlang/metrics and no default wiring in @lionlang/agent.
+
+**Decision.** Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.
+
+**Consequences.** Eliminates 15s RexShellAdapter command kills up to 600s+, preserves non-secret LION_* and caller extraAllowlist keys without ever leaking secrets, proves safety/liveness/refinement in Lion formal-spec + TLA+ models, wires gated @lionlang/rex supervision across worker-cli, ops-server, proc-eval, and agent with zero headless CI cost, and flips both dogfooding Rex capability probes.
+
+**Alternatives considered.**
+
+- Raise RexClient's hardcoded 15s default timeout without forwarding per-call timeoutMs or adding env allowlist support. Still violates caller timeout semantics (truncating long commands or stalling short ones), continues stripping LION_* env vars, and leaves @lionlang/rex unwired across metrics workers, ops, proc-eval, and agent.
+- Unconditionally enable Rex panes and OSC 7501 emission across metrics and agent. Violates Gate df-c-rex-optional-external-runtime by breaking headless CI, non-TTY pipes, and --json machine output when Rex is not installed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-supervision-and-shell-adapter-fix-design`: `timeout-safe-gated-rex-supervision`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: rule `rex-supervision-and-shell-adapter-invariant` holds. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-client-timeout-and-allowlist-fixed` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-formal-and-tla-triple` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-wired-metrics-and-agent` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-blog-published` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
 
 <a id="worker-queue-and-ops-qa-hardening-design"></a>
 

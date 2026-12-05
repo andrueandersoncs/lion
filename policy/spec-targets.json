@@ -45,6 +45,10 @@
       "target": "packages/agent/src/replay.ts"
     },
     {
+      "spec": "specs/agent/rex-shell-wiring.lion.json",
+      "target": "packages/agent/src/rex-shell-wiring.ts"
+    },
+    {
       "spec": "specs/agent/runtime-helpers.lion.json",
       "target": "packages/agent/src/runtime-helpers.ts"
     },
@@ -1789,6 +1793,10 @@
       "target": "packages/rex/src/shell-adapter.ts"
     },
     {
+      "spec": "specs/rex/supervision-kernel.lion.json",
+      "target": "packages/rex/src/supervision-kernel.ts"
+    },
+    {
       "spec": "specs/rex/vt-kernel.lion.json",
       "target": "packages/rex/src/vt-kernel.ts"
     },
@@ -2009,6 +2017,7 @@
     "packages/agent/src/models.ts",
     "packages/agent/src/protocol-and-consolidation.ts",
     "packages/agent/src/replay.ts",
+    "packages/agent/src/rex-shell-wiring.ts",
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
     "packages/agent/src/runtime.ts",
@@ -2445,6 +2454,7 @@
     "packages/rex/src/osc.ts",
     "packages/rex/src/protocol-kernel.ts",
     "packages/rex/src/shell-adapter.ts",
+    "packages/rex/src/supervision-kernel.ts",
     "packages/rex/src/vt-kernel.ts",
     "packages/site-runtime/site.ts",
     "packages/site-runtime/src/barrel.ts",

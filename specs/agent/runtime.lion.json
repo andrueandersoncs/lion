@@ -23,22 +23,6 @@
     },
     {
       "body": [
-        "createRexShellAdapter",
-        "options"
-      ],
-      "export": true,
-      "name": "createAgentRexShellAdapter",
-      "params": [
-        [
-          "options?",
-          "RexShellAdapterOptions"
-        ]
-      ],
-      "returns": "RexShellAdapter",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         "estimateTokenCountFromLength",
         [
           ".",
@@ -3161,64 +3145,32 @@
                 "define",
                 "isolatedShell",
                 [
-                  "??",
+                  "resolveForkedChildShell",
                   [
                     ".",
                     "forkOpts",
                     "shell"
                   ],
                   [
-                    "cond",
+                    ".",
+                    "forkOpts",
+                    "workspaceRoot"
+                  ],
+                  [
+                    ".",
+                    "options",
+                    "shell"
+                  ],
+                  [
+                    "lambda",
                     [
-                      [
-                        "and",
-                        [
-                          "not",
-                          [
-                            "=",
-                            [
-                              ".",
-                              "forkOpts",
-                              "workspaceRoot"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ]
-                        ],
-                        [
-                          "not",
-                          [
-                            "=",
-                            [
-                              ".",
-                              "options",
-                              "shell"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "createNodeShellAdapter",
-                        {
-                          "cwd": [
-                            ".",
-                            "forkOpts",
-                            "workspaceRoot"
-                          ]
-                        }
-                      ]
+                      "cwd"
                     ],
                     [
-                      "else",
-                      [
-                        ".",
-                        "options",
-                        "shell"
-                      ]
+                      "createNodeShellAdapter",
+                      {
+                        "cwd": "cwd"
+                      }
                     ]
                   ]
                 ]
@@ -11949,16 +11901,6 @@
       ]
     },
     {
-      "from": "@lionlang/rex/shell-adapter",
-      "names": [
-        "createRexShellAdapter"
-      ],
-      "typeNames": [
-        "RexShellAdapter",
-        "RexShellAdapterOptions"
-      ]
-    },
-    {
       "from": "effect",
       "names": [
         "Effect",
@@ -12062,6 +12004,12 @@
       ],
       "typeNames": [
         "RecordedModelTurn"
+      ]
+    },
+    {
+      "from": "./rex-shell-wiring.ts",
+      "names": [
+        "resolveForkedChildShell"
       ]
     },
     {
@@ -12225,6 +12173,17 @@
       "from": "./grounding.ts",
       "names": [
         "auditSentenceGrounding"
+      ]
+    },
+    {
+      "from": "./rex-shell-wiring.ts",
+      "names": [
+        "createAgentRexShellAdapter",
+        "isRexShellAdapter",
+        "resolveDefaultAgentShellAdapter"
+      ],
+      "typeNames": [
+        "ResolveAgentRexShellOptions"
       ]
     }
   ],
