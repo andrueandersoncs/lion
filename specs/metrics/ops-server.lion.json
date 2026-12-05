@@ -45,7 +45,7 @@
     },
     {
       "from": "./merge-queue-cli.ts",
-      "names": ["gitExec", "resolveGitSha"]
+      "names": ["gitExec"]
     },
     {
       "from": "./ops-kernel.ts",
@@ -62,6 +62,10 @@
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
+      "from": "./ops-server-helpers.ts",
+      "names": ["runOpsBranchAction"]
+    },
+    {
       "from": "./queue-cli.ts",
       "names": ["openSharedQueueSession", "withSharedQueueRetry"],
       "typeNames": ["SharedQueueSessionHandle"]
@@ -76,16 +80,12 @@
       "typeNames": ["RoadmapCandidateItem"]
     },
     {
-      "from": "./research-runner-kernel.ts",
-      "names": ["assertBranchIsolatedSafety"]
-    },
-    {
       "from": "./sources.ts",
       "names": ["REPOSITORY"]
     },
     {
       "from": "./work-queue.ts",
-      "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
+      "names": ["advanceWorkClock", "enqueueWorkTask", "releaseWorkLease"]
     },
     {
       "from": "./worker-memory-loop.ts",
@@ -840,40 +840,17 @@
                 ]
               ],
               [
-                "if",
-                ["=", "type", ["quote", "prune-branch"]],
-                [
-                  "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be pruned from Mission Control."]]]],
-                  ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], "br"]]],
-                  ["if", ["not", [".", "delRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "Failed to prune branch "], "br", ["quote", ": "], [".", "delRes", "stderr"]]]]],
-                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Pruned orphaned branch "], "br"]]
-                ]
+                "define",
+                "branchMsg",
+                ["ts/await", ["runOpsBranchAction", "repoRoot", "storePath", "type", "action"]]
               ],
               [
                 "if",
-                ["=", "type", ["quote", "queue-branch"]],
+                ["!=", "branchMsg", ["undefined"]],
                 [
                   "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be queued for merge from Mission Control."]]]],
-                  ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
-                  ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
-                  ["if", ["=", "headSha", "baseSha"], ["throw", ["new", "Error", ["template", ["quote", "Branch "], "br", ["quote", " has 0 commits ahead of main."]]]]],
-                  ["define", "miId", ["template", ["quote", "mq-manual-"], [".call", "br", "slice", 7]]],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "br", "epoch": 1, "headSha": "headSha", "id": "miId", "status": ["quote", "queued"] }]]]
-                    ]
-                  ],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Queued "], "br", ["quote", " into speculative merge queue"]]]
+                  ["return", "branchMsg"]
                 ]
               ],
               [
@@ -904,34 +881,6 @@
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Started autonomous deep research for "], "lid", ["quote", " ("], [".", "proc", "id"], ["quote", ")"]]]
-                ]
-              ],
-              [
-                "if",
-                ["=", "type", ["quote", "enqueue-research-merge"]],
-                [
-                  "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branchName"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", ["assertBranchIsolatedSafety", "br", true]], ["throw", ["new", "Error", ["template", ["quote", "Refused non-research branch for merge enqueue: "], "br"]]]],
-                  ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "HEAD"]]],
-                  ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
-                  ["define", "mqId", ["template", ["quote", "mq-res-"], [".call", "br", "slice", 14]]],
-                  ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "br", "epoch": 1, "headSha": "headSha", "id": "mqId", "status": ["quote", "queued"] }]]]]],
-                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Enqueued verified research branch "], "br", ["quote", " into speculative merge queue for automatic landing"]]]
-                ]
-              ],
-              [
-                "if",
-                ["=", "type", ["quote", "discard-research-branch"]],
-                [
-                  "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branchName"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", ["assertBranchIsolatedSafety", "br", false]], ["throw", ["new", "Error", ["template", ["quote", "Refused to discard non-research branch: "], "br"]]]],
-                  ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], "br"]]],
-                  ["if", ["not", [".", "delRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "Failed to delete branch "], "br", ["quote", ": "], [".", "delRes", "stderr"]]]]],
-                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Discarded staged research branch "], "br"]]
                 ]
               ],
               [

@@ -127,6 +127,29 @@
           "maxSteps": 50000
         }
       ]
+    },
+    {
+      "name": "IGNORED_SEARCH_DIRS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", ".git"],
+          ["quote", ".next"],
+          ["quote", ".turbo"],
+          ["quote", "dist"],
+          ["quote", "node_modules"]
+        ]
+      ]
+    },
+    {
+      "name": "MAX_GREP_FILE_BYTES",
+      "export": true,
+      "type": "number",
+      "value": 524288
     }
   ],
   "functions": [
@@ -428,6 +451,207 @@
           ],
           "value"
         ]
+      ]
+    },
+    {
+      "name": "globPatternToRegExp",
+      "export": true,
+      "doc": "Converts a workspace glob pattern (*, **, ?) into a confined RegExp matching POSIX relative paths.",
+      "params": [
+        [
+          "pattern",
+          "string"
+        ]
+      ],
+      "returns": "RegExp",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cleaned", [".call", [".call", [".call", "pattern", "trim"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]], "replace", ["regex", "^\\.\\/+", ""], ["quote", ""]]],
+        ["define", "effective", ["cond", [["=", [".", "cleaned", "length"], 0], ["quote", "*"]], ["else", "cleaned"]]],
+        ["define", "hasSlash", [".call", "effective", "includes", ["quote", "/"]]],
+        ["let", "re", ["quote", ""], "string"],
+        ["let", "i", 0, "number"],
+        [
+          "while",
+          ["number/lessThan", "i", [".", "effective", "length"]],
+          [
+            "begin",
+            ["define", "ch", ["index", "effective", "i"]],
+            [
+              "if",
+              ["and", ["=", "ch", ["quote", "*"]], ["=", ["index", "effective", ["number/add", "i", 1]], ["quote", "*"]]],
+              [
+                "if",
+                ["=", ["index", "effective", ["number/add", "i", 2]], ["quote", "/"]],
+                ["block", ["set!", "re", ["template", "re", ["quote", "(?:.+/)?"]]], ["set!", "i", ["number/add", "i", 3]]],
+                ["block", ["set!", "re", ["template", "re", ["quote", ".*"]]], ["set!", "i", ["number/add", "i", 2]]]
+              ],
+              [
+                "if",
+                ["=", "ch", ["quote", "*"]],
+                ["block", ["set!", "re", ["template", "re", ["quote", "[^/]*"]]], ["set!", "i", ["number/add", "i", 1]]],
+                [
+                  "if",
+                  ["=", "ch", ["quote", "?"]],
+                  ["block", ["set!", "re", ["template", "re", ["quote", "[^/]"]]], ["set!", "i", ["number/add", "i", 1]]],
+                  ["block", ["set!", "re", ["template", "re", [".call", ["??", "ch", ["quote", ""]], "replace", ["regex", "[.+^${}()|[\\]\\\\]", "g"], ["quote", "\\$&"]]]], ["set!", "i", ["number/add", "i", 1]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "anchored", ["cond", ["hasSlash", ["template", ["quote", "^"], "re", ["quote", "$"]]], ["else", ["template", ["quote", "(?:^|/)"], "re", ["quote", "$"]]]]],
+        ["return", ["new", "RegExp", "anchored"]]
+      ]
+    },
+    {
+      "name": "compileSearchRegExp",
+      "export": true,
+      "doc": "Compiles a case-insensitive RegExp for grep-files, falling back safely to literal escaping on invalid regex input.",
+      "params": [
+        [
+          "pattern",
+          "string"
+        ]
+      ],
+      "returns": "RegExp",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        ["return", ["new", "RegExp", "pattern", ["quote", "i"]]],
+        "_err",
+        ["return", ["new", "RegExp", [".call", "pattern", "replace", ["regex", "[.*+?^${}()|[\\]\\\\]", "g"], ["quote", "\\$&"]], ["quote", "i"]]]
+      ]
+    },
+    {
+      "name": "grepTextLines",
+      "export": true,
+      "doc": "Matches lines in a single text file against a search RegExp and formats `path:line: snippet` hits up to maxRemaining.",
+      "params": [
+        ["relPath", "string"],
+        ["content", "string"],
+        ["matcher", "RegExp"],
+        ["maxRemaining", "number"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hits", ["as", ["array/make"], "string[]"]],
+        ["if", ["number/lessThanOrEqualTo", "maxRemaining", 0], ["return", "hits"]],
+        ["define", "lines", [".call", "content", "split", ["quote", "\n"]]],
+        [
+          "for-range",
+          "li",
+          0,
+          [".", "lines", "length"],
+          [
+            "block",
+            ["if", ["number/greaterThanOrEqualTo", [".", "hits", "length"], "maxRemaining"], ["break"]],
+            ["define", "line", ["??", ["index", "lines", "li"], ["quote", ""]]],
+            [
+              "if",
+              [".call", "matcher", "test", "line"],
+              [".call", "hits", "push", ["template", "relPath", ["quote", ":"], ["number/add", "li", 1], ["quote", ": "], [".call", "line", "slice", 0, 240]]]
+            ]
+          ]
+        ],
+        ["return", "hits"]
+      ]
+    },
+    {
+      "name": "normalizeSearchPrefix",
+      "export": false,
+      "params": [["prefix", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "clean", [".call", [".call", [".call", "prefix", "trim"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]], "replace", ["regex", "^\\.\\/+|\\/$", "g"], ["quote", ""]]],
+        ["if", ["or", ["=", "clean", ["quote", ""]], ["=", "clean", ["quote", "."]]], ["return", ["quote", ""]]],
+        ["return", "clean"]
+      ]
+    },
+    {
+      "name": "globMemoryFiles",
+      "export": true,
+      "doc": "Lists in-memory workspace paths under an optional prefix matching a glob pattern.",
+      "params": [
+        ["files", "ReadonlyMap<string, string>"],
+        ["pattern", "string"],
+        ["prefix", "string", ["quote", "."]],
+        ["maxResults", "number", 100]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "normPrefix", ["normalizeSearchPrefix", "prefix"]],
+        ["define", "re", ["globPatternToRegExp", "pattern"]],
+        ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 500, [".call", ["global", "Math"], "floor", "maxResults"]]]],
+        ["define", "sorted", [".call", [".call", ["global", "Array"], "from", [".call", "files", "keys"]], "sort"]],
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "key",
+          "sorted",
+          [
+            "block",
+            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "limit"], ["break"]],
+            ["define", "normKey", [".call", "key", "replace", ["regex", "^\\.\\/+", ""], ["quote", ""]]],
+            [
+              "if",
+              ["and", ["number/greaterThan", [".", "normPrefix", "length"], 0], ["not", ["or", ["=", "normKey", "normPrefix"], [".call", "normKey", "startsWith", ["template", "normPrefix", ["quote", "/"]]]]]],
+              ["continue"]
+            ],
+            ["define", "rel", ["cond", [["number/greaterThan", [".", "normPrefix", "length"], 0], ["cond", [["=", "normKey", "normPrefix"], "normKey"], ["else", [".call", "normKey", "slice", ["number/add", [".", "normPrefix", "length"], 1]]]]], ["else", "normKey"]]],
+            ["if", [".call", "re", "test", "rel"], [".call", "out", "push", "normKey"]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "grepMemoryFiles",
+      "export": true,
+      "doc": "Searches in-memory workspace file contents under an optional prefix with a regex or substring pattern.",
+      "params": [
+        ["files", "ReadonlyMap<string, string>"],
+        ["pattern", "string"],
+        ["prefix", "string", ["quote", "."]],
+        ["maxMatches", "number", 50]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", [".call", "pattern", "trim"], "length"], 0], ["return", ["quote", "No matches found."]]],
+        ["define", "normPrefix", ["normalizeSearchPrefix", "prefix"]],
+        ["define", "matcher", ["compileSearchRegExp", "pattern"]],
+        ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 250, [".call", ["global", "Math"], "floor", "maxMatches"]]]],
+        ["define", "sorted", [".call", [".call", ["global", "Array"], "from", [".call", "files", "keys"]], "sort"]],
+        ["define", "allHits", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "key",
+          "sorted",
+          [
+            "block",
+            ["define", "remaining", ["number/subtract", "limit", [".", "allHits", "length"]]],
+            ["if", ["number/lessThanOrEqualTo", "remaining", 0], ["break"]],
+            ["define", "normKey", [".call", "key", "replace", ["regex", "^\\.\\/+", ""], ["quote", ""]]],
+            [
+              "if",
+              ["and", ["number/greaterThan", [".", "normPrefix", "length"], 0], ["not", ["or", ["=", "normKey", "normPrefix"], [".call", "normKey", "startsWith", ["template", "normPrefix", ["quote", "/"]]]]]],
+              ["continue"]
+            ],
+            ["define", "text", ["??", [".call", "files", "get", "key"], ["quote", ""]]],
+            ["define", "hits", ["grepTextLines", "normKey", "text", "matcher", "remaining"]],
+            ["for-of", "h", "hits", [".call", "allHits", "push", "h"]]
+          ]
+        ],
+        ["return", ["cond", [["=", [".", "allHits", "length"], 0], ["quote", "No matches found."]], ["else", [".call", "allHits", "join", ["quote", "\n"]]]]]
       ]
     },
     {

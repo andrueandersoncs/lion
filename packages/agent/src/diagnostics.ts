@@ -55,10 +55,23 @@ const isSubstantiveSecret = (value: string): boolean => {
     return false;
   }
   const lower = value.toLowerCase();
-  if (NON_SECRET_LITERALS.has(lower) || ONLY_DIGITS_RE.test(value)) {
+  if (NON_SECRET_LITERALS.has(lower) || (ONLY_DIGITS_RE.test(value) && (value.length < 12))) {
     return false;
   }
   return true;
+};
+
+/** Unconditionally redacts a session steering nonce (including purely numeric hex nonces such as 16-digit decimals) and its JSON-escaped forms from diagnostic text. */
+export const redactSessionNonce = (text: string, nonce: string): string => {
+  if (nonce.length < MIN_SECRET_LENGTH) {
+    return text;
+  }
+  let out = text.replaceAll(nonce, DIAGNOSTIC_REDACTED);
+  const jsonEscaped = (JSON.stringify(nonce)).slice(1, -1);
+  if (jsonEscaped !== nonce) {
+    out = out.replaceAll(jsonEscaped, DIAGNOSTIC_REDACTED);
+  }
+  return out;
 };
 
 /** Collects substantive secret values from an environment map and explicit extras (such as session steering nonces). */
