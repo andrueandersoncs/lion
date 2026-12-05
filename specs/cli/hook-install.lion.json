@@ -1,0 +1,456 @@
+{
+  "module": "cli-hook-install",
+  "target": "packages/cli/src/hook-install.ts",
+  "tier": "compiled-module",
+  "description": "Ownership-safe multi-host agent hook installation, drift check, and uninstall for Claude Code (.claude/settings.json), Codex (.codex/hooks.json), and Antigravity (.agents/hooks.json), preserving all foreign user hooks.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readFileSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "resolve"]
+    },
+    {
+      "from": "./hook-kernel.ts",
+      "fromSpec": "specs/cli/hook-kernel.lion.json",
+      "names": ["HOOK_HOST_TIMEOUT_SECONDS", "isOwnLionHookCommand"],
+      "typeNames": ["HookEvent", "HookHost"]
+    }
+  ],
+  "interfaces": {
+    "HookCommandEntry": "{\n  readonly command: string;\n  readonly timeout?: number | undefined;\n  readonly type: \"command\";\n}",
+    "HookMatcherGroup": "{\n  readonly hooks: readonly HookCommandEntry[];\n  readonly matcher?: string | undefined;\n}",
+    "HostHookDriftReport": "{\n  readonly configPath: string;\n  readonly driftedEvents: readonly string[];\n  readonly exists: boolean;\n  readonly host: HookHost;\n  readonly inSync: boolean;\n  readonly missingEvents: readonly string[];\n  readonly preservedForeignHooks: number;\n}",
+    "InstallHooksOptions": "{\n  readonly commandPrefix?: string;\n  readonly cwd: string;\n  readonly dryRun?: boolean;\n  readonly hosts?: readonly HookHost[];\n}",
+    "InstallHooksHostResult": "{\n  readonly changed: boolean;\n  readonly configPath: string;\n  readonly host: HookHost;\n  readonly preservedForeignHooks: number;\n  readonly written: boolean;\n}",
+    "InstallHooksResult": "{\n  readonly commandPrefix: string;\n  readonly dryRun: boolean;\n  readonly results: readonly InstallHooksHostResult[];\n}"
+  },
+  "constants": [
+    {
+      "name": "ALL_HOOK_HOSTS",
+      "export": true,
+      "type": "readonly HookHost[]",
+      "runtimeOnly": true,
+      "value": ["array/make", ["quote", "claude"], ["quote", "codex"], ["quote", "antigravity"]]
+    }
+  ],
+  "functions": [
+    {
+      "name": "hostConfigRelativePath",
+      "export": true,
+      "doc": "Returns the canonical repository-relative hook config path for a given agent host.",
+      "params": [["host", "HookHost"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["=", "host", ["quote", "claude"]], ["quote", ".claude/settings.json"]],
+        [["=", "host", ["quote", "codex"]], ["quote", ".codex/hooks.json"]],
+        ["else", ["quote", ".agents/hooks.json"]]
+      ]
+    },
+    {
+      "name": "resolveDefaultCommandPrefix",
+      "export": true,
+      "doc": "Resolves the Lion hook CLI invocation prefix: local monorepo dist binary when present, else `lion`.",
+      "params": [["cwd", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "localCliPkg", ["join", ["resolve", "cwd"], ["quote", "packages"], ["quote", "cli"], ["quote", "package.json"]]],
+        ["if", ["existsSync", "localCliPkg"], ["return", ["quote", "bun packages/cli/dist/bin.mjs"]]],
+        ["return", ["quote", "lion"]]
+      ]
+    },
+    {
+      "name": "managedEventsForHost",
+      "export": true,
+      "doc": "Returns the ordered list of lifecycle hook events installed for the given host.",
+      "params": [["host", "HookHost"]],
+      "returns": "readonly HookEvent[]",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["=", "host", ["quote", "antigravity"]],
+          ["array/make", ["quote", "SessionStart"], ["quote", "PreInvocation"], ["quote", "PreToolUse"], ["quote", "PostToolUse"], ["quote", "Stop"], ["quote", "SubagentStop"]]
+        ],
+        [
+          "else",
+          ["array/make", ["quote", "SessionStart"], ["quote", "PreToolUse"], ["quote", "PostToolUse"], ["quote", "Stop"], ["quote", "SubagentStop"]]
+        ]
+      ]
+    },
+    {
+      "name": "buildDesiredHostHooks",
+      "export": true,
+      "doc": "Builds the canonical Lion-owned hook matcher groups keyed by lifecycle event for a target host.",
+      "params": [
+        ["host", "HookHost"],
+        ["commandPrefix", "string"]
+      ],
+      "returns": "Record<string, readonly HookMatcherGroup[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", {}, "Record<string, readonly HookMatcherGroup[]>"]],
+        ["define", "events", ["managedEventsForHost", "host"]],
+        [
+          "for-of",
+          "ev",
+          "events",
+          [
+            "begin",
+            ["define", "cmd", ["template", "commandPrefix", ["quote", " hook --host "], "host", ["quote", " "], "ev"]],
+            [
+              "define",
+              "entry",
+              {
+                "command": "cmd",
+                "timeout": "HOOK_HOST_TIMEOUT_SECONDS",
+                "type": ["as", ["quote", "command"], "\"command\""]
+              }
+            ],
+            ["define", "isTool", ["or", ["=", "ev", ["quote", "PreToolUse"]], ["=", "ev", ["quote", "PostToolUse"]]]],
+            [
+              "define",
+              "group",
+              ["cond", ["isTool", { "hooks": ["array/make", "entry"], "matcher": ["quote", "Write|Edit"] }], ["else", { "hooks": ["array/make", "entry"] }]]
+            ],
+            ["set-index!", "out", "ev", ["array/make", "group"]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "stripOwnHookEntriesFromGroups",
+      "export": false,
+      "params": [["rawGroups", "unknown"]],
+      "returns": "{ readonly foreignCount: number; readonly groups: Record<string, unknown>[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "kept", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        ["let", "foreignCount", 0],
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "rawGroups"]], ["return", { "foreignCount": 0, "groups": "kept" }]],
+        [
+          "for-of",
+          "rawGroup",
+          "rawGroups",
+          [
+            "begin",
+            ["if", ["or", ["!=", ["typeof", "rawGroup"], ["quote", "object"]], ["=", "rawGroup", null]], ["continue"]],
+            ["define", "grp", ["as", "rawGroup", "Record<string, unknown>"]],
+            ["define", "rawHooks", [".", "grp", "hooks"]],
+            [
+              "if",
+              ["not", [".call", ["global", "Array"], "isArray", "rawHooks"]],
+              [
+                "begin",
+                [".call", "kept", "push", "grp"],
+                ["continue"]
+              ]
+            ],
+            ["define", "keptHooks", ["as", ["array/make"], "unknown[]"]],
+            [
+              "for-of",
+              "rawEntry",
+              "rawHooks",
+              [
+                "begin",
+                ["define", "cmd", ["cond", [["and", ["=", ["typeof", "rawEntry"], ["quote", "object"]], ["!=", "rawEntry", null], ["=", ["typeof", [".", ["as", "rawEntry", "Record<string, unknown>"], "command"]], ["quote", "string"]]], ["as", [".", ["as", "rawEntry", "Record<string, unknown>"], "command"], "string"]], ["else", ["quote", ""]]]],
+                [
+                  "if",
+                  ["and", ["number/greaterThan", [".", "cmd", "length"], 0], ["isOwnLionHookCommand", "cmd"]],
+                  ["continue"]
+                ],
+                ["set!", "foreignCount", ["number/add", "foreignCount", 1]],
+                [".call", "keptHooks", "push", "rawEntry"]
+              ]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", "keptHooks", "length"], 0],
+              [".call", "kept", "push", ["object/spread", ["...", "grp"], ["prop", "hooks", "keptHooks"]]]
+            ]
+          ]
+        ],
+        ["return", { "foreignCount": "foreignCount", "groups": "kept" }]
+      ]
+    },
+    {
+      "name": "mergeHostHookSettings",
+      "export": true,
+      "doc": "Ownership-safely merges Lion hooks into an existing host settings object: replaces only Lion-owned entries (`isOwnLionHookCommand`) while preserving all foreign hooks and unrelated settings keys.",
+      "params": [
+        ["existing", "Record<string, unknown>"],
+        ["host", "HookHost"],
+        ["commandPrefix", "string"]
+      ],
+      "returns": "{ readonly merged: Record<string, unknown>; readonly preservedForeignHooks: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "desired", ["buildDesiredHostHooks", "host", "commandPrefix"]],
+        ["define", "rawHooksObj", [".", "existing", "hooks"]],
+        ["define", "existingHooks", ["cond", [["and", ["=", ["typeof", "rawHooksObj"], ["quote", "object"]], ["!=", "rawHooksObj", null], ["not", [".call", ["global", "Array"], "isArray", "rawHooksObj"]]], ["as", "rawHooksObj", "Record<string, unknown>"]], ["else", {}]]],
+        ["define", "allEventNames", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "k",
+          [".call", ["global", "Object"], "keys", "existingHooks"],
+          ["if", ["not", [".call", "allEventNames", "includes", "k"]], [".call", "allEventNames", "push", "k"]]
+        ],
+        [
+          "for-of",
+          "k",
+          [".call", ["global", "Object"], "keys", "desired"],
+          ["if", ["not", [".call", "allEventNames", "includes", "k"]], [".call", "allEventNames", "push", "k"]]
+        ],
+        ["define", "nextHooks", ["as", {}, "Record<string, unknown>"]],
+        ["let", "preservedForeignHooks", 0],
+        [
+          "for-of",
+          "ev",
+          "allEventNames",
+          [
+            "begin",
+            ["define", "stripped", ["stripOwnHookEntriesFromGroups", ["index", "existingHooks", "ev"]]],
+            ["set!", "preservedForeignHooks", ["number/add", "preservedForeignHooks", [".", "stripped", "foreignCount"]]],
+            ["define", "ownGroups", ["??", ["index", "desired", "ev"], ["array/make"]]],
+            ["define", "combined", ["array/make", ["spread", [".", "stripped", "groups"]], ["spread", "ownGroups"]]],
+            ["if", ["number/greaterThan", [".", "combined", "length"], 0], ["set-index!", "nextHooks", "ev", "combined"]]
+          ]
+        ],
+        ["define", "merged", ["object/spread", ["...", "existing"], ["prop", "hooks", "nextHooks"]]],
+        ["return", { "merged": "merged", "preservedForeignHooks": "preservedForeignHooks" }]
+      ]
+    },
+    {
+      "name": "uninstallHostHookSettings",
+      "export": true,
+      "doc": "Removes ONLY Lion-owned hook entries (`isOwnLionHookCommand`) from a host settings object while preserving all foreign hooks and unrelated settings keys.",
+      "params": [["existing", "Record<string, unknown>"]],
+      "returns": "{ readonly cleaned: Record<string, unknown>; readonly preservedForeignHooks: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rawHooksObj", [".", "existing", "hooks"]],
+        ["if", ["or", ["!=", ["typeof", "rawHooksObj"], ["quote", "object"]], ["=", "rawHooksObj", null], [".call", ["global", "Array"], "isArray", "rawHooksObj"]], ["return", { "cleaned": "existing", "preservedForeignHooks": 0 }]],
+        ["define", "existingHooks", ["as", "rawHooksObj", "Record<string, unknown>"]],
+        ["define", "nextHooks", ["as", {}, "Record<string, unknown>"]],
+        ["let", "preservedForeignHooks", 0],
+        [
+          "for-of",
+          "ev",
+          [".call", ["global", "Object"], "keys", "existingHooks"],
+          [
+            "begin",
+            ["define", "stripped", ["stripOwnHookEntriesFromGroups", ["index", "existingHooks", "ev"]]],
+            ["set!", "preservedForeignHooks", ["number/add", "preservedForeignHooks", [".", "stripped", "foreignCount"]]],
+            ["if", ["number/greaterThan", [".", [".", "stripped", "groups"], "length"], 0], ["set-index!", "nextHooks", "ev", [".", "stripped", "groups"]]]
+          ]
+        ],
+        ["define", "cleaned", ["object/spread", ["...", "existing"], ["prop", "hooks", "nextHooks"]]],
+        ["return", { "cleaned": "cleaned", "preservedForeignHooks": "preservedForeignHooks" }]
+      ]
+    },
+    {
+      "name": "readSettingsObject",
+      "export": false,
+      "params": [["filePath", "string"]],
+      "returns": "{ readonly exists: boolean; readonly raw: string; readonly value: Record<string, unknown> }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "filePath"]], ["return", { "exists": false, "raw": ["quote", ""], "value": {} }]],
+        ["define", "raw", ["readFileSync", "filePath", ["quote", "utf8"]]],
+        ["define", "parsed", ["object/json-parse", "raw"]],
+        ["define", "value", ["cond", [["and", ["=", ["typeof", "parsed"], ["quote", "object"]], ["!=", "parsed", null], ["not", [".call", ["global", "Array"], "isArray", "parsed"]]], ["as", "parsed", "Record<string, unknown>"]], ["else", {}]]],
+        ["return", { "exists": true, "raw": "raw", "value": "value" }]
+      ]
+    },
+    {
+      "name": "installHooks",
+      "export": true,
+      "doc": "Installs Lion's composable multi-host hooks into Claude Code (.claude/settings.json), Codex (.codex/hooks.json), and/or Antigravity (.agents/hooks.json) with ownership-safe merging.",
+      "params": [["options", "InstallHooksOptions"]],
+      "returns": "InstallHooksResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cwd", ["resolve", [".", "options", "cwd"]]],
+        ["define", "hosts", ["??", [".", "options", "hosts"], "ALL_HOOK_HOSTS"]],
+        ["define", "dryRun", ["=", [".", "options", "dryRun"], true]],
+        ["define", "prefix", ["??", [".", "options", "commandPrefix"], ["resolveDefaultCommandPrefix", "cwd"]]],
+        ["define", "results", ["as", ["array/make"], "InstallHooksHostResult[]"]],
+        [
+          "for-of",
+          "host",
+          "hosts",
+          [
+            "begin",
+            ["define", "rel", ["hostConfigRelativePath", "host"]],
+            ["define", "abs", ["join", "cwd", "rel"]],
+            ["define", "loaded", ["readSettingsObject", "abs"]],
+            ["define", "res", ["mergeHostHookSettings", [".", "loaded", "value"], "host", "prefix"]],
+            ["define", "nextJson", ["template", [".call", ["global", "JSON"], "stringify", [".", "res", "merged"], null, 2], ["quote", "\n"]]],
+            ["define", "changed", ["or", ["not", [".", "loaded", "exists"]], ["!=", [".", "loaded", "raw"], "nextJson"]]],
+            [
+              "if",
+              ["and", "changed", ["not", "dryRun"]],
+              [
+                "begin",
+                ["mkdirSync", ["dirname", "abs"], { "recursive": true }],
+                ["writeFileSync", "abs", "nextJson", ["quote", "utf8"]]
+              ]
+            ],
+            [
+              ".call",
+              "results",
+              "push",
+              {
+                "changed": "changed",
+                "configPath": "rel",
+                "host": "host",
+                "preservedForeignHooks": [".", "res", "preservedForeignHooks"],
+                "written": ["and", "changed", ["not", "dryRun"]]
+              }
+            ]
+          ]
+        ],
+        ["return", { "commandPrefix": "prefix", "dryRun": "dryRun", "results": "results" }]
+      ]
+    },
+    {
+      "name": "checkHooks",
+      "export": true,
+      "doc": "Checks Claude Code, Codex, and/or Antigravity hook configurations for missing or drifted Lion hook entries without modifying disk.",
+      "params": [["options", "Omit<InstallHooksOptions, \"dryRun\">"]],
+      "returns": "{ readonly inSync: boolean; readonly reports: readonly HostHookDriftReport[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cwd", ["resolve", [".", "options", "cwd"]]],
+        ["define", "hosts", ["??", [".", "options", "hosts"], "ALL_HOOK_HOSTS"]],
+        ["define", "prefix", ["??", [".", "options", "commandPrefix"], ["resolveDefaultCommandPrefix", "cwd"]]],
+        ["define", "reports", ["as", ["array/make"], "HostHookDriftReport[]"]],
+        ["let", "allInSync", true],
+        [
+          "for-of",
+          "host",
+          "hosts",
+          [
+            "begin",
+            ["define", "rel", ["hostConfigRelativePath", "host"]],
+            ["define", "abs", ["join", "cwd", "rel"]],
+            ["define", "loaded", ["readSettingsObject", "abs"]],
+            ["define", "mergedRes", ["mergeHostHookSettings", [".", "loaded", "value"], "host", "prefix"]],
+            ["define", "expectedEvents", ["managedEventsForHost", "host"]],
+            ["define", "actualHooks", ["cond", [["and", ["=", ["typeof", [".", [".", "loaded", "value"], "hooks"]], ["quote", "object"]], ["!=", [".", [".", "loaded", "value"], "hooks"], null]], ["as", [".", [".", "loaded", "value"], "hooks"], "Record<string, unknown>"]], ["else", {}]]],
+            ["define", "expectedHooks", ["as", [".", [".", "mergedRes", "merged"], "hooks"], "Record<string, unknown>"]],
+            ["define", "missingEvents", ["as", ["array/make"], "string[]"]],
+            ["define", "driftedEvents", ["as", ["array/make"], "string[]"]],
+            [
+              "for-of",
+              "ev",
+              "expectedEvents",
+              [
+                "begin",
+                ["define", "cur", ["index", "actualHooks", "ev"]],
+                ["define", "exp", ["index", "expectedHooks", "ev"]],
+                [
+                  "if",
+                  ["value/undefined?", "cur"],
+                  [".call", "missingEvents", "push", "ev"],
+                  [
+                    "if",
+                    ["!=", [".call", ["global", "JSON"], "stringify", "cur"], [".call", ["global", "JSON"], "stringify", "exp"]],
+                    [".call", "driftedEvents", "push", "ev"]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "inSync", ["and", [".", "loaded", "exists"], ["=", [".", "missingEvents", "length"], 0], ["=", [".", "driftedEvents", "length"], 0]]],
+            ["if", ["not", "inSync"], ["set!", "allInSync", false]],
+            [
+              ".call",
+              "reports",
+              "push",
+              {
+                "configPath": "rel",
+                "driftedEvents": "driftedEvents",
+                "exists": [".", "loaded", "exists"],
+                "host": "host",
+                "inSync": "inSync",
+                "missingEvents": "missingEvents",
+                "preservedForeignHooks": [".", "mergedRes", "preservedForeignHooks"]
+              }
+            ]
+          ]
+        ],
+        ["return", { "inSync": "allInSync", "reports": "reports" }]
+      ]
+    },
+    {
+      "name": "uninstallHooks",
+      "export": true,
+      "doc": "Removes ONLY Lion-owned hooks from Claude Code, Codex, and/or Antigravity configs, leaving all foreign user hooks untouched.",
+      "params": [["options", "Omit<InstallHooksOptions, \"commandPrefix\">"]],
+      "returns": "{ readonly dryRun: boolean; readonly results: readonly InstallHooksHostResult[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cwd", ["resolve", [".", "options", "cwd"]]],
+        ["define", "hosts", ["??", [".", "options", "hosts"], "ALL_HOOK_HOSTS"]],
+        ["define", "dryRun", ["=", [".", "options", "dryRun"], true]],
+        ["define", "results", ["as", ["array/make"], "InstallHooksHostResult[]"]],
+        [
+          "for-of",
+          "host",
+          "hosts",
+          [
+            "begin",
+            ["define", "rel", ["hostConfigRelativePath", "host"]],
+            ["define", "abs", ["join", "cwd", "rel"]],
+            ["define", "loaded", ["readSettingsObject", "abs"]],
+            [
+              "if",
+              ["not", [".", "loaded", "exists"]],
+              [
+                "begin",
+                [".call", "results", "push", { "changed": false, "configPath": "rel", "host": "host", "preservedForeignHooks": 0, "written": false }],
+                ["continue"]
+              ]
+            ],
+            ["define", "res", ["uninstallHostHookSettings", [".", "loaded", "value"]]],
+            ["define", "nextJson", ["template", [".call", ["global", "JSON"], "stringify", [".", "res", "cleaned"], null, 2], ["quote", "\n"]]],
+            ["define", "changed", ["!=", [".", "loaded", "raw"], "nextJson"]],
+            [
+              "if",
+              ["and", "changed", ["not", "dryRun"]],
+              ["writeFileSync", "abs", "nextJson", ["quote", "utf8"]]
+            ],
+            [
+              ".call",
+              "results",
+              "push",
+              {
+                "changed": "changed",
+                "configPath": "rel",
+                "host": "host",
+                "preservedForeignHooks": [".", "res", "preservedForeignHooks"],
+                "written": ["and", "changed", ["not", "dryRun"]]
+              }
+            ]
+          ]
+        ],
+        ["return", { "dryRun": "dryRun", "results": "results" }]
+      ]
+    }
+  ]
+}

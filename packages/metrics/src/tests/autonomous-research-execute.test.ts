@@ -24,7 +24,10 @@ import {
   selectResearchRunDecision,
 } from "../research-quality-kernel.ts";
 import { loadResearchCharter, parseRunnerArgs } from "../research-runner.ts";
-import { assertBranchIsolatedSafety } from "../research-runner-kernel.ts";
+import {
+  assertBranchIsolatedSafety,
+  canAutoLandResearchBranch,
+} from "../research-runner-kernel.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const paperNumArb = Arbitrary.schema(
@@ -143,6 +146,13 @@ describe("Autonomous Research Execution Engine & Verified Quality Kernel", () =>
         expect(selectResearchRunDecision(sc.passedAll, repairAttempted)).toBe(
           "commit_staged"
         );
+        expect(
+          canAutoLandResearchBranch(
+            true,
+            sc.passedAll,
+            `research/auto/20261205-${slug}`
+          )
+        ).toBe(true);
       } else {
         expect(sc.passedAll).toBe(false);
         expect(sc.passedCount).toBe(11);
@@ -150,6 +160,13 @@ describe("Autonomous Research Execution Engine & Verified Quality Kernel", () =>
         expect(selectResearchRunDecision(sc.passedAll, repairAttempted)).toBe(
           repairAttempted ? "save_wip_fail" : "run_repair"
         );
+        expect(
+          canAutoLandResearchBranch(
+            true,
+            sc.passedAll,
+            `research/auto/20261205-${slug}`
+          )
+        ).toBe(false);
       }
     },
     { arbitrary: { runs: 50 } }

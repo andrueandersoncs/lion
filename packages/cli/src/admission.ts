@@ -18,11 +18,41 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type http from "node:http";
 import {
+  LOOPBACK_HTTP_HEADERS_TIMEOUT_MS as REX_LOOPBACK_HTTP_HEADERS_TIMEOUT_MS,
+  LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS as REX_LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS,
+  LOOPBACK_HTTP_MAX_BODY_BYTES as REX_LOOPBACK_HTTP_MAX_BODY_BYTES,
+  LOOPBACK_HTTP_MAX_CONNECTIONS as REX_LOOPBACK_HTTP_MAX_CONNECTIONS,
+  LOOPBACK_HTTP_REQUEST_TIMEOUT_MS as REX_LOOPBACK_HTTP_REQUEST_TIMEOUT_MS,
+  classifyLoopbackHttpAdmission as rexClassifyLoopbackHttpAdmission,
+  isAllowedCorsOrigin as rexIsAllowedCorsOrigin,
+  isCrossSiteFetchMetadata as rexIsCrossSiteFetchMetadata,
+  isExactLoopbackHostHeader as rexIsExactLoopbackHostHeader,
+  isSameLoopbackOrigin as rexIsSameLoopbackOrigin,
+  loopbackAdmissionStatusCode as rexLoopbackAdmissionStatusCode,
+  parseCookieValue as rexParseCookieValue,
+} from "@lionlang/rex";
+import {
   defaultTagForCode as defaultTagForCodeKernel,
   effectiveRetryable,
   isLoopbackHostNormalized,
   mapTagToErrorCode as mapTagToErrorCodeKernel,
 } from "./admission-kernel.ts";
+
+export const LOOPBACK_HTTP_HEADERS_TIMEOUT_MS =
+  REX_LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
+export const LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS =
+  REX_LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
+export const LOOPBACK_HTTP_MAX_BODY_BYTES = REX_LOOPBACK_HTTP_MAX_BODY_BYTES;
+export const LOOPBACK_HTTP_MAX_CONNECTIONS = REX_LOOPBACK_HTTP_MAX_CONNECTIONS;
+export const LOOPBACK_HTTP_REQUEST_TIMEOUT_MS =
+  REX_LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
+export const classifyLoopbackHttpAdmission = rexClassifyLoopbackHttpAdmission;
+export const isAllowedCorsOrigin = rexIsAllowedCorsOrigin;
+export const isCrossSiteFetchMetadata = rexIsCrossSiteFetchMetadata;
+export const isExactLoopbackHostHeader = rexIsExactLoopbackHostHeader;
+export const isSameLoopbackOrigin = rexIsSameLoopbackOrigin;
+export const loopbackAdmissionStatusCode = rexLoopbackAdmissionStatusCode;
+export const parseCookieValue = rexParseCookieValue;
 
 export const DEFAULT_MAX_BODY_BYTES = 64 * 1024 * 1024;
 export const DEFAULT_MAX_CONCURRENT_REQUESTS = 16;
@@ -42,6 +72,11 @@ export const ERROR_CODES = {
   conflict: { code: "conflict", retryable: true, status: 409 },
   forbidden: { code: "forbidden", retryable: false, status: 403 },
   internal_error: { code: "internal_error", retryable: false, status: 500 },
+  misdirected_request: {
+    code: "misdirected_request",
+    retryable: false,
+    status: 421,
+  },
   not_found: { code: "not_found", retryable: false, status: 404 },
   overloaded: { code: "overloaded", retryable: true, status: 429 },
   payload_too_large: {

@@ -1,0 +1,146 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "autonomous-12-gate-deep-researcher-and-ops-dogfooding",
+      "2026-12-05",
+      "Autonomous 12-Gate Deep Research in Lion Mission Control: Dogfooding Against Google Antigravity Teamwork",
+      "Upgrading Lion Mission Control (bun run ops) from a stub research digest to a closed-loop, formally verified 12-gate autonomous researcher with adversarial critique — dogfooded live on Antigravity Teamwork to produce 22 sources, 6 external publishers, 23 live HEAD probes, 4 closed formal obligations, and 100/100 score with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["research", "ops", "formal-verification", "tla-plus", "agents", "ui"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Dogfooding **Lion Mission Control** (`bun run ops`) end-to-end in a real browser with `https://antigravity.google/docs/teamwork/` surfaced an immediate truth: clicking **Run Research Cycle** only invoked `research-runner stage`, which wrote an uncommitted 36-line stub digest into a worktree and exited `0` in 5 seconds — without running a researcher agent, verifying a single quote, closing a formal obligation, or producing a report.",
+              "We replaced that stub with a closed-loop, formally verified **Autonomous Deep-Research Executor** (`bun run research-runner run`) wired straight into Mission Control (`25/25` formal proofs & TLA+ checks, `0` `@lionlang/core` LOC), fixed three root-class `@lionlang/ui` layout bugs caught during live QA, and re-ran the web app zero-touch from clicking **Research Now** to a `100/100 (12/12 gates)` staged HITL branch and live Interactive Explorer."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Executor, 12-gate kernel, proofs, and UI fixes live outside core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Dogfood Scorecard",
+                "note": "Antigravity Teamwork run: 0 repairs, adversarial critic applied",
+                "value": "100/100 (12/12)"
+              },
+              {
+                "label": "Evidence Depth",
+                "note": "22 sources across 6 external publishers, 23 live HEAD probes, 4 closed proofs",
+                "value": "22 src · 4 proofs"
+              },
+              {
+                "label": "Mission Control Proofs",
+                "note": "Formal proofs + TLA+ checks; non-blocking startup (~49s -> ~6s)",
+                "value": "25/25 ok"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Three-Phase Closed-Loop Autonomous Deep Research"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Instead of hoping a single-pass agent remembers Lion's research discipline, `specs/metrics/research-executor-kernel.lion.json` (4 kernel-checked `proof/valid? = true` theorems) and `specs/metrics/research-executor.lion.json` enforce a deterministic three-phase state machine inside an isolated `research/auto/<YYYYMMDD>-<clean-slug>` git worktree (`allowAutoMergeToMain: false`):",
+              "- **Phase 1 — Primary Deep Research:** Prefetches target text via SSRF-safe `page-text.mjs`, audits Lion's live codebase, archives primary & independent corroborating sources verbatim, writes executable Lion proof/empirical probes + offline live capability probes (`research/probes/capabilities/`), and builds `report.md`, `page.json`, `README.md`, `taxonomy.json`, and `docs/research.html` while streaming live tool steps back to Mission Control.",
+              "- **Phase 2 — Deterministic 12-Gate Verification & Bounded Self-Repair:** Executes cold `replay.mjs --no-cache`, `check-quotes.mjs`, Datalog epistemic/obligation queries (non-vacuously gated on `replayOk`), strict `check-report.mjs --facts model.json`, `build-explorer.mjs` + `page-check.json`, live capability probe counts, `packages/site-runtime artifacts`, and `bun run policy`. Any critical failure or score `< 85` triggers targeted self-repair bounded by `clampMaxRepairs(n) in [0, 3]`.",
+              "- **Phase 3 — Adversarial Critic & Depth Refiner:** After passing all 12 gates, a second senior-maintainer pass audits the worktree against our manual gold-standard `research/runs/duckdb/report.md` for missed subpages, independent publishers, live codebase precision, formal rigor, and caveats, then re-runs the full 12-gate verifier before committing and saving `.cache/research-runs/<runId>.explorer.html`."
+            ]
+          },
+          {
+            "code": "# Launch Lion Mission Control and click Research Now in the Research Inbox\nbun run ops\n\n# Or trigger the exact same 3-phase autonomous researcher directly from CLI\nbun run research-runner run --url https://antigravity.google/docs/teamwork/ \\\n  --title \"Antigravity Teamwork\" --domain ai_agents_neurosymbolic --level system",
+            "kind": "code",
+            "label": "Running the 12-gate autonomous deep researcher via Mission Control or CLI",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Live Dogfood Proof: Autonomous Run vs Manual Gold Standard"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Clicking **Research Now** in Mission Control on `https://antigravity.google/docs/teamwork/` ran all three phases cleanly with zero manual intervention. Phase 1 passed `12/12` (`100/100`, `14` sources, `4` external publishers, `20` live probes) on the first pass (`0` repairs). Phase 3's **Adversarial Critic** then discovered **8 additional primary sources** (`hooks`, `sandbox`, `verification`, `how-agents-work`, `sdk/policies`, `sdk/subagents`, Git Reference Manual `git-worktree`, and LangGraph), added `3` live capability probes (including catching a live `$(...)` / `git -c` shell-substitution bypass in `@lionlang/agent`'s `harness.json`), expanded `report.md` from `24.2 KB` to `30.0 KB`, and re-passed `12/12`:"
+            ]
+          },
+          {
+            "columns": ["Quality Dimension", "Manual Gold Standard (duckdb)", "Autonomous 3-Phase Run (antigravity-teamwork)"],
+            "kind": "table",
+            "rows": [
+              [
+                "**Strict Prose & Number Grounding (`check-report.mjs --facts`)**",
+                "Failed (`3` judging words, `4` ungrounded numbers)",
+                "**Passed (`0` judging words, `0` ungrounded numbers)**"
+              ],
+              [
+                "**Archived Primary Sources & Publishers**",
+                "Archival manual corpus",
+                "**`22` primary sources across `6` external publishers (`7` incl. Lion probes)**"
+              ],
+              [
+                "**Formal Proof Obligations & Live Probes**",
+                "Closed obligations & probes",
+                "**`4` closed (`0` open: TLA+ invariant/BMC/WF+SF/refines, SMT, Dinkelbach bounds, sensitivity) + `23` live HEAD probes**"
+              ],
+              [
+                "**Report Depth & Interactive Explorer**",
+                "`21,122` bytes",
+                "**`30,015` bytes (`111` verbatim claims, `0` unexamined adoptions) + `26 MB` live Explorer served in `bun run ops`**"
+              ]
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Root-Class QA Fixes Across Mission Control & @lionlang/ui"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Driving Mission Control in a real browser exposed structural defects that unit tests alone missed, all fixed at their root classes and backed by formal proofs (`formal-spec.lion.json` + `tla-model.lion.json` upgraded from `19` to `25/25` verified checks):",
+              "- **Non-blocking startup (`~49s -> ~6s`)**: Moved initial `runOpsFormalVerification` off the synchronous bind path so `bun run ops` listens immediately and streams proof completion via SSE.",
+              "- **Root-class `@lionlang/ui` fixes**: Compact balanced multi-column grid in `layoutLayeredGraph` (`specs/ui/render-rich.lion.json`) eliminating `2,638 px` single-column DAG stacking on 0-edge graphs; viewport-aware `.is-flip-up` upward-opening `<select>` menus (`specs/ui/dom.lion.json`); and `white-space: nowrap; overflow-x: clip; text-overflow: ellipsis;` on buttons, badges, and headers verified with `0` `verifyUiStylesheet` violations.",
+              "- **Verifier contract & non-vacuity hardening**: Fixed `check-report.mjs --facts` and `build-explorer.mjs model.json --page` CLI contracts plus `resolve(wtDir)` path normalization in `research-executor.ts`, gated `epistemicClean` on `replayOk` so unverified runs never score vacuously (`0/100` / `pending` instead of `12/100`), and added CLI-contract regression tests."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "The autonomous Antigravity Teamwork audit confirmed Lion already leads on CALM Kleppmann lease fencing, AIMD speculative merge-queue batching, 12-stage algebraic AgentHooks + ATIF-v1.6 replay, and formal Mission Control — and surfaced four gated `0 @lionlang/core LOC` Stage-1 adoptions backed by 3–5 independent publishers (`adversarial-verifier-and-integrity-modes`, `structured-board-and-approval-bubbling` closing the live `harness.json` shell-substitution bypass, `declarative-lion-workflows-and-subagent-worktrees`, and `two-phase-scoping-and-milestone-handoff`).",
+            "title": "What the autonomous researcher concluded on Antigravity Teamwork",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Wall-clock & token budget**: A full 3-phase run with Adversarial Critic enabled on `gemini-4-neon-high` executed `108` turns (`~1.01M` tokens, `~42 min`). Operators can disable `--no-critic` or pick faster models in Mission Control for rapid triage.",
+              "**Runner billing visibility**: `agy --output-format stream-json` emits token counts without USD billing totals, so Mission Control now displays exact `Turns` and `Tokens` directly in the scorecard header while charter USD spend bars stay `$0.00` unless the runner reports explicit cost.",
+              "**HITL branch governance preserved**: `allowAutoMergeToMain: false` remains fail-closed in `research/charter.json`, `ops-kernel.ts`, and `research-executor.ts`; completed runs stage isolated `research/auto/*` branches for explicit human review via `bun run merge-main`.",
+              "**Zero `@lionlang/core` complexity cost**: Every executor, verifier, TLA+ check, and UI fix lives outside `@lionlang/core` (`0` core LOC added, `0` core semantics changed)."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

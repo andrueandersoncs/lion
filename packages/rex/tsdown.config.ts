@@ -4,6 +4,7 @@ export default defineConfig({
   entry: [
     "src/index.ts",
     "src/cli-contract-kernel.ts",
+    "src/loopback-http-kernel.ts",
     "src/osc-kernel.ts",
     "src/osc.ts",
     "src/lua-kernel.ts",
@@ -12,6 +13,7 @@ export default defineConfig({
     "src/events.ts",
     "src/conductor.ts",
     "src/shell-adapter.ts",
+    "src/supervision-kernel.ts",
     "src/bridge.ts",
     "src/canvas-controller.ts",
     "src/canvas-element.ts",

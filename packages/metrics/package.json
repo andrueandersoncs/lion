@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Measures Lion's complexity: how much code there is and how it branches, and how many exceptions the semantics have.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "measure": "bun run measure.ts",
     "quality": "bun run quality.ts",
@@ -40,6 +43,7 @@
   },
   "dependencies": {
     "@lionlang/core": "workspace:*",
+    "@lionlang/rex": "workspace:*",
     "effect": "catalog:",
     "typescript": "catalog:"
   },

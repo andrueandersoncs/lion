@@ -75,6 +75,8 @@ export const MAX_LEASE_TTL_MS: number = 86_400_000;
 
 const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
 
+const SHARED_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
+
 /** Clamps a requested lease TTL into [1_000, 86_400_000] ms. */
 export const clampLeaseTtlMs = (ttlMs: number): number => {
   if (ttlMs < 1000) {
@@ -169,26 +171,42 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
 
 /** Executes a writable shared-SQLite queue action with bounded retry on transient multi-process writer-epoch fencing or CAS contention. */
 export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePath: string | undefined, fn: (handle: SharedQueueSessionHandle) => Promise<T>, maxAttempts = 6): Promise<T> => {
-  let lastErr: unknown = undefined;
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    let handle: SharedQueueSessionHandle | undefined = undefined;
-    try {
-      handle = await openSharedQueueSession(repoRoot, overrideStorePath);
-      const out = await fn(handle);
-      handle.close();
-      return out;
-    } catch (err) {
-      if (handle !== undefined) {
+  const storeKey = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
+  const prev = SHARED_STORE_CHAINS.get(storeKey) ?? Promise.resolve();
+  let release: () => void = () => undefined;
+  const gate = new Promise(((r) => {
+  release = () => r(undefined);
+}));
+  SHARED_STORE_CHAINS.set(storeKey, prev.then((() => gate)));
+  await prev;
+  try {
+    let lastErr: unknown = undefined;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      let handle: SharedQueueSessionHandle | undefined = undefined;
+      try {
+        handle = await openSharedQueueSession(repoRoot, overrideStorePath);
+        const out = await fn(handle);
         handle.close();
+        release();
+        return out;
+      } catch (err) {
+        if (handle !== undefined) {
+          handle.close();
+        }
+        lastErr = err;
+        if (!(isTransientWalFenceError(err)) || ((attempt + 1) >= maxAttempts)) {
+          throw err;
+        }
+        await sleepWatchMs((25 * (attempt + 1)));
       }
-      lastErr = err;
-      if (!(isTransientWalFenceError(err)) || ((attempt + 1) >= maxAttempts)) {
-        throw err;
-      }
-      await sleepWatchMs((25 * (attempt + 1)));
+    }
+    throw lastErr;
+  } catch (outerErr) {
+    {
+      release();
+      throw outerErr;
     }
   }
-  throw lastErr;
 };
 
 /** Compacts the shared SQLite WAL into a single Prolly checkpoint, garbage-collects superseded WAL and manifest objects, and runs SQLite checkpoint+VACUUM to reclaim disk space. */

@@ -11125,6 +11125,8 @@ Ingests JSON and JSONL sources declaratively from a manifest without aborting on
 | `lion trace ingest [--format auto\|atif\|otel\|lion\|jsonl] [--database ] [--program] [--redact] [--no-keep-text] [--trust-tier untrusted\|verified_user\|host_attested] [--run-id ]` | Ingests multi-format agent execution traces (ATIF-v1.6 JSON, OpenTelemetry GenAI spans, Lion snapshots, or external CLI JSONL transcripts) with secret redaction, SHA-256 content hashes, optional content-addressed spill handles, deterministic `contaminated_pass` pre-screening, and non-aborting `trace_finding` completeness checks into canonical Lion `trace_run`/`trace_step`/`trace_screening`/`stage1_trace_memory` facts. |
 | `lion memory --database [--org ] [--repo ] [--agent ] [--semantic-query ] [--program]` | Distills screened trace candidates through conjunctive DecisionFloors with proposal-only untrusted staging (`distill`), projects approved procedures and guardrails into cache-stable ascending-ID L0 entries (`consolidate`), runs bi-temporal and hybrid BM25 + RaBitQ ANN semantic retrieval honoring `excise()` tombstones (`query`), audits provenance, PoEM attestations, pending proposals, and tenant isolation (`audit`), and compiles `k &ge; 3` diverse clean-pass traces into deterministic typed Lion workflows gated by recurrence break-even `R &ge; C / (a - r)` and non-routing `GENERATE` invariants (`compile`). |
 | `lion rex [status\|setup\|remove\|lua\|bridge\|verify-contracts] [--config ] [--server ] [--host ] [--port ] [--bridge-url ] [--skip-reload]` | Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and `rex config check` rollback, prints the generated Lua plugin, runs the hardened loopback infinite-canvas bridge streaming sanitized 24-bit ANSI VT100 frames (`?format=vt`, OSC-52 stripped) into interactive `xterm.js` tiles inside `` with `unsafe_rex_write`-gated keystroke forwarding (also launchable via `lion repl --rex [--open]`), or runs `verify-contracts` to audit every declared Rex API schema, CLI flag, and generated Lua plugin live against the host binary. |
+| `lion hook [--host claude\|codex\|antigravity] [--cwd ] [--session-id ] [--deadline-ms ] [--payload ]` | Runs Lion's composable multi-host agent hook pipeline (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`) with priority-ordered `HookContributor` execution, per-contributor `AbortController`/deadline isolation (` 0` `stop_hook_active` derivation, and fail-closed `SubagentStop` refusal (exit `2`, cleared by `stop_hook_active`). |
+| `lion hooks [--host all\|claude\|codex\|antigravity] [--cwd ] [--command ] [--dry-run]` | Ownership-safely installs, drift-checks, or uninstalls Lion hooks across Claude Code (`.claude/settings.json`), Codex (`.codex/hooks.json`), and Antigravity (`.agents/hooks.json`), matching only Lion's own CLI hook invocations (`isOwnLionHookCommand`) while preserving all existing user formatters and third-party hooks verbatim. |
 
 ### Global flags
 
@@ -11138,7 +11140,7 @@ Ingests JSON and JSONL sources declaratively from a manifest without aborting on
 
 ### Exit status
 
-`0` when the program succeeds. `1` when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed.
+`0` when the program or advisory hook succeeds. `1` when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed. `2` when an enforcing `lion hook SubagentStop` contributor refuses completion while `stop_hook_active` is false.
 
 ---
 
@@ -11962,7 +11964,7 @@ Every numeric limit and HTTP error code on this page is checked by `bun run poli
 
 ### Authentication and network safety
 
-- **Fail-closed non-loopback bind**: `lion serve` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed.
+- **Fail-closed non-loopback bind & 4-predicate loopback guard**: `lion serve` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed; on loopback binds, Lion's verified 4-predicate guard (`classifyLoopbackHttpAdmission`) enforces exact `Host` pinning (`421 misdirected_request`), W3C `Sec-Fetch-Site: cross-site` and cross-origin rejection (`403`, zero wildcard `*` CORS; exact opt-in `corsOrigins` only), constant-time per-instance mode-`0600` bearer tokens (`401`), and bounded Slowloris timeouts (`headersTimeout = 5000`, `requestTimeout = 10000`).
 - **Scoped tenant-bound API keys**: `ApiKeyRegistry` stores only SHA-256 hashes of secrets, enforces independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation.
 
 ### Machine-readable HTTP error contract
@@ -11977,6 +11979,7 @@ Every HTTP response carries an `X-Request-Id` header (propagated from the reques
 | `not_found` | `404` | `false` | Unknown route, branch, API key, or idempotency commit receipt. |
 | `conflict` | `409` | `true` | Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry. |
 | `payload_too_large` | `413` | `false` | Request body exceeds `maxBodyBytes`. |
+| `misdirected_request` | `421` | `false` | Loopback HTTP request carried an untrusted or wrong-port `Host` header (DNS-rebinding protection). |
 | `overloaded` | `429` | `true` | Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout. |
 | `rate_limited` | `429` | `true` | Execution step, fact, or resource limit exceeded. |
 | `internal_error` | `500` | `false` | Unexpected server error. |

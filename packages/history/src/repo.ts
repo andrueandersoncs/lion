@@ -13,6 +13,7 @@ import { overEffect } from "@lionlang/core/modules/lib/shared";
 import { Effect, Schema } from "effect";
 import { collectExportsWithStarReExports, resolveLocalTsClosure as resolveLocalTsClosureImpl } from "./ts-closure.ts";
 import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, type Node, ScriptTarget, type Statement, SyntaxKind } from "typescript";
+import { walkLionAst } from "@lionlang/core/evaluation/ast-walk";
 
 export interface Command {
   /** The program and its arguments, as they are passed: no shell reads them. */
@@ -214,163 +215,13 @@ const staticPathArg = (term: unknown, bound: ReadonlySet<string>): string | unde
   return undefined;
 };
 
-const addLambdaParams = (params: unknown, bound: ReadonlySet<string>): Set<string> => {
-  const next = new Set(bound);
-  if ((typeof params) === "string") {
-    {
-      next.add(params);
-    }
-  } else if (Array.isArray(params)) {
-    {
-      for (const p of params) {
-        {
-          if ((typeof p) === "string") {
-            {
-              next.add(p);
-            }
-          }
-        }
-      }
-    }
-  }
-  return next;
-};
-
-const defineTargetName = (target: unknown): string | undefined => {
-  if ((typeof target) === "string") {
-    {
-      return target;
-    }
-  }
-  return Array.isArray(target) && ((typeof target[0]) === "string") ? target[0] : undefined;
-};
-
-const visitLetForm = (form: readonly unknown[], bound: ReadonlySet<string>, sequential: boolean, visit: (node: unknown, env: ReadonlySet<string>) => void): void => {
-  const bindings = form[1];
-  const next = new Set(bound);
-  if (Array.isArray(bindings)) {
-    {
-      for (const pair of bindings) {
-        {
-          if (Array.isArray(pair) && (pair.length >= 2)) {
-            {
-              visit(pair[1], (sequential ? next : bound));
-              if ((typeof pair[0]) === "string") {
-                {
-                  next.add(pair[0]);
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  for (const bodyForm of form.slice(2)) {
-    {
-      visit(bodyForm, next);
-    }
-  }
-};
-
-const visitBeginForm = (forms: readonly unknown[], bound: ReadonlySet<string>, visit: (node: unknown, env: ReadonlySet<string>) => void): void => {
-  const next = new Set(bound);
-  for (const form of forms) {
-    {
-      visit(form, next);
-      if (Array.isArray(form) && (form[0] === "define")) {
-        {
-          const name = defineTargetName(form[1]);
-          if (name !== undefined) {
-            {
-              next.add(name);
-            }
-          }
-        }
-      }
-    }
-  }
-};
-
-const visitSpecialForm = (term: readonly unknown[], bound: ReadonlySet<string>, visit: (node: unknown, env: ReadonlySet<string>) => void): boolean => {
-  const head = term[0];
-  if (head === "quote") {
-    {
-      return true;
-    }
-  }
-  if (head === "lambda") {
-    {
-      const inner = addLambdaParams(term[1], bound);
-      for (const bodyForm of term.slice(2)) {
-        {
-          visit(bodyForm, inner);
-        }
-      }
-      return true;
-    }
-  }
-  if ((head === "let") || (head === "let*")) {
-    {
-      visitLetForm(term, bound, (head === "let*"), visit);
-      return true;
-    }
-  }
-  if (head === "begin") {
-    {
-      visitBeginForm(term.slice(1), bound, visit);
-      return true;
-    }
-  }
-  if (head === "define") {
-    {
-      const inner = Array.isArray(term[1]) ? addLambdaParams(term[1].slice(1), bound) : bound;
-      for (const bodyForm of term.slice(2)) {
-        {
-          visit(bodyForm, inner);
-        }
-      }
-      return true;
-    }
-  }
-  return false;
-};
-
 export const extractStaticRepoCalls = (program: unknown): readonly StaticRepoCall[] => {
   const calls: StaticRepoCall[] = [] as StaticRepoCall[];
-  const visit = (term: unknown, bound: ReadonlySet<string>): void => {
-  if (!(Array.isArray(term))) {
-    {
-      if (((typeof term) === "object") && (term !== null)) {
-        {
-          for (const value of Object.values(term)) {
-            {
-              visit(value, bound);
-            }
-          }
-        }
-      }
-      return;
-    }
+  walkLionAst(program, ((term, ctx) => {
+  if (Array.isArray(term) && ((typeof term[0]) === "string") && REPO_PATH_OP_SET.has(term[0]) && !(ctx.bound.has(term[0]))) {
+    calls.push({ "arg": staticPathArg(term[1], ctx.bound), "op": (term[0] as RepoPathOp) });
   }
-  if (visitSpecialForm(term, bound, visit)) {
-    {
-      return;
-    }
-  }
-  const head = term[0];
-  if (((typeof head) === "string") && REPO_PATH_OP_SET.has(head)) {
-    {
-      calls.push({ "arg": staticPathArg(term[1], bound), "op": (head as RepoPathOp) });
-    }
-  }
-  for (const child of term) {
-    {
-      visit(child, bound);
-    }
-  }
-};
-  visit(program, new Set());
+}));
   return calls;
 };
 
@@ -563,6 +414,7 @@ const spawnDeclaredCommand = (name: string, program: string, args: readonly stri
   let stdout = "";
   let stderr = "";
   let settled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const finish = (outcome: | { readonly ok: true; readonly ran: Ran }
         | { readonly error: string; readonly ok: false }) => {
   if (settled) {
@@ -571,10 +423,10 @@ const spawnDeclaredCommand = (name: string, program: string, args: readonly stri
     }
   }
   settled = true;
-  clearTimeout("timer");
+  clearTimeout(timer);
   return resolvePromise(outcome);
 };
-  const timer = setTimeout((() => {
+  timer = setTimeout((() => {
   child.kill("SIGTERM");
   return finish({ "error": `repo/run: the command "${name}" did not finish: timed out after ${COMMAND_TIMEOUT}ms.`, "ok": false });
 }), COMMAND_TIMEOUT);

@@ -45,6 +45,10 @@
       "target": "packages/agent/src/replay.ts"
     },
     {
+      "spec": "specs/agent/rex-shell-wiring.lion.json",
+      "target": "packages/agent/src/rex-shell-wiring.ts"
+    },
+    {
       "spec": "specs/agent/runtime-helpers.lion.json",
       "target": "packages/agent/src/runtime-helpers.ts"
     },
@@ -115,6 +119,22 @@
     {
       "spec": "specs/cli/db-diff-ops.lion.json",
       "target": "packages/cli/src/db-diff-ops.ts"
+    },
+    {
+      "spec": "specs/cli/hook-commands.lion.json",
+      "target": "packages/cli/src/hook-commands.ts"
+    },
+    {
+      "spec": "specs/cli/hook-install.lion.json",
+      "target": "packages/cli/src/hook-install.ts"
+    },
+    {
+      "spec": "specs/cli/hook-kernel.lion.json",
+      "target": "packages/cli/src/hook-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/hook-runner.lion.json",
+      "target": "packages/cli/src/hook-runner.ts"
     },
     {
       "spec": "specs/cli/index.lion.json",
@@ -215,6 +235,10 @@
     {
       "spec": "specs/eval-asking.lion.json",
       "target": "packages/core/src/evaluation/asking.ts"
+    },
+    {
+      "spec": "specs/eval-ast-walk.lion.json",
+      "target": "packages/core/src/evaluation/ast-walk.ts"
     },
     {
       "spec": "specs/bf-array.lion.json",
@@ -1753,6 +1777,10 @@
       "target": "packages/rex/src/index.ts"
     },
     {
+      "spec": "specs/rex/loopback-http-kernel.lion.json",
+      "target": "packages/rex/src/loopback-http-kernel.ts"
+    },
+    {
       "spec": "specs/rex/lua-kernel.lion.json",
       "target": "packages/rex/src/lua-kernel.ts"
     },
@@ -1775,6 +1803,10 @@
     {
       "spec": "specs/rex/shell-adapter.lion.json",
       "target": "packages/rex/src/shell-adapter.ts"
+    },
+    {
+      "spec": "specs/rex/supervision-kernel.lion.json",
+      "target": "packages/rex/src/supervision-kernel.ts"
     },
     {
       "spec": "specs/rex/vt-kernel.lion.json",
@@ -1997,6 +2029,7 @@
     "packages/agent/src/models.ts",
     "packages/agent/src/protocol-and-consolidation.ts",
     "packages/agent/src/replay.ts",
+    "packages/agent/src/rex-shell-wiring.ts",
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
     "packages/agent/src/runtime.ts",
@@ -2015,6 +2048,10 @@
     "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/citation-ingest.ts",
     "packages/cli/src/db-diff-ops.ts",
+    "packages/cli/src/hook-commands.ts",
+    "packages/cli/src/hook-install.ts",
+    "packages/cli/src/hook-kernel.ts",
+    "packages/cli/src/hook-runner.ts",
     "packages/cli/src/index.ts",
     "packages/cli/src/ingest.ts",
     "packages/cli/src/mcp-memory-tools.ts",
@@ -2040,6 +2077,7 @@
     "packages/core/src/analysis/checks.ts",
     "packages/core/src/analysis/lint.ts",
     "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/ast-walk.ts",
     "packages/core/src/evaluation/base-forms/array.ts",
     "packages/core/src/evaluation/base-forms/primitive.ts",
     "packages/core/src/evaluation/base-forms/record.ts",
@@ -2424,12 +2462,14 @@
     "packages/rex/src/cli-contract-kernel.ts",
     "packages/rex/src/client.ts",
     "packages/rex/src/index.ts",
+    "packages/rex/src/loopback-http-kernel.ts",
     "packages/rex/src/lua-kernel.ts",
     "packages/rex/src/mcp-kernel.ts",
     "packages/rex/src/osc-kernel.ts",
     "packages/rex/src/osc.ts",
     "packages/rex/src/protocol-kernel.ts",
     "packages/rex/src/shell-adapter.ts",
+    "packages/rex/src/supervision-kernel.ts",
     "packages/rex/src/vt-kernel.ts",
     "packages/site-runtime/site.ts",
     "packages/site-runtime/src/barrel.ts",

@@ -8,6 +8,7 @@
 import { Effect } from "effect";
 import { createRexClient, type RexClient } from "./client.ts";
 import { canAllocateSubagentPane, REX_MAX_SUBAGENT_PANES } from "./protocol-kernel.ts";
+import { clampRexShellTimeoutS, computeRexCommandTimeoutMs, matchesRexEnvAllowlistEntry, REX_DEFAULT_MAX_TIMEOUT_S } from "./supervision-kernel.ts";
 
 export interface RexShellExecResult {
   readonly durationMs: number;
@@ -21,6 +22,7 @@ export interface RexShellAdapterOptions {
   readonly cwd?: string;
   readonly defaultTimeoutS?: number;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly extraAllowlist?: readonly string[];
   readonly keepOpenOnFailure?: boolean;
   readonly maxSubagentPanes?: number;
   readonly maxTimeoutS?: number;
@@ -57,7 +59,7 @@ const SECRET_ENV_NAME_RE = /(KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|CO
 
 const SAFE_DEFAULT_ENV_ALLOWLIST = new Set<string>(["HOME", "LANG", "LC_ALL", "LC_CTYPE", "PATH", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
 
-export const filterRexSafeEnv = (env: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string>> => {
+export const filterRexSafeEnv = (env: Readonly<Record<string, string | undefined>>, extraAllowlist?: readonly string[]): Readonly<Record<string, string>> => {
   const out = {  } as Record<string, string>;
   for (const entry of Object.entries(env)) {
     {
@@ -69,7 +71,8 @@ export const filterRexSafeEnv = (env: Readonly<Record<string, string | undefined
       if (SECRET_ENV_NAME_RE.test(k)) {
         continue;
       }
-      if (SAFE_DEFAULT_ENV_ALLOWLIST.has(k)) {
+      const extraMatched = (extraAllowlist !== undefined) && extraAllowlist.some(((pat) => matchesRexEnvAllowlistEntry(k, pat)));
+      if (SAFE_DEFAULT_ENV_ALLOWLIST.has(k) || k.startsWith("LION_") || extraMatched) {
         out[k] = v;
       }
     }
@@ -112,7 +115,7 @@ export const buildSafeRexRunArgs = (params: {
 export const createRexShellAdapter = (options: RexShellAdapterOptions = {  }): RexShellAdapter => {
   const client = options.client ?? createRexClient((options.remoteHost === undefined ? {  } : { "server": options.remoteHost }));
   const defaultTimeoutS = options.defaultTimeoutS ?? 30;
-  const maxTimeoutS = options.maxTimeoutS ?? 300;
+  const maxTimeoutS = options.maxTimeoutS ?? REX_DEFAULT_MAX_TIMEOUT_S;
   const sessionLabel = options.sessionLabel ?? "lion-agent";
   const maxSubagentPanes = Math.min((options.maxSubagentPanes ?? REX_MAX_SUBAGENT_PANES), REX_MAX_SUBAGENT_PANES);
   const activePanes = new Map<string, RexSubagentPaneHandle>();
@@ -151,9 +154,10 @@ export const createRexShellAdapter = (options: RexShellAdapterOptions = {  }): R
     return { "durationMs": 0, "exitCode": 1, "killed": false, "output": "Empty command rejected." };
   }
   await ensureSession();
-  const safeEnv = filterRexSafeEnv((options.env ?? process.env));
+  const safeEnv = filterRexSafeEnv((options.env ?? process.env), options.extraAllowlist);
   const envPrefix = (Object.entries(safeEnv)).map(((kv) => `${kv[0]}=${kv[1]}`));
-  const effectiveTimeout = Math.max(1, Math.min(timeoutS, maxTimeoutS));
+  const effectiveTimeout = clampRexShellTimeoutS(timeoutS, maxTimeoutS);
+  const effectiveTimeoutMs = computeRexCommandTimeoutMs(timeoutS, maxTimeoutS);
   const argv = ["/usr/bin/env", "-i"] as string[];
   for (const ep of envPrefix) {
     argv.push(ep);
@@ -166,7 +170,7 @@ export const createRexShellAdapter = (options: RexShellAdapterOptions = {  }): R
     runParams.cwd = options.cwd;
   }
   const args = buildSafeRexRunArgs(((runParams as unknown) as Parameters<typeof buildSafeRexRunArgs>[0]));
-  const res = await client.runCommand(args, options.cwd);
+  const res = await client.runCommand(args, options.cwd, effectiveTimeoutMs);
   let parsed = null as RexRunJsonShape | null;
   try {
     parsed = JSON.parse(res.stdout) as RexRunJsonShape;

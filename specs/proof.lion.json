@@ -23,6 +23,12 @@
       ]
     },
     {
+      "from": "@/evaluation/ast-walk",
+      "names": [
+        "walkLionAst"
+      ]
+    },
+    {
       "from": "@/logic/calc-kernel",
       "names": [
         "checkCalcCertificate"
@@ -331,12 +337,6 @@
     "private:BoundAccumulator": "BoundsAcc<WitnessRecord>"
   },
   "constants": [
-    {
-      "name": "isRecord",
-      "export": false,
-      "runtimeOnly": true,
-      "value": "isPlainObject"
-    },
     {
       "name": "BOUND_VAR",
       "export": false,
@@ -784,7 +784,7 @@
           [
             "not",
             [
-              "isRecord",
+              "isPlainObject",
               "way"
             ]
           ],
@@ -1185,7 +1185,7 @@
           [
             "not",
             [
-              "isRecord",
+              "isPlainObject",
               "node"
             ]
           ],
@@ -1686,11 +1686,11 @@
               [
                 "and",
                 [
-                  "isRecord",
+                  "isPlainObject",
                   "line"
                 ],
                 [
-                  "isRecord",
+                  "isPlainObject",
                   [
                     ".",
                     "line",
@@ -1915,7 +1915,7 @@
             [
               "and",
               [
-                "isRecord",
+                "isPlainObject",
                 "cert"
               ],
               [
@@ -1964,11 +1964,11 @@
               [
                 "and",
                 [
-                  "isRecord",
+                  "isPlainObject",
                   "last"
                 ],
                 [
-                  "isRecord",
+                  "isPlainObject",
                   [
                     ".",
                     "last",
@@ -2241,7 +2241,7 @@
               ]
             ],
             [
-              "isRecord",
+              "isPlainObject",
               [
                 ".",
                 "rec",
@@ -2250,7 +2250,7 @@
             ]
           ],
           [
-            "isRecord",
+            "isPlainObject",
             [
               ".",
               "rec",
@@ -2715,7 +2715,7 @@
           [
             "not",
             [
-              "isRecord",
+              "isPlainObject",
               "proof"
             ]
           ],
@@ -3520,7 +3520,7 @@
           [
             "and",
             [
-              "isRecord",
+              "isPlainObject",
               "proof"
             ],
             [
@@ -3830,7 +3830,7 @@
           [
             "not",
             [
-              "isRecord",
+              "isPlainObject",
               "proof"
             ]
           ],
@@ -3858,7 +3858,7 @@
               true
             ],
             [
-              "isRecord",
+              "isPlainObject",
               [
                 ".",
                 "proof",
@@ -4015,7 +4015,7 @@
         [
           "if",
           [
-            "isRecord",
+            "isPlainObject",
             "claim"
           ],
           [
@@ -4025,7 +4025,7 @@
               [
                 "not",
                 [
-                  "isRecord",
+                  "isPlainObject",
                   "proof"
                 ]
               ],
@@ -11507,7 +11507,7 @@
           [
             "not",
             [
-              "isRecord",
+              "isPlainObject",
               "node"
             ]
           ],
@@ -12379,7 +12379,7 @@
           [
             "not",
             [
-              "isRecord",
+              "isPlainObject",
               "tree"
             ]
           ],
@@ -13518,7 +13518,7 @@
                   "cond",
                   [
                     [
-                      "isRecord",
+                      "isPlainObject",
                       "item"
                     ],
                     [
@@ -13547,7 +13547,7 @@
                       [
                         "not",
                         [
-                          "isRecord",
+                          "isPlainObject",
                           "item"
                         ]
                       ],
@@ -14927,7 +14927,7 @@
             "cond",
             [
               [
-                "isRecord",
+                "isPlainObject",
                 "tree"
               ],
               "tree"
@@ -18974,7 +18974,7 @@
             "cond",
             [
               [
-                "isRecord",
+                "isPlainObject",
                 "tree"
               ],
               [
@@ -19152,75 +19152,62 @@
       "body": [
         "begin",
         [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "expr"
-            ],
-            "string"
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                ".call",
-                "TYPE_PREDICATES",
-                "has",
-                "expr"
-              ]
-            ]
-          ]
+          "let",
+          "found",
+          false
         ],
         [
-          "if",
+          "walkLionAst",
+          "expr",
           [
-            "or",
+            "lambda",
             [
-              "not",
-              [
-                "=",
-                [
-                  "typeof",
-                  "expr"
-                ],
-                "object"
-              ]
+              "node"
             ],
             [
-              "=",
-              "expr",
+              "if",
               [
-                "null"
+                "or",
+                "found",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "node"
+                    ],
+                    "string"
+                  ],
+                  [
+                    ".call",
+                    "TYPE_PREDICATES",
+                    "has",
+                    "node"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "found",
+                  true
+                ],
+                [
+                  "return",
+                  false
+                ]
               ]
             ]
           ],
-          [
-            "begin",
-            [
-              "return",
-              false
-            ]
-          ]
+          {
+            "trackScope": false
+          }
         ],
         [
           "return",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                "global",
-                "Object"
-              ],
-              "values",
-              "expr"
-            ],
-            "some",
-            "mentionsTypePredicate"
-          ]
+          "found"
         ]
       ]
     },

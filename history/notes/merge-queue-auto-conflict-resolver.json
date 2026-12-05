@@ -13,10 +13,6 @@
     {
       "commit": "0ac1b99",
       "quote": "fix(metrics): route semantic merge failures to auto-resolver, preserve Kleppmann lease owner on reopen, and re-validate on CAS race"
-    },
-    {
-      "commit": "363abb8",
-      "quote": "fix(metrics): disable hooks in temp merge worktrees, unify semantic conflict auto-resolve, bound CAS retries, and claim writer post-hydration"
     }
   ],
   "claims": [

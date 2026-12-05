@@ -1794,6 +1794,13 @@
       ]
     },
     {
+      "from": "./hook-commands.ts",
+      "names": [
+        "hookCommand",
+        "hooksCommand"
+      ]
+    },
+    {
       "from": "./memory-commands.ts",
       "names": [
         "memoryCommand"
@@ -1817,6 +1824,29 @@
         "rexCommandFlags",
         "runRexSubcommand",
         "uiCommand"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "./hook-runner.ts",
+      "names": [
+        "DEFAULT_CONTRIBUTORS",
+        "runContributors"
+      ],
+      "typeNames": [
+        "HookContribution",
+        "HookContributor",
+        "HookRunOptions",
+        "HookRunResult"
+      ]
+    },
+    {
+      "from": "./hook-install.ts",
+      "names": [
+        "checkHooks",
+        "installHooks",
+        "uninstallHooks"
       ]
     }
   ],
@@ -4973,6 +5003,20 @@
             "name": [
               "quote",
               "mcp"
+            ]
+          },
+          {
+            "command": "hookCommand",
+            "name": [
+              "quote",
+              "hook"
+            ]
+          },
+          {
+            "command": "hooksCommand",
+            "name": [
+              "quote",
+              "hooks"
             ]
           }
         ],

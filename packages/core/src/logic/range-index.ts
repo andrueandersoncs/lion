@@ -6,8 +6,8 @@
  */
 
 import type { Literal } from "@/logic/compile";
-import { clampRangeEnd, clampRangeStart, isInclusiveRangeOp, isLowerBoundOp, isUpperBoundOp } from "@/logic/range-index-kernel";
-import { Atom, compareValues, DeferredCall, LogicVariable, nameOf } from "@/logic/terms";
+import { clampRangeEnd, clampRangeStart, flipComparisonOp, isInclusiveRangeOp, isLowerBoundOp, isUpperBoundOp } from "@/logic/range-index-kernel";
+import { Atom, compareValues, DeferredCall, LogicVariable, lowerBound, nameOf } from "@/logic/terms";
 import { isNumber } from "@/numbers/exact";
 
 interface SortedEntry {
@@ -122,57 +122,14 @@ const compareEntries = (a: SortedEntry, b: SortedEntry): number => {
 };
 
 /** Binary-searches the first index in `entries` with `compareValues(entry.value, target) >= 0` (or `> 0` when `strict` is true). */
-const findLowerBound = (entries: readonly SortedEntry[], target: unknown, strict: boolean): number => {
-  let lo = 0;
-  let hi = entries.length;
-  while (lo < hi) {
-    const mid = Math.floor(((lo + hi) / 2));
-    const entry = entries[mid] as SortedEntry;
-    const cmp = compareValues(entry.value, target);
-    if (strict ? (cmp <= 0) : (cmp < 0)) {
-      lo = mid + 1;
-    } else {
-      hi = mid;
-    }
-  }
-  return lo;
-};
+const findLowerBound = (entries: readonly SortedEntry[], target: unknown, strict: boolean): number =>
+  lowerBound(entries, ((entry) => {
+  const cmp = compareValues(entry.value, target);
+  return strict ? (cmp <= 0) : (cmp < 0);
+}));
 
-const findInsertAt = (entries: readonly SortedEntry[], entry: SortedEntry): number => {
-  let lo = 0;
-  let hi = entries.length;
-  while (lo < hi) {
-    const mid = Math.floor(((lo + hi) / 2));
-    if (compareEntries((entries[mid] as SortedEntry), entry) < 0) {
-      lo = mid + 1;
-    } else {
-      hi = mid;
-    }
-  }
-  return lo;
-};
-
-const flipComparison = (op: string): string | undefined => {
-  if (op === "number/lessThan") {
-    return "number/greaterThan";
-  }
-  if (op === "number/lessThanOrEqualTo") {
-    return "number/greaterThanOrEqualTo";
-  }
-  if (op === "number/greaterThan") {
-    return "number/lessThan";
-  }
-  if (op === "number/greaterThanOrEqualTo") {
-    return "number/lessThanOrEqualTo";
-  }
-  if (op === "string/lessThan") {
-    return "string/greaterThan";
-  }
-  if (op === "string/greaterThan") {
-    return "string/lessThan";
-  }
-  return undefined;
-};
+const findInsertAt = (entries: readonly SortedEntry[], entry: SortedEntry): number =>
+  lowerBound(entries, ((other) => compareEntries(other, entry) < 0));
 
 const resolveOperand = (arg: unknown, vars: ReadonlyMap<string, unknown>): { readonly bound: boolean; readonly value: unknown } => {
   if (arg instanceof LogicVariable) {
@@ -197,7 +154,7 @@ const orientComparison = (a0: unknown, a1: unknown, rawOp: string, unboundPos: R
   if ((a1 instanceof LogicVariable) && unboundPos.has(a1.name)) {
     {
       const r0 = resolveOperand(a0, vars);
-      const flipped = flipComparison(rawOp);
+      const flipped = flipComparisonOp(rawOp);
       return r0.bound && (flipped !== undefined) ? { "boundVal": r0.value, "op": flipped, "varName": a1.name } : undefined;
     }
   }

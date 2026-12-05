@@ -1,0 +1,295 @@
+[
+  "begin",
+  [
+    "fact",
+    ["comprehensiveness_proof", "laws-of-physics-and-kolmogorov-complexity", 20, 20, "research/probes/lpkc-comprehensiveness-proof.json"],
+
+    ["concern", ["quote", "exact Kolmogorov complexity is uncomputable so two-part host-plus-spec MDL is a coding-frame upper bound rather than absolute K"]],
+    ["concern_meta", ["quote", "exact Kolmogorov complexity is uncomputable so two-part host-plus-spec MDL is a coding-frame upper bound rather than absolute K"], "inherent_limit", "always_on"],
+
+    ["concern", ["quote", "fixed decoder and host-boundary byte overhead dominates tiny single-file diffs unless amortized across multi-spec horizons"]],
+    ["concern_meta", ["quote", "fixed decoder and host-boundary byte overhead dominates tiny single-file diffs unless amortized across multi-spec horizons"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "fixed decoder and host-boundary byte overhead dominates tiny single-file diffs unless amortized across multi-spec horizons"], ["quote", "Keep two-part MDL strictly in @lionlang/metrics alongside bun run measure (0 @lionlang/core LOC), fix a canonical JSON+AST coding frame, and evaluate net savings across multi-spec or multi-observation horizons"]],
+
+    ["concern", ["quote", "every total terminating rule-induction algorithm has blind spots at all sufficiently large lengths by Ruffini Discovery and Optimality Barriers"]],
+    ["concern_meta", ["quote", "every total terminating rule-induction algorithm has blind spots at all sufficiently large lengths by Ruffini Discovery and Optimality Barriers"], "inherent_limit", "always_on"],
+
+    ["concern", ["quote", "held-out reuse scoring and Levin step-budget accounting add induction search latency and require deterministic train/held-out splits"]],
+    ["concern_meta", ["quote", "held-out reuse scoring and Levin step-budget accounting add induction search latency and require deterministic train/held-out splits"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "held-out reuse scoring and Levin step-budget accounting add induction search latency and require deterministic train/held-out splits"], ["quote", "Run emergence-reuse and Levin Kt rule induction outside @lionlang/core in @lionlang/metrics under deterministic maxSteps sandbox caps, emit proof/rules-checked Lion ASTs, and return explicit budget_exhausted status"]],
+
+    ["concern", ["quote", "inverse-variance precision weighting requires a residual calibration window where cold-start priors can briefly misclassify regime shifts as noise"]],
+    ["concern_meta", ["quote", "inverse-variance precision weighting requires a residual calibration window where cold-start priors can briefly misclassify regime shifts as noise"], "inherent_limit", "threshold_gated"],
+
+    ["concern", ["quote", "over-confident precision gain could delay drift demotion on adversarial distribution shifts if not paired with a hard audit floor"]],
+    ["concern_meta", ["quote", "over-confident precision gain could delay drift demotion on adversarial distribution shifts if not paired with a hard audit floor"], "gateable_tradeoff", "threshold_gated"],
+    ["mitigation", ["quote", "over-confident precision gain could delay drift demotion on adversarial distribution shifts if not paired with a hard audit floor"], ["quote", "Retain existing Wilson lower-bound graduation and hard 20-audit drift demotion floor in @lionlang/typesafe-ai shadow-proxy.ts and compute precision gains in exact rational arithmetic outside @lionlang/core"]],
+
+    ["concern", ["quote", "practical compressors provide upper bounds on K plus decoder slack O(log N) that can mask small matched-null regulation gaps"]],
+    ["concern_meta", ["quote", "practical compressors provide upper bounds on K plus decoder slack O(log N) that can mask small matched-null regulation gaps"], "inherent_limit", "opt_in_mode"],
+
+    ["concern", ["quote", "running matched-null counterfactual episodes doubles agent evaluation compute unless scoped to offline benchmark harnesses"]],
+    ["concern_meta", ["quote", "running matched-null counterfactual episodes doubles agent evaluation compute unless scoped to offline benchmark harnesses"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "running matched-null counterfactual episodes doubles agent evaluation compute unless scoped to offline benchmark harnesses"], ["quote", "Scope GART matched-null four-ledger auditing strictly to offline @lionlang/agent meta-optimize and @lionlang/metrics eval harnesses with fixed common coding frame C and seeded deterministic perturbations"]],
+
+    ["concern", ["quote", "symmetry quotienting is unsound for temporal liveness and order-sensitive aggregates unless restricted to equivariant safety queries"]],
+    ["concern_meta", ["quote", "symmetry quotienting is unsound for temporal liveness and order-sensitive aggregates unless restricted to equivariant safety queries"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "symmetry quotienting is unsound for temporal liveness and order-sensitive aggregates unless restricted to equivariant safety queries"], ["quote", "Enforce Lion scalarset-style equivariance checks and reject symmetry quotienting on temporal liveness or non-equivariant aggregates while keeping default Datalog semantics unchanged"]],
+
+    ["concern", ["quote", "embedding symmetry orbit canonicalization into incremental Z-set weights maintenance risks complicating db/as-of, retract, and why provenance"]],
+    ["concern_meta", ["quote", "embedding symmetry orbit canonicalization into incremental Z-set weights maintenance risks complicating db/as-of, retract, and why provenance"], "complexity_cost", "opt_in_mode"],
+    ["mitigation", ["quote", "embedding symmetry orbit canonicalization into incremental Z-set weights maintenance risks complicating db/as-of, retract, and why provenance"], ["quote", "Stage opt-in orbit canonicalization as a pre-canonicalization pass and bounded proof/simp critical-pair checker gated on Stage-1 two-part MDL measurement so default Z-set weights and why trees remain untouched"]],
+
+    ["concern", ["quote", "finite toy satisfiability witnesses prove joint consistency of an axiom layer but do not establish completeness or real-world fidelity"]],
+    ["concern_meta", ["quote", "finite toy satisfiability witnesses prove joint consistency of an axiom layer but do not establish completeness or real-world fidelity"], "inherent_limit", "always_on"],
+
+    ["concern", ["quote", "authoring explicit axiom manifests and finite satisfiability witnesses adds spec-maintenance effort and extraction verification time"]],
+    ["concern_meta", ["quote", "authoring explicit axiom manifests and finite satisfiability witnesses adds spec-maintenance effort and extraction verification time"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "authoring explicit axiom manifests and finite satisfiability witnesses adds spec-maintenance effort and extraction verification time"], ["quote", "Require explicit axiom-layer manifests and SMT/finite satisfiability witnesses only for verified-kernel specs and research proof models via @lionlang/metrics spec-proof-trust with zero @lionlang/core runtime overhead"]],
+
+    ["concern", ["quote", "embedding continuous Lie pseudogroup ODEs, jet bundles, Spencer PDE cohomology, and transcendental matrix exponentials into @lionlang/core bloats core and breaks exact rational arithmetic"]],
+    ["concern_meta", ["quote", "embedding continuous Lie pseudogroup ODEs, jet bundles, Spencer PDE cohomology, and transcendental matrix exponentials into @lionlang/core bloats core and breaks exact rational arithmetic"], "complexity_cost", "always_on"],
+
+    ["concern", ["quote", "unbounded halting-oracle or non-terminating Solomonoff enumeration inside @lionlang/core breaks stratified Datalog termination, assuming rollback, and zero-solver proof/valid?"]],
+    ["concern_meta", ["quote", "unbounded halting-oracle or non-terminating Solomonoff enumeration inside @lionlang/core breaks stratified Datalog termination, assuming rollback, and zero-solver proof/valid?"], "composability_break", "always_on"],
+
+    [
+      "candidate",
+      "lpkc-two-part-machine-program-mdl-accounting",
+      ["quote", "Add two-part host-boundary plus spec MDL accounting in @lionlang/metrics (pricing machine/compiler complexity alongside program description length to prevent reference-machine gerrymandering)"]
+    ],
+    ["weighed_in", "lpkc-two-part-machine-program-mdl-accounting", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-two-part-machine-program-mdl-accounting", ["quote", "physically grounded two-part machine-plus-program MDL complexity accounting"]],
+    ["offers", "lpkc-two-part-machine-program-mdl-accounting", ["quote", "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length"]],
+
+    [
+      "candidate",
+      "lpkc-emergence-reuse-and-levin-rule-induction",
+      ["quote", "Upgrade bongard-induce and ast-condense in @lionlang/metrics with Ruffini Algorithmic Emergence Reuse Certificates (held-out bit savings), Levin/Kt step-budget scoring, and explicit Discovery-Barrier budget_exhausted status"]
+    ],
+    ["weighed_in", "lpkc-emergence-reuse-and-levin-rule-induction", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-emergence-reuse-and-levin-rule-induction", ["quote", "algorithmic-emergence reuse certification and Levin step-budgeted rule induction"]],
+    ["offers", "lpkc-emergence-reuse-and-levin-rule-induction", ["quote", "held-out algorithmic-emergence reuse certificate and Levin step-budget scoring in bongard-induce and ast-condense"]],
+
+    [
+      "candidate",
+      "lpkc-comparator-precision-weighted-updater",
+      ["quote", "Add exact-rational Comparator inverse-variance precision weighting to @lionlang/typesafe-ai shadow-proxy and @lionlang/agent meta-optimize so structural errors revise models while structureless noise stays residual"]
+    ],
+    ["weighed_in", "lpkc-comparator-precision-weighted-updater", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-comparator-precision-weighted-updater", ["quote", "Comparator inverse-variance precision-weighted model updating"]],
+    ["offers", "lpkc-comparator-precision-weighted-updater", ["quote", "Comparator inverse-variance precision-weighted model updater in @lionlang/typesafe-ai and @lionlang/agent"]],
+
+    [
+      "candidate",
+      "lpkc-gart-counterfactual-residual-auditor",
+      ["quote", "Build a Good Algorithmic Regulator Theorem (GART) matched-null counterfactual-residual auditor in @lionlang/agent and @lionlang/metrics decomposing regulation gains across internal model, action transcript, memory, and world ledgers"]
+    ],
+    ["weighed_in", "lpkc-gart-counterfactual-residual-auditor", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-gart-counterfactual-residual-auditor", ["quote", "GART matched-null counterfactual-residual four-ledger regulation auditing"]],
+    ["offers", "lpkc-gart-counterfactual-residual-auditor", ["quote", "GART matched-null counterfactual-residual four-ledger auditor for agent evaluation harnesses"]],
+
+    [
+      "candidate",
+      "lpkc-symmetry-quotient-datalog-and-rewriting",
+      ["quote", "Add Stage-2 opt-in finite symmetry-group orbit canonicalization for safety-only Datalog queries and bounded critical-pair local-compatibility checking in proof/simp, gated on Stage-1 two-part MDL measurement"]
+    ],
+    ["weighed_in", "lpkc-symmetry-quotient-datalog-and-rewriting", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-symmetry-quotient-datalog-and-rewriting", ["quote", "opt-in finite symmetry-group orbit quotienting and discrete critical-pair compatibility checking"]],
+    ["offers", "lpkc-symmetry-quotient-datalog-and-rewriting", ["quote", "opt-in finite symmetry-group orbit canonicalization in Datalog and bounded critical-pair compatibility checking in proof/simp"]],
+    ["on", "lpkc-symmetry-quotient-datalog-and-rewriting", ["quote", "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length"]],
+
+    [
+      "candidate",
+      "lpkc-kt-lean-axiom-layer-and-sat-witness",
+      ["quote", "Adopt KT-LEAN delimited axiom-layer manifests and mandatory SMT/finite joint-satisfiability toy-model witnesses in @lionlang/metrics spec-proof-trust and research proofs"]
+    ],
+    ["weighed_in", "lpkc-kt-lean-axiom-layer-and-sat-witness", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-kt-lean-axiom-layer-and-sat-witness", ["quote", "delimited axiom-layer manifests paired with joint-satisfiability toy-model witnesses"]],
+    ["offers", "lpkc-kt-lean-axiom-layer-and-sat-witness", ["quote", "delimited axiom-layer manifest and joint-satisfiability toy-model witness audit in spec-proof-trust"]],
+
+    [
+      "candidate",
+      "lpkc-exact-dag-wire-and-sandbox-baseline",
+      ["quote", "Lion existing physical-budget and symbolic-compression baseline: opt-in valid-JSON DAG wire codec with decode budgets, deterministic sandbox step/time limits, and equivariant temporal scalarset symmetry"]
+    ],
+    ["weighed_in", "lpkc-exact-dag-wire-and-sandbox-baseline", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-exact-dag-wire-and-sandbox-baseline", ["quote", "bounded valid-JSON DAG wire compression, deterministic sandbox budgets, and scalarset temporal symmetry"]],
+    ["offers", "lpkc-exact-dag-wire-and-sandbox-baseline", ["quote", "opt-in valid-JSON wire DAG compression with bounded decode budgets"]],
+    ["offers", "lpkc-exact-dag-wire-and-sandbox-baseline", ["quote", "deterministic sandbox step and wall-clock resource budgets with ResourceLimitError"]],
+    ["offers", "lpkc-exact-dag-wire-and-sandbox-baseline", ["quote", "equivariance-checked schema/scalarset symmetry reduction for temporal safety verification"]],
+
+    [
+      "candidate",
+      "lpkc-continuous-lie-pseudogroup-ode-in-core",
+      ["quote", "Embed continuous Lie pseudogroup ODE integrators, jet bundles, and Spencer PDE cohomology directly inside @lionlang/core"]
+    ],
+    ["weighed_in", "lpkc-continuous-lie-pseudogroup-ode-in-core", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-continuous-lie-pseudogroup-ode-in-core", ["quote", "core-embedded continuous Lie pseudogroup ODE and Spencer PDE machinery"]],
+    ["offers", "lpkc-continuous-lie-pseudogroup-ode-in-core", ["quote", "native continuous Lie pseudogroup ODE integrators and Spencer PDE cohomology inside @lionlang/core"]],
+    ["alternative_in_lion", "lpkc-continuous-lie-pseudogroup-ode-in-core", ["quote", "discrete finite symmetry-group orbit canonicalization and exact algebraic critical-pair checks in Lion paired with external host/TypeSafe-AI continuous neural-ODE boundaries"]],
+
+    [
+      "candidate",
+      "lpkc-unbounded-hypercomputation-oracle-or-unbounded-solomonoff-core",
+      ["quote", "Add unbounded Solomonoff enumerative search or external halting-oracle primitives directly inside @lionlang/core evaluation and Datalog rules"]
+    ],
+    ["weighed_in", "lpkc-unbounded-hypercomputation-oracle-or-unbounded-solomonoff-core", "laws-of-physics-and-kolmogorov-complexity"],
+    ["uses", "lpkc-unbounded-hypercomputation-oracle-or-unbounded-solomonoff-core", ["quote", "unbounded halting-oracle or non-terminating Solomonoff enumeration inside @lionlang/core"]],
+    ["offers", "lpkc-unbounded-hypercomputation-oracle-or-unbounded-solomonoff-core", ["quote", "unbounded Solomonoff search or halting-oracle primitive directly inside @lionlang/core"]],
+    ["alternative_in_lion", "lpkc-unbounded-hypercomputation-oracle-or-unbounded-solomonoff-core", ["quote", "resource-bounded Levin Kt rule induction in @lionlang/metrics with deterministic sandbox maxSteps and explicit budget_exhausted status"]],
+
+    [
+      "obligation",
+      "lpkc-ob-invariance-and-gerrymandering",
+      ["quote", "Prove algebraically in Lion that gerrymandering a 1-bit reference machine for an n-bit incompressible string inflates the invariance constant c_{U,V} >= n - 1 and never reduces total physical machine-plus-program cost"]
+    ],
+    [
+      "obligation",
+      "lpkc-ob-gart-counterfactual-residual",
+      ["quote", "Prove via Lion exact bounds that a large regulation complexity gap Delta >= 100 forces high internal model information I_0 >= 82 only when counterfactual residual R_cf <= 10, whereas reactive clamping (R_cf = 95) permits I_0 = 0"]
+    ],
+    [
+      "obligation",
+      "lpkc-ob-emergence-reuse-and-precision",
+      ["quote", "Prove via Lion exact linear and linear-fractional bounds that algorithmic-emergence model cost fails to repay on a single observation (k = 1) but pays off under reuse (k >= 9 -> +15 to +180 bits), and that Comparator inverse-variance precision caps noise gain <= 10% while lifting structural-error gain >= 80%"]
+    ],
+    [
+      "obligation",
+      "lpkc-ob-symmetry-and-kt-sat-witness",
+      ["quote", "Prove via Lion proof/prove, proof/smt, proof/sensitivity, and assuming that finite symmetry quotienting strictly shrinks S3 state spaces with disjoint safety/liveness soundness, KT-LEAN axioms have a concrete SMT satisfiability witness, and physical-grounding corroboration has minCutSize = 2"]
+    ],
+    [
+      "obligation",
+      "lpkc-ob-adoption-governance",
+      ["quote", "Verify mechanically that every adopted candidate carries typed caveats and gates (unexamined_adoption = 0), continuous Lie ODEs in core are deferred for high complexity, unbounded oracles in core are rejected for violating evaluates entirely in memory, and comprehensiveness covers 20/20 scope items"]
+    ],
+
+    ["assumption", "lpkc-a-invariance-pins-finite-strings", ["quote", "The standard Kolmogorov invariance theorem suffices on its own to make single finite string complexity machine-independent"]],
+    ["assumption", "lpkc-a-large-gap-proves-world-model", ["quote", "Observing a large regulation complexity gap Delta > 0 by itself implies the regulator contains a large internal generative world model"]],
+    ["assumption", "lpkc-a-lion-lacks-dag-and-symmetry", ["quote", "Lion at HEAD lacks both opt-in valid-JSON DAG structural compression and any equivariance-checked symmetry reduction"]],
+    ["assumption", "lpkc-a-lion-measures-machine-plus-program-mdl", ["quote", "Lion's @lionlang/metrics already prices handwritten host-boundary complexity alongside spec length in a two-part MDL score"]],
+    ["assumption", "lpkc-a-physical-cost-corroborated", ["quote", "Multiple independent publishers corroborate that physical machine cost or availability is needed to resolve reference-machine arbitrariness"]],
+
+    ["expects", "lpkc-a-invariance-pins-finite-strings", ["quote", {"counted": "lpkc million-bit gerrymandered invariance constant min"}], 0],
+    ["expects", "lpkc-a-large-gap-proves-world-model", ["quote", {"counted": "lpkc gart reactive clamp min internal model i0"}], 82],
+    ["expects", "lpkc-a-lion-lacks-dag-and-symmetry", ["quote", {"lion has": "opt-in valid-JSON wire DAG compression with bounded decode budgets"}], false],
+    ["expects", "lpkc-a-lion-lacks-dag-and-symmetry", ["quote", {"lion has": "equivariance-checked schema/scalarset symmetry reduction for temporal safety verification"}], false],
+    ["expects", "lpkc-a-lion-measures-machine-plus-program-mdl", ["quote", {"lion has": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length"}], true],
+    ["expects", "lpkc-a-physical-cost-corroborated", ["quote", {"covers": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length", "by": "physically grounded two-part machine-plus-program MDL complexity accounting"}], true],
+
+    ["lead", "lpkc-lead-physical-machine-cost", ["quote", "Corroborate Elmoznino's physical machine-cost grounding across independent publishers (Ozkural, Soklakov, Deutsch, Rathmanner-Hutter)"], 3],
+    ["pursues", "lpkc-lead-physical-machine-cost", ["quote", {"covers": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length"}]],
+    ["lead", "lpkc-lead-kt-program", ["quote", "Trace Ruffini's Kolmogorov Manifesto (2007) through 2024-2026 KT papers (Navigating Complexity, Compositional Symmetry, GART, Algorithmic Emergence, KT-LEAN)"], 3],
+    ["pursues", "lpkc-lead-kt-program", ["quote", {"covers": "GART matched-null counterfactual-residual four-ledger auditor for agent evaluation harnesses"}]],
+    ["lead", "lpkc-lead-ml-generalization", ["quote", "Corroborate why reference-machine choice matters to ML generalization via independent ML theory publishers (Goldblum et al. ICML 2024, Wilson ICML 2025)"], 3],
+    ["pursues", "lpkc-lead-ml-generalization", ["quote", {"covers": "held-out algorithmic-emergence reuse certificate and Levin step-budget scoring in bongard-induce and ast-condense"}]]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", "laws-of-physics-and-kolmogorov-complexity"],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "lpkc-ob-invariance-and-gerrymandering", "bounded", "?detail"],
+    ["stated", {"counted": "lpkc million-bit gerrymandered invariance constant min"}, "?cmin"],
+    ["stated", {"counted": "lpkc million-bit gerrymandered invariance constant max"}, "?cmax"],
+    ["stated", {"counted": "lpkc core handwritten host boundary files"}, "?hostFiles"],
+    ["stated", {"counted": "lpkc core generated ts files"}, "?genFiles"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/prove + proof/bounds (proof/valid?=true) prove 1-bit gerrymandering on a 1M-bit string forces c_{U,V} in [",
+        ["number/toString", "?cmin"],
+        ", ",
+        ["number/toString", "?cmax"],
+        "] and total machine+program cost >= n+1; Lion HEAD separates ",
+        ["number/toString", "?genFiles"],
+        " spec-generated core files from ",
+        ["number/toString", "?hostFiles"],
+        " handwritten host-boundary files"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "lpkc-ob-gart-counterfactual-residual", "bounded", "?detail"],
+    ["stated", {"counted": "lpkc gart generative min internal model i0"}, "?genMin"],
+    ["stated", {"counted": "lpkc gart reactive clamp min internal model i0"}, "?clampMin"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/prove + proof/bounds (proof/valid?=true) prove Delta >= 100 with R_cf <= 10 and slack <= 8 forces I_0 >= ",
+        ["number/toString", "?genMin"],
+        ", whereas reactive clamping (R_cf = 95) permits I_0 = ",
+        ["number/toString", "?clampMin"],
+        " (confirming GART counterfactual-residual necessity)"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "lpkc-ob-emergence-reuse-and-precision", "bounded", "?detail"],
+    ["stated", {"counted": "lpkc emergence reuse min net savings bits"}, "?minSav"],
+    ["stated", {"counted": "lpkc emergence reuse max net savings bits"}, "?maxSav"],
+    ["stated", {"result": "Comparator inverse-variance precision-weighted model updating", "measure": "noise-quarantine upper gain bound", "bound": "up to", "unit": "percent"}, "?noisePct"],
+    ["stated", {"result": "Comparator inverse-variance precision-weighted model updating", "measure": "structural-error lower gain bound", "bound": "at least", "unit": "percent"}, "?structPct"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/prove + linear-fractional proof/bounds (proof/valid?=true) prove k=1 never repays M >= g, reuse k in [9,20] yields [+",
+        ["number/toString", "?minSav"],
+        ", +",
+        ["number/toString", "?maxSav"],
+        "] bits, Comparator noise gain <= ",
+        ["number/toString", "?noisePct"],
+        "% and structural-error gain >= ",
+        ["number/toString", "?structPct"],
+        "%"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "lpkc-ob-symmetry-and-kt-sat-witness", "proved", "?detail"],
+    ["stated", {"counted": "lpkc physical grounding sensitivity min cut"}, "?cut"],
+    ["stated", {"counted": "lpkc kt smt sat witness i0"}, "?satI0"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/prove + proof/smt + proof/sensitivity + assuming (proof/valid?=true) prove S3 quotienting removes >= 5q states with disjoint safety/liveness guard, flag descent d0 > d1 > d2 >= 1 forces d0 >= d2 + 2, KT-LEAN axioms are SAT (witness i0=",
+        ["number/toString", "?satI0"],
+        "), and physical-grounding corroboration has minCutSize=",
+        ["number/toString", "?cut"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "lpkc-ob-adoption-governance", "proved", "?detail"],
+    ["verdict", "lpkc-continuous-lie-pseudogroup-ode-in-core", "defer (high complexity)"],
+    ["verdict", "lpkc-unbounded-hypercomputation-oracle-or-unbounded-solomonoff-core", "conflicts with what Lion guarantees"],
+    ["verdict", "lpkc-exact-dag-wire-and-sandbox-baseline", "Lion does this already"],
+    ["comprehensiveness_proof", "laws-of-physics-and-kolmogorov-complexity", 20, 20, "research/probes/lpkc-comprehensiveness-proof.json"],
+    ["not", ["and", ["weighed_in", "?c", "laws-of-physics-and-kolmogorov-complexity"], ["unexamined_adoption", "?c"]]],
+    [
+      "=",
+      "?detail",
+      "Zero unexamined adoptions across all 6 adopted/staged candidates (5 Stage-1 outer-package + 1 Stage-2 opt-in Datalog/simp); continuous Lie ODEs deferred for high complexity, unbounded oracles rejected for violating evaluates entirely in memory, baseline confirmed already in Lion, and 20/20 scope comprehensiveness proved with proof/valid?=true"
+    ]
+  ],
+  "lpkc-framed"
+]

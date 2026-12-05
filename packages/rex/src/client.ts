@@ -71,7 +71,8 @@ export interface RexClient {
   ) => Promise<unknown>;
   readonly runCommand: (
     args: readonly string[],
-    cwd?: string
+    cwd?: string,
+    timeoutMs?: number
   ) => Promise<RexCommandResult>;
   readonly validateMethodCall: (
     method: string,
@@ -145,11 +146,15 @@ const defaultRunner = async (binary: string, args: readonly string[], opts: { re
     {
       const err = error as {
       readonly code?: number | string;
+      readonly killed?: boolean;
       readonly message?: string;
+      readonly signal?: string | null;
       readonly stderr?: string;
       readonly stdout?: string;
     };
-      return { "exitCode": ((typeof err.code) === "number" ? err.code : 1), "stderr": ((err.stderr ?? err.message) ?? String(error)), "stdout": (err.stdout ?? "") };
+      const rawStderr = (err.stderr ?? err.message) ?? String(error);
+      const timedOut = ((err.killed === true) || (err.code === "ETIMEDOUT")) && !((rawStderr.toLowerCase()).includes("timed out"));
+      return { "exitCode": ((typeof err.code) === "number" ? err.code : 1), "stderr": (timedOut ? `${rawStderr} (timed out)` : rawStderr), "stdout": (err.stdout ?? "") };
     }
   }
 };
@@ -241,13 +246,14 @@ export const createRexClient = (options: RexClientOptions = {  }): RexClient => 
   }
   return flags;
 };
-  const runCommand = (args: readonly string[], cwd?: string) => {
+  const runCommand = (args: readonly string[], cwd?: string, timeoutMs?: number) => {
   if (!(binary)) {
     {
       return Promise.resolve({ "exitCode": 127, "stderr": "Rex CLI binary not found (set REX_BIN or install Rex).", "stdout": "" });
     }
   }
-  return runner(binary, [...(baseFlags()), ...(args)], { ...((cwd === undefined ? {  } : { cwd })), ...((options.timeoutMs === undefined ? {  } : { "timeoutMs": options.timeoutMs })) });
+  const effectiveTimeoutMs = timeoutMs ?? options.timeoutMs;
+  return runner(binary, [...(baseFlags()), ...(args)], { ...((cwd === undefined ? {  } : { cwd })), ...((effectiveTimeoutMs === undefined ? {  } : { "timeoutMs": effectiveTimeoutMs })) });
 };
   const version = async () => {
   if (!(binary)) {

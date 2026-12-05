@@ -540,7 +540,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
           )
         );
         expect(mergeRejectedJson).toContain("auto-resolve-branch");
-        expect(mergeRejectedJson).toContain("mergeSweepIntervalMin");
+        expect(mergeRejectedJson).toContain("ops-merge-auto-land");
         expect(mergeRejectedJson).toContain("Auto-Resolve & Merge");
 
         const mergeEmptyJson = JSON.stringify(
@@ -574,6 +574,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               value: "15",
             }),
             headers: {
+              Authorization: `Bearer ${handle.authToken}`,
               "Content-Type": "application/json",
               "X-Lion-Ops": "1",
             },
@@ -595,6 +596,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               },
             }),
             headers: {
+              Authorization: `Bearer ${handle.authToken}`,
               "Content-Type": "application/json",
               "X-Lion-Ops": "1",
             },

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=014ca26247">
+    <link rel="stylesheet" href="../styles.css?v=ab99a7a2f6">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -84,7 +84,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=014ca26247"></script>
+    <script type="module" src="../script.js?v=ab99a7a2f6"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/duodiscover-stage2-fleet-and-funnel.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -159,25 +159,20 @@
 <p>Because a single trimmed repo-wide proxy suffers Amdahl cross-region distortion (validating on only <code>21%</code> of repo tasks in DuoDiscover), Stage 2B scopes screening per targeted failure category across both optimization loops:</p>
 <p>- <strong>GEPA (<code>gepa-procedure.ts</code> <code>yardstickScreenProcedureCandidates</code> + <code>runGepaProcedureStep</code>)</strong>: Screens weak procedure candidates cheaply when a validated per-category yardstick is present and budget <code>&gt;= 8</code> true-eval equivalents, while unconditionally requiring full <code>evaluateCandidatePromotion</code> and <code>pinnedJudgeAllowsPromotion</code> on every surviving candidate.</p>
 <p>- <strong><code>metaOptimize</code> (<code>packages/agent/src/meta-optimize.ts</code> <code>yardstickScreenMetaCandidate</code>)</strong>: Self-contained with zero reverse dependency on <code>@lionlang/metrics</code>. Runs a cheap 1-round CoW fork pass on <code>yardstick.tasks</code> to prune failing prompt/helper candidates with zero wasted full train/held-out LLM calls while preserving CoW held-out non-regression gating on every survivor.</p>
-<div class="blog-code-wrap"><div class="blog-code-label">Bottom-up fleet orchestration and fail-closed patch combination in @lionlang/metrics</div><div class="code-block"><pre><code>import { allocateByProgress } from "@lionlang/metrics/compute-slots";
-import { briefWorker, combineConfirmed, orchestrateFleetRound } from "@lionlang/metrics/worker-cli";
-import { runGepaProcedureStep } from "@lionlang/metrics/gepa-procedure";
-
-// 1. Orchestrate one bottom-up fleet round (terminates stalled/over-budget, deduplicates, allocates slots)
-const plan = orchestrateFleetRound(fleetSummaries, {
-  maxSpendUsdPerWorker: 50,
-  maxStallRounds: 3,
-  maxWorkersPerTarget: 1,
-  totalComputeSlots: 4,
-});
-
-// 2. Gate multi-worker patch combination on full true eval + merge-queue bisection + semantic check
-const verdict = combineConfirmed(plan.combineCandidates, {
-  bisectClean: true,
-  semanticConflictFree: true,
-  testsPassed: true,
-  trueEvalConfirmed: true,
-});</code></pre></div></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion proof: multi-worker combine promotion fails closed unless true eval, tests, bisection, and semantic check all pass</div><div class="code-block"><pre><code data-highlight="lion">[
+  "begin",
+  ["define", "combine_gate",
+    ["proof/prove",
+      ["not", ["exists", ["?te", "?tests", "?bisect", "?sem"],
+        ["and",
+          ["schema/fits?", "?te", "value/integer?"],
+          ["schema/fits?", "?tests", "value/integer?"],
+          ["schema/fits?", "?bisect", "value/integer?"],
+          ["schema/fits?", "?sem", "value/integer?"],
+          ["or", ["not", ["=", "?te", 1]], ["not", ["=", "?tests", 1]], ["not", ["=", "?bisect", 1]], ["not", ["=", "?sem", 1]]],
+          ["=", ["cond", [["and", ["=", "?te", 1], ["=", "?tests", 1], ["=", "?bisect", 1], ["=", "?sem", 1]], 1], ["else", 0]], 1]]]]]],
+  {"proved": ["object/get", "combine_gate", "proved"], "valid": ["proof/valid?", "combine_gate"]}
+]</code></pre></div></div>
 <aside class="blog-callout"><div class="blog-callout-title">19/19 Machine-Verified Stage-2 Guarantees</div><p>Stage 2 ships 19/19 machine-checked guarantees: 6 kernel theorems (<code>fleet-orchestrator-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/fleet/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexamples catching unverified combine shortcuts and over-budget runaway workers, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/fleet/tla-model.lion.json</code>).</p></aside>
 <h2 id="3-caveats-measured-tradeoffs">3. Caveats &amp; Measured Tradeoffs</h2>
 <ul class="blog-list">

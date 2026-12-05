@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -14,7 +14,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
-import type { OpsInboxItem, OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "./ops-snapshot.ts";
+import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface OpsAutonomyState {
@@ -30,6 +30,7 @@ export interface OpsDraftState {
   readonly inboxDomain: string;
   readonly inboxLevel: string;
   readonly inboxNotes: string;
+  readonly inboxRelatedUrls: string;
   readonly inboxTitle: string;
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
@@ -80,7 +81,7 @@ const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Ma
 
 export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
 
-export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n";
+export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n";
 
 const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   const localPath = join(repoRoot, relPath);
@@ -93,7 +94,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -187,18 +188,301 @@ export const readOpsRequestBody = (req: IncomingMessage): Promise<string> =>
   return req.on("error", reject);
 }));
 
-/** Writes a JSON response with loopback-only CORS headers for Lion Mission Control. */
-export const sendOpsJson = (res: ServerResponse, status: number, payload: unknown, origin: string | undefined = undefined): void => {
+/** Extracts an optional ?token= bootstrap secret from a Mission Control document request URL (used only on GET / to establish an HttpOnly SameSite=Strict session cookie). */
+export const parseOpsQueryToken = (rawUrl: string): string => {
+  try {
+    {
+      const qIdx = rawUrl.indexOf("?");
+      if (qIdx < 0) {
+        return "";
+      }
+      const rawTok = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("token");
+      if (rawTok === null) {
+        return "";
+      }
+      return rawTok.trim();
+    }
+  } catch (tErr) {
+    return "";
+  }
+};
+
+/** Renders Mission Control's shell HTML with the per-instance bearer token attached to #lion-live-root for same-origin fetch() authentication. */
+export const renderOpsIndexHtml = (authToken: string): string => {
+  const safeTok = (((authToken.replace(/&/g, "&amp;")).replace(/"/g, "&quot;")).replace(/</g, "&lt;")).replace(/>/g, "&gt;");
+  return OPS_INDEX_HTML.replace("data-api-base=\"/api/ops\"", `data-api-base="/api/ops" data-auth-token="${safeTok}"`);
+};
+
+/** Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId) with security headers and optional authenticated root cookie bootstrap, returning true if handled. */
+export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repoRoot: string, shellJsPath: string, uiCssPath: string, allowedCorsOrigin: string | undefined, authToken?: string): boolean => {
+  if ((pathOnly === "/") || (pathOnly === "/index.html")) {
+    {
+      if ((authToken !== undefined) && (authToken.length > 0)) {
+        {
+          sendOpsRootHtml(res, authToken);
+          return true;
+        }
+      }
+      sendOpsStaticAsset(res, "text/html; charset=utf-8", OPS_INDEX_HTML);
+      return true;
+    }
+  }
+  if (pathOnly === "/ops-shell.js") {
+    {
+      if (!(existsSync(shellJsPath))) {
+        {
+          sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, allowedCorsOrigin);
+          return true;
+        }
+      }
+      sendOpsStaticAsset(res, "application/javascript; charset=utf-8", readFileSync(shellJsPath, "utf8"));
+      return true;
+    }
+  }
+  if (pathOnly === "/ui-styles.css") {
+    {
+      const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
+      sendOpsStaticAsset(res, "text/css; charset=utf-8", `${baseCss}${OPS_EXTRA_CSS}`);
+      return true;
+    }
+  }
+  if (pathOnly.startsWith("/api/ops/research-explorer/")) {
+    {
+      serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), allowedCorsOrigin);
+      return true;
+    }
+  }
+  return false;
+};
+
+/** Serves a persisted interactive research explorer HTML file with fail-closed runId validation and security headers. */
+export const serveOpsResearchExplorer = (res: ServerResponse, repoRoot: string, runIdParam: string, allowedCorsOrigin: string | undefined): void => {
+  const exp = readResearchExplorerHtml(repoRoot, runIdParam);
+  if (exp.status !== 200) {
+    {
+      sendOpsJson(res, exp.status, { "error": (exp.error ?? "Unavailable") }, allowedCorsOrigin);
+      return;
+    }
+  }
+  sendOpsStaticAsset(res, "text/html; charset=utf-8", (exp.html ?? ""));
+};
+
+/** Writes a JSON response with strict security headers and explicit opt-in non-wildcard CORS headers for Lion Mission Control. */
+export const sendOpsJson = (res: ServerResponse, status: number, payload: unknown, allowedCorsOrigin: string | undefined = undefined): void => {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  if ((origin !== undefined) && (origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:"))) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  if ((allowedCorsOrigin !== undefined) && (allowedCorsOrigin.length > 0) && (allowedCorsOrigin !== "*")) {
     {
-      res.setHeader("Access-Control-Allow-Origin", origin);
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Lion-Ops");
+      res.setHeader("Access-Control-Allow-Origin", allowedCorsOrigin);
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Lion-Ops");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Vary", "Origin");
     }
   }
   res.end(JSON.stringify(payload));
   return;
+};
+
+/** Applies defense-in-depth browser security headers to Mission Control HTML/JS/CSS/SSE responses. */
+export const applyOpsSecurityHeaders = (res: ServerResponse): void => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  return;
+};
+
+/** Sends a 401 HTML page directing operators to the authenticated Mission Control launch URL or mode-0600 token file. */
+export const sendOpsUnauthorizedHtml = (res: ServerResponse, tokenFilePath: string): void => {
+  res.statusCode = 401;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  applyOpsSecurityHeaders(res);
+  res.end(`<!doctype html><html><head><meta charset="utf-8"><title>401 Unauthorized — Lion Mission Control</title></head><body style="font-family:system-ui,sans-serif;padding:2rem;max-width:42rem;margin:0 auto"><h1>401 Unauthorized</h1><p>Open the authenticated launch URL printed by <code>bun run ops</code>, or read the mode-0600 bearer token from <code>${tokenFilePath}</code>.</p></body></html>\n`);
+  return;
+};
+
+/** Sends Mission Control's authenticated root HTML with an HttpOnly SameSite=Strict session cookie and embedded data-auth-token. */
+export const sendOpsRootHtml = (res: ServerResponse, authToken: string): void => {
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Set-Cookie", `lion_ops_session=${authToken}; HttpOnly; SameSite=Strict; Path=/`);
+  applyOpsSecurityHeaders(res);
+  res.end(renderOpsIndexHtml(authToken));
+  return;
+};
+
+/** Sends a Mission Control static JS or CSS asset with strict security headers and Cache-Control: no-store. */
+export const sendOpsStaticAsset = (res: ServerResponse, contentType: string, body: string): void => {
+  res.statusCode = 200;
+  res.setHeader("Content-Type", contentType);
+  res.setHeader("Cache-Control", "no-store");
+  applyOpsSecurityHeaders(res);
+  res.end(body);
+  return;
+};
+
+/** Persists a per-instance Mission Control bearer token with restrictive owner-only permissions (dir 0700, file 0600). */
+export const persistOpsTokenFile = (tokenPath: string, authToken: string): void => {
+  mkdirSync(dirname(tokenPath), { "mode": 448, "recursive": true });
+  writeFileSync(tokenPath, `${authToken}\n`, { "encoding": "utf8", "mode": 384 });
+  chmodSync(tokenPath, 384);
+  return;
+};
+
+/** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
+export const normalizeOpsTabValue = (raw: unknown): OpsUiState["activeTab"] | undefined => {
+  if ((typeof raw) !== "string") {
+    return undefined;
+  }
+  const s = (raw.trim()).toLowerCase();
+  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
+    return s as OpsUiState["activeTab"];
+  }
+  return undefined;
+};
+
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
+export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, epoch: number): boolean => {
+  const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
+  const slug = safeId.length > 0 ? safeId : "task";
+  const runsDir = join(repoRoot, ".cache/worker-runs");
+  const archDir = join(runsDir, "archived");
+  const base = `${slug}-e${epoch}`;
+  const jsonSrc = join(runsDir, `${base}.json`);
+  const logSrc = join(runsDir, `${base}.log`);
+  let moved: boolean = false;
+  if (existsSync(jsonSrc)) {
+    {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(jsonSrc, join(archDir, `${base}.json`));
+      moved = true;
+    }
+  }
+  if (existsSync(logSrc)) {
+    {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(logSrc, join(archDir, `${base}.log`));
+      moved = true;
+    }
+  }
+  return moved;
+};
+
+/** Writes the canonical 421, 403, or 401 fail-closed response for a rejected loopback HTTP admission verdict. */
+export const sendOpsAdmissionRejection = (res: ServerResponse, verdict: string, isDocRoot: boolean, tokenFilePath: string): void => {
+  if (verdict === "reject_host_421") {
+    {
+      sendOpsJson(res, 421, { "error": "Rejected untrusted Host header on loopback Mission Control server." }, undefined);
+      return;
+    }
+  }
+  if ((verdict === "reject_cross_site_403") || (verdict === "reject_origin_403")) {
+    {
+      sendOpsJson(res, 403, { "error": "Rejected cross-site or cross-origin browser request on loopback Mission Control server." }, undefined);
+      return;
+    }
+  }
+  res.setHeader("WWW-Authenticate", "Bearer realm=\"lion-ops\"");
+  if (isDocRoot) {
+    {
+      sendOpsUnauthorizedHtml(res, tokenFilePath);
+      return;
+    }
+  }
+  sendOpsJson(res, 401, { "error": "Missing or invalid Mission Control bearer token." }, undefined);
+  return;
+};
+
+/** Initializes a Mission Control SSE response with security headers and writes the initial rendered UI frame. */
+export const writeOpsSseHandshake = (res: ServerResponse, clientTab: OpsUiState["activeTab"], rev: number, tree: UiNode): void => {
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  applyOpsSecurityHeaders(res);
+  res.write(`event: ui\ndata: ${JSON.stringify({ "activeTab": clientTab, rev, tree })}\n\n`);
+  return;
+};
+
+/** Computes the post-action target tab and toast visibility for a Mission Control action type. */
+export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["activeTab"] | undefined, currentTab: OpsUiState["activeTab"]): { readonly responseTab: OpsUiState["activeTab"]; readonly showToast: boolean } => {
+  const showToast = (actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "clear-toast");
+  const jumpsToWorkers = (actType === "select-run") || (actType === "select-process") || (actType === "select-live-worker") || (actType === "start-worker") || (actType === "retry-run") || (actType === "run-research-cycle") || (actType === "run-inbox-research") || (actType === "auto-resolve-branch");
+  const responseTab = actType === "set-tab" ? currentTab : (jumpsToWorkers ? "workers" : (actType === "select-research-run" ? "researchers" : (queryTab ?? currentTab)));
+  return { responseTab, showToast };
+};
+
+/** Builds CLI arguments for spawning a managed Mission Control worker subprocess. */
+export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, conc: string, storePath: string | undefined, isRunTask: boolean): string[] => {
+  const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  if (storePath !== undefined) {
+    cmdArgs.push("--store", storePath);
+  }
+  if (explicitTask.length > 0) {
+    cmdArgs.push("--task", explicitTask);
+  }
+  if (d.workerStrictProcedure) {
+    cmdArgs.push("--strict-procedure");
+  }
+  if (d.workerVerifyGate === false) {
+    cmdArgs.push("--no-default-validate");
+  }
+  if (d.workerWatch && !(isRunTask)) {
+    cmdArgs.push("--watch");
+  } else if (d.workerOnce || isRunTask) {
+    cmdArgs.push("--once");
+  }
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
+  }
+  return cmdArgs;
+};
+
+/** Builds CLI arguments for spawning a single-task retry worker subprocess. */
+export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: string | undefined): string[] => {
+  const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  if (storePath !== undefined) {
+    cmdArgs.push("--store", storePath);
+  }
+  if (d.workerStrictProcedure) {
+    cmdArgs.push("--strict-procedure");
+  }
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
+  }
+  return cmdArgs;
+};
+
+/** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
+export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined): readonly string[] => {
+  const mqArgs = ["run", "merge-queue", "--drain-all"];
+  if (storePath !== undefined) {
+    mqArgs.push("--store", storePath);
+  }
+  if (type === "auto-resolve-branch") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
+        throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
+      }
+      mqArgs.push("--branches", br, "--auto-resolve-conflicts");
+    }
+  } else {
+    {
+      if (action["dryRun"] === true) {
+        mqArgs.push("--dry-run");
+      }
+      if (action["autoResolve"] === true) {
+        mqArgs.push("--auto-resolve-conflicts");
+      }
+    }
+  }
+  return mqArgs;
 };

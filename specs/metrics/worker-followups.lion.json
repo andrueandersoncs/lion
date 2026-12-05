@@ -11,6 +11,12 @@
       ]
     },
     {
+      "from": "./merge-queue-cli.ts",
+      "typeNames": [
+        "GitMergeCycleReport"
+      ]
+    },
+    {
       "from": "./work-queue.ts",
       "names": [
         "enqueueWorkTask",
@@ -152,6 +158,39 @@
           ]
         ],
         ["return", "enqueued"]
+      ]
+    },
+    {
+      "name": "mergeWorkerMergeReports",
+      "doc": "Accumulates sequential single-flight speculative merge-queue cycle reports into one combined GitMergeCycleReport.",
+      "export": true,
+      "params": [
+        ["prev", "GitMergeCycleReport | undefined"],
+        ["next", "GitMergeCycleReport"]
+      ],
+      "returns": "GitMergeCycleReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "prev", ["undefined"]], ["return", "next"]],
+        [
+          "return",
+          {
+            "cycle": {
+              "batchSize": ["number/add", [".", [".", "prev", "cycle"], "batchSize"], [".", [".", "next", "cycle"], "batchSize"]],
+              "bisectionSteps": ["number/add", [".", [".", "prev", "cycle"], "bisectionSteps"], [".", [".", "next", "cycle"], "bisectionSteps"]],
+              "deferred": [".", [".", "next", "cycle"], "deferred"],
+              "merged": ["array/make", ["spread", [".", [".", "prev", "cycle"], "merged"]], ["spread", [".", [".", "next", "cycle"], "merged"]]],
+              "nextWindow": [".", [".", "next", "cycle"], "nextWindow"],
+              "rejected": ["array/make", ["spread", [".", [".", "prev", "cycle"], "rejected"]], ["spread", [".", [".", "next", "cycle"], "rejected"]]],
+              "validationsRun": ["number/add", [".", [".", "prev", "cycle"], "validationsRun"], [".", [".", "next", "cycle"], "validationsRun"]]
+            },
+            "dryRun": [".", "next", "dryRun"],
+            "finalTargetSha": [".", "next", "finalTargetSha"],
+            "initialTargetSha": [".", "prev", "initialTargetSha"],
+            "targetBranch": [".", "next", "targetBranch"]
+          }
+        ]
       ]
     }
   ],

@@ -7,6 +7,10 @@
     {
       "from": "@lionlang/core/analysis/analyze",
       "names": ["pathToPointer"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/ast-walk",
+      "names": ["mapLionAst"]
     }
   ],
   "interfaces": {
@@ -177,19 +181,20 @@
       "returns": "unknown",
       "runtimeOnly": true,
       "body": [
-        "begin",
+        "mapLionAst",
+        "node",
         [
-          "if",
-          [".call", ["global", "Array"], "isArray", "node"],
+          "lambda",
+          ["cur"],
           [
-            "block",
-            ["if", ["value/equals?", ["index", "node", 0], ["quote", "quote"]], ["return", "node"]],
+            "begin",
             [
               "if",
               [
                 "and",
-                ["value/equals?", ["index", "node", 0], "fnName"],
-                ["not", ["value/equals?", ["number/subtract", [".", "node", "length"], 1], "expectedArity"]]
+                [".call", ["global", "Array"], "isArray", "cur"],
+                ["value/equals?", ["index", "cur", 0], "fnName"],
+                ["not", ["value/equals?", ["number/subtract", [".", "cur", "length"], 1], "expectedArity"]]
               ],
               [
                 "block",
@@ -197,70 +202,38 @@
                 ["array/set!", "counter", 0, "nextCount"],
                 [
                   "return",
-                  [
-                    "array/make",
-                    ["quote", "func/hole"],
-                    ["template", ["quote", "pending_"], "nextCount"],
-                    null,
-                    [
+                  {
+                    "handled": true,
+                    "value": [
                       "array/make",
-                      ["quote", "quote"],
-                      {
-                        "was": "node",
-                        "why": [
-                          "template",
-                          ["quote", "call to "],
-                          "fnName",
-                          ["quote", ": expects "],
-                          "expectedArity",
-                          ["quote", " argument(s), got "],
-                          ["number/subtract", [".", "node", "length"], 1]
-                        ]
-                      }
+                      ["quote", "func/hole"],
+                      ["template", ["quote", "pending_"], "nextCount"],
+                      null,
+                      [
+                        "array/make",
+                        ["quote", "quote"],
+                        {
+                          "was": "cur",
+                          "why": [
+                            "template",
+                            ["quote", "call to "],
+                            "fnName",
+                            ["quote", ": expects "],
+                            "expectedArity",
+                            ["quote", " argument(s), got "],
+                            ["number/subtract", [".", "cur", "length"], 1]
+                          ]
+                        }
+                      ]
                     ]
-                  ]
+                  }
                 ]
               ]
             ],
-            ["define", "mapped", ["as", ["array/make"], "unknown[]"]],
-            [
-              "for-of",
-              "item",
-              "node",
-              [".call", "mapped", "push", ["convertBrokenCallsToPendingHoles", "item", "fnName", "expectedArity", "counter"]]
-            ],
-            ["return", "mapped"]
+            ["return", ["undefined"]]
           ]
         ],
-        [
-          "if",
-          [
-            "and",
-            ["not", ["value/equals?", "node", null]],
-            ["value/equals?", ["typeof", "node"], ["quote", "object"]]
-          ],
-          [
-            "block",
-            ["define", "entries", ["as", ["array/make"], "[string, unknown][]"]],
-            [
-              "for-of",
-              "pair",
-              [".call", ["global", "Object"], "entries", ["as", "node", "Record<string, unknown>"]],
-              [
-                ".call",
-                "entries",
-                "push",
-                [
-                  "array/make",
-                  ["index", "pair", 0],
-                  ["convertBrokenCallsToPendingHoles", ["index", "pair", 1], "fnName", "expectedArity", "counter"]
-                ]
-              ]
-            ],
-            ["return", [".call", ["global", "Object"], "fromEntries", "entries"]]
-          ]
-        ],
-        ["return", "node"]
+        { "trackScope": false }
       ]
     },
     {

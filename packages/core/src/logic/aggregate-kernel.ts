@@ -1,12 +1,47 @@
 // Generated from specs/aggregate-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified aggregate median index symmetry and deterministic tie-breaking selection orders for argMin, argMax, and shortest.
+ * Verified aggregate capability flags, median index symmetry, and deterministic tie-breaking selection orders for argMin, argMax, and shortest.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] Median lower/upper indices are in bounds, symmetric around (len - 1), and coincide on odd lengths for all k >= 0 (proved: true, proof/valid?: true)
  * - [prove] prefersByKey is irreflexive and strictly asymmetric for both ascending and descending modes for all integer orders (proved: true, proof/valid?: true)
  * - [prove] prefersShortest is irreflexive and strictly asymmetric for all integer lengths and value orders (proved: true, proof/valid?: true)
+ * - [prove] Lattice aggregates are disjoint from fanout-sensitive and count aggregates and every built-in kind is known (proved: true, proof/valid?: true)
  */
+
+/** Canonical ordered list of all built-in Lion aggregate kinds. */
+export const BUILTIN_AGGREGATE_KINDS: readonly string[] = ["count","countUnique","sum","mean","median","argMin","argMax","min","max","shortest","union","collect","unique"];
+
+const IS_LATTICE_AGGREGATE_KIND_TABLE: Readonly<Record<string, boolean>> = {
+  "max": true,
+  "min": true,
+  "shortest": true,
+  "union": true,
+};
+
+/** Whether a built-in aggregate kind forms an associative, commutative, idempotent join-semilattice. */
+export const isLatticeAggregateKind = (kind: string): boolean =>
+  IS_LATTICE_AGGREGATE_KIND_TABLE[kind] ?? false;
+
+const IS_FANOUT_SENSITIVE_AGGREGATE_KIND_TABLE: Readonly<Record<string, boolean>> = {
+  "collect": true,
+  "count": true,
+  "mean": true,
+  "median": true,
+  "sum": true,
+};
+
+/** Whether a built-in aggregate kind is inflated by duplicate rows from a non-unique join. */
+export const isFanoutSensitiveAggregateKind = (kind: string): boolean =>
+  IS_FANOUT_SENSITIVE_AGGREGATE_KIND_TABLE[kind] ?? false;
+
+/** Whether a built-in aggregate kind is a cardinality counter (`count` or `countUnique`). */
+export const isCountAggregateKind = (kind: string): boolean =>
+  (kind === "count") || (kind === "countUnique");
+
+/** Whether `kind` is one of Lion's built-in aggregate kinds. */
+export const isKnownAggregateKind = (kind: string): boolean =>
+  (BUILTIN_AGGREGATE_KINDS).includes(kind);
 
 /** Lower middle index of a sorted non-empty array of length `len` (`floor((len - 1) / 2)`). */
 export const medianLowerIndex = (len: number): number =>
@@ -23,3 +58,15 @@ export const prefersByKey = (descending: boolean, keyOrder: number, valueOrder: 
 /** Deterministic tie-breaking comparator for `aggregate/shortest`: shorter length wins, ties go to smaller value. */
 export const prefersShortest = (lenA: number, lenB: number, valueOrder: number): boolean =>
   (lenA < lenB) || ((lenA === lenB) && (valueOrder < 0));
+
+/** Canonical list of built-in `aggregate/*` operator names derived from `BUILTIN_AGGREGATE_KINDS`. */
+export const BUILTIN_AGGREGATE_OPS: readonly string[] = (BUILTIN_AGGREGATE_KINDS).map(((k) => `${"aggregate/"}${k}`));
+
+/** Built-in join-semilattice aggregate kinds (monotone through recursion), derived from `BUILTIN_AGGREGATE_KINDS`. */
+export const LATTICE_AGGREGATE_KINDS: readonly string[] = (BUILTIN_AGGREGATE_KINDS).filter(isLatticeAggregateKind);
+
+/** Fanout-sensitive `aggregate/*` operator names (inflated by non-unique joins), derived from `BUILTIN_AGGREGATE_KINDS`. */
+export const FANOUT_AGGREGATE_OPS: readonly string[] = ((BUILTIN_AGGREGATE_KINDS).filter(isFanoutSensitiveAggregateKind)).map(((k) => `${"aggregate/"}${k}`));
+
+/** Counting `aggregate/*` operator names (`aggregate/count`, `aggregate/countUnique`), derived from `BUILTIN_AGGREGATE_KINDS`. */
+export const COUNT_AGGREGATE_OPS: readonly string[] = ((BUILTIN_AGGREGATE_KINDS).filter(isCountAggregateKind)).map(((k) => `${"aggregate/"}${k}`));
