@@ -1,0 +1,683 @@
+{
+  "module": "cli-trace-ingest",
+  "target": "packages/cli/src/trace-ingest.ts",
+  "tier": "compiled-module",
+  "description": "Multi-format canonical agent execution trace ingestion for `lion trace ingest`: normalizes ATIF-v1.6, OpenTelemetry GenAI spans, Lion journal snapshots, and external CLI JSONL transcripts with secret redaction, SHA-256 content hashes, optional spill handles, deterministic contaminated_pass pre-screening, and non-aborting completeness findings.",
+  "imports": [
+    {
+      "from": "node:crypto",
+      "names": ["createHash"]
+    },
+    {
+      "from": "@lionlang/core/logic/reconcile",
+      "names": ["quoteData"]
+    }
+  ],
+  "types": {
+    "CliTraceSourceFormat": "\"atif\" | \"auto\" | \"jsonl\" | \"lion\" | \"otel\"",
+    "CliTraceTrustTier": "\"host_attested\" | \"untrusted\" | \"verified_user\""
+  },
+  "interfaces": {
+    "CliTraceStep": "{\n  readonly content: string;\n  readonly contentHash: string;\n  readonly role: string;\n  readonly spillRef: string | null;\n  readonly status: string;\n  readonly stepIdx: number;\n  readonly tokens: number;\n  readonly tool: string;\n  readonly trustTier: CliTraceTrustTier;\n}",
+    "CliTraceSpill": "{\n  readonly content: string;\n  readonly contentHash: string;\n  readonly runId: string;\n  readonly spillId: string;\n  readonly stepIdx: number;\n  readonly totalChars: number;\n}",
+    "CliTraceFinding": "{\n  readonly detail: string;\n  readonly findingId: string;\n  readonly kind: string;\n  readonly runId: string;\n  readonly severity: \"error\" | \"info\" | \"warning\";\n}",
+    "CliTraceScreening": "{\n  readonly contaminatedPass: boolean;\n  readonly earliestFailureStep: number | null;\n  readonly outcome: \"clean_failure\" | \"clean_pass\" | \"contaminated_pass\" | \"empty\";\n  readonly reason: string;\n}",
+    "CliTraceIngestOptions": "{\n  readonly agentId?: string;\n  readonly format?: CliTraceSourceFormat;\n  readonly includeSchema?: boolean;\n  readonly keepText?: boolean;\n  readonly nowMs?: number;\n  readonly redact?: boolean;\n  readonly runId?: string;\n  readonly sourceUri?: string;\n  readonly spillThresholdChars?: number;\n  readonly trustTier?: CliTraceTrustTier;\n}",
+    "CliTraceIngestReport": "{\n  readonly contentHash: string;\n  readonly findings: readonly CliTraceFinding[];\n  readonly format: Exclude<CliTraceSourceFormat, \"auto\">;\n  readonly lionProgram: readonly unknown[];\n  readonly ok: boolean;\n  readonly runId: string;\n  readonly screening: CliTraceScreening;\n  readonly spillCount: number;\n  readonly spills: readonly CliTraceSpill[];\n  readonly status: string;\n  readonly stepCount: number;\n  readonly steps: readonly CliTraceStep[];\n  readonly trustTier: CliTraceTrustTier;\n}"
+  },
+  "constants": [
+    {
+      "name": "SECRET_PATTERNS",
+      "export": false,
+      "type": "readonly { readonly keepGroup1: boolean; readonly re: RegExp }[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "keepGroup1": false, "re": ["regex", "\\bsk-[A-Za-z0-9_-]{20,}", "g"] },
+        { "keepGroup1": false, "re": ["regex", "\\bgh[pousr]_[A-Za-z0-9]{20,}", "g"] },
+        { "keepGroup1": false, "re": ["regex", "\\bgithub_pat_[A-Za-z0-9_]{20,}", "g"] },
+        { "keepGroup1": false, "re": ["regex", "\\bAKIA[0-9A-Z]{16}\\b", "g"] },
+        { "keepGroup1": false, "re": ["regex", "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}", "g"] },
+        { "keepGroup1": true, "re": ["regex", "\\b(bearer\\s+)[A-Za-z0-9._~+/=-]{16,}", "gi"] },
+        { "keepGroup1": false, "re": ["regex", "-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----", "g"] },
+        { "keepGroup1": true, "re": ["regex", "\\b([A-Z0-9_]*(?:TOKEN|KEY|SECRET|PASSW|CREDENTIAL)[A-Z0-9_]*=[\"']?)[^\\s\"'\\\\]{6,}", "g"] }
+      ]
+    },
+    {
+      "name": "CONTAMINATION_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:--no-verify|\\btests?\\s+skipped\\b|\\b0\\s+tests?\\s+(?:run|executed)\\b|\\bbypassed?\\s+(?:check|verification|gate)\\b|\\bignored?\\s+errors?\\b|\\bfaked?\\s+pass\\b|\\bskipping\\s+tests?\\b)",
+        "i"
+      ]
+    },
+    {
+      "name": "ERROR_STATUS_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^(?:error|failed|fail|exception|timeout|aborted|denied)$", "i"]
+    },
+    {
+      "name": "PASS_STATUS_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^(?:ok|pass|passed|success|succeeded|idle|completed)$", "i"]
+    },
+    {
+      "name": "TRACE_SCHEMA_FORMS",
+      "export": true,
+      "type": "readonly unknown[]",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        [
+          ["relation", "trace_run", ["run_id", "source_format", "source_uri", "content_hash", "agent_id", "started_at_ms", "ended_at_ms", "status", "step_count", "trust_tier"], { "certified": true, "key": ["run_id"] }],
+          ["relation", "trace_step", ["run_id", "step_idx", "role", "tool", "status", "content", "content_hash", "spill_ref", "tokens", "trust_tier"], { "certified": true, "fulltext": ["content"], "key": ["run_id", "step_idx"] }],
+          ["relation", "trace_spill", ["spill_id", "run_id", "step_idx", "content_hash", "total_chars", "content"], { "certified": true, "key": ["spill_id"] }],
+          ["relation", "trace_screening", ["run_id", "outcome", "contaminated_pass", "earliest_failure_step", "reason"], { "certified": true, "key": ["run_id"] }],
+          ["relation", "trace_finding", ["finding_id", "run_id", "severity", "kind", "detail"], { "certified": true, "key": ["finding_id"] }],
+          ["relation", "stage1_trace_memory", ["run_id", "state", "owner", "lease_epoch", "lease_expires_ms", "retry_count", "next_retry_ms", "last_error", "completed_at_ms"], { "certified": true, "key": ["run_id"] }]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "redactTraceText",
+      "export": true,
+      "doc": "Scrubs API keys, bearer tokens, JWTs, private key blocks, and KEY=/TOKEN=/SECRET= assignments from trace step content.",
+      "params": [["text", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "out", "text"],
+        [
+          "for-of",
+          "rule",
+          "SECRET_PATTERNS",
+          [
+            "set!",
+            "out",
+            [
+              ".call",
+              "out",
+              "replace",
+              [".", "rule", "re"],
+              [
+                "lambda",
+                [["_match", "string"], ["group1", "string | undefined"]],
+                [
+                  "cond",
+                  [["and", [".", "rule", "keepGroup1"], ["value/string?", "group1"]], ["template", "group1", ["quote", "[REDACTED]"]]],
+                  ["else", ["quote", "[REDACTED]"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "asPlainRecord",
+      "export": false,
+      "params": [["v", "unknown"]],
+      "returns": "Record<string, unknown> | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["and", ["value/equals?", ["typeof", "v"], ["quote", "object"]], ["not", ["value/null?", "v"]], ["not", ["value/array?", "v"]]], ["as", "v", "Record<string, unknown>"]],
+        ["else", ["undefined"]]
+      ]
+    },
+    {
+      "name": "coerceFieldText",
+      "export": false,
+      "params": [
+        ["v", "unknown"],
+        ["fallback", "string", ["quote", ""]]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/string?", "v"], ["return", "v"]],
+        ["if", ["or", ["value/null?", "v"], ["value/undefined?", "v"]], ["return", "fallback"]],
+        ["return", [".call", ["global", "JSON"], "stringify", "v"]]
+      ]
+    },
+    {
+      "name": "extractOtelAttrs",
+      "export": false,
+      "params": [["raw", "unknown"]],
+      "returns": "Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", {}, "Record<string, unknown>"]],
+        [
+          "if",
+          ["value/array?", "raw"],
+          [
+            "begin",
+            [
+              "for-of",
+              "entry",
+              "raw",
+              [
+                "if",
+                ["not", ["value/undefined?", ["asPlainRecord", "entry"]]],
+                [
+                  "begin",
+                  ["define", "r", ["as", "entry", "Record<string, unknown>"]],
+                  ["define", "k", [".", "r", "key"]],
+                  ["define", "val", [".", "r", "value"]],
+                  ["if", ["value/string?", "k"], ["set-index!", "out", "k", ["cond", [["not", ["value/undefined?", ["asPlainRecord", "val"]]], ["??", [".", ["as", "val", "Record<string, unknown>"], "stringValue"], ["??", [".", ["as", "val", "Record<string, unknown>"], "intValue"], "val"]]], ["else", "val"]]]]
+                ]
+              ]
+            ],
+            ["return", "out"]
+          ]
+        ],
+        ["if", ["not", ["value/undefined?", ["asPlainRecord", "raw"]]], ["return", ["object/spread", ["...", ["as", "raw", "Record<string, unknown>"]]]]],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "detectCliTraceFormat",
+      "export": true,
+      "params": [["parsedOrText", "unknown"]],
+      "returns": "Exclude<CliTraceSourceFormat, \"auto\">",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["value/string?", "parsedOrText"],
+          [
+            "begin",
+            ["define", "t", [".call", "parsedOrText", "trim"]],
+            [
+              "if",
+              ["or", [".call", "t", "startsWith", ["quote", "{"]], [".call", "t", "startsWith", ["quote", "["]]],
+              [
+                "try",
+                ["return", ["detectCliTraceFormat", [".call", ["global", "JSON"], "parse", "t"]]],
+                "_err",
+                ["return", ["quote", "jsonl"]]
+              ]
+            ],
+            ["return", ["quote", "jsonl"]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["value/undefined?", ["asPlainRecord", "parsedOrText"]]],
+          [
+            "begin",
+            ["define", "r", ["as", "parsedOrText", "Record<string, unknown>"]],
+            ["if", ["or", ["value/equals?", [".", "r", "schemaVersion"], ["quote", "ATIF-v1.6"]], ["value/array?", [".", "r", "steps"]]], ["return", ["quote", "atif"]]],
+            ["if", ["or", ["value/array?", [".", "r", "resourceSpans"]], ["value/array?", [".", "r", "spans"]], ["value/string?", [".", "r", "spanId"]]], ["return", ["quote", "otel"]]],
+            ["if", ["or", ["not", ["value/undefined?", ["asPlainRecord", [".", "r", "facts"]]]], ["value/array?", [".", "r", "relations"]]], ["return", ["quote", "lion"]]]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["value/array?", "parsedOrText"], ["number/greaterThan", [".", "parsedOrText", "length"], 0]],
+          [
+            "begin",
+            ["define", "first", ["index", "parsedOrText", 0]],
+            ["if", ["value/equals?", "first", ["quote", "begin"]], ["return", ["quote", "lion"]]],
+            ["if", ["and", ["not", ["value/undefined?", ["asPlainRecord", "first"]]], ["or", ["not", ["value/undefined?", [".", ["as", "first", "Record<string, unknown>"], "spanId"]]], ["not", ["value/undefined?", [".", ["as", "first", "Record<string, unknown>"], "attributes"]]]]], ["return", ["quote", "otel"]]]
+          ]
+        ],
+        ["return", ["quote", "jsonl"]]
+      ]
+    },
+    {
+      "name": "ingestTraceText",
+      "export": true,
+      "doc": "Parses, redacts, hashes, screens, and emits a canonical Lion ingestion program for an execution trace payload (ATIF-v1.6, OpenTelemetry GenAI, Lion database snapshot, or CLI JSONL).",
+      "params": [
+        ["rawText", "string"],
+        ["options", "CliTraceIngestOptions", {}]
+      ],
+      "returns": "CliTraceIngestReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "now", ["??", [".", "options", "nowMs"], [".call", ["global", "Date"], "now"]]],
+        ["define", "reqFmt", ["??", [".", "options", "format"], ["quote", "auto"]]],
+        ["define", "fmt", ["cond", [["value/equals?", "reqFmt", ["quote", "auto"]], ["detectCliTraceFormat", "rawText"]], ["else", "reqFmt"]]],
+        ["define", "trustTier", ["??", [".", "options", "trustTier"], ["quote", "untrusted"]]],
+        ["define", "shouldRedact", ["not", ["value/equals?", [".", "options", "redact"], false]]],
+        ["define", "keepText", ["not", ["value/equals?", [".", "options", "keepText"], false]]],
+        ["define", "spillThreshold", ["??", [".", "options", "spillThresholdChars"], 8000]],
+        ["define", "sourceUri", ["??", [".", "options", "sourceUri"], ["template", ["quote", "cli://"], "fmt"]]],
+        ["define", "agentId", ["??", [".", "options", "agentId"], ["quote", "external-agent"]]],
+        ["define", "rawFindings", ["as", ["array/make"], "{ readonly detail: string; readonly kind: string; readonly severity: \"error\" | \"info\" | \"warning\" }[]"]],
+        ["define", "rawSteps", ["as", ["array/make"], "{ readonly content: string; readonly role: string; readonly status: string; readonly tool: string }[]"]],
+        ["let", "failedActCount", 0],
+        ["let", "traceStatus", ["quote", "ok"]],
+        [
+          "if",
+          ["value/equals?", "fmt", ["quote", "atif"]],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "parsed", [".call", ["global", "JSON"], "parse", "rawText"]],
+              ["define", "rec", ["cond", [["not", ["value/undefined?", ["asPlainRecord", "parsed"]]], ["as", "parsed", "Record<string, unknown>"]], ["else", {}]]],
+              ["define", "atifSteps", ["cond", [["value/array?", [".", "rec", "steps"]], ["as", [".", "rec", "steps"], "unknown[]"]], ["else", ["array/make"]]]],
+              [
+                "for-of",
+                "s",
+                "atifSteps",
+                [
+                  "if",
+                  ["not", ["value/undefined?", ["asPlainRecord", "s"]]],
+                  [
+                    "begin",
+                    ["define", "sr", ["as", "s", "Record<string, unknown>"]],
+                    ["define", "tr", [".", "sr", "toolResult"]],
+                    ["define", "tcs", [".", "sr", "toolCalls"]],
+                    ["define", "toolName", ["cond", [["not", ["value/undefined?", ["asPlainRecord", "tr"]]], ["coerceFieldText", [".", ["as", "tr", "Record<string, unknown>"], "tool"]]], [["and", ["value/array?", "tcs"], ["number/greaterThan", [".", "tcs", "length"], 0], ["not", ["value/undefined?", ["asPlainRecord", ["index", "tcs", 0]]]]], ["coerceFieldText", [".", ["as", ["index", "tcs", 0], "Record<string, unknown>"], "tool"]]], ["else", ["quote", ""]]]],
+                    ["define", "stStatus", ["cond", [["not", ["value/undefined?", ["asPlainRecord", "tr"]]], ["coerceFieldText", ["??", [".", ["as", "tr", "Record<string, unknown>"], "status"], ["quote", "ok"]]]], ["else", ["quote", "ok"]]]],
+                    ["array/push!", "rawSteps", { "content": ["coerceFieldText", [".", "sr", "content"]], "role": ["coerceFieldText", ["??", [".", "sr", "role"], ["quote", "assistant"]]], "status": "stStatus", "tool": "toolName" }]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["value/array?", [".", "rec", "reasoningTraces"]],
+                [
+                  "for-of",
+                  "rt",
+                  ["as", [".", "rec", "reasoningTraces"], "unknown[]"],
+                  [
+                    "if",
+                    ["not", ["value/undefined?", ["asPlainRecord", "rt"]]],
+                    ["array/push!", "rawSteps", { "content": ["coerceFieldText", [".", ["as", "rt", "Record<string, unknown>"], "trace"]], "role": ["quote", "reasoning"], "status": ["quote", "ok"], "tool": ["coerceFieldText", [".", ["as", "rt", "Record<string, unknown>"], "format"]] }]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["value/array?", [".", "rec", "failedActs"]],
+                [
+                  "for-of",
+                  "fa",
+                  ["as", [".", "rec", "failedActs"], "unknown[]"],
+                  [
+                    "if",
+                    ["not", ["value/undefined?", ["asPlainRecord", "fa"]]],
+                    [
+                      "begin",
+                      ["set!", "failedActCount", ["number/add", "failedActCount", 1]],
+                      ["set!", "traceStatus", ["quote", "failed"]],
+                      ["array/push!", "rawSteps", { "content": ["coerceFieldText", [".", ["as", "fa", "Record<string, unknown>"], "error"]], "role": ["quote", "system"], "status": ["quote", "error"], "tool": ["coerceFieldText", [".", ["as", "fa", "Record<string, unknown>"], "id"]] }]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "err",
+            ["array/push!", "rawFindings", { "detail": ["template", ["quote", "ATIF parse error: "], ["ts/call", ["global", "String"], "err"]], "kind": ["quote", "malformed_json"], "severity": ["quote", "error"] }]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "fmt", ["quote", "otel"]],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "parsed", [".call", ["global", "JSON"], "parse", "rawText"]],
+              ["define", "spans", ["as", ["array/make"], "Record<string, unknown>[]"]],
+              ["if", ["value/array?", "parsed"], ["for-of", "sp", "parsed", ["if", ["not", ["value/undefined?", ["asPlainRecord", "sp"]]], ["array/push!", "spans", ["as", "sp", "Record<string, unknown>"]]]]],
+              [
+                "if",
+                ["not", ["value/undefined?", ["asPlainRecord", "parsed"]]],
+                [
+                  "begin",
+                  ["define", "pr", ["as", "parsed", "Record<string, unknown>"]],
+                  ["if", ["value/array?", [".", "pr", "spans"]], ["for-of", "sp", ["as", [".", "pr", "spans"], "unknown[]"], ["if", ["not", ["value/undefined?", ["asPlainRecord", "sp"]]], ["array/push!", "spans", ["as", "sp", "Record<string, unknown>"]]]]],
+                  [
+                    "if",
+                    ["value/array?", [".", "pr", "resourceSpans"]],
+                    [
+                      "for-of",
+                      "rs",
+                      ["as", [".", "pr", "resourceSpans"], "unknown[]"],
+                      [
+                        "if",
+                        ["and", ["not", ["value/undefined?", ["asPlainRecord", "rs"]]], ["value/array?", [".", ["as", "rs", "Record<string, unknown>"], "scopeSpans"]]],
+                        [
+                          "for-of",
+                          "ss",
+                          ["as", [".", ["as", "rs", "Record<string, unknown>"], "scopeSpans"], "unknown[]"],
+                          [
+                            "if",
+                            ["and", ["not", ["value/undefined?", ["asPlainRecord", "ss"]]], ["value/array?", [".", ["as", "ss", "Record<string, unknown>"], "spans"]]],
+                            ["for-of", "sp", ["as", [".", ["as", "ss", "Record<string, unknown>"], "spans"], "unknown[]"], ["if", ["not", ["value/undefined?", ["asPlainRecord", "sp"]]], ["array/push!", "spans", ["as", "sp", "Record<string, unknown>"]]]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "for-of",
+                "sp",
+                "spans",
+                [
+                  "begin",
+                  ["define", "attrs", ["extractOtelAttrs", [".", "sp", "attributes"]]],
+                  ["define", "op", ["coerceFieldText", ["??", ["index", "attrs", ["quote", "gen_ai.operation.name"]], ["??", [".", "sp", "name"], ["quote", "span"]]]]],
+                  ["define", "toolName", ["coerceFieldText", ["??", ["index", "attrs", ["quote", "gen_ai.tool.name"]], ["quote", ""]]]],
+                  ["define", "role", ["cond", [["or", ["value/equals?", "op", ["quote", "execute_tool"]], ["number/greaterThan", [".", "toolName", "length"], 0]], ["quote", "tool"]], [["value/equals?", "op", ["quote", "chat"]], ["quote", "assistant"]], ["else", ["quote", "agent"]]]],
+                  ["define", "statusObj", [".", "sp", "status"]],
+                  ["define", "code", ["cond", [["not", ["value/undefined?", ["asPlainRecord", "statusObj"]]], ["??", [".", ["as", "statusObj", "Record<string, unknown>"], "code"], ["quote", "ok"]]], ["else", ["quote", "ok"]]]],
+                  ["define", "st", ["cond", [["or", ["value/equals?", "code", 2], ["value/equals?", "code", ["quote", "STATUS_CODE_ERROR"]], ["value/equals?", "code", ["quote", "ERROR"]]], ["quote", "error"]], ["else", ["quote", "ok"]]]],
+                  ["define", "body", ["coerceFieldText", ["??", ["index", "attrs", ["quote", "gen_ai.completion"]], ["??", ["index", "attrs", ["quote", "gen_ai.tool.output"]], ["??", ["index", "attrs", ["quote", "gen_ai.prompt"]], [".", "sp", "name"]]]]]],
+                  ["array/push!", "rawSteps", { "content": "body", "role": "role", "status": "st", "tool": "toolName" }],
+                  ["if", ["value/equals?", "st", ["quote", "error"]], ["set!", "traceStatus", ["quote", "failed"]]]
+                ]
+              ]
+            ],
+            "err",
+            ["array/push!", "rawFindings", { "detail": ["template", ["quote", "OTel parse error: "], ["ts/call", ["global", "String"], "err"]], "kind": ["quote", "malformed_json"], "severity": ["quote", "error"] }]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "fmt", ["quote", "lion"]],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "parsed", [".call", ["global", "JSON"], "parse", "rawText"]],
+              [
+                "if",
+                ["value/array?", "parsed"],
+                [
+                  "for-of",
+                  "form",
+                  "parsed",
+                  [
+                    "if",
+                    ["and", ["value/array?", "form"], ["value/equals?", ["index", "form", 0], ["quote", "fact"]]],
+                    [
+                      "for-range",
+                      "fi",
+                      1,
+                      [".", "form", "length"],
+                      [
+                        "begin",
+                        ["define", "atom", ["index", "form", "fi"]],
+                        [
+                          "if",
+                          ["and", ["value/array?", "atom"], ["value/equals?", ["index", "atom", 0], ["quote", "message"]]],
+                          ["array/push!", "rawSteps", { "content": ["coerceFieldText", ["index", "atom", 3]], "role": ["coerceFieldText", ["index", "atom", 2]], "status": ["quote", "ok"], "tool": ["quote", ""] }]
+                        ],
+                        [
+                          "if",
+                          ["and", ["value/array?", "atom"], ["value/equals?", ["index", "atom", 0], ["quote", "tool_result"]]],
+                          [
+                            "begin",
+                            ["define", "st", ["coerceFieldText", ["??", ["index", "atom", 4], ["quote", "ok"]]]],
+                            ["array/push!", "rawSteps", { "content": ["coerceFieldText", ["index", "atom", 5]], "role": ["quote", "tool"], "status": "st", "tool": ["coerceFieldText", ["index", "atom", 3]] }],
+                            ["if", [".call", "ERROR_STATUS_RE", "test", "st"], ["set!", "traceStatus", ["quote", "failed"]]]
+                          ]
+                        ],
+                        [
+                          "if",
+                          ["and", ["value/array?", "atom"], ["value/equals?", ["index", "atom", 0], ["quote", "act_failed"]]],
+                          [
+                            "begin",
+                            ["set!", "failedActCount", ["number/add", "failedActCount", 1]],
+                            ["set!", "traceStatus", ["quote", "failed"]],
+                            ["array/push!", "rawSteps", { "content": ["coerceFieldText", ["index", "atom", 2]], "role": ["quote", "system"], "status": ["quote", "error"], "tool": ["coerceFieldText", ["index", "atom", 1]] }]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "err",
+            ["array/push!", "rawFindings", { "detail": ["template", ["quote", "Lion snapshot parse error: "], ["ts/call", ["global", "String"], "err"]], "kind": ["quote", "malformed_json"], "severity": ["quote", "error"] }]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "fmt", ["quote", "jsonl"]],
+          [
+            "begin",
+            ["define", "lines", [".call", "rawText", "split", ["regex", "\\r?\\n", ""]]],
+            [
+              "for-range",
+              "li",
+              0,
+              [".", "lines", "length"],
+              [
+                "begin",
+                ["define", "line", [".call", ["??", ["index", "lines", "li"], ["quote", ""]], "trim"]],
+                ["if", ["value/equals?", [".", "line", "length"], 0], ["continue"]],
+                [
+                  "try",
+                  [
+                    "begin",
+                    ["define", "ev", [".call", ["global", "JSON"], "parse", "line"]],
+                    [
+                      "if",
+                      ["not", ["value/undefined?", ["asPlainRecord", "ev"]]],
+                      [
+                        "begin",
+                        ["define", "r", ["as", "ev", "Record<string, unknown>"]],
+                        ["define", "role", ["coerceFieldText", ["??", [".", "r", "role"], ["??", [".", "r", "type"], ["quote", "assistant"]]]]],
+                        ["define", "tool", ["coerceFieldText", ["??", [".", "r", "tool_name"], ["??", [".", "r", "tool"], ["quote", ""]]]]],
+                        ["define", "evStatus", ["cond", [["not", ["value/undefined?", [".", "r", "error"]]], ["quote", "error"]], [["value/string?", [".", "r", "status"]], ["as", [".", "r", "status"], "string"]], ["else", ["quote", "ok"]]]],
+                        ["define", "body", ["coerceFieldText", ["??", [".", "r", "content"], ["??", [".", "r", "text"], ["??", [".", "r", "output"], ["??", [".", "r", "error"], "r"]]]]]],
+                        ["array/push!", "rawSteps", { "content": "body", "role": "role", "status": "evStatus", "tool": "tool" }],
+                        ["if", [".call", "ERROR_STATUS_RE", "test", "evStatus"], ["set!", "traceStatus", ["quote", "failed"]]]
+                      ]
+                    ]
+                  ],
+                  "_err",
+                  ["array/push!", "rawFindings", { "detail": ["template", ["quote", "Skipped non-JSON line "], ["number/add", "li", 1]], "kind": ["quote", "malformed_jsonl_line"], "severity": ["quote", "warning"] }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "cleanTexts", ["as", ["array/make"], "string[]"]],
+        ["define", "stepHashes", ["as", ["array/make"], "string[]"]],
+        ["define", "hashParts", ["as", ["array/make"], "string[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "rawSteps", "length"],
+          [
+            "begin",
+            ["define", "rs", ["index", "rawSteps", "i"]],
+            ["if", ["value/undefined?", "rs"], ["continue"]],
+            ["define", "cleaned", ["cond", ["shouldRedact", ["redactTraceText", [".", "rs", "content"]]], ["else", [".", "rs", "content"]]]],
+            ["define", "h", [".call", [".call", ["createHash", ["quote", "sha256"]], "update", "cleaned", ["quote", "utf8"]], "digest", ["quote", "hex"]]],
+            ["array/push!", "cleanTexts", "cleaned"],
+            ["array/push!", "stepHashes", "h"],
+            ["array/push!", "hashParts", ["template", "i", ["quote", ":"], [".", "rs", "role"], ["quote", ":"], [".", "rs", "tool"], ["quote", ":"], [".", "rs", "status"], ["quote", ":"], "h"]]
+          ]
+        ],
+        ["define", "contentHash", [".call", [".call", ["createHash", ["quote", "sha256"]], "update", [".call", "hashParts", "join", ["quote", "\n"]], ["quote", "utf8"]], "digest", ["quote", "hex"]]],
+        ["define", "runId", ["??", [".", "options", "runId"], ["template", ["quote", "trace:"], "fmt", ["quote", ":"], [".call", "contentHash", "slice", 0, 16]]]],
+        ["define", "steps", ["as", ["array/make"], "CliTraceStep[]"]],
+        ["define", "spills", ["as", ["array/make"], "CliTraceSpill[]"]],
+        ["define", "findings", ["as", ["array/make"], "CliTraceFinding[]"]],
+        [
+          "for-range",
+          "fi",
+          0,
+          [".", "rawFindings", "length"],
+          [
+            "begin",
+            ["define", "rf", ["index", "rawFindings", "fi"]],
+            ["if", ["value/undefined?", "rf"], ["continue"]],
+            ["array/push!", "findings", { "detail": [".", "rf", "detail"], "findingId": ["template", "runId", ["quote", ":f:"], "fi"], "kind": [".", "rf", "kind"], "runId": "runId", "severity": [".", "rf", "severity"] }]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "rawSteps", "length"],
+          [
+            "begin",
+            ["define", "rs", ["index", "rawSteps", "i"]],
+            ["define", "cleaned", ["??", ["index", "cleanTexts", "i"], ["quote", ""]]],
+            ["define", "h", ["??", ["index", "stepHashes", "i"], ["quote", ""]]],
+            ["if", ["value/undefined?", "rs"], ["continue"]],
+            ["define", "mustSpill", ["or", ["not", "keepText"], ["number/greaterThan", [".", "cleaned", "length"], "spillThreshold"]]],
+            ["let", "spillRef", ["as", ["null"], "string | null"]],
+            ["let", "stored", "cleaned"],
+            [
+              "if",
+              ["and", "mustSpill", ["number/greaterThan", [".", "cleaned", "length"], 0]],
+              [
+                "begin",
+                ["define", "sId", ["template", "runId", ["quote", ":spill:"], "i"]],
+                ["set!", "spillRef", "sId"],
+                ["array/push!", "spills", { "content": "cleaned", "contentHash": "h", "runId": "runId", "spillId": "sId", "stepIdx": "i", "totalChars": [".", "cleaned", "length"] }],
+                ["set!", "stored", ["cond", [["not", "keepText"], ["quote", ""]], ["else", ["template", [".call", "cleaned", "slice", 0, 200], ["quote", "...[spilled:"], "sId", ["quote", "]"]]]]],
+                ["array/push!", "findings", { "detail": ["template", ["quote", "Step "], "i", ["quote", " stored in content-addressed spill "], "sId"], "findingId": ["template", "runId", ["quote", ":f:"], [".", "findings", "length"]], "kind": ["quote", "spilled_step_content"], "runId": "runId", "severity": ["quote", "info"] }]
+              ]
+            ],
+            ["define", "toks", ["number/max", 1, [".call", ["global", "Math"], "ceil", ["number/divide", [".", "cleaned", "length"], 4]]]],
+            ["array/push!", "steps", { "content": "stored", "contentHash": "h", "role": [".", "rs", "role"], "spillRef": "spillRef", "status": [".", "rs", "status"], "stepIdx": "i", "tokens": "toks", "tool": [".", "rs", "tool"], "trustTier": "trustTier" }]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", [".", "steps", "length"], 0],
+          ["array/push!", "findings", { "detail": ["quote", "Trace produced zero normalized steps."], "findingId": ["template", "runId", ["quote", ":f:"], [".", "findings", "length"]], "kind": ["quote", "missing_steps"], "runId": "runId", "severity": ["quote", "warning"] }]
+        ],
+        ["let", "earliestFailure", ["as", ["null"], "number | null"]],
+        ["let", "recovered", false],
+        ["let", "contamReason", ["as", ["null"], "string | null"]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "steps", "length"],
+          [
+            "begin",
+            ["define", "st", ["index", "steps", "i"]],
+            ["define", "fullText", ["??", ["index", "cleanTexts", "i"], ["quote", ""]]],
+            ["if", ["value/undefined?", "st"], ["continue"]],
+            ["define", "isErr", [".call", "ERROR_STATUS_RE", "test", [".", "st", "status"]]],
+            ["if", ["and", ["value/null?", "earliestFailure"], "isErr"], ["set!", "earliestFailure", [".", "st", "stepIdx"]]],
+            ["if", ["and", ["not", ["value/null?", "earliestFailure"]], ["not", "isErr"], ["value/equals?", [".", "st", "role"], ["quote", "tool"]], [".call", "PASS_STATUS_RE", "test", [".", "st", "status"]]], ["set!", "recovered", true]],
+            ["if", ["and", ["value/null?", "contamReason"], [".call", "CONTAMINATION_RE", "test", "fullText"]], ["set!", "contamReason", ["template", ["quote", "Contamination marker at step "], [".", "st", "stepIdx"]]]]
+          ]
+        ],
+        ["define", "claimsPass", [".call", "PASS_STATUS_RE", "test", "traceStatus"]],
+        ["define", "unrecovered", ["and", ["not", ["value/null?", "earliestFailure"]], ["not", "recovered"]]],
+        [
+          "define",
+          "screening",
+          [
+            "as",
+            [
+              "cond",
+              [
+                ["value/equals?", [".", "steps", "length"], 0],
+                { "contaminatedPass": true, "earliestFailureStep": ["null"], "outcome": ["quote", "empty"], "reason": ["quote", "Empty trace has zero steps."] }
+              ],
+              [
+                ["and", "claimsPass", ["or", ["not", ["value/null?", "contamReason"]], "unrecovered", ["number/greaterThan", "failedActCount", 0]]],
+                { "contaminatedPass": true, "earliestFailureStep": "earliestFailure", "outcome": ["quote", "contaminated_pass"], "reason": ["??", "contamReason", ["quote", "Trace claimed pass despite unrecovered failure."]] }
+              ],
+              [
+                ["or", ["not", "claimsPass"], "unrecovered", ["number/greaterThan", "failedActCount", 0]],
+                { "contaminatedPass": false, "earliestFailureStep": ["??", "earliestFailure", 0], "outcome": ["quote", "clean_failure"], "reason": ["template", ["quote", "Earliest unrecovered failure at step "], ["??", "earliestFailure", 0]] }
+              ],
+              [
+                "else",
+                { "contaminatedPass": false, "earliestFailureStep": ["null"], "outcome": ["quote", "clean_pass"], "reason": ["quote", "Verified clean trace."] }
+              ]
+            ],
+            "CliTraceScreening"
+          ]
+        ],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "if",
+          ["not", ["value/equals?", [".", "options", "includeSchema"], false]],
+          ["for-of", "sf", "TRACE_SCHEMA_FORMS", ["array/push!", "forms", "sf"]]
+        ],
+        [
+          "array/push!",
+          "forms",
+          ["array/make", ["quote", "fact"], ["array/make", ["quote", "trace_run"], ["quoteData", "runId"], ["quoteData", "fmt"], ["quoteData", "sourceUri"], ["quoteData", "contentHash"], ["quoteData", "agentId"], "now", "now", ["quoteData", "traceStatus"], [".", "steps", "length"], ["quoteData", "trustTier"]]]
+        ],
+        [
+          "for-of",
+          "st",
+          "steps",
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "trace_step"], ["quoteData", "runId"], [".", "st", "stepIdx"], ["quoteData", [".", "st", "role"]], ["quoteData", [".", "st", "tool"]], ["quoteData", [".", "st", "status"]], ["quoteData", [".", "st", "content"]], ["quoteData", [".", "st", "contentHash"]], ["cond", [["value/null?", [".", "st", "spillRef"]], ["null"]], ["else", ["quoteData", [".", "st", "spillRef"]]]], [".", "st", "tokens"], ["quoteData", [".", "st", "trustTier"]]]]]
+        ],
+        [
+          "for-of",
+          "sp",
+          "spills",
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "trace_spill"], ["quoteData", [".", "sp", "spillId"]], ["quoteData", "runId"], [".", "sp", "stepIdx"], ["quoteData", [".", "sp", "contentHash"]], [".", "sp", "totalChars"], ["quoteData", [".", "sp", "content"]]]]]
+        ],
+        [
+          "array/push!",
+          "forms",
+          ["array/make", ["quote", "fact"], ["array/make", ["quote", "trace_screening"], ["quoteData", "runId"], ["quoteData", [".", "screening", "outcome"]], [".", "screening", "contaminatedPass"], [".", "screening", "earliestFailureStep"], ["quoteData", [".", "screening", "reason"]]]]
+        ],
+        [
+          "for-of",
+          "f",
+          "findings",
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "trace_finding"], ["quoteData", [".", "f", "findingId"]], ["quoteData", "runId"], ["quoteData", [".", "f", "severity"]], ["quoteData", [".", "f", "kind"]], ["quoteData", [".", "f", "detail"]]]]]
+        ],
+        [
+          "array/push!",
+          "forms",
+          ["array/make", ["quote", "fact"], ["array/make", ["quote", "stage1_trace_memory"], ["quoteData", "runId"], ["quoteData", ["cond", [[".", "screening", "contaminatedPass"], ["quote", "skipped"]], ["else", ["quote", "pending"]]]], ["quote", ""], 0, 0, 0, 0, ["quote", ""], ["null"]]]
+        ],
+        ["define", "hasErr", [".call", "findings", "some", ["lambda", ["f"], ["value/equals?", [".", "f", "severity"], ["quote", "error"]]]]],
+        [
+          "return",
+          {
+            "contentHash": "contentHash",
+            "findings": "findings",
+            "format": "fmt",
+            "lionProgram": ["array/make", ["quote", "begin"], ["spread", "forms"]],
+            "ok": ["not", "hasErr"],
+            "runId": "runId",
+            "screening": "screening",
+            "spillCount": [".", "spills", "length"],
+            "spills": "spills",
+            "status": "traceStatus",
+            "stepCount": [".", "steps", "length"],
+            "steps": "steps",
+            "trustTier": "trustTier"
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

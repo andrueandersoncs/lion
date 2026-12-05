@@ -20,7 +20,8 @@ import cliPackageJson from "../package.json";
 import { buildAnchorCommand, buildArtifactCommand, buildFmtCommand, formatDiffCliOutput, loadGitBaseText } from "./arch-commands.ts";
 import { abortCommand, checkCertificateCommand, docCommand, doneCommand, editCommand, findCommand, holesCommand, mergeFileCommand, moveCommand, refsCommand, renameCommand, skillCommand, verifyCommand, viewCommand } from "./ast-commands.ts";
 import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
-import { ingestCommand, mcpCommand, ossieCommand, schemaCommand, serveCommand } from "./runtime-commands.ts";
+import { memoryCommand } from "./memory-commands.ts";
+import { ingestCommand, mcpCommand, ossieCommand, schemaCommand, serveCommand, traceCommand } from "./runtime-commands.ts";
 import { launchBuiltRepl, rexCommandFlags, runRexSubcommand, uiCommand } from "./ui-commands.ts";
 
 export const VERSION: string = cliPackageJson.version;
@@ -94,7 +95,7 @@ const splitBinding = (flag: string, spec: string) => {
 
 const readBindings = (binds: readonly string[], bindFiles: readonly string[]) =>
   Effect.gen(function* () {
-  const out = {  } as Record<string, unknown>;
+  const out: Record<string, unknown> = {  } as Record<string, unknown>;
   for (const spec of bindFiles) {
     {
       const __d2 = yield* splitBinding("--bind-file", spec);
@@ -117,7 +118,7 @@ const readBindings = (binds: readonly string[], bindFiles: readonly string[]) =>
 
 const readStdin = () =>
   Effect.tryPromise({ "try": (async () => {
-  const chunks = [] as Buffer[];
+  const chunks: Buffer[] = [] as Buffer[];
   for await (const chunk of process.stdin) {
     {
       chunks.push(((typeof chunk) === "string" ? Buffer.from(chunk) : chunk));
@@ -186,7 +187,7 @@ const readProgramSources = (fileList: readonly string[], evalOption: Option.Opti
 };
 
 export const withOptionalLabel = (label: string | undefined) =>
-  (cause: Error) => label === undefined ? cause : new Error(`${label}: ${cause.message}`);
+  (cause: Error): Error => label === undefined ? cause : new Error(`${label}: ${cause.message}`);
 
 const loadExistingDatabase = (path: string) =>
   (Effect.tryPromise({ "try": (() => readFile(path, "utf8")), "catch": ((cause) => cause) })).pipe(Effect.flatMap(((text) => (readJson(text)).pipe(Effect.mapError(((cause) => new Error(`${path}: ${cause.message}`))), Effect.flatMap(((saved) => loadDatabase(saved, stdlib)))))));
@@ -359,7 +360,7 @@ const diffCommand = (Command.make("diff", { "before": diffBeforeFile, "after": d
   return yield* Console.log(rendered.output);
 }), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived and --link"));
 
-export const CLI_SUBCOMMAND_REGISTRY = [{ "command": replCommand, "name": "repl" }, { "command": workerCommand, "name": "worker" }, { "command": artifactCommand, "name": "artifact" }, { "command": uiCommand, "name": "ui" }, { "command": anchorCommand, "name": "anchor" }, { "command": fmtCommand, "name": "fmt" }, { "command": checkCommand, "name": "check" }, { "command": viewCommand, "name": "view" }, { "command": holesCommand, "name": "holes" }, { "command": editCommand, "name": "edit" }, { "command": doneCommand, "name": "done" }, { "command": abortCommand, "name": "abort" }, { "command": renameCommand, "name": "rename" }, { "command": moveCommand, "name": "move" }, { "command": findCommand, "name": "find" }, { "command": refsCommand, "name": "refs" }, { "command": mergeFileCommand, "name": "merge-file" }, { "command": verifyCommand, "name": "verify" }, { "command": checkCertificateCommand, "name": "check-certificate" }, { "command": docCommand, "name": "doc" }, { "command": skillCommand, "name": "skill" }, { "command": rexCommand, "name": "rex" }, { "command": schemaCommand, "name": "schema" }, { "command": ossieCommand, "name": "ossie" }, { "command": ingestCommand, "name": "ingest" }, { "command": inspectCommand, "name": "inspect" }, { "command": diffCommand, "name": "diff" }, { "command": serveCommand, "name": "serve" }, { "command": mcpCommand, "name": "mcp" }] as const;
+export const CLI_SUBCOMMAND_REGISTRY = [{ "command": replCommand, "name": "repl" }, { "command": workerCommand, "name": "worker" }, { "command": artifactCommand, "name": "artifact" }, { "command": uiCommand, "name": "ui" }, { "command": anchorCommand, "name": "anchor" }, { "command": fmtCommand, "name": "fmt" }, { "command": checkCommand, "name": "check" }, { "command": viewCommand, "name": "view" }, { "command": holesCommand, "name": "holes" }, { "command": editCommand, "name": "edit" }, { "command": doneCommand, "name": "done" }, { "command": abortCommand, "name": "abort" }, { "command": renameCommand, "name": "rename" }, { "command": moveCommand, "name": "move" }, { "command": findCommand, "name": "find" }, { "command": refsCommand, "name": "refs" }, { "command": mergeFileCommand, "name": "merge-file" }, { "command": verifyCommand, "name": "verify" }, { "command": checkCertificateCommand, "name": "check-certificate" }, { "command": docCommand, "name": "doc" }, { "command": skillCommand, "name": "skill" }, { "command": rexCommand, "name": "rex" }, { "command": schemaCommand, "name": "schema" }, { "command": ossieCommand, "name": "ossie" }, { "command": ingestCommand, "name": "ingest" }, { "command": traceCommand, "name": "trace" }, { "command": memoryCommand, "name": "memory" }, { "command": inspectCommand, "name": "inspect" }, { "command": diffCommand, "name": "diff" }, { "command": serveCommand, "name": "serve" }, { "command": mcpCommand, "name": "mcp" }] as const;
 
 export const command = evaluateCommand.pipe(Command.withSubcommands(CLI_SUBCOMMAND_REGISTRY.map(((entry) => entry.command))), Command.withDescription("Evaluate Lion programs, inspect and diff databases, serve the graph editor or HTTP/MCP server, and print Lion for a browser"));
 

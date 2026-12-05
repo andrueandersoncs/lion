@@ -159,7 +159,8 @@
             "as",
             {},
             "Record<string, unknown>"
-          ]
+          ],
+          "Record<string, unknown>"
         ],
         [
           "for-of",
@@ -408,7 +409,8 @@
                     "array/make"
                   ],
                   "Buffer[]"
-                ]
+                ],
+                "Buffer[]"
               ],
               [
                 "for-await",
@@ -1051,7 +1053,8 @@
               ]
             ]
           ]
-        ]
+        ],
+        "Error"
       ],
       "export": true,
       "name": "withOptionalLabel",
@@ -1791,13 +1794,20 @@
       ]
     },
     {
+      "from": "./memory-commands.ts",
+      "names": [
+        "memoryCommand"
+      ]
+    },
+    {
       "from": "./runtime-commands.ts",
       "names": [
         "ingestCommand",
         "mcpCommand",
         "ossieCommand",
         "schemaCommand",
-        "serveCommand"
+        "serveCommand",
+        "traceCommand"
       ]
     },
     {
@@ -4921,6 +4931,20 @@
             "name": [
               "quote",
               "ingest"
+            ]
+          },
+          {
+            "command": "traceCommand",
+            "name": [
+              "quote",
+              "trace"
+            ]
+          },
+          {
+            "command": "memoryCommand",
+            "name": [
+              "quote",
+              "memory"
             ]
           },
           {

@@ -267,5 +267,186 @@
       "type": "object"
     },
     "name": "lion_compact"
+  },
+  {
+    "description": "Ingest and normalize a multi-format agent execution trace (ATIF-v1.6, OpenTelemetry GenAI, Lion snapshot, or JSONL) with secret redaction, SHA-256 content hashes, optional spill handles, deterministic contaminated_pass screening, and optional (org, repo, agent) tenant partitioning.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": { "type": "string" },
+        "format": {
+          "description": "Trace format: auto, atif, otel, lion, or jsonl (default auto).",
+          "enum": ["auto", "atif", "otel", "lion", "jsonl"],
+          "type": "string"
+        },
+        "keepText": {
+          "description": "Store step text inline (false stores hash-verified spill handles).",
+          "type": "boolean"
+        },
+        "redact": {
+          "description": "Scrub secrets, API keys, bearer tokens, and private keys before persistence (default true).",
+          "type": "boolean"
+        },
+        "runId": { "type": "string" },
+        "sourceUri": { "type": "string" },
+        "tenant": {
+          "additionalProperties": false,
+          "properties": {
+            "agent": { "type": "string" },
+            "org": { "type": "string" },
+            "repo": { "type": "string" }
+          },
+          "type": "object"
+        },
+        "trace": {
+          "description": "Trace payload as a JSON/JSONL string or parsed object/array."
+        },
+        "trustTier": {
+          "description": "Provenance trust tier: untrusted, verified_user, or host_attested (default untrusted).",
+          "enum": ["untrusted", "verified_user", "host_attested"],
+          "type": "string"
+        }
+      },
+      "required": ["trace"],
+      "type": "object"
+    },
+    "name": "lion_trace_ingest"
+  },
+  {
+    "description": "Distill candidate trace memories through contaminated_pass exclusion, trace_step index verification, conjunctive non-averaging DecisionFloors, host-only relation guards, and proposal-only staging (allowAutoApply=false) for untrusted procedural/guardrail candidates.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": { "type": "string" },
+        "candidates": {
+          "description": "Extracted candidate memory items citing trace_step indices and 6-axis DecisionFloors scores.",
+          "items": { "type": "object" },
+          "type": "array"
+        },
+        "floors": {
+          "additionalProperties": false,
+          "properties": {
+            "atomic": { "type": "number" },
+            "attribution": { "type": "number" },
+            "distinct": { "type": "number" },
+            "grounded": { "type": "number" },
+            "selfContained": { "type": "number" },
+            "useful": { "type": "number" }
+          },
+          "type": "object"
+        },
+        "runId": { "type": "string" },
+        "tenant": {
+          "additionalProperties": false,
+          "properties": {
+            "agent": { "type": "string" },
+            "org": { "type": "string" },
+            "repo": { "type": "string" }
+          },
+          "type": "object"
+        }
+      },
+      "required": ["runId", "candidates"],
+      "type": "object"
+    },
+    "name": "lion_memory_distill"
+  },
+  {
+    "description": "Read-only bi-temporal, tenant-partitioned query over distilled agent memories, traces, pending curation proposals, and compiled workflows (supports validAtMs event-time and asOfTx transaction-time).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "asOfTx": { "type": "integer" },
+        "branch": { "type": "string" },
+        "relation": {
+          "enum": [
+            "semantic_memory",
+            "procedural_memory",
+            "failure_guardrail",
+            "compiled_workflow",
+            "trace_run",
+            "curation_proposal"
+          ],
+          "type": "string"
+        },
+        "tenant": {
+          "additionalProperties": false,
+          "properties": {
+            "agent": { "type": "string" },
+            "org": { "type": "string" },
+            "repo": { "type": "string" }
+          },
+          "type": "object"
+        },
+        "topic": { "type": "string" },
+        "validAtMs": { "type": "number" }
+      },
+      "required": ["relation"],
+      "type": "object"
+    },
+    "name": "lion_memory_query"
+  },
+  {
+    "description": "Read-only audit of trace-to-memory health, provenance, contaminated traces, pending human-approval proposals, PoEM execution attestations, compiled workflows, and tenant isolation.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": { "type": "string" },
+        "tenant": {
+          "additionalProperties": false,
+          "properties": {
+            "agent": { "type": "string" },
+            "org": { "type": "string" },
+            "repo": { "type": "string" }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "name": "lion_memory_audit"
+  },
+  {
+    "description": "Compile k >= 3 diverse verified clean-pass traces into a deterministic typed Lion JSON workflow (EXECUTE, DECIDE, non-routing schema-checked GENERATE) gated by recurrence break-even R >= C / (a - r) and binding checks.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "agentRunCostMicroUsd": { "type": "number" },
+        "availableBindings": {
+          "items": { "type": "string" },
+          "type": "array"
+        },
+        "branch": { "type": "string" },
+        "compileCostMicroUsd": { "type": "number" },
+        "expectedRuns": { "type": "integer" },
+        "graphOverride": { "type": "object" },
+        "minTraces": { "type": "integer" },
+        "taskFamily": { "type": "string" },
+        "tenant": {
+          "additionalProperties": false,
+          "properties": {
+            "agent": { "type": "string" },
+            "org": { "type": "string" },
+            "repo": { "type": "string" }
+          },
+          "type": "object"
+        },
+        "traceRunIds": {
+          "items": { "type": "string" },
+          "type": "array"
+        },
+        "workflowId": { "type": "string" },
+        "workflowRunCostMicroUsd": { "type": "number" }
+      },
+      "required": [
+        "taskFamily",
+        "expectedRuns",
+        "compileCostMicroUsd",
+        "agentRunCostMicroUsd",
+        "workflowRunCostMicroUsd"
+      ],
+      "type": "object"
+    },
+    "name": "lion_workflow_compile"
   }
 ]

@@ -26,7 +26,7 @@ import { Effect, Semaphore } from "effect";
 import { computeEpochMemory, enrichContextMessages, formatShellCloseResult, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json";
 import type { DiagnosticBundle } from "./diagnostics.ts";
-import { type AgentHook, type AtifTrajectoryExport, type BudgetPool, type BudgetPoolSnapshot, computeUsageCostUsd, createWorkloadGovernanceFacade, type CurationProposal, exportAtifTrajectory, type HookContext, type HookEffect, isFatalHarnessError, type ProposalEnqueueDecision, type ProposalStatus, RecursionLimitError, renderStructuredInput, ReturnValidationError, runHooksForStage, type WorkloadBudgetStatus, type WorkloadDailyCapsUsd, type WorkloadKind } from "./governance.ts";
+import { type AgentHook, type AtifTrajectoryExport, type BudgetPool, type BudgetPoolSnapshot, computeUsageCostUsd, createWorkloadGovernanceFacade, exportAtifTrajectory, type HookContext, type HookEffect, isFatalHarnessError, RecursionLimitError, renderStructuredInput, ReturnValidationError, runHooksForStage, type WorkloadDailyCapsUsd } from "./governance.ts";
 import { auditSentenceGrounding, DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL, type GroundingAuditOptions, type GroundingAuditResult } from "./grounding.ts";
 import harnessProgram from "./harness.json";
 import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelpers, parseSubagentInvokeArgs, type PersistedHelperInfo, readLatestSystemPromptEpoch, resolveActiveSystemPrompt, runMetaOptimize, runSubagentsParallel } from "./meta-optimize.ts";
@@ -35,6 +35,8 @@ import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./repla
 import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, isJournalStore, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
 import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
 import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
+import { containsHostOnlyRelationWrite, createTraceMemoryFacade, type TraceMemoryFacade } from "./trace-memory.ts";
+import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWorkflowBridge, type DispatchWorkflowResult, type HostDispatchWorkflowRequest } from "./workflow-compiler.ts";
 
 export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText } from "./diagnostics.ts";
 export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
@@ -299,6 +301,7 @@ export interface MetaOptimizeResult {
 
 export interface AgentHostOptions {
   readonly approvalMode?: AgentApprovalMode;
+  readonly attestationSecretKey?: Buffer;
   readonly autoCompactMode?: AgentAutoCompactMode;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
@@ -367,6 +370,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly compileTraceWorkflow: (
+    req: CompileWorkflowRequest
+  ) => Promise<CompileWorkflowResult>;
   readonly consolidateMemory: (request: {
     readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
@@ -393,6 +399,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly steps: number;
   }>;
+  readonly dispatchCompiledWorkflow: (
+    req: HostDispatchWorkflowRequest
+  ) => Promise<DispatchWorkflowResult>;
   readonly exportAtif: () => AtifTrajectoryExport;
   readonly exportDiagnosticBundle: (
     options?: ExportDiagnosticBundleOptions
@@ -453,37 +462,9 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;
-  readonly proposalQueue: {
-    readonly approve: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly enqueue: (request: {
-      readonly allowAutoApply?: boolean;
-      readonly evidenceTx?: number;
-      readonly id: string;
-      readonly kind: string;
-      readonly payload: Readonly<Record<string, unknown>>;
-      readonly proposalKey: string;
-    }) => Promise<{
-      readonly decision: ProposalEnqueueDecision;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly list: (status?: ProposalStatus) => readonly CurationProposal[];
-    readonly reject: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-  };
+  readonly proposalQueue: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["proposalQueue"];
   readonly queryMemory: (programOrJson: unknown) => {
     readonly error?: string;
     readonly ok: boolean;
@@ -518,6 +499,7 @@ export interface AgentHost {
     text: string,
     options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
   ) => Promise<AgentTurnResult>;
+  readonly traceMemory: TraceMemoryFacade;
   readonly verifyContract: () => AgentContractVerification;
   readonly verifySignedSteer: (framedText: string) => {
     readonly ok: boolean;
@@ -531,26 +513,13 @@ export interface AgentHost {
     readonly status: AgentStatus;
     readonly stop: () => void;
   };
-  readonly workloadBudget: {
-    readonly check: (
-      workload: WorkloadKind,
-      requestedUsd: number,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-    readonly recordSpend: (
-      workload: WorkloadKind,
-      costUsd: number,
-      note?: string,
-      dayKey?: string
-    ) => Promise<WorkloadBudgetStatus>;
-    readonly status: (
-      workload: WorkloadKind,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-  };
+  readonly workloadBudget: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["workloadBudget"];
 }
 
 interface ResolvedHostBuildOptions {
+  readonly attestationSecretKey?: Buffer;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly concurrencySemaphore: Semaphore.Semaphore;
@@ -815,6 +784,12 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   try {
     {
       const program = parseJsonIfString(programOrJson);
+      const forbiddenRelation = containsHostOnlyRelationWrite(program);
+      if (forbiddenRelation !== undefined) {
+        {
+          return { "error": `Relation "${forbiddenRelation}" is host-only and cannot be mutated via commitMemory/memory-commit.`, "ok": false, "revision": journal.revision };
+        }
+      }
       const committed = Effect.runSync(journal.commit(program, { ...((idempotencyKey === undefined ? {  } : { idempotencyKey })) }));
       return { ...((committed.deduplicated === true ? { "deduplicated": true } : {  })), "ok": true, "revision": committed.revision, "value": committed.value };
     }
@@ -1325,6 +1300,10 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const __d3 = createWorkloadGovernanceFacade(journal, options.nowMs, options.dailyUsdCap);
   const proposalQueue = __d3.proposalQueue;
   const workloadBudget = __d3.workloadBudget;
+  const traceMemory = createTraceMemoryFacade({ ...(omitUndefined({ "attestationSecretKey": options.attestationSecretKey, "pricingPerMillionTokens": options.pricingPerMillionTokens })), "consolidationCtx": { journal, "pricingKnown": (options.pricingPerMillionTokens !== undefined), "queryLimits": options.queryLimits, tryPromoteWinner }, journal, "l0MaxChars": options.l0MaxChars, "l0MaxEntries": options.l0MaxEntries, "model": options.model, "nowMs": options.nowMs, proposalQueue, workloadBudget });
+  const __d4 = createHostWorkflowBridge({ "executeTool": ((tool, args) => Effect.runPromise(executeGuardedTool(tool, args))), journal, "submitFallback": submitUserMessage });
+  const compileTraceWorkflow = __d4.compileTraceWorkflow;
+  const dispatchCompiledWorkflow = __d4.dispatchCompiledWorkflow;
   const resume = async (resumeOptions: {
       readonly maxSteps?: number;
       readonly reconcile?: boolean;
@@ -1432,14 +1411,11 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
 }));
 };
   const exportDiagnosticBundle = (exportOptions: ExportDiagnosticBundleOptions = {  }): DiagnosticBundle => assembleAgentDiagnosticBundle({ ...(omitUndefined({ "budgetPool": options.budgetPool })), exportOptions, getStatus, getUsageSummary, journal, listHelpers, steeringNonce });
-  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, commitMemory, consolidateMemory, curateContext, decideApproval, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, signUserSteer, steer, submitUserMessage, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget };
+  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, dispatchCompiledWorkflow, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget };
 };
 
 const resolveHostBuildOptions = (opts: AgentHostOptions): ResolvedHostBuildOptions =>
-  ({ ...(omitUndefined({ "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, ...((opts.osc7501 === undefined ? {  } : { "osc7501": opts.osc7501 })), ...((opts.osc7577Resume === undefined ? {  } : { "osc7577Resume": opts.osc7577Resume })), ...((opts.pricingPerMillionTokens === undefined ? {  } : { "pricingPerMillionTokens": opts.pricingPerMillionTokens })), "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "workspace": opts.workspace ?? createNodeWorkspace() });
-
-const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] =>
-  buildInitialAgentConfigFacts(opts);
+  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "workspace": opts.workspace ?? createNodeWorkspace() });
 
 export const createAgentHost = (storeOrOptions?: JournalStore | AgentHostOptions): Effect.Effect<AgentHost, unknown> =>
   Effect.gen(function* () {
@@ -1447,7 +1423,7 @@ export const createAgentHost = (storeOrOptions?: JournalStore | AgentHostOptions
   const journal = yield* openJournal((opts.store ?? new MemoryJournalStore()), stdlib);
   if (journal.revision === 0) {
     {
-      const configFacts = buildInitialConfigFacts(opts);
+      const configFacts = buildInitialAgentConfigFacts(opts);
       const bootstrapProgram = configFacts.length > 0 ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...(configFacts)]] : AGENT_HARNESS_PROGRAM;
       yield* journal.commit(bootstrapProgram);
     }

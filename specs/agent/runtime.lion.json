@@ -2329,6 +2329,53 @@
                   ],
                   [
                     "define",
+                    "forbiddenRelation",
+                    [
+                      "containsHostOnlyRelationWrite",
+                      "program"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "forbiddenRelation",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "return",
+                        {
+                          "error": [
+                            "template",
+                            [
+                              "quote",
+                              "Relation \""
+                            ],
+                            "forbiddenRelation",
+                            [
+                              "quote",
+                              "\" is host-only and cannot be mutated via commitMemory/memory-commit."
+                            ]
+                          ],
+                          "ok": false,
+                          "revision": [
+                            ".",
+                            "journal",
+                            "revision"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
                     "committed",
                     [
                       ".call",
@@ -9760,6 +9807,158 @@
         ],
         [
           "define",
+          "traceMemory",
+          [
+            "createTraceMemoryFacade",
+            [
+              "object/spread",
+              [
+                "...",
+                [
+                  "omitUndefined",
+                  {
+                    "attestationSecretKey": [
+                      ".",
+                      "options",
+                      "attestationSecretKey"
+                    ],
+                    "pricingPerMillionTokens": [
+                      ".",
+                      "options",
+                      "pricingPerMillionTokens"
+                    ]
+                  }
+                ]
+              ],
+              [
+                "prop",
+                "consolidationCtx",
+                {
+                  "journal": "journal",
+                  "pricingKnown": [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "pricingPerMillionTokens"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  "queryLimits": [
+                    ".",
+                    "options",
+                    "queryLimits"
+                  ],
+                  "tryPromoteWinner": "tryPromoteWinner"
+                }
+              ],
+              [
+                "prop",
+                "journal",
+                "journal"
+              ],
+              [
+                "prop",
+                "l0MaxChars",
+                [
+                  ".",
+                  "options",
+                  "l0MaxChars"
+                ]
+              ],
+              [
+                "prop",
+                "l0MaxEntries",
+                [
+                  ".",
+                  "options",
+                  "l0MaxEntries"
+                ]
+              ],
+              [
+                "prop",
+                "model",
+                [
+                  ".",
+                  "options",
+                  "model"
+                ]
+              ],
+              [
+                "prop",
+                "nowMs",
+                [
+                  ".",
+                  "options",
+                  "nowMs"
+                ]
+              ],
+              [
+                "prop",
+                "proposalQueue",
+                "proposalQueue"
+              ],
+              [
+                "prop",
+                "workloadBudget",
+                "workloadBudget"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "__d4",
+          [
+            "createHostWorkflowBridge",
+            {
+              "executeTool": [
+                "lambda",
+                [
+                  "tool",
+                  "args"
+                ],
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "executeGuardedTool",
+                    "tool",
+                    "args"
+                  ]
+                ]
+              ],
+              "journal": "journal",
+              "submitFallback": "submitUserMessage"
+            }
+          ]
+        ],
+        [
+          "define",
+          "compileTraceWorkflow",
+          [
+            ".",
+            "__d4",
+            "compileTraceWorkflow"
+          ]
+        ],
+        [
+          "define",
+          "dispatchCompiledWorkflow",
+          [
+            ".",
+            "__d4",
+            "dispatchCompiledWorkflow"
+          ]
+        ],
+        [
+          "define",
           "resume",
           [
             "ts/async-lambda",
@@ -10761,9 +10960,11 @@
             "auditSentenceGrounding": "auditSentenceGroundingMethod",
             "checkLion": "checkLion",
             "commitMemory": "commitMemory",
+            "compileTraceWorkflow": "compileTraceWorkflow",
             "consolidateMemory": "consolidateMemory",
             "curateContext": "curateContext",
             "decideApproval": "decideApproval",
+            "dispatchCompiledWorkflow": "dispatchCompiledWorkflow",
             "exportAtif": "exportAtif",
             "exportDiagnosticBundle": "exportDiagnosticBundle",
             "exportReplayTurns": "exportReplayTurns",
@@ -10790,6 +10991,7 @@
             "signUserSteer": "signUserSteer",
             "steer": "steer",
             "submitUserMessage": "submitUserMessage",
+            "traceMemory": "traceMemory",
             "verifyContract": "verifyContract",
             "verifySignedSteer": "verifySignedSteer",
             "waitForAgentEvent": "waitForAgentEvent",
@@ -10813,73 +11015,7 @@
       "returns": "AgentHost",
       "runtimeOnly": true,
       "localNames": [
-        "startedAtMs",
-        "hookBlackboard",
-        "returnValidationAttempts",
-        "subagentCounter",
-        "steeringNonce",
-        "steeringPrefix",
-        "spillCounter",
-        "spillOrder",
-        "totalSpillBytes",
-        "recordToolSpill",
-        "capAndSpillOutput",
-        "nextMessageSeq",
-        "nextCompactionSeq",
-        "checkLion",
-        "commitMemory",
-        "queryMemory",
-        "getL0Context",
-        "previewAssuming",
-        "getContext",
-        "getUsageSummary",
-        "getStatus",
-        "getResourceMeter",
-        "curateContext",
-        "requestOverflowCompaction",
-        "buildChildHostOptions",
-        "applyForkBootstrapFacts",
-        "forkSubagent",
-        "recordSubagentRunFact",
-        "executeSubagentFork",
-        "invokeSubagent",
-        "runSubagentInvokeTool",
-        "runTool",
-        "recordFatalIfUncatchable",
-        "collectTailWarnings",
-        "applyReturnAndOutputGuards",
-        "dispatchModelWithBudget",
-        "executeGuardedInfer",
-        "executeGuardedTool",
-        "handlers",
-        "protocol",
-        "osc7501",
-        "osc7577",
-        "submitUserMessage",
-        "previewNextActs",
-        "exportAtif",
-        "exportReplayTurns",
-        "invokeSubagentsParallel",
-        "listHelpers",
-        "mergeSubagent",
-        "verifyContract",
-        "watchStatus",
-        "tryPromoteWinner",
-        "consolidateMemory",
-        "metaOptimize",
-        "signUserSteer",
-        "verifySignedSteer",
-        "pause",
-        "auditSentenceGroundingMethod",
-        "__d3",
-        "proposalQueue",
-        "workloadBudget",
-        "resume",
-        "setApprovalMode",
-        "decideApproval",
-        "steer",
-        "waitForAgentEvent",
-        "exportDiagnosticBundle"
+        "osc7501"
       ]
     },
     {
@@ -10890,6 +11026,11 @@
           [
             "omitUndefined",
             {
+              "attestationSecretKey": [
+                ".",
+                "opts",
+                "attestationSecretKey"
+              ],
               "budgetPool": [
                 ".",
                 "opts",
@@ -10954,6 +11095,16 @@
                     ]
                   ]
                 ]
+              ],
+              "osc7501": [
+                ".",
+                "opts",
+                "osc7501"
+              ],
+              "osc7577Resume": [
+                ".",
+                "opts",
+                "osc7577Resume"
               ],
               "pricingPerMillionTokens": [
                 ".",
@@ -11248,96 +11399,6 @@
           ]
         ],
         [
-          "...",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "opts",
-                  "osc7501"
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              {}
-            ],
-            [
-              "else",
-              {
-                "osc7501": [
-                  ".",
-                  "opts",
-                  "osc7501"
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "...",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "opts",
-                  "osc7577Resume"
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              {}
-            ],
-            [
-              "else",
-              {
-                "osc7577Resume": [
-                  ".",
-                  "opts",
-                  "osc7577Resume"
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "...",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "opts",
-                  "pricingPerMillionTokens"
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              {}
-            ],
-            [
-              "else",
-              {
-                "pricingPerMillionTokens": [
-                  ".",
-                  "opts",
-                  "pricingPerMillionTokens"
-                ]
-              }
-            ]
-          ]
-        ],
-        [
           "prop",
           "queryLimits",
           [
@@ -11388,22 +11449,6 @@
         ]
       ],
       "returns": "ResolvedHostBuildOptions",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "buildInitialAgentConfigFacts",
-        "opts"
-      ],
-      "export": false,
-      "name": "buildInitialConfigFacts",
-      "params": [
-        [
-          "opts",
-          "AgentHostOptions"
-        ]
-      ],
-      "returns": "unknown[]",
       "runtimeOnly": true
     },
     {
@@ -11474,7 +11519,7 @@
               "define",
               "configFacts",
               [
-                "buildInitialConfigFacts",
+                "buildInitialAgentConfigFacts",
                 "opts"
               ]
             ],
@@ -11739,14 +11784,9 @@
         "AtifTrajectoryExport",
         "BudgetPool",
         "BudgetPoolSnapshot",
-        "CurationProposal",
         "HookContext",
         "HookEffect",
-        "ProposalEnqueueDecision",
-        "ProposalStatus",
-        "WorkloadBudgetStatus",
-        "WorkloadDailyCapsUsd",
-        "WorkloadKind"
+        "WorkloadDailyCapsUsd"
       ]
     },
     {
@@ -11860,6 +11900,28 @@
         "runSessionsSearchTool",
         "runShellExecArgs"
       ]
+    },
+    {
+      "from": "./trace-memory.ts",
+      "names": [
+        "containsHostOnlyRelationWrite",
+        "createTraceMemoryFacade"
+      ],
+      "typeNames": [
+        "TraceMemoryFacade"
+      ]
+    },
+    {
+      "from": "./workflow-compiler.ts",
+      "names": [
+        "createHostWorkflowBridge"
+      ],
+      "typeNames": [
+        "CompileWorkflowRequest",
+        "CompileWorkflowResult",
+        "DispatchWorkflowResult",
+        "HostDispatchWorkflowRequest"
+      ]
     }
   ],
   "reExports": [
@@ -11964,10 +12026,10 @@
     "MetaOptimizeIterationScore": "{\n  readonly candidateId: string;\n  readonly costUsd?: number;\n  readonly error?: string;\n  readonly heldOutPassed: number;\n  readonly heldOutTotal: number;\n  readonly prompt: string;\n  readonly rejectedRegression: boolean;\n  readonly rejectionReason?: string;\n  readonly roundHeldOutPassed?: readonly number[];\n  readonly trainPassed: number;\n  readonly trainTotal: number;\n}",
     "MetaOptimizeRequest": "{\n  readonly budgetPool: BudgetPool;\n  readonly heldOutTasks: readonly MetaOptimizeTask[];\n  readonly maxCostRatio?: number;\n  readonly maxIterations?: number;\n  readonly maxStepsPerTask?: number;\n  readonly metaModel?: ModelAdapter;\n  readonly minHeldOutPassRate?: number;\n  readonly promote?: boolean;\n  readonly proposeCandidate?: (context: {\n    readonly bestPrompt: string;\n    readonly failedTrainTrajectories: readonly {\n      readonly answer: string;\n      readonly feedback?: string;\n      readonly taskId: string;\n      readonly trajectory?: SubagentTrajectorySlice;\n    }[];\n    readonly iteration: number;\n  }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;\n  readonly requireNonRegressionPerSeed?: boolean;\n  readonly roundsPerTask?: number;\n  readonly seedHelperDefinitions?: readonly unknown[];\n  readonly seedPrompt?: string;\n  readonly solverModel?: ModelAdapter;\n  readonly trainTasks: readonly MetaOptimizeTask[];\n  readonly validateHelpers?: boolean;\n}",
     "MetaOptimizeResult": "{\n  readonly baselineHeldOutPassed: number;\n  readonly baselineTrainPassed: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly iterations: readonly MetaOptimizeIterationScore[];\n  readonly promoted: boolean;\n  readonly promotionError?: string;\n  readonly revision: number;\n  readonly winningHelperDefinitions: readonly unknown[];\n  readonly winningId: string | null;\n  readonly winningPrompt: string;\n}",
-    "AgentHostOptions": "{\n  readonly approvalMode?: AgentApprovalMode;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n}",
+    "AgentHostOptions": "{\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n}",
     "ForkSubagentOptions": "{\n  readonly shell?: ShellAdapter;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
-    "AgentHost": "{\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: {\n    readonly approve: (\n      id: string,\n      reason?: string\n    ) => Promise<{\n      readonly ok: boolean;\n      readonly proposal?: CurationProposal;\n      readonly revision: number;\n    }>;\n    readonly enqueue: (request: {\n      readonly allowAutoApply?: boolean;\n      readonly evidenceTx?: number;\n      readonly id: string;\n      readonly kind: string;\n      readonly payload: Readonly<Record<string, unknown>>;\n      readonly proposalKey: string;\n    }) => Promise<{\n      readonly decision: ProposalEnqueueDecision;\n      readonly proposal?: CurationProposal;\n      readonly revision: number;\n    }>;\n    readonly list: (status?: ProposalStatus) => readonly CurationProposal[];\n    readonly reject: (\n      id: string,\n      reason?: string\n    ) => Promise<{\n      readonly ok: boolean;\n      readonly proposal?: CurationProposal;\n      readonly revision: number;\n    }>;\n  };\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: {\n    readonly check: (\n      workload: WorkloadKind,\n      requestedUsd: number,\n      dayKey?: string\n    ) => WorkloadBudgetStatus;\n    readonly recordSpend: (\n      workload: WorkloadKind,\n      costUsd: number,\n      note?: string,\n      dayKey?: string\n    ) => Promise<WorkloadBudgetStatus>;\n    readonly status: (\n      workload: WorkloadKind,\n      dayKey?: string\n    ) => WorkloadBudgetStatus;\n  };\n}",
-    "private:ResolvedHostBuildOptions": "{\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n}",
+    "AgentHost": "{\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
+    "private:ResolvedHostBuildOptions": "{\n  readonly attestationSecretKey?: Buffer;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n}",
     "private:InferHandlerResult": "extends AgentModelResponse {\n  readonly __returnValidationRetryFeedback?: string;\n}"
   },
   "types": {
