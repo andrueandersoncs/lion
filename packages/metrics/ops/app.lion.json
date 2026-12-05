@@ -92,7 +92,216 @@
         "begin",
         ["define", "no_bold", ["string/join", ["string/split", "raw", ["quote", "**"]], ["quote", ""]]],
         ["define", "no_code", ["string/join", ["string/split", "no_bold", ["quote", "`"]], ["quote", ""]]],
-        ["string/trim", "no_code"]
+        ["define", "no_ital", ["string/join", ["string/split", "no_code", ["quote", "*"]], ["quote", ""]]],
+        ["string/trim", "no_ital"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "parse_md_links",
+    [
+      "lambda",
+      ["raw"],
+      [
+        "begin",
+        ["define", "parts", ["string/split", "raw", ["quote", "]("]]],
+        [
+          "cond",
+          [
+            ["number/lessThanOrEqualTo", ["array/length", "parts"], 1],
+            { "links": ["array/make"], "text": ["clean_md_inline", "raw"] }
+          ],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "first_part", ["array/head", "parts"]],
+              ["define", "rest_parts", ["array/slice", "parts", 1, ["array/length", "parts"]]],
+              [
+                "define",
+                "acc",
+                [
+                  "array/reduce",
+                  "rest_parts",
+                  { "buf": "first_part", "links": ["array/make"] },
+                  [
+                    "lambda",
+                    ["st", "seg"],
+                    [
+                      "begin",
+                      ["define", "buf", ["object/get", "st", ["quote", "buf"]]],
+                      ["define", "lks", ["object/get", "st", ["quote", "links"]]],
+                      ["define", "close_i", ["string/indexOf", "seg", ["quote", ")"]]],
+                      ["define", "open_parts", ["string/split", "buf", ["quote", "["]]],
+                      [
+                        "cond",
+                        [
+                          ["and", ["number/greaterThan", "close_i", 0], ["number/greaterThan", ["array/length", "open_parts"], 1]],
+                          [
+                            "begin",
+                            ["define", "url", ["string/trim", ["string/slice", "seg", 0, "close_i"]]],
+                            ["define", "after", ["string/slice", "seg", ["number/add", "close_i", 1], ["string/length", "seg"]]],
+                            ["define", "label", ["clean_md_inline", ["array/at", "open_parts", ["number/subtract", ["array/length", "open_parts"], 1]]]],
+                            ["define", "prefix", ["string/join", ["array/slice", "open_parts", 0, ["number/subtract", ["array/length", "open_parts"], 1]], ["quote", "["]]],
+                            ["define", "is_http", ["or", ["string/startsWith", "url", ["quote", "https://"]], ["string/startsWith", "url", ["quote", "http://"]]]],
+                            ["define", "next_links", ["cond", ["is_http", ["array/concat", "lks", ["array/make", { "label": "label", "url": "url" }]]], ["else", "lks"]]],
+                            { "buf": ["string/concat", "prefix", "label", "after"], "links": "next_links" }
+                          ]
+                        ],
+                        ["else", { "buf": ["string/concat", "buf", ["quote", "]("], "seg"], "links": "lks" }]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              { "links": ["object/get", "acc", ["quote", "links"]], "text": ["clean_md_inline", ["object/get", "acc", ["quote", "buf"]]] }
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "parse_pipe_cells",
+    [
+      "lambda",
+      ["ln"],
+      [
+        "begin",
+        ["define", "raw_cells", ["string/split", "ln", ["quote", "|"]]],
+        ["define", "n", ["array/length", "raw_cells"]],
+        ["define", "inner", ["cond", [["number/greaterThan", "n", 2], ["array/slice", "raw_cells", 1, ["number/subtract", "n", 1]]], ["else", "raw_cells"]]],
+        ["array/map", "inner", ["lambda", ["c"], ["object/get", ["parse_md_links", "c"], ["quote", "text"]]]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "is_md_sep_row",
+    [
+      "lambda",
+      ["ln"],
+      [
+        "and",
+        ["string/startsWith", "ln", ["quote", "|"]],
+        ["string/includes", "ln", ["quote", "---"]],
+        ["not", ["string/includes", ["string/toLowerCase", "ln"], ["quote", "a"]]],
+        ["not", ["string/includes", ["string/toLowerCase", "ln"], ["quote", "e"]]],
+        ["not", ["string/includes", ["string/toLowerCase", "ln"], ["quote", "i"]]],
+        ["not", ["string/includes", ["string/toLowerCase", "ln"], ["quote", "o"]]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_md_table",
+    [
+      "lambda",
+      ["table_lines", "bid"],
+      [
+        "begin",
+        ["define", "headers", ["parse_pipe_cells", ["array/head", "table_lines"]]],
+        ["define", "ncols", ["array/length", "headers"]],
+        ["define", "data_lines", ["array/filter", ["array/slice", "table_lines", 1, ["array/length", "table_lines"]], ["lambda", ["r"], ["not", ["is_md_sep_row", "r"]]]]],
+        [
+          "define",
+          "cols",
+          [
+            "array/map",
+            ["array/range", 0, "ncols"],
+            ["lambda", ["ci"], { "key": ["string/concat", ["quote", "c"], ["number/toString", "ci"]], "label": ["array/at", "headers", "ci"] }]
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "array/map",
+            ["array/range", 0, ["array/length", "data_lines"]],
+            [
+              "lambda",
+              ["ri"],
+              [
+                "begin",
+                ["define", "cells", ["parse_pipe_cells", ["array/at", "data_lines", "ri"]]],
+                [
+                  "define",
+                  "entries",
+                  [
+                    "array/concat",
+                    ["array/make", ["array/make", ["quote", "id"], ["string/concat", "bid", ["quote", "-r"], ["number/toString", "ri"]]]],
+                    [
+                      "array/map",
+                      ["array/range", 0, "ncols"],
+                      [
+                        "lambda",
+                        ["ci"],
+                        [
+                          "array/make",
+                          ["string/concat", ["quote", "c"], ["number/toString", "ci"]],
+                          ["cond", [["number/lessThan", "ci", ["array/length", "cells"]], ["array/at", "cells", "ci"]], ["else", ["quote", ""]]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["object/fromEntries", "entries"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "cond",
+          [["and", ["number/greaterThan", "ncols", 0], ["number/greaterThan", ["array/length", "rows"], 0]], ["ui/table", { "columns": "cols", "id": "bid", "rowKey": ["quote", "id"], "rows": "rows" }]],
+          ["else", ["ui/code", { "id": "bid" }, ["string/join", "table_lines", ["quote", "\n"]]]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_md_text_block",
+    [
+      "lambda",
+      ["raw_line", "bid", "is_bullet"],
+      [
+        "begin",
+        ["define", "parsed", ["parse_md_links", "raw_line"]],
+        ["define", "txt", ["object/get", "parsed", ["quote", "text"]]],
+        ["define", "lks", ["array/slice", ["object/get", "parsed", ["quote", "links"]], 0, 4]],
+        ["define", "display_txt", ["cond", ["is_bullet", ["string/concat", ["quote", "• "], "txt"]], ["else", "txt"]]],
+        ["define", "text_node", ["cond", ["is_bullet", ["ui/text", { "className": ["quote", "ops-report-bullet"], "id": ["string/concat", "bid", ["quote", "-t"]] }, "display_txt"]], ["else", ["ui/text", { "id": ["string/concat", "bid", ["quote", "-t"]] }, "display_txt"]]]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", ["array/length", "lks"], 0],
+            [
+              "ui/stack",
+              { "gap": ["quote", "sm"], "id": "bid" },
+              "text_node",
+              [
+                "ui/row",
+                { "gap": ["quote", "sm"], "id": ["string/concat", "bid", ["quote", "-lks"]] },
+                [
+                  "array/map",
+                  ["array/range", 0, ["array/length", "lks"]],
+                  [
+                    "lambda",
+                    ["li"],
+                    [
+                      "begin",
+                      ["define", "lk", ["array/at", "lks", "li"]],
+                      ["ui/link", { "external": true, "href": ["object/get", "lk", ["quote", "url"]], "id": ["string/concat", "bid", ["quote", "-lk-"], ["number/toString", "li"]] }, ["short_text", ["object/get", "lk", ["quote", "label"]], 48]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["else", "text_node"]
+        ]
       ]
     ]
   ],
@@ -117,24 +326,76 @@
             ["define", "non_empty", ["array/filter", "raw_lines", ["lambda", ["ln"], ["number/greaterThan", ["string/length", ["string/trim", "ln"]], 0]]]],
             ["define", "capped", ["array/slice", "non_empty", 0, 90]],
             [
+              "define",
+              "grouped",
+              [
+                "array/reduce",
+                "capped",
+                { "blocks": ["array/make"], "tbl": ["array/make"] },
+                [
+                  "lambda",
+                  ["acc", "raw_ln"],
+                  [
+                    "begin",
+                    ["define", "ln", ["string/trim", "raw_ln"]],
+                    ["define", "blks", ["object/get", "acc", ["quote", "blocks"]]],
+                    ["define", "tbl", ["object/get", "acc", ["quote", "tbl"]]],
+                    [
+                      "cond",
+                      [
+                        ["string/startsWith", "ln", ["quote", "|"]],
+                        { "blocks": "blks", "tbl": ["array/concat", "tbl", ["array/make", "ln"]] }
+                      ],
+                      [
+                        ["number/greaterThan", ["array/length", "tbl"], 0],
+                        { "blocks": ["array/concat", "blks", ["array/make", { "kind": ["quote", "table"], "rows": "tbl" }, { "kind": ["quote", "line"], "text": "ln" }]], "tbl": ["array/make"] }
+                      ],
+                      ["else", { "blocks": ["array/concat", "blks", ["array/make", { "kind": ["quote", "line"], "text": "ln" }]], "tbl": ["array/make"] }]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "rem_tbl", ["object/get", "grouped", ["quote", "tbl"]]],
+            [
+              "define",
+              "blocks",
+              [
+                "cond",
+                [["number/greaterThan", ["array/length", "rem_tbl"], 0], ["array/concat", ["object/get", "grouped", ["quote", "blocks"]], ["array/make", { "kind": ["quote", "table"], "rows": "rem_tbl" }]]],
+                ["else", ["object/get", "grouped", ["quote", "blocks"]]]
+              ]
+            ],
+            [
               "array/map",
-              ["array/range", 0, ["array/length", "capped"]],
+              ["array/range", 0, ["array/length", "blocks"]],
               [
                 "lambda",
                 ["idx"],
                 [
                   "begin",
-                  ["define", "ln", ["string/trim", ["array/at", "capped", "idx"]]],
+                  ["define", "blk", ["array/at", "blocks", "idx"]],
+                  ["define", "bk", ["object/get", "blk", ["quote", "kind"]]],
                   ["define", "bid", ["string/concat", ["quote", "ops-rr-blk-"], ["number/toString", "idx"]]],
                   [
                     "cond",
-                    [["=", "ln", ["quote", "---"]], ["ui/divider", { "id": "bid" }]],
-                    [["string/startsWith", "ln", ["quote", "### "]], ["ui/heading", { "id": "bid", "level": 4 }, ["clean_md_inline", ["string/slice", "ln", 4, ["string/length", "ln"]]]]],
-                    [["string/startsWith", "ln", ["quote", "## "]], ["ui/heading", { "id": "bid", "level": 3 }, ["clean_md_inline", ["string/slice", "ln", 3, ["string/length", "ln"]]]]],
-                    [["string/startsWith", "ln", ["quote", "# "]], ["ui/heading", { "id": "bid", "level": 2 }, ["clean_md_inline", ["string/slice", "ln", 2, ["string/length", "ln"]]]]],
-                    [["string/startsWith", "ln", ["quote", "|"]], ["ui/code", { "id": "bid" }, "ln"]],
-                    [["string/startsWith", "ln", ["quote", "- "]], ["ui/text", { "className": ["quote", "ops-report-bullet"], "id": "bid" }, ["string/concat", ["quote", "• "], ["clean_md_inline", ["string/slice", "ln", 2, ["string/length", "ln"]]]]]],
-                    ["else", ["ui/text", { "id": "bid" }, ["clean_md_inline", "ln"]]]
+                    [["=", "bk", ["quote", "table"]], ["render_md_table", ["object/get", "blk", ["quote", "rows"]], "bid"]],
+                    [
+                      "else",
+                      [
+                        "begin",
+                        ["define", "ln", ["object/get", "blk", ["quote", "text"]]],
+                        [
+                          "cond",
+                          [["=", "ln", ["quote", "---"]], ["ui/divider", { "id": "bid" }]],
+                          [["string/startsWith", "ln", ["quote", "### "]], ["ui/heading", { "id": "bid", "level": 4 }, ["clean_md_inline", ["string/slice", "ln", 4, ["string/length", "ln"]]]]],
+                          [["string/startsWith", "ln", ["quote", "## "]], ["ui/heading", { "id": "bid", "level": 3 }, ["clean_md_inline", ["string/slice", "ln", 3, ["string/length", "ln"]]]]],
+                          [["string/startsWith", "ln", ["quote", "# "]], ["ui/heading", { "id": "bid", "level": 2 }, ["clean_md_inline", ["string/slice", "ln", 2, ["string/length", "ln"]]]]],
+                          [["string/startsWith", "ln", ["quote", "- "]], ["render_md_text_block", ["string/slice", "ln", 2, ["string/length", "ln"]], "bid", true]],
+                          ["else", ["render_md_text_block", "ln", "bid", false]]
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]

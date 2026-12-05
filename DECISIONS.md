@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 568 questions have been decided, 326 records explain them, and of what the records assert, 1721 hold when Lion is run, 0 are broken, 740 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 570 questions have been decided, 328 records explain them, and of what the records assert, 1725 hold when Lion is run, 0 are broken, 742 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -574,6 +574,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
 | 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
+| 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
+| 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
 
 <a id="program-representation"></a>
 
@@ -14040,3 +14042,64 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.j
 - Stated, not checked by running Lion: decided `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 - Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 - Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+
+<a id="duodiscover-stage1-yardsticks-design"></a>
+
+## duodiscover-stage1-yardsticks-design
+
+Now: `duodiscover-stage1-yardstick-fidelity-and-codiscovery`.
+
+- 2026-12-05 `duodiscover-stage1-yardsticks-design`: `duodiscover-stage1-yardstick-fidelity-and-codiscovery` over `naive-min3-and-unscreened-true-eval-only`, `in-core-yardstick-orchestrator`: "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model" (`duodiscover-stage1-yardsticks.json`)
+
+<a id="duodiscover-stage1-yardsticks"></a>
+
+### DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery
+
+Recorded 2026-12-05 in `history/notes/duodiscover-stage1-yardsticks.json`.
+
+**Context.** Promoted directly from research/runs/duodiscover/report.md into Lion's shared SQLite WAL CALM work queue (res-noise-resolved-kendall-fidelity-gate and res-sandboxed-per-target-yardstick-codiscovery).
+
+**Decision.** We will implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model.
+
+**Consequences.** Lands DuoDiscover Stage 1A (Global Rank 13) and Stage 1B (Global Rank 11) in @lionlang/metrics with 0 @lionlang/core LOC, automatically flips all 4 Stage-1 live capability probes in research/probes/capabilities/duodiscover.json to true, and unblocks Stage 2 in Lion's CALM work queue.
+
+**Alternatives considered.**
+
+- Keep naive Math.min over 3 benchmark runs and full true-eval-only candidate evaluation without noise-resolved Kendall-tau fidelity testing or sandboxed per-target yardsticks. Leaves Lion exposed to optimistic timing outliers in benchmarks.ts, offers zero protection against proxy Goodhart reward hacking or rank drift, and caps 8-hour evaluation-bottlenecked search at 28 candidates on Lion's measured 1,006 s check loop.
+- Place yardstick synthesis and fleet orchestration inside @lionlang/core. Violates Lion's in-memory purity guarantee and Goal #2 core minimality.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duodiscover-stage1-yardsticks-design`: `duodiscover-stage1-yardstick-fidelity-and-codiscovery`. "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: rule `duodiscover-stage1-yardsticks-invariant` holds. "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: `duodiscover-stage1-yardsticks-ready` is `supported`. "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model"
+
+<a id="research-ops-hardening-design"></a>
+
+## research-ops-hardening-design
+
+Now: `root-hardened-autonomous-research-and-ops-inspector`.
+
+- 2026-12-05 `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector` over `leave-post-dogfood-gaps-unfixed`: "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control" (`research-ops-hardening.json`)
+
+<a id="research-ops-hardening"></a>
+
+### Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links
+
+Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
+
+**Context.** Follow-up hardening tasks enqueued in Lion's CALM work queue after live browser QA dogfooding on DuoDiscover (arXiv:2610.17184).
+
+**Decision.** We will enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control.
+
+**Consequences.** Eliminates post-dogfooding autonomous research lint leaks, improves spend ledger accuracy, unifies domain taxonomy IDs, and upgrades Mission Control Report Inspector tables and links.
+
+**Alternatives considered.**
+
+- Leave autonomous probe linting, flat $4.00 agy cost fallback, charter formal_methods_verification mismatch, and raw pipe/link markdown in Report Inspector unfixed. Allows lint-failing probes to pass autonomous audits, masks real token spend, splits domain IDs between charter and taxonomy, and leaves raw markdown links and tables in Mission Control.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+- Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+- Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"

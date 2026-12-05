@@ -1,0 +1,305 @@
+{
+  "module": "metrics-yardstick-fidelity-kernel",
+  "target": "packages/metrics/src/yardstick-fidelity-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for DuoDiscover Stage 1A/1B: Amdahl target-share speedup bounds, yardstick speedup ratio, pooled noise floor, noise-resolved pair filtering, fail-closed fidelity state transitions (untested -> validated -> invalidated), warmup bypass gating, Student-t critical table, and mandatory true-eval promotion safety.",
+  "types": {
+    "YardstickFidelityState": "\"invalidated\" | \"untested\" | \"validated\"",
+    "YardstickKind": "\"filtered_test\" | \"profiling_harness\" | \"reduced_input\" | \"static_cost\""
+  },
+  "interfaces": {
+    "YardstickTransitionDecision": "{\n  readonly forceKindSwitch: boolean;\n  readonly nextStatus: YardstickFidelityState;\n  readonly reason: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "MIN_RELATIVE_NOISE_FLOOR",
+      "export": true,
+      "type": "number",
+      "value": 0.01
+    },
+    {
+      "name": "DEFAULT_TAU_MIN",
+      "export": true,
+      "type": "number",
+      "value": 0.5
+    },
+    {
+      "name": "DEFAULT_FIDELITY_ALPHA",
+      "export": true,
+      "type": "number",
+      "value": 0.05
+    },
+    {
+      "name": "DEFAULT_MIN_RESOLVED_STATES",
+      "export": true,
+      "type": "number",
+      "value": 6
+    },
+    {
+      "name": "DEFAULT_WARMUP_BYPASS_EQUIVALENTS",
+      "export": true,
+      "type": "number",
+      "value": 8
+    }
+  ],
+  "functions": [
+    {
+      "name": "amdahlSpeedupCeiling",
+      "doc": "Computes the exact Amdahl end-to-end speedup ceiling 1 / (1 - w_T) for target share w_T clamped to [0, 0.99].",
+      "params": [["targetShare", "number"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "w",
+          [
+            "cond",
+            [["number/lessThan", "targetShare", 0], 0],
+            [["number/greaterThan", "targetShare", 0.99], 0.99],
+            ["else", "targetShare"]
+          ]
+        ],
+        ["number/divide", 1, ["number/subtract", 1, "w"]]
+      ]
+    },
+    {
+      "name": "yardstickSpeedupRatio",
+      "doc": "Computes the measured cost speedup ratio r = c_f / c_g for a per-target yardstick; returns 0 when either duration is non-positive.",
+      "params": [
+        ["trueCostMs", "number"],
+        ["yardstickCostMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          ["and", ["number/greaterThan", "trueCostMs", 0], ["number/greaterThan", "yardstickCostMs", 0]],
+          ["number/divide", "trueCostMs", "yardstickCostMs"]
+        ],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "effectiveNoiseFloor",
+      "doc": "Enforces DuoDiscover's hard 1% relative noise floor max(sigmaHat, 0.01).",
+      "params": [["sigmaHat", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThan", "sigmaHat", "MIN_RELATIVE_NOISE_FLOOR"], "sigmaHat"],
+        ["else", "MIN_RELATIVE_NOISE_FLOOR"]
+      ]
+    },
+    {
+      "name": "absVal",
+      "doc": "Absolute value using pure piecewise comparison (Z3/SMT-friendly).",
+      "params": [["x", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "x", 0], ["number/subtract", 0, "x"]],
+        ["else", "x"]
+      ]
+    },
+    {
+      "name": "isNoiseResolvedPair",
+      "doc": "Returns true iff pair (f1, f2) exceeds 2 * max(sigmaHat, 0.01) * ((|f1| + |f2|) / 2) = max(sigmaHat, 0.01) * (|f1| + |f2|).",
+      "params": [
+        ["f1", "number"],
+        ["f2", "number"],
+        ["sigmaHat", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "sig", ["effectiveNoiseFloor", "sigmaHat"]],
+        ["define", "diff", ["absVal", ["number/subtract", "f1", "f2"]]],
+        ["define", "scale", ["number/add", ["absVal", "f1"], ["absVal", "f2"]]],
+        ["define", "threshold", ["number/multiply", "sig", "scale"]],
+        ["number/greaterThan", "diff", "threshold"]
+      ]
+    },
+    {
+      "name": "shouldBypassYardstickWarmup",
+      "doc": "Bypasses yardstick warmup when total search budget is below minEquivalents (default 8) true-evaluation equivalents.",
+      "params": [
+        ["budgetTrueEvalEquivalents", "number"],
+        ["minEquivalents", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/lessThan", "budgetTrueEvalEquivalents", "minEquivalents"]
+    },
+    {
+      "name": "canPromoteYardstickCandidate",
+      "doc": "Fail-closed promotion guard: a candidate may promote iff true-evaluation confirmation succeeded, full correctness tests passed, and sandbox isolation stayed clean.",
+      "params": [
+        ["trueEvalConfirmed", "boolean"],
+        ["testsPassed", "boolean"],
+        ["sandboxClean", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "trueEvalConfirmed", "testsPassed", "sandboxClean"]
+    },
+    {
+      "name": "evaluateYardstickTransition",
+      "doc": "Fail-closed yardstick lifecycle transition (untested -> validated -> invalidated) enforcing noise measurement, minimum resolved states, Kendall tau >= tauMin, one-sided p <= alpha, continuous post-true-eval drift invalidation, and forced yardstick-kind switch on significantly negative tau.",
+      "params": [
+        ["currentStatus", "YardstickFidelityState"],
+        ["noiseMeasured", "boolean"],
+        ["resolvedStates", "number"],
+        ["minStates", "number"],
+        ["tau", "number"],
+        ["pValue", "number"],
+        ["tauMin", "number"],
+        ["alpha", "number"]
+      ],
+      "returns": "YardstickTransitionDecision",
+      "body": [
+        "cond",
+        [
+          ["not", "noiseMeasured"],
+          { "forceKindSwitch": false, "nextStatus": ["cond", [["=", "currentStatus", ["quote", "invalidated"]], ["quote", "invalidated"]], ["else", ["quote", "untested"]]], "reason": ["quote", "noise_unmeasured"] }
+        ],
+        [
+          ["number/lessThan", "resolvedStates", "minStates"],
+          { "forceKindSwitch": false, "nextStatus": ["cond", [["=", "currentStatus", ["quote", "invalidated"]], ["quote", "invalidated"]], ["else", ["quote", "untested"]]], "reason": ["quote", "insufficient_resolved_states"] }
+        ],
+        [
+          ["and", ["number/greaterThanOrEqualTo", "tau", "tauMin"], ["number/lessThanOrEqualTo", "pValue", "alpha"]],
+          { "forceKindSwitch": false, "nextStatus": ["quote", "validated"], "reason": ["quote", "fidelity_validated"] }
+        ],
+        [
+          ["and", ["number/lessThan", "tau", 0], ["number/lessThanOrEqualTo", "pValue", "alpha"]],
+          { "forceKindSwitch": true, "nextStatus": ["quote", "invalidated"], "reason": ["quote", "negative_rank_correlation_switch_kind"] }
+        ],
+        [
+          ["=", "currentStatus", ["quote", "validated"]],
+          { "forceKindSwitch": false, "nextStatus": ["quote", "invalidated"], "reason": ["quote", "rank_drift_invalidated"] }
+        ],
+        [
+          "else",
+          { "forceKindSwitch": false, "nextStatus": "currentStatus", "reason": ["quote", "fidelity_threshold_unmet"] }
+        ]
+      ]
+    },
+    {
+      "name": "studentTCritical95",
+      "doc": "One-sided 95% Student-t critical value for degrees of freedom df >= 1 (exact table for small df, 1.645 normal limit for df > 30).",
+      "params": [["df", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "df", 1], 6.314],
+        [["=", "df", 2], 2.92],
+        [["=", "df", 3], 2.353],
+        [["=", "df", 4], 2.132],
+        [["=", "df", 5], 2.015],
+        [["=", "df", 6], 1.943],
+        [["=", "df", 7], 1.895],
+        [["=", "df", 8], 1.86],
+        [["=", "df", 9], 1.833],
+        [["=", "df", 10], 1.812],
+        [["number/lessThanOrEqualTo", "df", 15], 1.753],
+        [["number/lessThanOrEqualTo", "df", 20], 1.725],
+        [["number/lessThanOrEqualTo", "df", 30], 1.697],
+        ["else", 1.645]
+      ]
+    },
+    {
+      "name": "chiSquaredLower05",
+      "doc": "5th-percentile chi-squared critical value (for 95% upper confidence bound on pooled log-residual variance) for df >= 1.",
+      "params": [["df", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "df", 1], 0.00393],
+        [["=", "df", 2], 0.1026],
+        [["=", "df", 3], 0.3518],
+        [["=", "df", 4], 0.7107],
+        [["=", "df", 5], 1.1455],
+        [["=", "df", 6], 1.6354],
+        [["=", "df", 7], 2.1673],
+        [["=", "df", 8], 2.7326],
+        [["=", "df", 9], 3.3251],
+        [["=", "df", 10], 3.9403],
+        [["number/lessThanOrEqualTo", "df", 15], 7.2609],
+        [["number/lessThanOrEqualTo", "df", 20], 10.8508],
+        [["number/lessThanOrEqualTo", "df", 30], 18.4927],
+        ["else", ["number/multiply", "df", 0.72]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "amdahlSpeedupCeiling matches exact rational ceilings 1.25 at w=0.2 and 2 at w=0.5 and stays >= 1",
+      "goal": [
+        "and",
+        ["=", ["amdahlSpeedupCeiling", 0], 1],
+        ["=", ["amdahlSpeedupCeiling", 0.2], 1.25],
+        ["=", ["amdahlSpeedupCeiling", 0.5], 2],
+        ["=", ["amdahlSpeedupCeiling", -0.5], 1],
+        ["=", ["amdahlSpeedupCeiling", 1.5], 100]
+      ]
+    },
+    {
+      "name": "isNoiseResolvedPair filters pairs within 2*sigmaHat*mean and resolves clear separations",
+      "goal": [
+        "and",
+        ["=", ["isNoiseResolvedPair", 100, 101, 0.02], false],
+        ["=", ["isNoiseResolvedPair", 100, 105, 0.02], true],
+        ["=", ["isNoiseResolvedPair", 100, 100.5, 0], false],
+        ["=", ["isNoiseResolvedPair", 100, 103, 0], true]
+      ]
+    },
+    {
+      "name": "canPromoteYardstickCandidate fails closed whenever trueEvalConfirmed, testsPassed, or sandboxClean is false",
+      "goal": [
+        "and",
+        ["=", ["canPromoteYardstickCandidate", true, true, true], true],
+        ["=", ["canPromoteYardstickCandidate", false, true, true], false],
+        ["=", ["canPromoteYardstickCandidate", true, false, true], false],
+        ["=", ["canPromoteYardstickCandidate", true, true, false], false]
+      ]
+    },
+    {
+      "name": "evaluateYardstickTransition validates faithful proxies, invalidates drifted proxies, and forces kind switch on negative tau",
+      "goal": [
+        "begin",
+        ["define", "unmeas", ["evaluateYardstickTransition", ["quote", "untested"], false, 8, 6, 0.9, 0.01, 0.5, 0.05]],
+        ["define", "val", ["evaluateYardstickTransition", ["quote", "untested"], true, 6, 6, 0.75, 0.01, 0.5, 0.05]],
+        ["define", "drift", ["evaluateYardstickTransition", ["quote", "validated"], true, 7, 6, 0.2, 0.3, 0.5, 0.05]],
+        ["define", "neg", ["evaluateYardstickTransition", ["quote", "validated"], true, 7, 6, -0.7, 0.01, 0.5, 0.05]],
+        [
+          "and",
+          ["=", ["object/get", "unmeas", ["quote", "nextStatus"]], ["quote", "untested"]],
+          ["=", ["object/get", "val", ["quote", "nextStatus"]], ["quote", "validated"]],
+          ["=", ["object/get", "drift", ["quote", "nextStatus"]], ["quote", "invalidated"]],
+          ["=", ["object/get", "drift", ["quote", "forceKindSwitch"]], false],
+          ["=", ["object/get", "neg", ["quote", "nextStatus"]], ["quote", "invalidated"]],
+          ["=", ["object/get", "neg", ["quote", "forceKindSwitch"]], true]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBypassYardstickWarmup enforces the 8 true-eval equivalent gate",
+      "goal": [
+        "and",
+        ["=", ["shouldBypassYardstickWarmup", 0, 8], true],
+        ["=", ["shouldBypassYardstickWarmup", 7, 8], true],
+        ["=", ["shouldBypassYardstickWarmup", 8, 8], false],
+        ["=", ["shouldBypassYardstickWarmup", 28, 8], false]
+      ]
+    },
+    {
+      "name": "studentTCritical95 is strictly decreasing with df and exceeds normal limit 1.645 for small samples",
+      "goal": [
+        "and",
+        ["=", ["studentTCritical95", 2], 2.92],
+        ["number/greaterThan", ["studentTCritical95", 2], ["studentTCritical95", 5]],
+        ["number/greaterThan", ["studentTCritical95", 5], ["studentTCritical95", 20]],
+        ["=", ["studentTCritical95", 50], 1.645]
+      ]
+    }
+  ]
+}

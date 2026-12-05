@@ -1585,6 +1585,18 @@
       "target": "packages/metrics/src/workloads.ts"
     },
     {
+      "spec": "specs/metrics/yardstick-codiscovery.lion.json",
+      "target": "packages/metrics/src/yardstick-codiscovery.ts"
+    },
+    {
+      "spec": "specs/metrics/yardstick-fidelity-kernel.lion.json",
+      "target": "packages/metrics/src/yardstick-fidelity-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/yardstick-fidelity.lion.json",
+      "target": "packages/metrics/src/yardstick-fidelity.ts"
+    },
+    {
       "spec": "specs/metrics/stamp-dist.lion.json",
       "target": "packages/metrics/stamp-dist.ts"
     },
@@ -2334,6 +2346,9 @@
     "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
     "packages/metrics/src/workloads.ts",
+    "packages/metrics/src/yardstick-codiscovery.ts",
+    "packages/metrics/src/yardstick-fidelity-kernel.ts",
+    "packages/metrics/src/yardstick-fidelity.ts",
     "packages/metrics/stamp-dist.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",

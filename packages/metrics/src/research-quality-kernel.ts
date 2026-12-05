@@ -9,6 +9,7 @@
  * - [prove] evaluateResearchQualityGates requires all 12 mechanical gates to pass before returning passedAll=true and ok tone (proved: true, proof/valid?: true)
  * - [prove] selectResearchRunDecision never commits a failing run and runs at most one self-repair pass (proved: true, proof/valid?: true)
  * - [prove] extractVerdictExcerpt skips **Run:** metadata headers and strips inline markdown from ## Verdict prose (proved: true, proof/valid?: true)
+ * - [prove] estimateResearchRunCostCents uses exact reportedCostUsd when positive, token estimates when agy reports 0, and fallback when tokens are 0 (proved: true, proof/valid?: true)
  */
 
 export interface ResearchQualityChecks {
@@ -228,4 +229,40 @@ export const extractVerdictExcerpt = (reportMd: string): string => {
     return `${(safe).trim()}${"…"}`;
   }
   return cleaned;
+};
+
+/** Computes exact integer cents for a research run: uses reportedCostUsd when > 0, else estimates from token counts (input $1.25/M, output $10.00/M, cache-read $0.31/M, or blended $2.50/M totalTokens) clamped to [1, fallbackCents * 4], else fallbackCents. */
+export const estimateResearchRunCostCents = (reportedCostUsd: number, inputTokens: number, outputTokens: number, cacheReadTokens: number, totalTokens: number, fallbackCents: number): number => {
+  const fb = fallbackCents > 0 ? Math.round(fallbackCents) : 400;
+  const maxCents = fb * 4;
+  const splitToks = inputTokens + (outputTokens + cacheReadTokens);
+  if (reportedCostUsd > 0) {
+    const rawRep = Math.round((reportedCostUsd * 100));
+    if (rawRep < 1) {
+      return 1;
+    }
+    return rawRep;
+  }
+  if (splitToks > 0) {
+    const weighted = (inputTokens * 125) + ((outputTokens * 1000) + (cacheReadTokens * 31));
+    const est = Math.round((weighted / 1_000_000));
+    if (est < 1) {
+      return 1;
+    }
+    if (est > maxCents) {
+      return maxCents;
+    }
+    return est;
+  }
+  if (totalTokens > 0) {
+    const est = Math.round(((totalTokens * 250) / 1_000_000));
+    if (est < 1) {
+      return 1;
+    }
+    if (est > maxCents) {
+      return maxCents;
+    }
+    return est;
+  }
+  return fb;
 };
