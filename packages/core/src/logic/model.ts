@@ -17,7 +17,7 @@ import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
 import { numberSym } from "@/logic/polynomial";
 import { extractRangeBounds, type RangeBounds, SortedColumnIndex } from "@/logic/range-index";
-import { type Constraint, enumerate, fixAll, solve as solveConstraints, type Sort, sortsFor, variable } from "@/logic/solver";
+import { type Constraint, enumerate, fixAll, solve as solveConstraints, solverLimitMsg, type Sort, sortsFor, variable } from "@/logic/solver";
 import { mentioned, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { and, type Cases, concrete as concreteOf, equal, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, not, or, product, type Sym, TRUE } from "@/logic/symbols";
@@ -952,7 +952,7 @@ const shapeChoices = (typed: readonly [string, Cases][]) => {
   let out: (readonly [string, Cases[number]])[][] = [[]];
   for (const [name, cases] of typed) {
     if ((out.length * cases.length) > MOST_WAYS) {
-      throw new LogicError({ "message": `The values no goal binds can be shaped in more than ${MOST_WAYS.toLocaleString("en")} ways together. Narrow their schemas.` });
+      throw new LogicError({ "message": solverLimitMsg("schema shapes", MOST_WAYS.toLocaleString("en")) });
     }
     out = out.flatMap(((sofar) => cases.map(((each) => [...(sofar), ([name, each] as const)]))));
   }

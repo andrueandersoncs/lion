@@ -15,9 +15,10 @@ import { DeferredCall, isPlainObject, LogicForm, LogicVariable } from "@/logic/t
 import { hasReplayableRefinementFields, isInvariantSourceKind, unwrapTransportSource } from "@/logic/transport-kernel";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
+import { proofSpecLogicError } from "@/logic/solver";
 
 const transportError = (subject: string, detail: string): Effect.Effect<never, EvaluationError> =>
-  logicError(`proof/transport error (${subject}): ${detail}.`);
+  Effect.fail(proofSpecLogicError("proof/transport", subject, detail));
 
 const mappedKeyHasVars = (rawKey: string, vars: readonly string[]): boolean => {
   try {

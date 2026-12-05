@@ -311,7 +311,7 @@
               ]
             ]
           ],
-          "a transaction id and a zero-argument lambda"
+          "txId, thunk"
         ],
         "describe": [
           "takes",
@@ -356,7 +356,7 @@
               ["return", ["yield*", ["describeRelation", "db", "relName", "opts"]]]
             ]
           ],
-          "optional relation name and describe options"
+          "[relation, opts]"
         ],
         "excisions": [
           "takes",
@@ -499,7 +499,7 @@
               ]
             ]
           ],
-          "a datom predicate and a zero-argument lambda"
+          "predicate, thunk"
         ],
         "history": [
           "takes",
@@ -593,7 +593,7 @@
               ]
             ]
           ],
-          "an optional relation name"
+          "[relation]"
         ],
         "pull": [
           "takes",
@@ -708,7 +708,7 @@
               ]
             ]
           ],
-          "a relation name, a key value, and a pull pattern"
+          "relation, key, pattern"
         ],
         "search": [
           "takes",
@@ -758,7 +758,7 @@
               ["return", ["yield*", ["searchFulltext", "db", "resolved", "fieldOrQuery", "fOpts"]]]
             ]
           ],
-          "a relation name, a search query string, and optional search options"
+          "relation, query, [opts]"
         ],
         "since": [
           "takes",
@@ -835,7 +835,7 @@
               ]
             ]
           ],
-          "a transaction id and a zero-argument lambda"
+          "txId, thunk"
         ],
         "symbol": [
           "ts/call",
@@ -1071,7 +1071,7 @@
               ]
             ]
           ],
-          "optional start and end transaction ids"
+          "[startTx, endTx]"
         ]
       }
     }

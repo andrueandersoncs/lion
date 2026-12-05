@@ -8,11 +8,11 @@
  */
 
 import { Effect } from "effect";
-import { proofSpecLogicError } from "@/logic/bmc";
 import { dualOp, dualTemporalOp, isValidProductEdgeIndices } from "@/logic/ltl-kernel";
 import { stronglyConnected } from "@/logic/strata";
 import { addMapSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
+import { proofSpecLogicError } from "@/logic/solver";
 
 export interface ParsedLtl {
   readonly atoms: readonly unknown[];

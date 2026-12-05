@@ -40,6 +40,12 @@
       "typeNames": [
         "EvaluationError"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "proofSpecMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -255,21 +261,13 @@
       "body": [
         "return",
         [
-          "template",
+          "proofSpecMsg",
           [
             "quote",
-            "proof/sat invalid formula ("
+            "proof/sat"
           ],
           "kind",
-          [
-            "quote",
-            "): "
-          ],
-          "detail",
-          [
-            "quote",
-            "."
-          ]
+          "detail"
         ]
       ]
     },

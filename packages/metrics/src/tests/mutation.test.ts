@@ -10,6 +10,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
 import { parseMutateArgs } from "../../mutate.ts";
 import {
+  applyReanchorsToMutationsSpec,
   applyReanchorsToSource,
   checkAll,
   findStaleMutations,
@@ -26,6 +27,8 @@ import { between, element, text } from "./generators.ts";
 const around = text(/^[ab \n]{0,12}$/);
 const find = text(/^[xyz]{1,4}$/);
 const replace = text(/^[a-z ]{0,6}$/);
+const specMutName = text(/^[a-z]{4,10}$/);
+const specMutFind = text(/^[a-z0-9_() ]{4,16}$/);
 
 describe("mutated", () => {
   it.prop(
@@ -437,6 +440,88 @@ describe("summarizeMutationVerdicts and parseMutateArgs", () => {
           suggestions[i]?.score ?? 0
         );
       }
+    }
+  );
+
+  it.prop(
+    "applyReanchorsToMutationsSpec updates matching mutation find forms in mutations.lion.json without touching unrelated entries",
+    {
+      mutName: specMutName,
+      nextFind: specMutFind,
+      oldFind: specMutFind,
+      otherName: specMutName,
+    },
+    ({ mutName, nextFind, oldFind, otherName }) => {
+      if (mutName === otherName) {
+        return;
+      }
+      const specText = JSON.stringify(
+        {
+          constants: [
+            {
+              name: "MUTATIONS",
+              value: [
+                "array/make",
+                {
+                  file: ["quote", "packages/core/src/a.ts"],
+                  find: ["quote", oldFind],
+                  name: ["quote", mutName],
+                  replace: ["quote", ""],
+                },
+                {
+                  file: ["quote", "packages/core/src/b.ts"],
+                  find: ["quote", "keep-me"],
+                  name: ["quote", otherName],
+                  replace: ["quote", ""],
+                },
+                [
+                  "object/spread",
+                  ["prop", "name", ["quote", `${mutName}-spread`]],
+                  ["prop", "find", ["quote", oldFind]],
+                  ["...", "EXTRA_TESTS"],
+                ],
+              ],
+            },
+          ],
+          module: "metrics-mutations",
+        },
+        null,
+        2
+      );
+      const res = applyReanchorsToMutationsSpec(specText, [
+        {
+          file: "packages/core/src/a.ts",
+          name: mutName,
+          nextFind,
+          previousFind: oldFind,
+        },
+        {
+          file: "packages/core/src/a.ts",
+          name: `${mutName}-spread`,
+          nextFind,
+          previousFind: oldFind,
+        },
+      ]);
+      expect(res.applied).toBe(2);
+      const parsed = JSON.parse(res.updated) as {
+        constants: Array<{
+          value: Array<Record<string, unknown> | unknown[]>;
+        }>;
+      };
+      const entries = parsed.constants[0]?.value ?? [];
+      expect((entries[1] as { find: unknown }).find).toEqual([
+        "quote",
+        nextFind,
+      ]);
+      expect((entries[2] as { find: unknown }).find).toEqual([
+        "quote",
+        "keep-me",
+      ]);
+      expect((entries[3] as unknown[])[2]).toEqual([
+        "prop",
+        "find",
+        ["quote", nextFind],
+      ]);
     }
   );
 });

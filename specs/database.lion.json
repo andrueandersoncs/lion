@@ -132,7 +132,11 @@
       "names": [
         "applyQueryOptions",
         "assertionProblem",
+        "changeBreaksInvariantMsg",
         "exampleOf",
+        "invariantRejectedMsg",
+        "mergeRuleAggregateMismatchMsg",
+        "mergeRuleColumnMismatchMsg",
         "parseQueryOptions",
         "validateRelationParts"
       ],
@@ -8648,12 +8652,8 @@
                       "invariants"
                     ],
                     [
-                      "template",
-                      "describe",
-                      [
-                        "quote",
-                        " breaks an invariant, so nothing changed."
-                      ]
+                      "changeBreaksInvariantMsg",
+                      "describe"
                     ],
                     "facts",
                     "prev"
@@ -10291,19 +10291,11 @@
                         ]
                       ],
                       [
-                        "template",
-                        [
-                          "quote",
-                          "Every rule that aggregates into \""
-                        ],
+                        "mergeRuleAggregateMismatchMsg",
                         [
                           ".",
                           "relation",
                           "name"
-                        ],
-                        [
-                          "quote",
-                          "\" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but "
                         ],
                         [
                           "show",
@@ -10312,37 +10304,21 @@
                             "rule",
                             "source"
                           ]
-                        ],
-                        [
-                          "quote",
-                          " differs from an earlier rule."
                         ]
                       ]
                     ],
                     [
                       "else",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "\""
-                        ],
+                        "mergeRuleColumnMismatchMsg",
                         [
                           ".",
                           "relation",
                           "name"
                         ],
                         [
-                          "quote",
-                          "\" merges "
-                        ],
-                        [
                           "show",
                           "merge"
-                        ],
-                        [
-                          "quote",
-                          ", so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but "
                         ],
                         [
                           "show",
@@ -10351,10 +10327,6 @@
                             "rule",
                             "source"
                           ]
-                        ],
-                        [
-                          "quote",
-                          " differs."
                         ]
                       ]
                     ]
@@ -17792,7 +17764,9 @@
                 "array/make",
                 "invariant"
               ],
-              "This invariant does not hold, so it was not added."
+              [
+                "invariantRejectedMsg"
+              ]
             ],
             "pipe",
             [

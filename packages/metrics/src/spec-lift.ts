@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isSatisfiesExpression, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
+import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isComputedPropertyName, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isSatisfiesExpression, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
 import type { LionConstantSpec, LionFunctionSpec, LionImportSpec, LionModuleSpec, LionParamSpec, LionReExportSpec } from "./extract-ts-core.ts";
 import { extractLeadingJsDoc, type NamespaceBinding, rewriteSpecNamespaces } from "./spec-lift-helpers.ts";
 
@@ -326,7 +326,7 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   }
   if (isObjectLiteralExpression(node)) {
     {
-      const hasSpread = node.properties.some(((p) => isSpreadAssignment(p)));
+      const hasSpread = node.properties.some(((p) => isSpreadAssignment(p) || (isPropertyAssignment(p) && isComputedPropertyName(p.name))));
       if (hasSpread) {
         {
           const entries = ["object/spread"] as unknown[];
@@ -336,7 +336,11 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
             } else if (isShorthandPropertyAssignment(prop)) {
               (entries).push(["prop", prop.name.text, prop.name.text]);
             } else if (isPropertyAssignment(prop)) {
-              (entries).push(["prop", (isStringLiteral(prop.name) ? prop.name.text : (isIdentifier(prop.name) ? prop.name.text : prop.name.getText(ctx.sf))), liftExpr(prop.initializer, ctx)]);
+              if (isComputedPropertyName(prop.name)) {
+                (entries).push(["computed", liftExpr(prop.name.expression, ctx), liftExpr(prop.initializer, ctx)]);
+              } else {
+                (entries).push(["prop", (isStringLiteral(prop.name) ? prop.name.text : (isIdentifier(prop.name) ? prop.name.text : prop.name.getText(ctx.sf))), liftExpr(prop.initializer, ctx)]);
+              }
             }
           }
           return entries;
@@ -495,10 +499,20 @@ const liftLambdaParams = (params: NodeArray<ParameterDeclaration>, ctx: LiftCtx)
             }
           }
         }
-      } else if (!(((p.type) === undefined))) {
-        (names).push([pNode.getText(ctx.sf), p.type.getText(ctx.sf)]);
       } else {
-        (names).push(pNode.getText(ctx.sf));
+        {
+          const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
+          const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
+          const pName = `${prefix}${pNode.getText(ctx.sf)}${suffix}`;
+          const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : "";
+          if (!(((p.initializer) === undefined))) {
+            (names).push([pName, pType, liftExpr(p.initializer, ctx)]);
+          } else if (pType !== "") {
+            (names).push([pName, pType]);
+          } else {
+            (names).push(pName);
+          }
+        }
       }
       idx += 1;
     }
@@ -654,9 +668,17 @@ const liftStatement = (stmt: Statement, ctx: LiftCtx): unknown => {
   if (isTryStatement(stmt)) {
     {
       const cb = stmt.catchClause;
+      const fb = stmt.finallyBlock;
+      const tryBody = liftBlock(stmt.tryBlock, ctx, false);
+      if (((cb) === undefined) && !(((fb) === undefined))) {
+        return ["try-finally", tryBody, liftBlock(fb, ctx, false)];
+      }
       const errName = !(((cb) === undefined)) && !(((cb.variableDeclaration) === undefined)) ? cb.variableDeclaration.name.getText(ctx.sf) : "_err";
       const catchBody = !(((cb) === undefined)) ? liftBlock(cb.block, ctx, false) : ["block"];
-      return ["try", liftBlock(stmt.tryBlock, ctx, false), errName, catchBody];
+      if (!(((fb) === undefined))) {
+        return ["try", tryBody, errName, catchBody, liftBlock(fb, ctx, false)];
+      }
+      return ["try", tryBody, errName, catchBody];
     }
   }
   if (isThrowStatement(stmt)) {
@@ -798,8 +820,9 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
           const isExp = hasModifier(stmt.modifiers, SyntaxKind.ExportKeyword);
           const key = isExp ? stmt.name.text : `private:${stmt.name.text}`;
           const fullText = stmt.getText(sf);
+          const nameEnd = fullText.indexOf(stmt.name.text) + stmt.name.text.length;
           const braceIdx = fullText.indexOf("{");
-          interfaces[key] = braceIdx >= 0 ? fullText.slice(braceIdx) : "{}";
+          interfaces[key] = (nameEnd >= 0) && (braceIdx >= nameEnd) ? (fullText.slice(nameEnd)).trim() : (braceIdx >= 0 ? fullText.slice(braceIdx) : "{}");
           continue;
         }
       }

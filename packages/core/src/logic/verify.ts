@@ -13,6 +13,7 @@ import { Model } from "@/logic/model";
 import { proveGoal, verifyProof } from "@/logic/proof";
 import { DeferredCall, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
 import { classifyVerdictCode, meetsRequireProven } from "@/logic/verify-kernel";
+import { proofSpecLogicError, proofSpecMsg } from "@/logic/solver";
 
 const VERDICT_NAMES: readonly string[] = ["failed", "incomplete", "assumed", "fuzzed", "proven"];
 
@@ -21,7 +22,7 @@ const SAMPLE_INTS: readonly number[] = [0, 1, -1, 2, -2, 3, -3, 4, 5, -5, 7, 10,
 const SAMPLE_STRINGS: readonly string[] = ["", "a", "ab", "test", "0"];
 
 const verifySpecError = (caller: string, detail: string) =>
-  logicError(`${caller} verification error: ${detail}.`);
+  Effect.fail(proofSpecLogicError(caller, "verification", detail));
 
 /** Deterministic pure 64-bit modular hex digest for interface-split proof cache keys and release certificates. */
 export const fnvHash = (text: string): string => {
@@ -245,7 +246,7 @@ export const verifyReleaseCertificate = (certificate: unknown, artifactText?: st
       const eName = (typeof entry.name) === "string" ? entry.name : entry;
       if ((entry.verdict === "proven") && (entry.proof !== undefined) && (entry.proof !== null)) {
         if (!(verifyProof(entry.proof))) {
-          failures.push(`Kernel proof replay failed for ${eName}.`);
+          failures.push(proofSpecMsg("proof/verify", "replay", String(eName)));
         }
       }
     }

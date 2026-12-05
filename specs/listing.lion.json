@@ -52,6 +52,12 @@
       "names": [
         "isRecursiveInductive"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "solverLimitMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -177,20 +183,16 @@
             "kv",
             "message",
             [
-              "template",
+              "solverLimitMsg",
               [
                 "quote",
-                "A schema that stands for each value it allows may allow at most "
+                "listed values"
               ],
               [
                 ".call",
                 "MOST_LISTED",
                 "toLocaleString",
                 "en"
-              ],
-              [
-                "quote",
-                " values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first."
               ]
             ]
           ]

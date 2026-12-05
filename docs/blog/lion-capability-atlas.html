@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Lion Capability Atlas: Every Package, Spec, Prover, and Primitive in One Live @lionlang/ui App — Lion Blog</title>
+    <meta name="description" content="We swept all 11 Lion packages, clients/python, 445 specs (490 theorems), and 929 commits into an interactive, formally verified @lionlang/ui Capability Atlas live at lionlang.dev/artifacts/capability-atlas.html — with zero information reduced and zero handwritten frontend JS.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/lion-capability-atlas.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/lion-capability-atlas.html">
+    <meta property="og:title" content="The Lion Capability Atlas: Every Package, Spec, Prover, and Primitive in One Live @lionlang/ui App">
+    <meta property="og:description" content="We swept all 11 Lion packages, clients/python, 445 specs (490 theorems), and 929 commits into an interactive, formally verified @lionlang/ui Capability Atlas live at lionlang.dev/artifacts/capability-atlas.html — with zero information reduced and zero handwritten frontend JS.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="The Lion Capability Atlas: Every Package, Spec, Prover, and Primitive in One Live @lionlang/ui App">
+    <meta name="twitter:description" content="We swept all 11 Lion packages, clients/python, 445 specs (490 theorems), and 929 commits into an interactive, formally verified @lionlang/ui Capability Atlas live at lionlang.dev/artifacts/capability-atlas.html — with zero information reduced and zero handwritten frontend JS.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=edcb27ede0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=edcb27ede0"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/lion-capability-atlas.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">The Lion Capability Atlas: Every Package, Spec, Prover, and Primitive in One Live @lionlang/ui App</h1>
+        <p class="blog-lead">We swept all 11 Lion packages, clients/python, 445 specs (490 theorems), and 929 commits into an interactive, formally verified @lionlang/ui Capability Atlas live at lionlang.dev/artifacts/capability-atlas.html — with zero information reduced and zero handwritten frontend JS.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">capabilities</span><span class="blog-tag">ui</span><span class="blog-tag">formal-verification</span><span class="blog-tag">architecture</span><span class="blog-tag">datalog</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=The%20Lion%20Capability%20Atlas%3A%20Every%20Package%2C%20Spec%2C%20Prover%2C%20and%20Primitive%20in%20One%20Live%20%40lionlang%2Fui%20App&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flion-capability-atlas.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/lion-capability-atlas.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>Over 938 commits, Lion has grown from a JSON-based Lisp on Effect into a full-stack language and verification ecosystem spanning <strong>11 workspace packages</strong>, a zero-dependency <strong>Python 3 SDK</strong>, <strong>455 declarative Lion specs</strong> (<strong>490</strong> kernel-verified theorems), <strong>29 special forms</strong>, <strong>207 standard library functions</strong>, <strong>28 kernel-verified proof certificate kinds</strong>, <strong>29 CLI subcommands</strong>, **45 pure JSON <code>ui/*</code> primitives<strong>, </strong>37 modular policy invariants<strong>, and </strong>24 showcase apps**.</p>
+<p>Rather than leaving that full capability inventory trapped in a static wall of Markdown, we published it directly on the live website as the <strong>[Lion Capability Atlas](https://lionlang.dev/artifacts/capability-atlas.html)</strong> (and editable live in <strong>[Lion Studio](https://lionlang.dev/playground.html#preset=capability-atlas)</strong>) — authored 100% as a declarative Lion JSON + Datalog + <code>@lionlang/ui</code> program (<code>packages/examples/capability-atlas.json</code>) and automatically synchronized at build time via <code>specs/site-runtime/capability-atlas-sync.lion.json</code>.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">16</div><div class="blog-metric-label">Capability Families</div><div class="blog-metric-note">Scheme/Racket, Lean, Z3, TLA+, Datalog±, Datomic, Rex, JAZ &amp; Ops</div></div>
+<div class="blog-metric"><div class="blog-metric-value">455 / 490 thms</div><div class="blog-metric-label">Declarative Specs</div><div class="blog-metric-note">108 verified-kernel + 347 compiled-module synced live at build time</div></div>
+<div class="blog-metric"><div class="blog-metric-value">423 items</div><div class="blog-metric-label">Reference Index</div><div class="blog-metric-note">Zero-loss searchable index of every form, fn, cert, CLI, UI, lint &amp; app</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Built purely as Lion JSON + site catalog specs</div></div>
+</div>
+<h2 id="1-four-interactive-views-powered-live-by-lion-datalog">1. Four Interactive Views Powered Live by Lion Datalog</h2>
+<p>Open <strong>Capabilities</strong> in the top navigation bar of <code>lionlang.dev</code> to explore four views backed directly by in-memory Lion Datalog relations (<code>cap_family</code>, <code>pkg_row</code>, <code>ref_section</code>, <code>arch_layer</code>, <code>ui_state</code>) and a live <code>aggregate/sum</code> + <code>proof/prove</code> accounting check:</p>
+<p>- <strong>Capability Atlas (16 Families)</strong>: Filter by pillar (<code>Language &amp; Types</code>, <code>Datalog &amp; Datomic</code>, <code>Lean / Z3 / TLA+</code>, <code>Storage &amp; Cloud</code>, <code>UI, Rex &amp; AI</code>, <code>Self-Hosting, Ops &amp; Quality</code>), filter by workspace package, or search across every feature, symbol, CLI flag, and verified source file path.</p>
+<p>- <strong>Packages &amp; Specs (11 + Python + Skills)</strong>: Visual bar chart of all <code>445</code> declarative specs across packages (<code>@lionlang/metrics</code> 167, <code>@lionlang/core</code> 153 above a 10-file TS host boundary, <code>@lionlang/ui</code> 26, <code>@lionlang/cli</code> 21, <code>@lionlang/repl</code> 19, <code>@lionlang/site-runtime</code> 17, <code>@lionlang/history</code> 14, <code>@lionlang/agent</code> 12, <code>@lionlang/rex</code> 12, <code>@lionlang/typesafe-ai</code> 3, <code>packages/examples</code> 1) plus a clickable Package-to-Capability matrix.</p>
+<p>- <strong>Complete Reference Index (423 Entries)</strong>: Searchable zero-loss drilldowns for all <code>29</code> special forms (+ call dispatch), all <code>207</code> stdlib functions across 15 namespaces (tagged for <code>unsafe</code> and <code>lattice</code>), all <code>28</code> kernel-verified proof certificate kinds (+ release certificate), all <code>29</code> CLI subcommands, all <code>45</code> <code>ui/*</code> primitives &amp; <code>10</code> design-craft skills, all <code>12</code> self-hosted Datalog lint rules, all <code>37</code> modular policy invariants, and all <code>24</code> showcase apps.</p>
+<p>- <strong>Architecture &amp; Audit Notes</strong>: Clickable 3-layer architecture map, the exact 10-file <code>@lionlang/core</code> TypeScript host boundary, live kernel-checked accounting proof, and four code-audit nuances discovered during the sweep.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Checking and formally verifying packages/examples/capability-atlas.json</div><div class="code-block terminal"><pre><code># Verify the Capability Atlas with Lion's static/Datalog linter and formal UI/UX verifier
+bun run packages/cli/dist/bin.mjs check packages/examples/capability-atlas.json
+bun run packages/cli/dist/bin.mjs ui verify packages/examples/capability-atlas.json</code></pre></div></div>
+<h2 id="2-dogfooding-lion-s-formal-ui-verification-browser-physics-oracle">2. Dogfooding Lion's Formal UI Verification &amp; Browser Physics Oracle</h2>
+<p>Because the Capability Atlas is authored directly in Lion JSON and registered in <code>specs/site-runtime/site-catalog.lion.json</code>, every build automatically validates it through Lion's entire website verification pipeline: <code>lion check</code> returns <code>0</code> warnings, <code>verifyUiProgram</code> passes all WCAG 2.1 AA/AAA contrast, ARIA, and unified-craft Datalog rules (<code>hardPassed: true</code>, <code>violations: []</code>, <code>0</code> unverified boundaries), <code>bun run policy</code> enforces <code>site-catalog-sync</code>, and Playwright's <code>browser-overflow.test.ts</code> checks every tab across mobile (<code>375px</code>), desktop (<code>1280px</code>), and the 3-pane Lion Studio split for zero container or glyph overflow.</p>
+<aside class="blog-callout"><div class="blog-callout-title">Code-verified audit findings fixed and documented</div><p>Running a code-grounded sweep also surfaced two concrete discrepancies that we fixed immediately and guarded with tests: <code>specs/json-schema.lion.json</code> now defines <code>FormNotEqual</code> for <code>!=</code> across <code>SPECIAL_FORM_DEF_NAMES</code>, <code>COMMON_FORMS</code>, and <code>SPECIAL_FORM_DEFS</code> (guarded by a <code>$ref</code> &amp; <code>SPECIAL_FORM_NAMES</code> parity property test), and <code>specs/mod-graph.lion.json</code> now accurately documents all 12 implemented <code>GRAPH_SPECS</code> algorithms. The two remaining architectural notes (<code>modules/quantity.ts</code> dimensional exponent algebra without an SI prefix factor table, and Datomic capabilities spanning <code>db/*</code> alongside <code>snapshot</code>/<code>assuming</code>/<code>exciseDatabase</code>) remain documented transparently inside the Atlas.</p></aside>
+<h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
+<ul class="blog-list">
+<li><strong>Live build-time synchronization</strong>: <code>specs/site-runtime/capability-atlas-sync.lion.json</code> dynamically recomputes package spec counts, theorem totals, special forms, stdlib functions, CLI subcommands, UI primitives/skills, modular policy invariants, showcase apps, and the <code>@lionlang/core</code> TypeScript host boundary during <code>build-artifacts.ts</code> (enforced by <code>build-artifacts.ts --check</code>), while prose family descriptions remain curated in <code>packages/examples/capability-atlas.json</code>.</li>
+<li><strong>Payload footprint</strong>: Storing all 16 full-text families and 424 reference items inside one zero-loss JSON artifact keeps the page 100% offline-exportable with zero network calls at the cost of a ~877 KB standalone HTML payload.</li>
+<li><strong>Zero <code>@lionlang/core</code> complexity growth</strong>: Adding <code>FormNotEqual</code> to <code>specs/json-schema.lion.json</code> and updating <code>specs/mod-graph.lion.json</code> JSDoc had <code>0</code> delta across core code lines, functions, paths, and nesting-weighted decisions.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=The%20Lion%20Capability%20Atlas%3A%20Every%20Package%2C%20Spec%2C%20Prover%2C%20and%20Primitive%20in%20One%20Live%20%40lionlang%2Fui%20App&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flion-capability-atlas.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

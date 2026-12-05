@@ -11,7 +11,7 @@ import { Delayed } from "@/evaluation/special-forms/delay";
 import { type NumberSym, numberSym, numeratorOf, type PolyComparison, polyMul, polySub, polySubstitute, polyTrySub, solveUnivariateQuadratic } from "@/logic/polynomial";
 import { flipOp } from "@/logic/polynomial-ops";
 import { isPredicate, listWithoutMost, namesItself, notAShape, openWithoutRest } from "@/logic/reasons";
-import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
+import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, solverLimitMsg, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
 import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, sameValue, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
 import { add, compare, divide, isNumber, multiply, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
 import { isRecursiveInductive, mentionsInductiveName } from "@/logic/fit";
@@ -96,7 +96,7 @@ export const FALSE: Formula = [];
 export const MOST_WAYS = 4096;
 
 export const tooManyWays = () =>
-  new LogicError({ "message": `The goals about values no goal binds split into more than ${MOST_WAYS.toLocaleString("en")} cases. Narrow the question.` });
+  new LogicError({ "message": solverLimitMsg("case splits", MOST_WAYS.toLocaleString("en")) });
 
 const positive = (r: Rational): Rational =>
   r.n < 0n ? negate(r) : r;

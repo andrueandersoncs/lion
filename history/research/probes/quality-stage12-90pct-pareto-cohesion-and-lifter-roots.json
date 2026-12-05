@@ -1,0 +1,54 @@
+[
+  {
+    "area": "metrics",
+    "case": "stage12-lifter-and-reanchor-roots",
+    "program": [
+      "begin",
+      ["define", "liftSrc", ["repo/read", "specs/metrics/spec-lift.lion.json"]],
+      ["define", "mutSrc", ["repo/read", "packages/metrics/mutate.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "liftSrc", "try-finally"],
+            ["string/includes", "liftSrc", "isComputedPropertyName"],
+            ["string/includes", "mutSrc", "mutations.lion.json"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage12-sub30-messages-and-cohesion",
+    "program": [
+      "begin",
+      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "consts", ["object/get", "qrSpec", "constants"]],
+      ["define", "msgOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "MESSAGE_READINGS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 300]]]]],
+      [
+        "cond",
+        ["msgOk", ["quote", "enforced"]],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage12-sub18-extraction-wave",
+    "program": [
+      "begin",
+      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "consts", ["object/get", "qrSpec", "constants"]],
+      ["define", "bpsOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "UNEXTRACTED_SURFACE_BPS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 1800]]]]],
+      [
+        "cond",
+        ["bpsOk", ["quote", "enforced"]],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -340,7 +340,7 @@ export const evaluateRetract = ([_, ...parts]: typeof RetractFormSchema.Type, pa
   return yield* mutateDatabase(((db) => retract(db, [...(values), ...(forms)])));
 });
 
-/** ["query", goal, options?]; options are read as written, not evaluated. Outside of rules/assuming it runs right away; inside rules, find, or assuming it evaluates against the active (or hypothetical) database. */
+/** ["query", goal, options?]; options stay unevaluated, not evaluated. Outside of rules/assuming it runs right away; inside rules, find, or assuming it evaluates against the active (or hypothetical) database. */
 export const evaluateQuery = ([_, goal, options]: typeof QueryFormSchema.Type, part: Part = evaluate) =>
   Effect.gen(function* () {
   const goalValue = yield* writing(part(goal));
