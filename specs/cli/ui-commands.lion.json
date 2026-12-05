@@ -538,55 +538,27 @@
           "try",
           [
             "block",
-            [
-              "define",
-              "chunks",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "Buffer[]"
-              ]
-            ],
+            ["define", "chunks", ["as", ["array/make"], "Buffer[]"]],
+            ["let", "totalBytes", 0, "number"],
             [
               "for-await",
               "c",
               "req",
               [
                 "block",
+                ["define", "buf", ["cond", [[".call", ["global", "Buffer"], "isBuffer", "c"], "c"], ["else", [".call", ["global", "Buffer"], "from", "c"]]]],
+                ["set!", "totalBytes", ["number/add", "totalBytes", [".", "buf", "byteLength"]]],
                 [
-                  ".call",
-                  "chunks",
-                  "push",
+                  "if",
+                  ["number/greaterThan", "totalBytes", "LOOPBACK_HTTP_MAX_BODY_BYTES"],
                   [
-                    "cond",
-                    [
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Buffer"
-                        ],
-                        "isBuffer",
-                        "c"
-                      ],
-                      "c"
-                    ],
-                    [
-                      "else",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Buffer"
-                        ],
-                        "from",
-                        "c"
-                      ]
-                    ]
+                    "block",
+                    [".call", "res", "writeHead", 413, { "Cache-Control": ["quote", "no-store"], "Content-Type": ["quote", "application/json"], "X-Content-Type-Options": ["quote", "nosniff"] }],
+                    [".call", "res", "end", ["quote", "{\"error\":\"Request body exceeds 256 KB limit.\"}"]],
+                    ["return"]
                   ]
-                ]
+                ],
+                [".call", "chunks", "push", "buf"]
               ]
             ],
             [
@@ -835,17 +807,9 @@
     {
       "body": [
         "begin",
-        [
-          "define",
-          "rootDir",
-          [
-            "resolveFsPath",
-            [
-              "fileURLToPath",
-              "replDirUrl"
-            ]
-          ]
-        ],
+        ["define", "rootDir", ["resolveFsPath", ["fileURLToPath", "replDirUrl"]]],
+        ["define", "isLoopbackBind", ["isLoopbackHost", "hostName"]],
+        ["let", "boundPort", "portNum", "number"],
         [
           "define",
           "server",
@@ -861,6 +825,35 @@
               ],
               [
                 "begin",
+                [".call", "res", "setHeader", ["quote", "X-Content-Type-Options"], ["quote", "nosniff"]],
+                [".call", "res", "setHeader", ["quote", "Referrer-Policy"], ["quote", "no-referrer"]],
+                [".call", "res", "setHeader", ["quote", "X-Frame-Options"], ["quote", "DENY"]],
+                [".call", "res", "setHeader", ["quote", "Cross-Origin-Resource-Policy"], ["quote", "same-origin"]],
+                [
+                  "if",
+                  "isLoopbackBind",
+                  [
+                    "block",
+                    ["define", "hostHdr", ["cond", [["=", ["typeof", [".", [".", "req", "headers"], "host"]], ["quote", "string"]], [".", [".", "req", "headers"], "host"]], ["else", ["quote", ""]]]],
+                    ["define", "originHdr", ["cond", [["=", ["typeof", [".", [".", "req", "headers"], "origin"]], ["quote", "string"]], [".", [".", "req", "headers"], "origin"]], ["else", ["quote", ""]]]],
+                    ["define", "secFetchSite", ["cond", [["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]], "string"]], ["else", ["quote", ""]]]],
+                    ["define", "hostOk", ["isExactLoopbackHostHeader", "hostHdr", "boundPort"]],
+                    ["define", "crossSite", ["isCrossSiteFetchMetadata", "secFetchSite"]],
+                    ["define", "hasOrigin", ["number/greaterThan", [".", [".call", "originHdr", "trim"], "length"], 0]],
+                    ["define", "originSame", ["and", "hasOrigin", ["isSameLoopbackOrigin", "originHdr", "boundPort"]]],
+                    ["define", "verdict", ["classifyLoopbackHttpAdmission", "hostOk", "crossSite", "hasOrigin", "originSame", false, false, true]],
+                    [
+                      "if",
+                      ["!=", "verdict", ["quote", "admit"]],
+                      [
+                        "block",
+                        [".call", "res", "writeHead", ["loopbackAdmissionStatusCode", "verdict"], { "Cache-Control": ["quote", "no-store"], "Content-Type": ["quote", "application/json"] }],
+                        [".call", "res", "end", [".call", ["global", "JSON"], "stringify", { "error": "verdict" }]],
+                        ["return"]
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "define",
                   "rawUrl",
@@ -1115,6 +1108,10 @@
             ]
           ]
         ],
+        ["set!", [".", "server", "headersTimeout"], "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"],
+        ["set!", [".", "server", "requestTimeout"], "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"],
+        ["set!", [".", "server", "keepAliveTimeout"], "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"],
+        ["set!", [".", "server", "maxConnections"], "LOOPBACK_HTTP_MAX_CONNECTIONS"],
         [
           "ts/await",
           [
@@ -1156,6 +1153,8 @@
             ]
           ]
         ],
+        ["define", "addr", [".call", "server", "address"]],
+        ["if", ["and", ["!=", "addr", ["null"]], ["=", ["typeof", "addr"], ["quote", "object"]]], ["set!", "boundPort", [".", "addr", "port"]]],
         [
           "return",
           "server"
@@ -1558,11 +1557,27 @@
       "from": "@lionlang/rex",
       "names": [
         "buildRexCallbackProgram",
+        "classifyLoopbackHttpAdmission",
         "createOsc7501Reporter",
         "createOsc7577Reporter",
+        "isCrossSiteFetchMetadata",
+        "isExactLoopbackHostHeader",
+        "isSameLoopbackOrigin",
+        "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
+        "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
+        "LOOPBACK_HTTP_MAX_BODY_BYTES",
+        "LOOPBACK_HTTP_MAX_CONNECTIONS",
+        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
+        "loopbackAdmissionStatusCode",
         "openInRexBrowser",
         "runRexCliAction",
         "startRexBridge"
+      ]
+    },
+    {
+      "from": "./admission.ts",
+      "names": [
+        "isLoopbackHost"
       ]
     },
     {

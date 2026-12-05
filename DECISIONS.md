@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 583 questions have been decided, 339 records explain them, and of what the records assert, 1778 hold when Lion is run, 0 are broken, 755 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 584 questions have been decided, 340 records explain them, and of what the records assert, 1782 hold when Lion is run, 0 are broken, 756 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -589,6 +589,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 
 <a id="program-representation"></a>
 
@@ -14504,3 +14505,36 @@ Now: `single-source-json-schema-derivation`.
 Now: `verified-kernel-capability-tables`.
 
 - 2026-12-05 `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`: "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="loopback-http-guard-hardening-design"></a>
+
+## loopback-http-guard-hardening-design
+
+Now: `unified-verified-loopback-http-guard`.
+
+- 2026-12-05 `loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard` over `x-lion-ops-header-only`, `duplicated-ad-hoc-server-checks`: "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers" (`loopback-http-guard-hardening.json`)
+
+<a id="loopback-http-guard-hardening"></a>
+
+### Unified verified loopback HTTP admission guard across all 4 local Lion servers
+
+Recorded 2026-12-05 in `history/notes/loopback-http-guard-hardening.json`.
+
+**Context.** Live auditing Lion HEAD during the PostHog/coherence study uncovered DNS-rebinding HTTP 200 responses, cross-port localhost CORS reflection, wildcard ACAO: * cross-site POST /v1/eval execution, query-param API token auth, and missing HTTP server timeouts/body caps across all 4 local Lion HTTP servers.
+
+**Decision.** We will enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Eliminates DNS-rebinding, cross-site web, cross-port local CORS, query-param token leakage, and Slowloris/unbounded-body exposure across ops-server.ts, cli/server.ts, rex/bridge.ts, and cli/ui-commands.ts with 0 @lionlang/core LOC, flipping both PostHog/coherence loopback capability probes to true.
+
+**Alternatives considered.**
+
+- Patch only ops-server.ts X-Lion-Ops header without Host pinning, bearer token, Fetch Metadata, or fixing the other 3 servers. The PostHog/coherence host audit and formal proof refuted X-Lion-Ops-only protection ({has_x_header: 1, admitted: 1}) and exposed live DNS-rebinding, cross-site eval (ACAO: *), query-param token leakage, and unbounded proxy body accumulation across all 4 local Lion servers.
+- Duplicate ad-hoc Host/CORS/token checks independently inside each of the 4 server modules. Duplicating security predicates across 4 servers creates drift and violates Lion's single-source verified-kernel rule; one kernel-proved spec in @lionlang/rex shared by @lionlang/rex, @lionlang/cli, and @lionlang/metrics eliminates the entire problem class.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: rule `loopback-http-guard-hardening-invariant` holds. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: `loopback-http-verified-kernel` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: `loopback-http-all-four-servers-hardened` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: `loopback-http-live-shell-bearer-auth` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"

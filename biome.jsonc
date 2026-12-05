@@ -488,6 +488,7 @@
       "!packages/rex/src/cli-contract-kernel.ts",
       "!packages/rex/src/client.ts",
       "!packages/rex/src/index.ts",
+      "!packages/rex/src/loopback-http-kernel.ts",
       "!packages/rex/src/lua-kernel.ts",
       "!packages/rex/src/mcp-kernel.ts",
       "!packages/rex/src/osc-kernel.ts",
