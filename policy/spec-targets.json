@@ -1433,6 +1433,18 @@
       "target": "packages/metrics/src/queue-cli.ts"
     },
     {
+      "spec": "specs/metrics/ratchet-baseline-engine.lion.json",
+      "target": "packages/metrics/src/ratchet-baseline-engine.ts"
+    },
+    {
+      "spec": "specs/metrics/ratchet-floor-kernel.lion.json",
+      "target": "packages/metrics/src/ratchet-floor-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/ratchet-retire-cli.lion.json",
+      "target": "packages/metrics/src/ratchet-retire-cli.ts"
+    },
+    {
       "spec": "specs/metrics/reach-health-kernel.lion.json",
       "target": "packages/metrics/src/reach-health-kernel.ts"
     },
@@ -2376,6 +2388,9 @@
     "packages/metrics/src/quality-metrics-kernel.ts",
     "packages/metrics/src/quality.ts",
     "packages/metrics/src/queue-cli.ts",
+    "packages/metrics/src/ratchet-baseline-engine.ts",
+    "packages/metrics/src/ratchet-floor-kernel.ts",
+    "packages/metrics/src/ratchet-retire-cli.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
     "packages/metrics/src/reach-map-merge-kernel.ts",

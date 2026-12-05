@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 588 questions have been decided, 344 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 762 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1806 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -594,6 +594,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`shrink-only-ratchet-baseline-and-invariant-floor-design`](#shrink-only-ratchet-baseline-and-invariant-floor-design) | `verified-shrink-only-baseline-and-invariant-floor` | [SHA-256 verified shrink-only ratchet baseline and invariant-floor anti-demotion policy](#shrink-only-ratchet-baseline-and-invariant-floor) |
 
 <a id="program-representation"></a>
 
@@ -14684,3 +14685,36 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="shrink-only-ratchet-baseline-and-invariant-floor-design"></a>
+
+## shrink-only-ratchet-baseline-and-invariant-floor-design
+
+Now: `verified-shrink-only-baseline-and-invariant-floor`.
+
+- 2026-12-05 `shrink-only-ratchet-baseline-and-invariant-floor-design`: `verified-shrink-only-baseline-and-invariant-floor` over `cardinality-only-overwritten-baseline`, `unguarded-mutable-policy-ceilings`: "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC" (`shrink-only-ratchet-baseline-and-invariant-floor.json`)
+
+<a id="shrink-only-ratchet-baseline-and-invariant-floor"></a>
+
+### SHA-256 verified shrink-only ratchet baseline and invariant-floor anti-demotion policy
+
+Recorded 2026-12-05 in `history/notes/shrink-only-ratchet-baseline-and-invariant-floor.json`.
+
+**Context.** The PostHog/coherence research audit uncovered 62 hardcoded mutable policy ceilings/floors across 4 Lion policy modules (quality-ratchet.ts, outer-host-boundary.json, policy-modularity.ts, tooling-file-size-ceiling.ts) with zero shrink-only set-inclusion history or invariant-floor anti-demotion enforcement, while proving that Coherence's own cardinality-only file baseline and unprotected retraction verb can be bypassed via key-swaps and retractions.
+
+**Decision.** We will implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC.
+
+**Consequences.** Adds a verified-kernel (specs/metrics/ratchet-floor-kernel.lion.json), a 9-check Lion formal and TLA+ model (packages/metrics/ratchet-floor-tla.lion.json), a spec-extracted baseline and invariant-floor engine (specs/metrics/ratchet-baseline-engine.lion.json), append-only SHA-256 ledgers (policy/ratchet-baseline.json and policy/invariant-floor.json), Datalog enforcement in quality-ratchet, and one-command retirement/snapshot flags in bun run policy with 0 @lionlang/core LOC, flipping both posthog-coherence ratchet/floor capability probes to true.
+
+**Alternatives considered.**
+
+- Check only baseline key cardinality (count > lastCount) on a single overwritten baseline JSON file and allow retracting baseline decisions. The PostHog/coherence study formally refuted cardinality-only baselines with solver counterexample {retained:0, removed:1, added:1} (key-swap bypass) and caught unprotected baseline retraction in a 3-state proof/bmc trace; true set inclusion over immutable append-only SHA-256 snapshots intersected oldest-first is required.
+- Keep Lion's 62 mutable policy ceilings/floors and policy/invariants/*.json rules unguarded against silent in-place edits or key-name-only floors that block legitimate refactors. Unprotected ceilings permit silent widening or policy deletion without an auditable decision, while name-only floors create rename friction during refactoring; tracking canonical enforces signatures allows automatic safe rename recognition alongside a one-command history decision retirement flow.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shrink-only-ratchet-baseline-and-invariant-floor-design`: `verified-shrink-only-baseline-and-invariant-floor`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `shrink-only-ratchet-baseline-and-invariant-floor-invariant` holds. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: `ratchet-verified-kernel-and-tla` is `supported`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: `ratchet-shrink-only-baseline-ledger` is `supported`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: `ratchet-invariant-floor-and-retire-cli` is `supported`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"

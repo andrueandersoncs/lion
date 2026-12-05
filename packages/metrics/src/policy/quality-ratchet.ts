@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { analyzeConceptualCorpus, analyzeSpecCorpus, analyzeTypeScriptCorpus, walkRepoFiles } from "../quality-analysis.ts";
 import { listNonTestPackageTs } from "../quality-inventory.ts";
+import { auditRepoInvariantFloor, auditRepoShrinkOnlyBaseline } from "../ratchet-baseline-engine.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export const CROSS_SPEC_CLONE_CEILING: number = 0;
@@ -132,6 +133,22 @@ export const collectQualityRatchetAtoms = (repoRoot: string): readonly unknown[]
       }
     }
   }
+  const shrinkOnlyBaseline = auditRepoShrinkOnlyBaseline(repoRoot);
+  if (shrinkOnlyBaseline !== undefined) {
+    for (const s of shrinkOnlyBaseline.scopes) {
+      atoms.push(["shrink_only_baseline_verified", ["quote", s.scope], s.entryCount, s.effectiveKeys.length]);
+    }
+    for (const v of shrinkOnlyBaseline.violations) {
+      atoms.push(["shrink_only_baseline_violation", ["quote", v.scope], ["quote", v.kind], ["quote", v.detail]]);
+    }
+  }
+  const invariantFloor = auditRepoInvariantFloor(repoRoot);
+  if (invariantFloor !== undefined) {
+    atoms.push(["invariant_floor_verified", invariantFloor.ceilingCount, invariantFloor.policyRuleCount, invariantFloor.snapshotCount]);
+    for (const v of invariantFloor.violations) {
+      atoms.push(["invariant_floor_violation", ["quote", v.id], ["quote", v.kind], ["quote", v.detail]]);
+    }
+  }
   return atoms;
 };
 
@@ -159,6 +176,33 @@ export const qualityRatchetExtension: PolicyExtensionSpec = { "collectAtoms": ((
   }
   if (violation.kind === "quality-unextracted-surface-ceiling") {
     return `extract pure or thin modules into specs/**/*.lion.json (${violation.detail})`;
+  }
+  if (violation.kind === "shrink-only-baseline-hash-mismatch") {
+    return `restore unmodified SHA-256 baseline snapshot in policy/ratchet-baseline.json (${violation.detail})`;
+  }
+  if (violation.kind === "shrink-only-baseline-widened") {
+    return `remove keys outside oldest-first shrink-only baseline intersection for ${violation.subject} (${violation.detail})`;
+  }
+  if (violation.kind === "shrink-only-baseline-retraction-blocked") {
+    return `do not retract shrink-only baseline decisions without a verified history/notes/ override citing every widened key (${violation.detail})`;
+  }
+  if (violation.kind === "shrink-only-baseline-missing-citation") {
+    return `cite a valid history/notes/<slug>.json decision naming every widened key (${violation.detail})`;
+  }
+  if (violation.kind === "invariant-floor-hash-mismatch") {
+    return `restore unmodified SHA-256 snapshot in policy/invariant-floor.json or run \`bun run policy --ratchet-snapshot\` (${violation.detail})`;
+  }
+  if (violation.kind === "invariant-floor-ceiling-widened") {
+    return `revert ceiling widening / floor lowering for ${violation.subject} or run \`bun run policy --retire-floor ${violation.subject} --reason "..."\` (${violation.detail})`;
+  }
+  if (violation.kind === "invariant-floor-policy-demoted") {
+    return `restore deleted policy rule ${violation.subject}, preserve its enforces target on rename, or retire via \`bun run policy --retire-floor ${violation.subject} --reason "..."\` (${violation.detail})`;
+  }
+  if (violation.kind === "invariant-floor-retraction-blocked") {
+    return `do not retract invariant-floor snapshots without a verified history/notes/ override citing every affected ID (${violation.detail})`;
+  }
+  if (violation.kind === "invariant-floor-missing-citation") {
+    return `cite a valid history/notes/<slug>.json decision naming ${violation.subject} (${violation.detail})`;
   }
   return undefined;
 }), "name": "quality-ratchet" };
