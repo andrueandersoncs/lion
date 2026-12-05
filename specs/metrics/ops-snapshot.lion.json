@@ -30,6 +30,11 @@
       "typeNames": ["SharedQueueSessionHandle"]
     },
     {
+      "from": "./research-deep-dive.ts",
+      "names": ["readPersistedResearchRuns"],
+      "typeNames": ["AutonomousResearchRunReport"]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": ["defaultResearchLedgerPath", "readResearchLedgerSnapshot"]
     },
@@ -65,7 +70,7 @@
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
     "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weeklyCapCents: number;\n}",
     "OpsBranchSummary": "{\n  readonly researchBranches: readonly string[];\n  readonly workerBranches: readonly string[];\n}",
-    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly AutonomousResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -391,7 +396,7 @@
       "async": true,
       "doc": "Collects a complete read-only Mission Control snapshot of Lion's work queue, active leases, scope locks, telemetry, friction events, worker runs, MAP-Elites frontier, research budget, inbox, roadmap, branches, and managed processes.",
       "params": [
-        ["options", "{\n  readonly cachedRoadmap?: readonly RoadmapCandidateItem[] | undefined;\n  readonly handle?: SharedQueueSessionHandle | undefined;\n  readonly includeRoadmap?: boolean | undefined;\n  readonly processes?: readonly OpsManagedProcess[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n} = {}"]
+        ["options", "{\n  readonly cachedRoadmap?: readonly RoadmapCandidateItem[] | undefined;\n  readonly handle?: SharedQueueSessionHandle | undefined;\n  readonly includeRoadmap?: boolean | undefined;\n  readonly processes?: readonly OpsManagedProcess[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly roadmapLoaded?: boolean | undefined;\n  readonly storePath?: string | undefined;\n} = {}"]
       ],
       "returns": "Promise<OpsSnapshot>",
       "runtimeOnly": true,
@@ -558,7 +563,7 @@
           ]
         ],
         ["let", "roadmap", ["??", [".", "options", "cachedRoadmap"], ["array/make"]], "readonly RoadmapCandidateItem[]"],
-        ["let", "roadmapLoaded", ["!=", [".", "options", "cachedRoadmap"], ["undefined"]], "boolean"],
+        ["let", "roadmapLoaded", ["or", ["=", [".", "options", "roadmapLoaded"], true], ["!=", [".", "options", "cachedRoadmap"], ["undefined"]]], "boolean"],
         [
           "if",
           ["=", [".", "options", "includeRoadmap"], true],
@@ -585,6 +590,7 @@
             "inboxItems": ["readResearchInbox", "repoRoot"],
             "mergeItems": "mergeItems",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
+            "researchRuns": ["readPersistedResearchRuns", "repoRoot"],
             "roadmap": "roadmap",
             "roadmapLoaded": "roadmapLoaded",
             "scopeLocks": "scopeLocks",

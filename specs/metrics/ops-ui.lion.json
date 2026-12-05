@@ -46,9 +46,9 @@
     }
   ],
   "interfaces": {
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n}",
+    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly researchMaxRepairs: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
-    "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly drafts: OpsDraftState;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
+    "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly drafts: OpsDraftState;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
   "constants": [
     {
@@ -110,6 +110,9 @@
           "inboxNotes": ["quote", ""],
           "inboxTitle": ["quote", ""],
           "inboxUrl": ["quote", ""],
+          "researchMaxRepairs": ["quote", "2"],
+          "researchModel": ["quote", "gemini-4-neon-high"],
+          "researchRunner": ["quote", "agy"],
           "taskBlockedBy": ["quote", ""],
           "taskId": ["quote", ""],
           "taskMagnitude": ["quote", "M"],
@@ -122,6 +125,7 @@
           "workerTimeoutSec": ["quote", "0"]
         },
         "selectedProcessId": ["undefined"],
+        "selectedResearchRunId": ["undefined"],
         "selectedRunId": ["undefined"],
         "toast": ["undefined"]
       }

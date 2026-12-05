@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous Proof-Building Research in Lion Mission Control — Dogfooded End-to-End on EventCatalog v5 — Lion Blog</title>
+    <meta name="description" content="Dogfooding Lion Mission Control on EventCatalog v5 replaced the digest-only staging stub with a full branch-isolated autonomous proof-building researcher (research-runner run/verify), 4 kernel-verified quality theorems, 24/24 formal proofs &amp; TLA+ checks, and a 100/100 Round-0 EventCatalog run with 79 verbatim quotes across 5 independent publishers and 0 @lionlang/core LOC.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/autonomous-proof-research-and-eventcatalog.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/autonomous-proof-research-and-eventcatalog.html">
+    <meta property="og:title" content="Autonomous Proof-Building Research in Lion Mission Control — Dogfooded End-to-End on EventCatalog v5">
+    <meta property="og:description" content="Dogfooding Lion Mission Control on EventCatalog v5 replaced the digest-only staging stub with a full branch-isolated autonomous proof-building researcher (research-runner run/verify), 4 kernel-verified quality theorems, 24/24 formal proofs &amp; TLA+ checks, and a 100/100 Round-0 EventCatalog run with 79 verbatim quotes across 5 independent publishers and 0 @lionlang/core LOC.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Autonomous Proof-Building Research in Lion Mission Control — Dogfooded End-to-End on EventCatalog v5">
+    <meta name="twitter:description" content="Dogfooding Lion Mission Control on EventCatalog v5 replaced the digest-only staging stub with a full branch-isolated autonomous proof-building researcher (research-runner run/verify), 4 kernel-verified quality theorems, 24/24 formal proofs &amp; TLA+ checks, and a 100/100 Round-0 EventCatalog run with 79 verbatim quotes across 5 independent publishers and 0 @lionlang/core LOC.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=edcb27ede0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=edcb27ede0"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/autonomous-proof-research-and-eventcatalog.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Autonomous Proof-Building Research in Lion Mission Control — Dogfooded End-to-End on EventCatalog v5</h1>
+        <p class="blog-lead">Dogfooding Lion Mission Control on EventCatalog v5 replaced the digest-only staging stub with a full branch-isolated autonomous proof-building researcher (research-runner run/verify), 4 kernel-verified quality theorems, 24/24 formal proofs &amp; TLA+ checks, and a 100/100 Round-0 EventCatalog run with 79 verbatim quotes across 5 independent publishers and 0 @lionlang/core LOC.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>5 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">ops</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">eventcatalog</span><span class="blog-tag">dogfooding</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Autonomous%20Proof-Building%20Research%20in%20Lion%20Mission%20Control%20%E2%80%94%20Dogfooded%20End-to-End%20on%20EventCatalog%20v5&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-proof-research-and-eventcatalog.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/autonomous-proof-research-and-eventcatalog.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>When we pointed <strong>Lion Mission Control</strong> (<code>bun run ops</code>) at [EventCatalog v5](https://www.eventcatalog.dev/) as a real-world dogfooding run, live browser QA exposed six structural defects immediately: <code>Run Research Cycle</code> only staged an empty 30-line digest stub without invoking an agent or recording spend, cold boot blocked for 50–79s on synchronous proofs and SQLite opens, fresh git worktrees hung forever on <code>Syncing roadmap...</code>, Research Inbox drops lacked focus notes and generated <code>inbox-&lt;timestamp&gt;</code> slugs, <code>&lt;select&gt;</code> menus clipped below the viewport, and desktop table badges wrapped onto two lines.</p>
+<p>Rather than patching around them, we upgraded the entire autonomous research engine and Mission Control UI cleanly outside <code>@lionlang/core</code> (<code>0</code> core LOC added), verified 24 formal proofs &amp; TLA+ checks, and dogfooded the upgraded web app end-to-end on EventCatalog v5.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">100/100</div><div class="blog-metric-label">EventCatalog Gate Score</div><div class="blog-metric-note">Passed 100/100 on pure Round-0 output (0 repairs, 53 files)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">79 quotes</div><div class="blog-metric-label">Verbatim Quotes</div><div class="blog-metric-note">Across 5 independent publishers + 13 live capability probes</div></div>
+<div class="blog-metric"><div class="blog-metric-value">24/24 ok</div><div class="blog-metric-label">Proofs &amp; TLA+</div><div class="blog-metric-note">Mission Control + Research Quality Kernel verified</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All research engine &amp; UI upgrades outside @lionlang/core</div></div>
+</div>
+<h2 id="1-from-digest-stub-to-verified-autonomous-proof-building-research">1. From Digest Stub to Verified Autonomous Proof-Building Research</h2>
+<p>The upgraded executor (<code>specs/metrics/research-quality-kernel.lion.json</code> + <code>specs/metrics/research-deep-dive.lion.json</code>) runs every lead inside an isolated <code>research/auto/YYYYMMDD-&lt;slug&gt;</code> git worktree while enforcing <code>allowAutoMergeToMain = false</code> (HITL approval via <code>bun run merge-main</code>). Every run executes SSRF-safe primary source prefetching with cryptographic-nonce <code>UNTRUSTED_WEB_DATA</code> spotlighting, streams live worktree artifact heartbeats into Mission Control's inline process log, and grades the worktree against a deterministic mechanical gate suite:</p>
+<p>- <strong>Epistemic &amp; quote verification</strong>: <code>replay.mjs --no-cache</code>, <code>check-quotes.mjs</code>, and run-scoped Datalog checks (<code>0</code> unquoted figures, <code>0</code> misquoted claims, <code>0</code> unread credited sources, <code>0</code> unmapped claims, <code>0</code> probe contradictions, <code>&gt;= 10</code> verbatim quotes, <code>&gt;= 2</code> independent external publishers).</p>
+<p>- <strong>Formal &amp; comprehensiveness proofs</strong>: Evaluates the registered <code>comprehensiveness_proof</code> directly with <code>@lionlang/cli</code> (requiring <code>proof/prove</code>, <code>proof/valid? = true</code>, and counterfactual <code>assuming</code> retraction), verifies <code>&gt;= 2</code> closed formal proof obligations, <code>&gt;= 2</code> tested falsifiable assumptions, and <code>&gt;= 1</code> deterministic offline capability probe asserted into <code>live_lion_has</code>.</p>
+<p>- <strong>Report grounding, docs sync, and policy</strong>: Runs <code>build-explorer.mjs --report</code> (zero uncalibrated prose words, every number grounded in <code>model.json</code>), evaluates <code>page-check.json</code>, verifies <code>research/README.md</code>, <code>research/frontier/taxonomy.json</code>, and <code>docs/research.html</code> sync, and enforces <code>bun run policy</code>.</p>
+<p>- <strong>Bounded reflexion self-repair &amp; WIP safety</strong>: Feeds exact gate failures back to the agent for up to <code>clampMaxRepairRounds(maxRepairs) &lt;= 3</code> rounds, commits verified runs atomically (or preserves partial work on <code>wip(research):</code> checkpoints), updates <code>.cache/research-runner/ledger.json</code>, persists scorecards to <code>.cache/research-runs/&lt;runId&gt;.json</code>, and automatically consumes the inbox lead on pass.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Running or mechanically re-verifying an autonomous research branch</div><div class="code-block terminal"><pre><code># Launch a full autonomous proof-building research run from a URL or inbox lead
+bun run research-runner run --url https://www.eventcatalog.dev/ --title EventCatalog \
+  --domain applied_verticals --level system --runner agy --model gemini-4-neon-high --max-repairs 2
+
+# Re-verify (and optionally reflexion-repair) any staged research/auto/* branch
+bun run research-runner verify --branch research/auto/20261205-eventcatalog --max-repairs 0</code></pre></div></div>
+<h2 id="2-eventcatalog-v5-autonomous-dogfooding-findings-100-100-on-round-0">2. EventCatalog v5 Autonomous Dogfooding Findings (100/100 on Round 0)</h2>
+<p>Launched directly from the upgraded <strong>Research Inbox</strong> in Mission Control (<code>Research Now</code>), the autonomous researcher (<code>agy</code> / <code>gemini-4-neon-high</code>, <code>63</code> turns, <code>470,343</code> tokens, <code>$4.00</code> ledger cost) archived <code>39</code> primary web and GitHub source files across all <code>11</code> EventCatalog monorepo packages plus <code>4</code> independent specifications (<code>AsyncAPI 3.0.0</code>, <code>OpenAPI 3.1.0</code>, <code>Apache Avro 1.12.0</code>, <code>CNCF Backstage System Model</code>), ran a live empirical Lion host audit, closed <code>4</code> formal obligations (<code>8/8</code> proofs in <code>even-formal-proofs.json</code>, <code>9/9</code> comprehensiveness proofs across all <code>30</code> universe items in <code>even-comprehensiveness-proof.json</code>), added <code>13</code> offline capability probes, and hit <strong>100/100</strong> on Round 0:</p>
+<p>- <strong>Caught a real bug in EventCatalog's monorepo</strong>: Overturned <code>even-a-breaking-changes-distinguishes-directions</code> by reading <code>@eventcatalog/breaking-changes/src/json-schema/rules.ts</code> directly — it reuses <code>1</code> identical 4-rule set across <code>BACKWARD</code>, <code>FORWARD</code>, and <code>FULL</code>, contradicting <code>@eventcatalog/diff/src/json-schema/rules.ts</code> (<code>4</code> asymmetric polarity classes). Meanwhile, live execution proved <code>@lionlang/core</code>'s native <code>schema/includes?</code> already satisfies <code>10/10</code> directional schema-compatibility checks.</p>
+<p>- <strong>Four Stage-1 outer-package adoptions (<code>0</code> <code>@lionlang/core</code> LOC, <code>2</code> explicit caveats each)</strong>: (1) <code>contract-spec-discovery-ingestor</code> in <code>@lionlang/cli</code> (AsyncAPI/OpenAPI/Avro/JSON Schema ingestion — live audit proved <code>0/4</code> exist today), (2) <code>semantic-arch-diff-and-blast-radius</code> in <code>@lionlang/cli</code> powered by <code>schema/includes?</code>, (3) <code>scoped-mcp-and-ui-app-views</code> (<code>db/filter</code> subgraph scoping + <code>ui://</code> MCP App resources via <code>buildPublicArtifactHtml</code>), and (4) <code>progressive-zoom-and-owner-swimlanes</code> (<code>overview</code>/<code>services</code>/<code>full</code> detail projections in <code>@lionlang/ui</code>).</p>
+<p>- <strong>Three cleanly rejected/deferred anti-patterns</strong>: Astro/MDX CMS replacement (<code>conflicts with what Lion guarantees</code>), <code>jiti</code>-loaded imperative TypeScript fitness functions (<code>defer</code>: breaks sandboxed <code>why</code>/<code>assuming</code>), and BSL <code>1.1</code> <code>@eventcatalog/core</code> runtime dependencies (<code>proof/bounds</code> proves 1–4 year Business/Enterprise licensing costs <code>[$5,995, $23,980]</code> / <code>[$24,995, $99,980]</code> vs <code>$0</code> MIT Lion outer packages).</p>
+<aside class="blog-callout"><div class="blog-callout-title">Why real end-to-end dogfooding beats mock-only test suites</div><p>Live dogfooding also caught two deeper root-cause bugs that mock tests missed: (1) an extracted <code>lambda</code> using <code>if</code> without explicit <code>return</code> returned <code>void</code> in <code>research-deep-dive.ts</code> because <code>bun run build</code> did not run <code>@lionlang/metrics</code> <code>tsc --noEmit</code>, and (2) global vs run-scoped epistemic gates initially blamed EventCatalog for pre-existing 1986/1995 unread references in unrelated historical runs. Scoping <code>unquoted</code>/<code>misquoted</code>/<code>unread</code>/<code>open_obs</code>/<code>inverted</code>/<code>unmapped</code> to the active run prefix fixed the class permanently.</p></aside>
+<h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
+<ul class="blog-list">
+<li><strong>Compute &amp; wall-clock budget</strong>: Full gold-standard autonomous proof-building runs take ~15–20 minutes (<code>63</code> turns, ~<code>470K</code> tokens) and charge the charter ledger (<code>$4.00</code> default Tier-2 deep-dive cost against the <code>$12.00</code>/day and <code>$100.00</code>/week caps).</li>
+<li><strong>HITL merge boundary</strong>: <code>allowAutoMergeToMain = false</code> is enforced in both <code>research-runner-kernel.ts</code> and <code>tla-model.lion.json</code>; every verified <code>research/auto/*</code> branch requires explicit human inspection in Mission Control (<code>Merge</code> -&gt; <code>Inspect</code>) and <code>bun run merge-main</code>.</li>
+<li><strong>External web fetches</strong>: Primary source ingestion requires outbound HTTP access via SSRF-checked <code>page-text.mjs</code>; offline environments can still run <code>research-runner verify</code> and offline capability probes cleanly.</li>
+<li><strong>Cold UI proof badge</strong>: Non-blocking startup cut <code>bun run ops</code> boot from 50–79s to &lt; 2s (page load <code>149 ms</code>), so the <code>Proofs</code> tab briefly shows <code>0/0</code> for a few seconds until the background verifier broadcasts <code>24/24</code> over SSE.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Autonomous%20Proof-Building%20Research%20in%20Lion%20Mission%20Control%20%E2%80%94%20Dogfooded%20End-to-End%20on%20EventCatalog%20v5&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-proof-research-and-eventcatalog.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

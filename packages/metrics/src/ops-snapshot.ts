@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import { gitExec } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
+import { type AutonomousResearchRunReport, readPersistedResearchRuns } from "./research-deep-dive.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
@@ -157,6 +158,7 @@ export interface OpsSnapshot {
   readonly inboxItems: readonly OpsInboxItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly processes: readonly OpsManagedProcess[];
+  readonly researchRuns: readonly AutonomousResearchRunReport[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
@@ -357,6 +359,7 @@ export const collectOpsSnapshot = async (options: {
   readonly includeRoadmap?: boolean | undefined;
   readonly processes?: readonly OpsManagedProcess[] | undefined;
   readonly repoRoot?: string | undefined;
+  readonly roadmapLoaded?: boolean | undefined;
   readonly storePath?: string | undefined;
 } = {}): Promise<OpsSnapshot> => {
   const repoRoot = options.repoRoot ?? REPOSITORY;
@@ -442,7 +445,7 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   let roadmap: readonly RoadmapCandidateItem[] = options.cachedRoadmap ?? [];
-  let roadmapLoaded: boolean = options.cachedRoadmap !== undefined;
+  let roadmapLoaded: boolean = (options.roadmapLoaded === true) || (options.cachedRoadmap !== undefined);
   if (options.includeRoadmap === true) {
     try {
       {
@@ -454,5 +457,5 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), "researchRuns": readPersistedResearchRuns(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
 };

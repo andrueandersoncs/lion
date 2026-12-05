@@ -16,6 +16,7 @@
         ["quote", "add-inbox-lead"],
         ["quote", "advance-clock"],
         ["quote", "clear-toast"],
+        ["quote", "discard-research-branch"],
         ["quote", "enqueue-task"],
         ["quote", "promote-candidate"],
         ["quote", "promote-run"],
@@ -27,14 +28,17 @@
         ["quote", "run-merge-queue"],
         ["quote", "run-research-cycle"],
         ["quote", "run-research-digest"],
+        ["quote", "run-research-lead"],
         ["quote", "run-scout-harvest"],
         ["quote", "select-process"],
+        ["quote", "select-research-run"],
         ["quote", "select-run"],
         ["quote", "set-tab"],
         ["quote", "start-worker"],
         ["quote", "stop-process"],
         ["quote", "update-draft"],
-        ["quote", "verify-models"]
+        ["quote", "verify-models"],
+        ["quote", "verify-research-branch"]
       ]
     }
   ],

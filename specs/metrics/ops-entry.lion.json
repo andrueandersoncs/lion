@@ -17,19 +17,23 @@
       "names": ["collectOpsSnapshot"]
     },
     {
+      "from": "./src/ops-ui.ts",
+      "names": ["runOpsFormalVerification"]
+    },
+    {
       "from": "./src/report.ts",
       "names": ["readArguments"]
     }
   ],
   "interfaces": {
-    "OpsCliOptions": "{\n  readonly help: boolean;\n  readonly host: string;\n  readonly includeRoadmap: boolean;\n  readonly json: boolean;\n  readonly onceSnapshot: boolean;\n  readonly port: number;\n  readonly storePath: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
+    "OpsCliOptions": "{\n  readonly help: boolean;\n  readonly host: string;\n  readonly includeRoadmap: boolean;\n  readonly json: boolean;\n  readonly onceSnapshot: boolean;\n  readonly port: number;\n  readonly storePath: string | undefined;\n  readonly unknownFlags: readonly string[];\n  readonly verifyProofsJson: boolean;\n}"
   },
   "constants": [
     {
       "name": "KNOWN_OPS_FLAGS",
       "export": true,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "help"], ["quote", "json"], ["quote", "once-snapshot"], ["quote", "with-roadmap"]]
+      "value": ["array/make", ["quote", "help"], ["quote", "json"], ["quote", "once-snapshot"], ["quote", "verify-proofs-json"], ["quote", "with-roadmap"]]
     },
     {
       "name": "OPS_CLI_USAGE",
@@ -64,7 +68,8 @@
             "onceSnapshot": [".call", "args", "flag", ["quote", "once-snapshot"]],
             "port": ["clampOpsPort", ["if", [".call", ["global", "Number"], "isFinite", "parsedPort"], "parsedPort", 3040]],
             "storePath": [".call", "args", "option", ["quote", "store"]],
-            "unknownFlags": [".call", "args", "unknownFlags", "KNOWN_OPS_FLAGS"]
+            "unknownFlags": [".call", "args", "unknownFlags", "KNOWN_OPS_FLAGS"],
+            "verifyProofsJson": [".call", "args", "flag", ["quote", "verify-proofs-json"]]
           }
         ]
       ]
@@ -95,6 +100,16 @@
           [
             "block",
             [".call", [".", ["global", "process"], "stdout"], "write", "OPS_CLI_USAGE"],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".", "opts", "verifyProofsJson"],
+          [
+            "block",
+            ["define", "checks", ["runOpsFormalVerification"]],
+            [".call", [".", ["global", "process"], "stdout"], "write", ["template", [".call", ["global", "JSON"], "stringify", "checks"], ["quote", "\n"]]],
             ["return"]
           ]
         ],

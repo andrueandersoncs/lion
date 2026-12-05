@@ -13,7 +13,7 @@
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "clear-toast", "enqueue-task", "promote-candidate", "promote-run", "queue-scout-lead", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-process", "select-run", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "clear-toast", "discard-research-branch", "enqueue-task", "promote-candidate", "promote-run", "queue-scout-lead", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-research-lead", "run-scout-harvest", "select-process", "select-research-run", "select-run", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "verify-research-branch"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {

@@ -36,6 +36,7 @@
     "research-runner": "bun run research-runner.ts",
     "research-scout": "bun run research-scout.ts",
     "test": "vitest run",
+    "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

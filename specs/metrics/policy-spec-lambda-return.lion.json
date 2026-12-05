@@ -1,0 +1,199 @@
+{
+  "module": "metrics-policy-spec-lambda-return",
+  "target": "packages/metrics/src/policy/spec-lambda-return.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension catching bare [\"if\", cond, valA, valB] inside lambda / ts/async-lambda bodies across specs/**/*.lion.json, which extract to void block statements without return.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "SPEC_STMT_HEADS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "begin"],
+          ["quote", "block"],
+          ["quote", "break"],
+          ["quote", "continue"],
+          ["quote", "define"],
+          ["quote", "for"],
+          ["quote", "for-of"],
+          ["quote", "if"],
+          ["quote", "let"],
+          ["quote", "return"],
+          ["quote", "set!"],
+          ["quote", "stmt"],
+          ["quote", "throw"],
+          ["quote", "try"],
+          ["quote", "while"]
+        ]
+      ]
+    },
+    {
+      "name": "specLambdaReturnExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectSpecLambdaReturnAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatSpecLambdaReturnHint",
+        "name": ["quote", "spec-lambda-return"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "findLambdaIfMissingReturns",
+      "export": true,
+      "doc": "Scans a parsed .lion.json AST and returns snippet details for every lambda/ts/async-lambda whose body is a bare value-level 4-element [\"if\", cond, thenVal, elseVal] without return.",
+      "params": [["root", "unknown"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hits", ["as", ["array/make"], "string[]"]],
+        ["define", "stack", ["as", ["array/make", "root"], "unknown[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "cur", [".call", "stack", "pop"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", "cur"],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["or", ["=", ["index", "cur", 0], ["quote", "lambda"]], ["=", ["index", "cur", 0], ["quote", "ts/async-lambda"]]],
+                    ["=", [".", "cur", "length"], 3],
+                    [".call", ["global", "Array"], "isArray", ["index", "cur", 2]]
+                  ],
+                  [
+                    "block",
+                    ["define", "body", ["as", ["index", "cur", 2], "unknown[]"]],
+                    [
+                      "if",
+                      ["and", ["=", ["index", "body", 0], ["quote", "if"]], ["=", [".", "body", "length"], 4]],
+                      [
+                        "block",
+                        ["define", "tb", ["index", "body", 2]],
+                        ["define", "eb", ["index", "body", 3]],
+                        ["define", "tStmt", ["and", [".call", ["global", "Array"], "isArray", "tb"], [".call", "SPEC_STMT_HEADS", "has", ["ts/call", ["global", "String"], ["index", "tb", 0]]]]],
+                        ["define", "eStmt", ["and", [".call", ["global", "Array"], "isArray", "eb"], [".call", "SPEC_STMT_HEADS", "has", ["ts/call", ["global", "String"], ["index", "eb", 0]]]]],
+                        ["if", ["and", ["not", "tStmt"], ["not", "eStmt"]], [".call", "hits", "push", [".call", [".call", ["global", "JSON"], "stringify", "body"], "slice", 0, 120]]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["for-of", "item", "cur", [".call", "stack", "push", "item"]]
+              ],
+              [
+                "if",
+                ["and", ["=", ["typeof", "cur"], ["quote", "object"]], ["!=", "cur", ["null"]]],
+                ["for-of", "val", [".call", ["global", "Object"], "values", ["as", "cur", "Record<string, unknown>"]], [".call", "stack", "push", "val"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "hits"]
+      ]
+    },
+    {
+      "name": "collectSpecLambdaReturnAtoms",
+      "export": true,
+      "doc": "Walks specs/**/*.lion.json and emits spec_lambda_if_missing_return Datalog facts for every bare value-level lambda-if violation.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "specsRoot", ["join", "repoRoot", ["quote", "specs"]]],
+        ["if", ["not", ["existsSync", "specsRoot"]], ["return", ["array/make"]]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "dirs", ["as", ["array/make", ["quote", ""]], "string[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "dirs", "length"], 0],
+          [
+            "block",
+            ["define", "relDir", [".call", "dirs", "pop"]],
+            ["if", ["=", "relDir", ["undefined"]], ["continue"]],
+            ["define", "absDir", ["if", ["=", [".", "relDir", "length"], 0], "specsRoot", ["join", "specsRoot", "relDir"]]],
+            ["define", "entries", [".call", ["readdirSync", "absDir", { "withFileTypes": true }], "sort", ["lambda", [["a", ""], ["b", ""]], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]]],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                "block",
+                ["define", "nextRel", ["if", ["=", [".", "relDir", "length"], 0], [".", "entry", "name"], ["template", "relDir", ["quote", "/"], [".", "entry", "name"]]]],
+                [
+                  "if",
+                  [".call", "entry", "isDirectory"],
+                  [".call", "dirs", "push", "nextRel"],
+                  [
+                    "if",
+                    ["and", [".call", "entry", "isFile"], [".call", [".", "entry", "name"], "endsWith", ["quote", ".lion.json"]]],
+                    [
+                      "try",
+                      [
+                        "block",
+                        ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "specsRoot", "nextRel"], ["quote", "utf8"]]]],
+                        ["define", "specRel", ["template", ["quote", "specs/"], "nextRel"]],
+                        ["for-of", "hit", ["findLambdaIfMissingReturns", "parsed"], [".call", "atoms", "push", ["array/make", ["quote", "spec_lambda_if_missing_return"], ["array/make", ["quote", "quote"], "specRel"], ["array/make", ["quote", "quote"], "hit"]]]]
+                      ],
+                      "parseErr",
+                      ["undefined"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatSpecLambdaReturnHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["=", [".", "violation", "kind"], ["quote", "spec-lambda-if-missing-return"]],
+          ["template", ["quote", "replace bare [\"if\", cond, a, b] inside lambda in "], [".", "violation", "subject"], ["quote", " with [\"cond\", ...] or explicit [\"return\", ...]"]]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

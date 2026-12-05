@@ -1,0 +1,404 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-even-20261205",
+      "url": "research/probes/eventcatalog/run.mjs",
+      "title": "Lion EventCatalog Host Audit (commit e85ae343, @lionlang/core 0.27.0)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205110001
+    },
+    {
+      "id": "lion-probes-even-20261205",
+      "url": "research/probes/even-formal-proofs.json",
+      "title": "Lion EventCatalog Formal & Comprehensiveness Proofs",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205110002
+    }
+  ],
+  "claims": [
+    {
+      "id": "even-l1",
+      "source": "lion-host-even-20261205",
+      "quote": "[core-schema-compat] @lionlang/core schema/includes? matched 10 of 10 formal directional schema-compatibility checks (BACKWARD = Old <= New, FORWARD = New <= Old).",
+      "says": {
+        "counted": "even lion schema includes compat checks matched",
+        "n": 10
+      }
+    },
+    {
+      "id": "even-l2",
+      "source": "lion-host-even-20261205",
+      "quote": "[arch-model] .lion/model.json models 11 workspace nodes, 22 observed dependency edges, 6 architectural groups, and 9 forbidden_edge layer rules; policy/invariants holds 38 modular declarative Datalog policy invariants.",
+      "says": {
+        "lion": "declarative architecture reference, cycle, and layer-boundary governance with verbatim code anchors and Reflexion",
+        "has": true
+      }
+    },
+    {
+      "id": "even-l3",
+      "source": "lion-host-even-20261205",
+      "quote": "[arch-model] .lion/model.json models 11 workspace nodes, 22 observed dependency edges, 6 architectural groups, and 9 forbidden_edge layer rules; policy/invariants holds 38 modular declarative Datalog policy invariants.",
+      "says": {
+        "counted": "even lion policy invariants count",
+        "n": 38
+      }
+    },
+    {
+      "id": "even-l4",
+      "source": "lion-host-even-20261205",
+      "quote": "[arch-model] .lion/model.json models 11 workspace nodes, 22 observed dependency edges, 6 architectural groups, and 9 forbidden_edge layer rules; policy/invariants holds 38 modular declarative Datalog policy invariants.",
+      "says": {
+        "counted": "even lion arch nodes count",
+        "n": 11
+      }
+    },
+    {
+      "id": "even-l5",
+      "source": "lion-host-even-20261205",
+      "quote": "[arch-model] .lion/model.json models 11 workspace nodes, 22 observed dependency edges, 6 architectural groups, and 9 forbidden_edge layer rules; policy/invariants holds 38 modular declarative Datalog policy invariants.",
+      "says": {
+        "counted": "even lion arch edges count",
+        "n": 22
+      }
+    },
+    {
+      "id": "even-l6",
+      "source": "lion-host-even-20261205",
+      "quote": "[docs-model] docs-model/ holds 50 page JSON files, 13 blog JSON files, 3 repo JSON files, and 0 .mdx files; docs-model/schema.json enforces DiataxisQuadrant=true and BlockKind=true.",
+      "says": {
+        "lion": "schema-verified Diataxis docs-as-code JSON Datalog ontology with zero MDX frontmatter",
+        "has": true
+      }
+    },
+    {
+      "id": "even-l7",
+      "source": "lion-host-even-20261205",
+      "quote": "[docs-model] docs-model/ holds 50 page JSON files, 13 blog JSON files, 3 repo JSON files, and 0 .mdx files; docs-model/schema.json enforces DiataxisQuadrant=true and BlockKind=true.",
+      "says": {
+        "covers": "schema-verified Diataxis docs-as-code JSON Datalog ontology with zero MDX frontmatter",
+        "by": "Lion JSON Datalog architecture model, code-snippet anchors, Reflexion, policy invariants, and Diataxis docs-model",
+        "is": true
+      }
+    },
+    {
+      "id": "even-l8",
+      "source": "lion-host-even-20261205",
+      "quote": "[docs-model] docs-model/ holds 50 page JSON files, 13 blog JSON files, 3 repo JSON files, and 0 .mdx files; docs-model/schema.json enforces DiataxisQuadrant=true and BlockKind=true.",
+      "says": {
+        "counted": "even lion docs model page json files",
+        "n": 50
+      }
+    },
+    {
+      "id": "even-l9",
+      "source": "lion-host-even-20261205",
+      "quote": "[docs-model] docs-model/ holds 50 page JSON files, 13 blog JSON files, 3 repo JSON files, and 0 .mdx files; docs-model/schema.json enforces DiataxisQuadrant=true and BlockKind=true.",
+      "says": {
+        "lion": "MDX frontmatter architecture pages compiled through Astro content collections",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l10",
+      "source": "lion-host-even-20261205",
+      "quote": "[cli-ingest] packages/cli/src/ingest.ts and ossie.ts support 0 of 4 contract-specification importers (asyncapi=false, openapi=false, avro=false, json_schema=false).",
+      "says": {
+        "counted": "even lion contract spec importers supported",
+        "n": 0
+      }
+    },
+    {
+      "id": "even-l11",
+      "source": "lion-host-even-20261205",
+      "quote": "[cli-ingest] packages/cli/src/ingest.ts and ossie.ts support 0 of 4 contract-specification importers (asyncapi=false, openapi=false, avro=false, json_schema=false).",
+      "says": {
+        "lion": "declarative ingestion of AsyncAPI 3.0 channels, operations, and messages into Lion Datalog relations",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l12",
+      "source": "lion-host-even-20261205",
+      "quote": "[cli-ingest] packages/cli/src/ingest.ts and ossie.ts support 0 of 4 contract-specification importers (asyncapi=false, openapi=false, avro=false, json_schema=false).",
+      "says": {
+        "lion": "declarative ingestion of OpenAPI 3.1 paths and JSON Schema or Avro payload contracts into Lion schemas",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l13",
+      "source": "lion-host-even-20261205",
+      "quote": "[arch-diff] packages/cli/src/arch-ops.ts exports verifyAnchorsInRepo=true and renderMarkdownPrDiffReport=true; baseline-graph message blast-radius classifier (schema_breaking_change / message_removed / producer_removed / consumer_removed) present=false.",
+      "says": {
+        "lion": "baseline-graph blast-radius impact classification mapping breaking schema changes and removed messages to owning teams",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l14",
+      "source": "lion-host-even-20261205",
+      "quote": "[arch-diff] packages/cli/src/arch-ops.ts exports verifyAnchorsInRepo=true and renderMarkdownPrDiffReport=true; baseline-graph message blast-radius classifier (schema_breaking_change / message_removed / producer_removed / consumer_removed) present=false.",
+      "says": {
+        "lion": "directional backward/forward/full contract diffing powered by @lionlang/core schema/includes? without duplicated rule tables",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l15",
+      "source": "lion-host-even-20261205",
+      "quote": "[cli-mcp] packages/cli/src/mcp-tools.json declares 12 MCP tools with 12 enforcing additionalProperties: false; mcp.ts uses compact JSON serialization=true, resources/list=false, resources/read=false, ui:// MCP App views=false, and db/filter domain/system subgraph scoping=false.",
+      "says": {
+        "counted": "even lion mcp tools count",
+        "n": 12
+      }
+    },
+    {
+      "id": "even-l16",
+      "source": "lion-host-even-20261205",
+      "quote": "[cli-mcp] packages/cli/src/mcp-tools.json declares 12 MCP tools with 12 enforcing additionalProperties: false; mcp.ts uses compact JSON serialization=true, resources/list=false, resources/read=false, ui:// MCP App views=false, and db/filter domain/system subgraph scoping=false.",
+      "says": {
+        "lion": "domain- and system-scoped MCP subgraph endpoints backed by Lion db/filter isolation",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l17",
+      "source": "lion-host-even-20261205",
+      "quote": "[cli-mcp] packages/cli/src/mcp-tools.json declares 12 MCP tools with 12 enforcing additionalProperties: false; mcp.ts uses compact JSON serialization=true, resources/list=false, resources/read=false, ui:// MCP App views=false, and db/filter domain/system subgraph scoping=false.",
+      "says": {
+        "lion": "MCP resources/list and resources/read serving self-contained ui:// interactive architecture viewers from @lionlang/ui",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l18",
+      "source": "lion-host-even-20261205",
+      "quote": "[ui-graph] packages/ui/src/ exports buildPublicArtifactHtml=true, unionGraphForDiff=true, and computeGroupRegions=true; 3-level progressive architecture detail zoom (overview/services/full) present=false; domain/team flow swimlanes present=false.",
+      "says": {
+        "lion": "3-level progressive architecture detail zoom (overview, services, full) in @lionlang/ui",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l19",
+      "source": "lion-host-even-20261205",
+      "quote": "[ui-graph] packages/ui/src/ exports buildPublicArtifactHtml=true, unionGraphForDiff=true, and computeGroupRegions=true; 3-level progressive architecture detail zoom (overview/services/full) present=false; domain/team flow swimlanes present=false.",
+      "says": {
+        "lion": "declarative domain, system, and owning-team swimlane grouping for end-to-end architecture flows in @lionlang/ui",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l20",
+      "source": "lion-host-even-20261205",
+      "quote": "[license-core] @lionlang/core package.json license is MIT; core depends on @eventcatalog/core, astro, @xyflow/react, or jiti=false.",
+      "says": {
+        "lion": "arbitrary TypeScript architecture fitness scripts loaded dynamically via jiti",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l21",
+      "source": "lion-host-even-20261205",
+      "quote": "[license-core] @lionlang/core package.json license is MIT; core depends on @eventcatalog/core, astro, @xyflow/react, or jiti=false.",
+      "says": {
+        "lion": "pre-built BSL 1.1 EventCatalog v5 web runtime with commercial Enterprise federation",
+        "has": false
+      }
+    },
+    {
+      "id": "even-l22",
+      "source": "lion-host-even-20261205",
+      "quote": "[ec-compat-audit] @eventcatalog/breaking-changes declares 3 non-NONE strategies (BACKWARD, FORWARD, FULL) with 1 unique rule set; @eventcatalog/diff declares 4 asymmetric rule polarity classes (WIDENS, NARROWS, INCOMPATIBLE, SAFE).",
+      "says": {
+        "counted": "even ec breaking changes unique non-none rule sets",
+        "n": 1
+      }
+    },
+    {
+      "id": "even-l23",
+      "source": "lion-host-even-20261205",
+      "quote": "[ec-compat-audit] @eventcatalog/breaking-changes declares 3 non-NONE strategies (BACKWARD, FORWARD, FULL) with 1 unique rule set; @eventcatalog/diff declares 4 asymmetric rule polarity classes (WIDENS, NARROWS, INCOMPATIBLE, SAFE).",
+      "says": {
+        "counted": "even ec diff polarity classes",
+        "n": 4
+      }
+    },
+    {
+      "id": "even-l24",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"valid_proofs_count\": 8,",
+      "says": {
+        "counted": "even formal valid proofs count",
+        "n": 8
+      }
+    },
+    {
+      "id": "even-l25",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"business_min_usd\": 5995,",
+      "says": {
+        "counted": "even formal business min usd",
+        "n": 5995
+      }
+    },
+    {
+      "id": "even-l26",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"business_max_usd\": 23980,",
+      "says": {
+        "counted": "even formal business max usd",
+        "n": 23980
+      }
+    },
+    {
+      "id": "even-l27",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"enterprise_min_usd\": 24995,",
+      "says": {
+        "counted": "even formal enterprise min usd",
+        "n": 24995
+      }
+    },
+    {
+      "id": "even-l28",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"enterprise_max_usd\": 99980,",
+      "says": {
+        "counted": "even formal enterprise max usd",
+        "n": 99980
+      }
+    },
+    {
+      "id": "even-l29",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"impacted_consumer_count\": 2,",
+      "says": {
+        "counted": "even formal impacted consumer count",
+        "n": 2
+      }
+    },
+    {
+      "id": "even-l30",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"counterfactual_unscoped_leaks\": 2,",
+      "says": {
+        "counted": "even formal counterfactual unscoped leaks",
+        "n": 2
+      }
+    },
+    {
+      "id": "even-l31",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"counterfactual_unscoped_leaks\": 2,",
+      "says": {
+        "covers": "even-c-mcp-scope-transitive-edge-leak",
+        "by": "db/filter-backed MCP subgraph scoping and ui:// self-contained HTML MCP App viewers",
+        "is": false
+      }
+    },
+    {
+      "id": "even-l32",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"baseline_cycles\": 0,",
+      "says": {
+        "counted": "even formal baseline cycles",
+        "n": 0
+      }
+    },
+    {
+      "id": "even-l33",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"injected_cycle_detected\": 1,",
+      "says": {
+        "counted": "even formal injected cycle detected",
+        "n": 1
+      }
+    },
+    {
+      "id": "even-l34",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"injected_cycle_detected\": 1,",
+      "says": {
+        "covers": "even-c-multi-level-edge-aggregation-ambiguity",
+        "by": "3-level progressive architecture detail projection and domain/team flow swimlanes",
+        "is": false
+      }
+    },
+    {
+      "id": "even-l35",
+      "source": "lion-host-even-20261205",
+      "quote": "[ui-graph] packages/ui/src/ exports buildPublicArtifactHtml=true, unionGraphForDiff=true, and computeGroupRegions=true; 3-level progressive architecture detail zoom (overview/services/full) present=false; domain/team flow swimlanes present=false.",
+      "says": {
+        "covers": "even-c-swimlane-layout-density",
+        "by": "3-level progressive architecture detail projection and domain/team flow swimlanes",
+        "is": false
+      }
+    },
+    {
+      "id": "even-l36",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"universe_total\": 30,",
+      "says": {
+        "counted": "even comp universe total",
+        "n": 30
+      }
+    },
+    {
+      "id": "even-l37",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"all_9_proofs_valid_count\": 9,",
+      "says": {
+        "counted": "even comp valid proofs count",
+        "n": 9
+      }
+    },
+    {
+      "id": "even-l38",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"injected_pkg_omission_caught\": 1,",
+      "says": {
+        "counted": "even comp injected pkg omission caught",
+        "n": 1
+      }
+    },
+    {
+      "id": "even-l39",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"injected_pillar_omission_caught\": 1,",
+      "says": {
+        "counted": "even comp injected pillar omission caught",
+        "n": 1
+      }
+    },
+    {
+      "id": "even-l40",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"total_pkgs\": 11,",
+      "says": {
+        "counted": "even comp total pkgs",
+        "n": 11
+      }
+    },
+    {
+      "id": "even-l41",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"total_pillars\": 12,",
+      "says": {
+        "counted": "even comp total pillars",
+        "n": 12
+      }
+    },
+    {
+      "id": "even-l42",
+      "source": "lion-probes-even-20261205",
+      "quote": "\"total_surfaces\": 7,",
+      "says": {
+        "counted": "even comp total surfaces",
+        "n": 7
+      }
+    }
+  ]
+}

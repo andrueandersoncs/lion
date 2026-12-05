@@ -120,6 +120,90 @@ const makeSyntheticSnapshot = (
       startedAt: "2026-12-04T12:00:00.000Z",
       status: "running",
     },
+    {
+      command: `bun run research-runner run --lead-id ${taskSlug}`,
+      exitCode: 0,
+      id: "research-1",
+      kind: "research",
+      logLines: [
+        `[started] bun run research-runner run --lead-id ${taskSlug}`,
+        "[research] verification score=100/100 passed=true failures=0",
+      ],
+      pid: 4243,
+      startedAt: "2026-12-04T12:05:00.000Z",
+      status: "exited",
+    },
+  ],
+  researchRuns: [
+    {
+      branch: `research/auto/${taskSlug}`,
+      changedFiles: [`research/runs/${taskSlug}/report.md`],
+      costCents: 150,
+      costUsd: 1.5,
+      domain: "applied_verticals",
+      durationMs: 42_000,
+      error: undefined,
+      finishedAt: "2026-12-04T12:06:00.000Z",
+      leadId: `lead-${taskSlug}`,
+      level: "system",
+      mergeCommand: "bun run merge-main",
+      model: "gemini-4-neon-high",
+      notes: "Focus on architecture and tradeoffs",
+      ok: true,
+      prefix: "ec",
+      repairRoundsUsed: 1,
+      runId: `20261204-${taskSlug}`,
+      runner: "agy",
+      slug: taskSlug,
+      startedAt: "2026-12-04T12:05:00.000Z",
+      title: `Lead ${taskSlug}`,
+      tokens: 8500,
+      turns: 6,
+      url: `https://example.org/${taskSlug}`,
+      verification: {
+        candidates: [
+          {
+            candidateId: `cand-${taskSlug}`,
+            caveatsCount: 1,
+            stage: 1,
+            title: `Build ${taskSlug}`,
+            verdict: "worth adopting",
+          },
+        ],
+        comprehensivenessProbePath: `research/probes/${taskSlug}-comprehensiveness-proof.json`,
+        failures: [],
+        metrics: {
+          assumptionsTested: 3,
+          candidatesWeighed: 4,
+          closedObligations: 3,
+          comprehensivenessProofValid: true,
+          docsSynced: true,
+          explorerOk: true,
+          incompleteComprehensivenessCount: 0,
+          independentPublishers: 3,
+          invertedConcernCount: 0,
+          liveCapabilityProbes: 3,
+          misquotedCount: 0,
+          openObligationsCount: 0,
+          policyOk: true,
+          probeContradictionCount: 0,
+          quoteCount: 22,
+          quotesOk: true,
+          replayOk: true,
+          reportProseOk: true,
+          unexaminedAdoptionCount: 0,
+          unmappedClaimsCount: 0,
+          unquotedCount: 0,
+          unreadCount: 0,
+        },
+        pagePath: `research/runs/${taskSlug}/page.json`,
+        passed: true,
+        reportPath: `research/runs/${taskSlug}/report.md`,
+        reportPreview: `# ${taskSlug}\n\nVerified autonomous research report.`,
+        score: 100,
+      },
+      wipSaved: false,
+    },
   ],
   roadmap: [
     {
@@ -293,16 +377,21 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 20 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 24 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(20);
+    expect(checks.length).toBeGreaterThanOrEqual(24);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
+    expect(createDefaultOpsUiState().drafts.researchMaxRepairs).toBe("2");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
       "auto_background_sync_safety",
+      "research_repair_bounded_termination",
+      "research_quality_gate_fail_closed",
+      "research_exec_wip_safety",
+      "research_exec_skip_gate_bug_caught",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true

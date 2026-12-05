@@ -758,6 +758,123 @@
     ]
   ],
   [
+    "define",
+    "research_exec_wip_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "dirtyFiles"], 0],
+            ["=", ["object/get", "s", "gatePassed"], 0],
+            ["=", ["object/get", "s", "verifiedCommitted"], 0],
+            ["=", ["object/get", "s", "wipCommitted"], 0],
+            ["=", ["object/get", "s", "worktreeCleaned"], 0],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "autoMerged"], 0],
+            ["not", ["and", ["=", ["object/get", "s", "verifiedCommitted"], 1], ["=", ["object/get", "s", "gatePassed"], 0]]],
+            ["not", ["and", ["=", ["object/get", "s", "worktreeCleaned"], 1], ["=", ["object/get", "s", "dirtyFiles"], 1], ["=", ["object/get", "s", "verifiedCommitted"], 0], ["=", ["object/get", "s", "wipCommitted"], 0]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "worktreeCleaned"], 0],
+              ["=", ["object/get", "s2", "dirtyFiles"], 1],
+              ["=", ["object/get", "s2", "gatePassed"], ["object/get", "s", "gatePassed"]],
+              ["=", ["object/get", "s2", "verifiedCommitted"], ["object/get", "s", "verifiedCommitted"]],
+              ["=", ["object/get", "s2", "wipCommitted"], ["object/get", "s", "wipCommitted"]],
+              ["=", ["object/get", "s2", "worktreeCleaned"], 0],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "worktreeCleaned"], 0],
+              ["=", ["object/get", "s", "dirtyFiles"], 1],
+              ["=", ["object/get", "s2", "dirtyFiles"], 1],
+              ["=", ["object/get", "s2", "gatePassed"], 1],
+              ["=", ["object/get", "s2", "verifiedCommitted"], 1],
+              ["=", ["object/get", "s2", "wipCommitted"], 0],
+              ["=", ["object/get", "s2", "worktreeCleaned"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "worktreeCleaned"], 0],
+              ["=", ["object/get", "s", "dirtyFiles"], 1],
+              ["=", ["object/get", "s", "gatePassed"], 0],
+              ["=", ["object/get", "s2", "dirtyFiles"], 1],
+              ["=", ["object/get", "s2", "gatePassed"], 0],
+              ["=", ["object/get", "s2", "verifiedCommitted"], 0],
+              ["=", ["object/get", "s2", "wipCommitted"], 1],
+              ["=", ["object/get", "s2", "worktreeCleaned"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "autoMerged": "value/integer?",
+          "dirtyFiles": "value/integer?",
+          "gatePassed": "value/integer?",
+          "verifiedCommitted": "value/integer?",
+          "wipCommitted": "value/integer?",
+          "worktreeCleaned": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_exec_skip_gate_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "gatePassed"], 0],
+            ["=", ["object/get", "s", "verifiedCommitted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "gatePassed"], 0],
+            ["=", ["object/get", "s2", "verifiedCommitted"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["not", ["and", ["=", ["object/get", "s", "verifiedCommitted"], 1], ["=", ["object/get", "s", "gatePassed"], 0]]]
+        ],
+        "vars": {
+          "gatePassed": "value/integer?",
+          "verifiedCommitted": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -842,6 +959,20 @@
       "kind": ["quote", "TLA+ proof/liveness"],
       "name": ["quote", "research_pipeline_liveness"],
       "valid": ["proof/valid?", "research_pipeline_liveness"]
+    },
+    {
+      "detail": ["quote", "Autonomous research executor never auto-merges, never marks unverified runs committed, and always checkpoints partial WIP before worktree cleanup"],
+      "holds": ["=", ["object/get", "research_exec_wip_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "research_exec_wip_safety"],
+      "valid": ["proof/valid?", "research_exec_wip_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches buggy researcher committing a verified run without passing quality gates"],
+      "holds": ["and", ["=", ["object/get", "research_exec_skip_gate_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "research_exec_skip_gate_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "research_exec_skip_gate_bug_caught"],
+      "valid": ["=", ["object/get", "research_exec_skip_gate_bug_bmc", "phase"], ["quote", "property"]]
     }
   ]
 ]

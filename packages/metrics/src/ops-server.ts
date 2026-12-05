@@ -10,11 +10,14 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
+import { gitExec } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, runOpsFormalVerification } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
+import { deriveCleanRunSlug } from "./research-quality-kernel.ts";
+import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 
@@ -102,15 +105,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
   let rev: number = 1;
-  let proofChecks: readonly OpsProofCheckResult[] = runOpsFormalVerification(repoRoot, false);
+  let proofChecks: readonly OpsProofCheckResult[] = [] as readonly OpsProofCheckResult[];
   let cachedRoadmap: readonly RoadmapCandidateItem[] | undefined = undefined;
+  let roadmapLoadedFlag: boolean = false;
+  let roadmapSyncInFlight: boolean = false;
+  let proofSyncInFlight: boolean = false;
+  let lastProofKey: string = "";
   let procSeq: number = 0;
   const procs = [] as ManagedProcRecord[];
+  const bgChildren = new Set<ChildProcess>();
   const sseClients = new Set<ServerResponse>();
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
   try {
-    return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
+    return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, "roadmapLoaded": roadmapLoadedFlag, storePath });
   } catch (syncErr) {
     {
       try {
@@ -128,32 +136,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let toastSetAtMs: number = 0;
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
-  const syncRoadmapIfChanged = () => {
-  try {
-    {
-      const rmPath = join(repoRoot, "research/model.json");
-      if (!(existsSync(rmPath))) {
-        return false;
-      }
-      const mtime = (statSync(rmPath)).mtimeMs;
-      if (mtime === cachedRoadmapMtime) {
-        return false;
-      }
-      const rm = loadResearchRoadmap(repoRoot);
-      cachedRoadmap = rm.items;
-      cachedRoadmapMtime = mtime;
-      return true;
-    }
-  } catch (rmSyncErr) {
-    return false;
-  }
+  const computeProofMtimeKey = () => {
+  const fLocal = join(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
+  const tLocal = join(repoRoot, "packages/metrics/ops/tla-model.lion.json");
+  const fPath = existsSync(fLocal) ? fLocal : join(REPOSITORY, "packages/metrics/ops/formal-spec.lion.json");
+  const tPath = existsSync(tLocal) ? tLocal : join(REPOSITORY, "packages/metrics/ops/tla-model.lion.json");
+  const fm = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
+  const tm = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
+  return `${fm}|${tm}`;
 };
-  if (options.includeInitialRoadmap === true) {
-    {
-      syncRoadmapIfChanged();
-      latestSnap = await buildCurrentSnapshot();
-    }
-  }
   const broadcastUi = () => {
   rev += 1;
   lastSnapKey = snapFingerprint(latestSnap);
@@ -168,6 +159,110 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   return tree;
 };
+  const triggerAsyncProofSync = () => {
+  const key = computeProofMtimeKey();
+  if (proofSyncInFlight || ((key === lastProofKey) && (proofChecks.length > 0))) {
+    return;
+  }
+  proofSyncInFlight = true;
+  const localOps = join(repoRoot, "packages/metrics/ops.ts");
+  const opsScript = existsSync(localOps) ? localOps : join(REPOSITORY, "packages/metrics/ops.ts");
+  const child = spawn("bun", ["run", opsScript, "--verify-proofs-json"], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "ignore"] });
+  bgChildren.add(child);
+  const chunks = [] as string[];
+  if (child.stdout !== null) {
+    child.stdout.on("data", ((c: Buffer) => chunks.push(c.toString("utf8"))));
+  }
+  return child.on("close", ((code: number | null) => {
+  bgChildren.delete(child);
+  proofSyncInFlight = false;
+  if (code === 0) {
+    try {
+      {
+        const parsed = JSON.parse((chunks.join("")).trim()) as readonly OpsProofCheckResult[];
+        if (Array.isArray(parsed)) {
+          {
+            proofChecks = parsed;
+            lastProofKey = key;
+            broadcastUi();
+          }
+        }
+      }
+    } catch (pfParseErr) {
+      undefined;
+    }
+  }
+}));
+};
+  const syncRoadmapIfChanged = () => {
+  if (roadmapSyncInFlight) {
+    return;
+  }
+  const stepsDir = join(repoRoot, "research/steps");
+  if (!(existsSync(stepsDir))) {
+    {
+      if (!(roadmapLoadedFlag)) {
+        {
+          cachedRoadmap = [];
+          roadmapLoadedFlag = true;
+          (buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
+  latestSnap = s;
+  return broadcastUi();
+}));
+        }
+      }
+      return;
+    }
+  }
+  const rmPath = join(repoRoot, "research/model.json");
+  const mtime = existsSync(rmPath) ? (statSync(rmPath)).mtimeMs : 0;
+  if (roadmapLoadedFlag && (mtime === cachedRoadmapMtime) && (mtime > 0)) {
+    return;
+  }
+  roadmapSyncInFlight = true;
+  const localRunner = join(repoRoot, "packages/metrics/research-runner.ts");
+  const runnerScript = existsSync(localRunner) ? localRunner : join(REPOSITORY, "packages/metrics/research-runner.ts");
+  const child = spawn("bun", ["run", runnerScript, "roadmap", "--json"], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "ignore"] });
+  bgChildren.add(child);
+  const chunks = [] as string[];
+  if (child.stdout !== null) {
+    child.stdout.on("data", ((c: Buffer) => chunks.push(c.toString("utf8"))));
+  }
+  return child.on("close", ((code: number | null) => {
+  bgChildren.delete(child);
+  roadmapSyncInFlight = false;
+  roadmapLoadedFlag = true;
+  if (code === 0) {
+    try {
+      {
+        const parsed = JSON.parse((chunks.join("")).trim()) as { readonly items?: readonly RoadmapCandidateItem[] };
+        cachedRoadmap = parsed.items ?? [];
+        cachedRoadmapMtime = existsSync(rmPath) ? (statSync(rmPath)).mtimeMs : -1;
+      }
+    } catch (rmParseErr) {
+      cachedRoadmap ??= [];
+    }
+  } else {
+    cachedRoadmap ??= [];
+  }
+  return (buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
+  latestSnap = s;
+  return broadcastUi();
+}));
+}));
+};
+  if (options.includeInitialRoadmap === true) {
+    try {
+      {
+        const rm = loadResearchRoadmap(repoRoot);
+        cachedRoadmap = rm.items;
+        roadmapLoadedFlag = true;
+        latestSnap = await buildCurrentSnapshot();
+      }
+    } catch (initRmErr) {
+      roadmapLoadedFlag = true;
+    }
+  }
   const spawnManaged = (kind: "digest" | "merge-queue" | "research" | "scout" | "worker", args: readonly string[]) => {
   procSeq += 1;
   const id = `${kind}-${procSeq}`;
@@ -238,9 +333,18 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return "Selected run report";
     }
   }
+  if (type === "select-research-run") {
+    {
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedResearchRunId": String((action["runId"] ?? "")) };
+      return "Selected research run scorecard";
+    }
+  }
   if (type === "select-process") {
     {
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": String((action["processId"] ?? "")) };
+      const pidSel = String((action["processId"] ?? ""));
+      const foundP = procs.find(((p: ManagedProcRecord) => p.id === pidSel));
+      const isResProc = (foundP !== undefined) && ((foundP.kind === "research") || (foundP.kind === "scout") || (foundP.kind === "digest"));
+      uiState = { ...(uiState), "activeTab": isResProc ? "researchers" : "workers", "selectedProcessId": pidSel };
       return "Opened process log";
     }
   }
@@ -317,7 +421,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const title = (d.inboxTitle.trim()).length > 0 ? d.inboxTitle.trim() : rawUrl;
       const existing = readResearchInbox(repoRoot);
-      const nextId = `inbox-${Date.now()}`;
+      const baseSlug = deriveCleanRunSlug(title, rawUrl, `inbox-${Date.now()}`);
+      let nextId: string = baseSlug;
+      let suffix: number = 2;
+      while (existing.some(((it: OpsInboxItem) => it.id === nextId))) {
+        {
+          nextId = `${baseSlug}-${suffix}`;
+          suffix += 1;
+        }
+      }
       const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": d.inboxDomain, "id": nextId, "level": d.inboxLevel, "notes": d.inboxNotes, title, "url": rawUrl }]);
       writeInboxItems(repoRoot, nextItems);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxTitle": "", "inboxUrl": "" } };
@@ -344,7 +456,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const dom = String((action["domain"] ?? "pl_compilers"));
       const lvl = String((action["level"] ?? "system"));
       const existing = readResearchInbox(repoRoot);
-      const nextId = `inbox-${Date.now()}`;
+      const baseSlug = deriveCleanRunSlug(title, rawUrl, `inbox-${Date.now()}`);
+      let nextId: string = baseSlug;
+      let suffix: number = 2;
+      while (existing.some(((it: OpsInboxItem) => it.id === nextId))) {
+        {
+          nextId = `${baseSlug}-${suffix}`;
+          suffix += 1;
+        }
+      }
       const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": "Promoted from Harvested Scout Leads in Mission Control", title, "url": rawUrl }]);
       writeInboxItems(repoRoot, nextItems);
       latestSnap = await buildCurrentSnapshot();
@@ -382,10 +502,53 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "run-research-cycle") {
     {
-      const proc = spawnManaged("research", ["run", "research-runner", "stage", "--cadence", "daily", "--slots", "1"]);
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
+      const d = uiState.drafts;
+      const rArgs = ["run", "research-runner", "run", "--cadence", "daily", "--runner", d.researchRunner, "--model", d.researchModel, "--max-repairs", d.researchMaxRepairs, "--print-timeout", "0s"];
+      const proc = spawnManaged("research", rArgs);
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
-      return `Started research cycle (${proc.id}) — staging isolated research/auto/* branch`;
+      return `Started autonomous research run (${proc.id}) on isolated research/auto/* branch`;
+    }
+  }
+  if (type === "run-research-lead") {
+    {
+      const d = uiState.drafts;
+      const lid = (String((action["leadId"] ?? ""))).trim();
+      if (lid.length === 0) {
+        throw new Error("Missing leadId for run-research-lead.");
+      }
+      const rArgs = ["run", "research-runner", "run", "--lead-id", lid, "--runner", d.researchRunner, "--model", d.researchModel, "--max-repairs", d.researchMaxRepairs, "--print-timeout", "0s"];
+      const proc = spawnManaged("research", rArgs);
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
+      latestSnap = await buildCurrentSnapshot();
+      return `Started autonomous research on \`${lid}\` (${proc.id})`;
+    }
+  }
+  if (type === "discard-research-branch") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (!(assertBranchIsolatedSafety(br, false))) {
+        throw new Error(`Safety guard refused deleting non-research branch: ${br}`);
+      }
+      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
+      if (!(delRes.ok)) {
+        throw new Error(`Failed to delete branch ${br}: ${delRes.stderr}`);
+      }
+      latestSnap = await buildCurrentSnapshot();
+      return `Discarded isolated research branch ${br}`;
+    }
+  }
+  if (type === "verify-research-branch") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (!(assertBranchIsolatedSafety(br, false))) {
+        throw new Error(`Safety guard refused verifying non-research branch: ${br}`);
+      }
+      const vArgs = ["run", "research-runner", "verify", "--branch", br, "--max-repairs", "0"];
+      const proc = spawnManaged("research", vArgs);
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
+      latestSnap = await buildCurrentSnapshot();
+      return `Verifying isolated research branch ${br} (${proc.id})`;
     }
   }
   if (type === "run-scout-harvest") {
@@ -529,7 +692,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
                   return;
                 }
               }
-              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
+              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
                 {
                   toastSetAtMs = Date.now();
                   uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
@@ -573,18 +736,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       undefined;
     }
   }
-  const prevProofs = proofChecks;
-  try {
-    proofChecks = runOpsFormalVerification(repoRoot, false);
-  } catch (pfErr) {
-    undefined;
-  }
-  if (proofChecks !== prevProofs) {
-    uiDirty = true;
-  }
-  if (syncRoadmapIfChanged()) {
-    uiDirty = true;
-  }
+  triggerAsyncProofSync();
+  syncRoadmapIfChanged();
   const s = await buildCurrentSnapshot();
   latestSnap = s;
   const nextKey = snapFingerprint(s);
@@ -630,6 +783,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       p.child.kill("SIGTERM");
     }
   }
+  for (const bg of bgChildren) {
+    try {
+      bg.kill("SIGTERM");
+    } catch (bgKillErr) {
+      undefined;
+    }
+  }
+  bgChildren.clear();
   for (const c of sseClients) {
     try {
       c.end();

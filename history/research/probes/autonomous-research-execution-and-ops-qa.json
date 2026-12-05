@@ -1,0 +1,88 @@
+[
+  {
+    "area": "metrics",
+    "case": "research-quality-kernel-verified",
+    "program": [
+      "begin",
+      ["define", "exports", ["repo/exports", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
+      ["cond",
+        [
+          ["and",
+            ["array/includes?", "exports", ["quote", "deriveCleanRunSlug"]],
+            ["array/includes?", "exports", ["quote", "evaluateResearchQualityGate"]],
+            ["array/includes?", "exports", ["quote", "computeResearchQualityScore"]],
+            ["array/includes?", "exports", ["quote", "shouldRunRepairRound"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "autonomous-research-deep-dive-executor",
+    "program": [
+      "begin",
+      ["define", "exports", ["repo/exports", ["quote", "packages/metrics/src/research-deep-dive.ts"]]],
+      ["define", "runner", ["repo/read", ["quote", "packages/metrics/src/research-runner.ts"]]],
+      ["cond",
+        [
+          ["and",
+            ["array/includes?", "exports", ["quote", "executeAutonomousResearchRun"]],
+            ["array/includes?", "exports", ["quote", "verifyResearchWorktree"]],
+            ["array/includes?", "exports", ["quote", "buildAutonomousResearchPrompt"]],
+            ["array/includes?", "exports", ["quote", "buildRepairPrompt"]],
+            ["string/includes", "runner", ["quote", "executeAutonomousResearchRun"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-mission-control-research-ux-fixed",
+    "program": [
+      "begin",
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      ["define", "css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
+      ["define", "dom", ["repo/read", ["quote", "packages/ui/src/dom.ts"]]],
+      ["cond",
+        [
+          ["and",
+            ["string/includes", "app", ["quote", "run-research-lead"]],
+            ["string/includes", "app", ["quote", "ops-research-runs-card"]],
+            ["string/includes", "app", ["quote", "ops-in-notes"]],
+            ["string/includes", "tla", ["quote", "research_exec_wip_safety"]],
+            ["string/includes", "css", ["quote", "is-dropup"]],
+            ["string/includes", "dom", ["quote", "is-dropup"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "eventcatalog-autonomous-research-verified",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", ["quote", "research"]]],
+      ["cond",
+        [
+          ["and",
+            ["array/includes?", "files", ["quote", "research/runs/eventcatalog/report.md"]],
+            ["array/includes?", "files", ["quote", "research/runs/eventcatalog/page.json"]],
+            ["array/includes?", "files", ["quote", "research/probes/capabilities/eventcatalog.json"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

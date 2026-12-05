@@ -241,6 +241,100 @@
     ]
   ],
   [
+    "define",
+    "research_repair_bounded_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?round", "?max_r"],
+          [
+            "and",
+            ["schema/fits?", "?round", "value/integer?"],
+            ["schema/fits?", "?max_r", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?round", 3],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["number/greaterThanOrEqualTo", "?round", 0],
+                    [
+                      "number/lessThan",
+                      "?round",
+                      [
+                        "cond",
+                        [["number/lessThanOrEqualTo", "?max_r", 0], 0],
+                        [["number/greaterThanOrEqualTo", "?max_r", 3], 3],
+                        ["else", "?max_r"]
+                      ]
+                    ]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "research_quality_gate_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?replay", "?quotes", "?policy", "?comp", "?pubs"],
+          [
+            "and",
+            ["schema/fits?", "?replay", "value/integer?"],
+            ["schema/fits?", "?quotes", "value/integer?"],
+            ["schema/fits?", "?policy", "value/integer?"],
+            ["schema/fits?", "?comp", "value/integer?"],
+            ["schema/fits?", "?pubs", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?replay", 1]],
+              ["not", ["=", "?quotes", 1]],
+              ["not", ["=", "?policy", 1]],
+              ["not", ["=", "?comp", 1]],
+              ["number/lessThan", "?pubs", 2]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?replay", 1],
+                    ["=", "?quotes", 1],
+                    ["=", "?policy", 1],
+                    ["=", "?comp", 1],
+                    ["number/greaterThanOrEqualTo", "?pubs", 2]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -297,6 +391,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "worker_timeout_unlimited_default"],
       "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research reflexion repair loop always terminates within <= 3 rounds"],
+      "holds": ["=", ["object/get", "research_repair_bounded_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_repair_bounded_termination"],
+      "valid": ["proof/valid?", "research_repair_bounded_proof"]
+    },
+    {
+      "detail": ["quote", "Research quality gate fails closed unless replay, quotes, policy, comprehensiveness proof, and >= 2 independent publishers all pass"],
+      "holds": ["=", ["object/get", "research_quality_gate_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_quality_gate_fail_closed"],
+      "valid": ["proof/valid?", "research_quality_gate_fail_closed_proof"]
     }
   ]
 ]
