@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 593 questions have been decided, 349 records explain them, and of what the records assert, 1825 hold when Lion is run, 0 are broken, 767 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 594 questions have been decided, 350 records explain them, and of what the records assert, 1829 hold when Lion is run, 0 are broken, 768 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -597,6 +597,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
+| 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
 | 2026-12-05 | [`merge-reconciler-and-unattended-ops-design`](#merge-reconciler-and-unattended-ops-design) | `atomic-merge-reconciler-and-unified-ops-autonomy` | [Atomic merge settlement, crash-safe stuck-state reconciler, and single-command 24/7 Mission Control autonomy](#merge-reconciler-and-unattended-ops) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -14790,6 +14791,39 @@ Recorded 2026-12-05 in `history/notes/mission-control-auto-drain-and-docs.json`.
 - Holds when Lion is run: `ops-auto-drain-kernel-and-proofs` is `supported`. "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models"
 - Holds when Lion is run: `ops-auto-drain-server-and-ui` is `supported`. "wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control"
 - Holds when Lion is run: `ops-mission-control-docs-and-blog` is `supported`. "author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json."
+
+<a id="merge-queue-fencing-and-test-isolation-design"></a>
+
+## merge-queue-fencing-and-test-isolation-design
+
+Now: `verified-merge-queue-lock-and-test-isolation`.
+
+- 2026-12-05 `merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation` over `manual-recovery-only`, `point-fix-single-test-file-only`: "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model" (`merge-queue-fencing-and-test-isolation.json`)
+
+<a id="merge-queue-fencing-and-test-isolation"></a>
+
+### Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation
+
+Recorded 2026-12-05 in `history/notes/merge-queue-fencing-and-test-isolation.json`.
+
+**Context.** Running parallel PostHog/coherence autonomous workers alongside Mission Control surfaced three coupled infrastructure failure classes: (1) .husky/pre-commit GIT_DIR leaked through affected-modes.ts spawnAsync into vitest child processes and flipped shared .git/config core.bare=true; (2) concurrent ops auto-land and worker --drain-merge-queue conductors raced on the shared SQLite WAL, crashing with writer-epoch fencing and stranding merge items permanently in [testing]; and (3) worker-exported LION_PROJECT_DB caused temp-repo merge-queue tests without explicit storePath to write phantom test branches into the live shared Project DB.
+
+**Decision.** We will eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (specs/metrics/merge-queue-lock-kernel.lion.json and packages/metrics/merge-queue-lock-tla.lion.json), wiring atomic PID-stamped merge-queue locking, stranded-[testing] recovery, 12-attempt jittered WAL retry backoff, cleanGitEnv in affected-modes.ts, kernel-gated bare-worktree auto-heal in git-env.ts, and git-common-dir-scoped LION_PROJECT_DB isolation in resolveSharedProjectDbPath and merge-queue-conflict-resolver.test.ts, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Eliminates cross-process merge-queue SQLite WAL fencing crashes, permanently recovers crashed [testing] rows, prevents .husky/pre-commit GIT_DIR from corrupting shared core.bare=true during test runs, and isolates temp git repos from inherited LION_PROJECT_DB with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Manually reset core.bare=false and hand-requeue stranded [testing] rows without locking merge-queue or isolating LION_PROJECT_DB. Leaves all 3 structural failure classes active: .husky/pre-commit keeps leaking GIT_DIR into vitest child processes, concurrent ops/worker conductors keep fencing SQLite WAL epochs and stranding [testing] rows, and worker-run vitest suites keep writing phantom test branches into the live shared Project DB.
+- Only pass storePath in merge-queue-conflict-resolver.test.ts without gating resolveSharedProjectDbPath. Point-fixes one test file while leaving every other temp-repo test vulnerable whenever LION_PROJECT_DB is exported in the outer worker environment.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: rule `merge-queue-fencing-and-test-isolation-invariant` holds. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `merge-queue-lock-verified-kernel` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `merge-queue-lock-recovery-and-backoff` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `git-env-and-project-db-test-isolation` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
 
 <a id="merge-reconciler-and-unattended-ops-design"></a>
 

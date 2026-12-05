@@ -1586,8 +1586,9 @@
             ["define", "baseSha", ["ts/call", ["global", "String"], ["??", [".", "m", "base_sha"], ["quote", ""]]]],
             ["define", "headSha", ["ts/call", ["global", "String"], ["??", [".", "m", "head_sha"], ["quote", ""]]]],
             ["define", "epoch", ["ts/call", ["global", "Number"], ["??", [".", "m", "epoch"], 1]]],
-            ["define", "onTarget", ["and", ["number/greaterThan", [".", "headSha", "length"], 0], ["ts/call", [".", "req", "isAncestorOfTarget"], "headSha"]]],
             ["define", "existsBr", ["and", ["number/greaterThan", [".", "branch", "length"], 0], ["ts/call", [".", "req", "branchExists"], "branch"]]],
+            ["define", "hasDistinctCommit", ["and", ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]]],
+            ["define", "onTarget", ["and", ["or", "existsBr", "hasDistinctCommit"], ["number/greaterThan", [".", "headSha", "length"], 0], ["ts/call", [".", "req", "isAncestorOfTarget"], "headSha"]]],
             ["define", "action", ["classifyStuckMergeItem", "st", [".", "req", "activeMergeRunner"], "existsBr", "onTarget"]],
             [
               "if",

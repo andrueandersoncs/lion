@@ -333,8 +333,9 @@ export const reconcileStuckMergeStates = async (session: LionRuntimeSession, req
       const baseSha = String((m.base_sha ?? ""));
       const headSha = String((m.head_sha ?? ""));
       const epoch = Number((m.epoch ?? 1));
-      const onTarget = (headSha.length > 0) && req.isAncestorOfTarget(headSha);
       const existsBr = (branch.length > 0) && req.branchExists(branch);
+      const hasDistinctCommit = (headSha.length > 0) && (headSha !== baseSha);
+      const onTarget = (existsBr || hasDistinctCommit) && (headSha.length > 0) && req.isAncestorOfTarget(headSha);
       const action = classifyStuckMergeItem(st, req.activeMergeRunner, existsBr, onTarget);
       if (action === "requeue") {
         {

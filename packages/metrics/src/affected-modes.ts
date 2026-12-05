@@ -12,6 +12,7 @@ import { type Change, packageFolder, pick, type Reached, type ReachMap } from ".
 import { medianNumber, sumSeconds } from "./affected-check-scope.ts";
 import { type AffectedCliOptions, type AffectedContext, type PickedCommandResult, selectRefreshTargets } from "./affected-planning.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
+import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
 import { checkAll, DEFAULT_TESTS, type Mutation } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
@@ -37,7 +38,8 @@ export interface AffectedModeDeps {
 /** Spawns a child process and resolves with combined output and exit status, optionally streaming live when unbuffered. */
 export const spawnAsync = (program: string, words: readonly string[], cwd: string, buffered: boolean, extraEnv?: Readonly<Record<string, string>>): Promise<{ readonly output: string; readonly status: number }> => {
   return new Promise(((resolve) => {
-  const env = extraEnv === undefined ? process.env : { ...(process.env), ...(extraEnv) };
+  const baseEnv = cleanGitEnv(process.env);
+  const env = extraEnv === undefined ? baseEnv : { ...(baseEnv), ...(extraEnv) };
   const child = spawn(program, [...(words)], { cwd, env, "stdio": ["ignore", "pipe", "pipe"] });
   let output = "";
   if (child.stdout !== null) {
