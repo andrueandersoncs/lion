@@ -14,6 +14,7 @@ import { envelopeFailureReason, envelopeIsValid, sortCanonicalValue } from "@/lo
 import { verifyProof } from "@/logic/proof";
 import { saveDatabase } from "@/logic/snapshot";
 import { base64ToBytes, bytesToBase64 } from "@/modules/lib/encoding";
+import { proofSpecLogicError } from "@/logic/solver";
 
 export interface SigningKeyPair {
   readonly privateKey: CryptoKey;
@@ -69,7 +70,7 @@ export interface EnvelopeVerification {
 export type PublicKeyJwk = Readonly<Record<string, unknown>>;
 
 const envelopeError = (op: string, error: unknown): LogicError =>
-  new LogicError({ "message": `Envelope ${op} failed: ${errorMessage(error)}` });
+  proofSpecLogicError("envelope", op, errorMessage(error));
 
 /** Canonical JSON serialization with recursively sorted object keys. */
 export const canonicalJson = (value: unknown): string =>

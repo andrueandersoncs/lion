@@ -10,6 +10,7 @@ import { logicError } from "@/errors/evaluation";
 import { classifyClauseStatus, isCnfMatrix, isValidHints, isValidRupShape } from "@/logic/sat-kernel";
 import { getOrSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
+import { proofSpecMsg } from "@/logic/solver";
 
 export interface RupCertificate {
   readonly clauses: readonly (readonly number[])[];
@@ -83,7 +84,7 @@ const RESTART_BASE = 64;
 const VSIDS_DECAY = 0.95;
 
 function satFormulaMsg(kind: string, detail: string): string {
-  return `proof/sat invalid formula (${kind}): ${detail}.`;
+  return proofSpecMsg("proof/sat", kind, detail);
 }
 
 export const freshSatVar = (ctx: BoolEncodeContext): number => {

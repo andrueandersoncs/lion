@@ -27,13 +27,13 @@ export const envelopeIsValid = (hashValid: boolean, signatureValid: boolean | nu
 /** Returns the highest-priority human-readable failure reason (hash -> signature -> proof), or undefined if valid. */
 export const envelopeFailureReason = (hashValid: boolean, signatureValid: boolean | null, proofValid: boolean | null): string | undefined => {
   if (hashValid !== true) {
-    return "Payload hash mismatch (envelope was modified).";
+    return "payload hash mismatch";
   }
   if (signatureValid === false) {
-    return "Invalid or untrusted Ed25519 signature.";
+    return "invalid Ed25519 signature";
   }
   if (proofValid === false) {
-    return "Attached proof failed trusted kernel verification.";
+    return "proof verification failed";
   }
   return undefined;
 };

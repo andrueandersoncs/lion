@@ -17,6 +17,7 @@ import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import { buildOf, forAllGoal, isGoal, isPlainObject, LogicForm, LogicVariable, nameOf, optionalField, schemaOf, show } from "@/logic/terms";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
+import { proofSpecLogicError } from "@/logic/solver";
 
 export interface InvariantClaimSummary {
   readonly actions?: readonly string[];
@@ -165,14 +166,8 @@ type NamedFnMap = Readonly<Record<string, unknown>>;
 export const optionsObjectError = (caller: string, value: unknown) =>
   expects(caller, "an options object", value);
 
-const proofSpecMsg = (caller: string, kind: string, detail: string): string =>
-  `${caller} invalid spec (${kind}): ${detail}.`;
-
 export const proofSpecError = (caller: string, kind: string, detail: string) =>
-  logicError(proofSpecMsg(caller, kind, detail));
-
-export const proofSpecLogicError = (caller: string, kind: string, detail: string): LogicError =>
-  new LogicError({ "message": proofSpecMsg(caller, kind, detail) });
+  Effect.fail(proofSpecLogicError(caller, kind, detail));
 
 export const buildSymbolicState = (prefix: string, varsSpec: unknown): SymbolicState => {
   if (isPlainObject(varsSpec)) {
@@ -216,7 +211,7 @@ export const evalSymbolicFormula = (fn: unknown, args: readonly unknown[], label
   Effect.gen(function* () {
   const value = yield* writing(apply(fn, args));
   if (!(isGoal(value))) {
-    return yield* mustReturn(label, "a goal or boolean", value);
+    return yield* mustReturn(label, "goal or boolean", value);
   }
   return value;
 });

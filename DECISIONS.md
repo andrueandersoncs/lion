@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 559 questions have been decided, 317 records explain them, and of what the records assert, 1683 hold when Lion is run, 0 are broken, 731 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 560 questions have been decided, 318 records explain them, and of what the records assert, 1687 hold when Lion is run, 0 are broken, 732 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -565,6 +565,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
 | 2026-12-04 | [`quality-stage10-sub25-extraction-and-sub50-messages`](#quality-stage10-sub25-extraction-and-sub50-messages) | `stage10-sub25-extraction-and-sub50-messages` | [Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards](#quality-stage10-sub25-extraction-and-sub50-messages) |
 | 2026-12-04 | [`quality-stage11-sub20-extraction-and-sub40-messages`](#quality-stage11-sub20-extraction-and-sub40-messages) | `stage11-sub20-extraction-and-sub40-messages` | [Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate](#quality-stage11-sub20-extraction-and-sub40-messages) |
+| 2026-12-05 | [`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) | `stage12-90pct-pareto-cohesion-and-lifter-roots` | [Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) |
 
 <a id="program-representation"></a>
 
@@ -13734,3 +13735,36 @@ Recorded 2026-12-04 in `history/notes/quality-stage11-sub20-extraction-and-sub40
 - Holds when Lion is run: `stage11-structured-fence-predicate` is `enforced`. "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts"
 - Holds when Lion is run: `stage11-sub40-message-wording` is `enforced`. "unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360"
 - Holds when Lion is run: `stage11-sub20-extraction-wave` is `enforced`. "extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings"
+
+<a id="quality-stage12-90pct-pareto-cohesion-and-lifter-roots"></a>
+
+## quality-stage12-90pct-pareto-cohesion-and-lifter-roots
+
+Now: `stage12-90pct-pareto-cohesion-and-lifter-roots`.
+
+- 2026-12-05 `quality-stage12-90pct-pareto-cohesion-and-lifter-roots`: `stage12-90pct-pareto-cohesion-and-lifter-roots` over `leave-lifter-and-reanchor-friction-unfixed`, `stop-below-90pct-pareto-health`: "Execute Stage 12 to cross 90%+ Unified Pareto Health across three structural pillars: fix spec-lift (try/finally + computed keys) and mutate --reanchor --write (mutations.lion.json) at the root, centralize scattered @lionlang/core error topics for <= 300 readings (<30% wording excess) and higher conceptual cohesion, and lift another clean library wave below 18% unextracted surface" (`quality-stage12-90pct-pareto-cohesion-and-lifter-roots.json`)
+
+<a id="quality-stage12-90pct-pareto-cohesion-and-lifter-roots"></a>
+
+### Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction
+
+Recorded 2026-12-05 in `history/notes/quality-stage12-90pct-pareto-cohesion-and-lifter-roots.json`.
+
+**Context.** Stage 11 landed at 88.86% Unified Pareto Health (19.53% unextracted surface across 445 specs, 37.89% core message wording excess at 351 readings, 67.13% conceptual cohesion) and exposed two structural tooling friction classes: spec-lift silently dropped try/finally cleanup blocks and turned computed object keys into literal strings, and mutate --reanchor --write tried to patch generated packages/metrics/src/mutations.ts instead of specs/metrics/mutations.lion.json.
+
+**Decision.** Execute Stage 12 to cross 90%+ Unified Pareto Health across three structural pillars: fix spec-lift (try/finally + computed keys) and mutate --reanchor --write (mutations.lion.json) at the root, centralize scattered @lionlang/core error topics for <= 300 readings (<30% wording excess) and higher conceptual cohesion, and lift another clean library wave below 18% unextracted surface: (1) upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly; (2) centralize scattered @lionlang/core error topics into canonical owning specs so readings <= 300 (message-wording-excess-rate < 30%) and tighten MESSAGE_READINGS_CEILING <= 300; and (3) extract another clean wave of workspace library modules using the upgraded lifter so unextracted-surface-rate < 18% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 1800.
+
+**Consequences.** Unified Pareto Health crosses 90%+, spec-lift preserves try/finally and computed keys natively without silent drops, bun run mutate --reanchor --write updates specs/metrics/mutations.lion.json directly, core error readings drop <= 300 (<30% excess) with higher topic locality and file conceptual purity, and unextracted surface drops below 18%.
+
+**Alternatives considered.**
+
+- Leave spec-lift dropping try/finally and computed object keys silently, and leave mutate --reanchor --write patching generated mutations.ts. Stage 11 exposed both as recurring root-cause agent friction classes that force manual workarounds and risk silent cleanup regressions whenever modules are extracted.
+- Stop conceptual quality optimization at 88.86% Unified Pareto Health (351 readings, 31.41% topic locality, 19.53% unextracted surface). Centralizing scattered error constructors into canonical topic-owning specs simultaneously cuts core error readings below 300 (<30% excess) and lifts topic-locality-cohesion and file-conceptual-purity dramatically, pushing Unified Pareto Health past 90%.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage12-90pct-pareto-cohesion-and-lifter-roots`: `stage12-90pct-pareto-cohesion-and-lifter-roots`. "Execute Stage 12 to cross 90%+ Unified Pareto Health across three structural pillars: fix spec-lift (try/finally + computed keys) and mutate --reanchor --write (mutations.lion.json) at the root, centralize scattered @lionlang/core error topics for <= 300 readings (<30% wording excess) and higher conceptual cohesion, and lift another clean library wave below 18% unextracted surface"
+- Holds when Lion is run: rule `stage12-lifter-and-reanchor-roots-live` holds. "upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly"
+- Holds when Lion is run: `stage12-lifter-and-reanchor-roots` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly"
+- Holds when Lion is run: `stage12-sub30-messages-and-cohesion` is `enforced`. "centralize scattered @lionlang/core error topics into canonical owning specs so readings <= 300 (message-wording-excess-rate < 30%) and tighten MESSAGE_READINGS_CEILING <= 300"
+- Holds when Lion is run: `stage12-sub18-extraction-wave` is `enforced`. "extract another clean wave of workspace library modules using the upgraded lifter so unextracted-surface-rate < 18% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 1800"

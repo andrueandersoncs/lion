@@ -1108,6 +1108,39 @@
   ],
   "functions": [
     {
+      "name": "methodPathMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "path",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Not a method at \""
+        ],
+        "path",
+        [
+          "quote",
+          "\": "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
       "name": "show",
       "export": false,
       "runtimeOnly": true,
@@ -2003,27 +2036,15 @@
                   ]
                 ],
                 [
-                  "template",
-                  [
-                    "quote",
-                    "\""
-                  ],
+                  "methodPathMsg",
                   [
                     "as",
                     "key",
                     "string"
                   ],
                   [
-                    "quote",
-                    "\" is not a method; it is "
-                  ],
-                  [
                     "show",
                     "method"
-                  ],
-                  [
-                    "quote",
-                    "."
                   ]
                 ]
               ]
@@ -2178,15 +2199,11 @@
                           ]
                         ],
                         [
-                          "template",
-                          [
-                            "quote",
-                            "The path \""
-                          ],
+                          "methodPathMsg",
                           "path",
                           [
                             "quote",
-                            "\" does not end in a method name."
+                            "empty path"
                           ]
                         ]
                       ]
@@ -2262,28 +2279,19 @@
                           ]
                         ],
                         [
-                          "template",
-                          [
-                            "quote",
-                            "\""
-                          ],
+                          "methodPathMsg",
                           "path",
                           [
-                            "quote",
-                            "\" does not end in a method: \""
-                          ],
-                          "methodKey",
-                          [
-                            "quote",
-                            "\" is "
-                          ],
-                          [
-                            "show",
-                            "method"
-                          ],
-                          [
-                            "quote",
-                            "."
+                            "template",
+                            "methodKey",
+                            [
+                              "quote",
+                              " is "
+                            ],
+                            [
+                              "show",
+                              "method"
+                            ]
                           ]
                         ]
                       ]

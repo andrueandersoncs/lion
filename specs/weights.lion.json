@@ -157,6 +157,13 @@
       "typeNames": [
         "LionNumber"
       ]
+    },
+    {
+      "from": "@/logic/query-options",
+      "names": [
+        "keyConflictDerivedMsg",
+        "keyConflictDiffMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -14149,21 +14156,9 @@
             [
               "return",
               [
-                "template",
-                [
-                  "quote",
-                  "\""
-                ],
+                "keyConflictDiffMsg",
                 "shown",
-                [
-                  "quote",
-                  "\" is keyed by "
-                ],
                 "columns",
-                [
-                  "quote",
-                  ", but it would hold "
-                ],
                 [
                   "show",
                   [
@@ -14176,10 +14171,6 @@
                   ]
                 ],
                 [
-                  "quote",
-                  " and "
-                ],
-                [
                   "show",
                   [
                     "array/make",
@@ -14189,10 +14180,6 @@
                       "a"
                     ]
                   ]
-                ],
-                [
-                  "quote",
-                  ", which differ in a column that does not merge."
                 ]
               ]
             ]
@@ -14303,21 +14290,9 @@
         [
           "return",
           [
-            "template",
-            [
-              "quote",
-              "\""
-            ],
+            "keyConflictDerivedMsg",
             "shown",
-            [
-              "quote",
-              "\" is keyed by "
-            ],
             "columns",
-            [
-              "quote",
-              ", but "
-            ],
             [
               "show",
               [
@@ -14328,10 +14303,6 @@
                 ],
                 "source"
               ]
-            ],
-            [
-              "quote",
-              " derived "
             ],
             [
               "show",
@@ -14345,10 +14316,6 @@
               ]
             ],
             [
-              "quote",
-              " while "
-            ],
-            [
               "show",
               [
                 "array/make",
@@ -14358,10 +14325,6 @@
                   "held"
                 ]
               ]
-            ],
-            [
-              "quote",
-              " holds."
             ]
           ]
         ]

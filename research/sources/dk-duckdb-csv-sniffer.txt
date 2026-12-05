@@ -1,0 +1,145 @@
+# Source: duckdb/duckdb @ 68f07121 — CSV Sniffer & Store Rejects
+## src/execution/operator/csv_scanner/sniffer/csv_sniffer.cpp (lines 26-120)
+template <class T>
+void MatchAndReplace(CSVOption<T> &original, CSVOption<T> &sniffed, const string &name, string &error) {
+	if (original.IsSetByUser()) {
+		// We verify that the user input matches the sniffed value
+		if (original != sniffed) {
+			error += "CSV Sniffer: Sniffer detected value different than the user input for the " + name;
+			error += " options \n Set: " + original.FormatValue() + ", Sniffed: " + sniffed.FormatValue() + "\n";
+		}
+	} else {
+		// We replace the value of original with the sniffed value
+		original.Set(sniffed.GetValue(), false);
+	}
+}
+
+void MatchAndReplaceUserSetVariables(DialectOptions &original, DialectOptions &sniffed, string &error, bool found_date,
+                                     bool found_timestamp) {
+	MatchAndReplace(original.header, sniffed.header, "Header", error);
+	if (sniffed.state_machine_options.new_line.GetValue() != NewLineIdentifier::NOT_SET) {
+		// Is sniffed line is not set (e.g., single-line file) , we don't try to replace and match.
+		MatchAndReplace(original.state_machine_options.new_line, sniffed.state_machine_options.new_line, "New Line",
+		                error);
+	}
+	MatchAndReplace(original.skip_rows, sniffed.skip_rows, "Skip Rows", error);
+	MatchAndReplace(original.state_machine_options.delimiter, sniffed.state_machine_options.delimiter, "Delimiter",
+	                error);
+	MatchAndReplace(original.state_machine_options.quote, sniffed.state_machine_options.quote, "Quote", error);
+	MatchAndReplace(original.state_machine_options.escape, sniffed.state_machine_options.escape, "Escape", error);
+	MatchAndReplace(original.state_machine_options.comment, sniffed.state_machine_options.comment, "Comment", error);
+	if (found_date) {
+		MatchAndReplace(original.date_format[LogicalTypeId::DATE], sniffed.date_format[LogicalTypeId::DATE],
+		                "Date Format", error);
+	}
+	if (found_timestamp) {
+		MatchAndReplace(original.date_format[LogicalTypeId::TIMESTAMP], sniffed.date_format[LogicalTypeId::TIMESTAMP],
+		                "Timestamp Format", error);
+	}
+}
+// Set the CSV Options in the reference
+void CSVSniffer::SetResultOptions() const {
+	bool found_date = false;
+	bool found_timestamp = false;
+	for (auto &type : detected_types) {
+		if (type == LogicalType::DATE) {
+			found_date = true;
+		} else if (type == LogicalType::TIMESTAMP) {
+			found_timestamp = true;
+		}
+	}
+	MatchAndReplaceUserSetVariables(options.dialect_options, best_candidate->GetStateMachine().dialect_options,
+	                                options.sniffer_user_mismatch_error, found_date, found_timestamp);
+	options.dialect_options.num_cols = best_candidate->GetStateMachine().dialect_options.num_cols;
+	options.dialect_options.rows_until_header = best_candidate->GetStateMachine().dialect_options.rows_until_header;
+}
+
+AdaptiveSnifferResult CSVSniffer::MinimalSniff() {
+	if (set_columns.IsSet()) {
+		// Nothing to see here
+		return AdaptiveSnifferResult(*set_columns.types, *set_columns.names, true);
+	}
+	// Return Types detected
+	vector<LogicalType> return_types;
+	// Column Names detected
+	buffer_manager->sniffing = true;
+	constexpr idx_t result_size = STANDARD_VECTOR_SIZE;
+
+	auto state_machine =
+	    make_shared_ptr<CSVStateMachine>(options, options.dialect_options.state_machine_options, state_machine_cache);
+	ColumnCountScanner count_scanner(buffer_manager, state_machine, error_handler, result_size);
+	auto &sniffed_column_counts = count_scanner.ParseChunk();
+	if (sniffed_column_counts.result_position == 0) {
+		// The file is an empty file, we just return
+		return {{}, {}, false};
+	}
+
+	state_machine->dialect_options.num_cols = sniffed_column_counts[0].number_of_columns;
+	options.dialect_options.num_cols = sniffed_column_counts[0].number_of_columns;
+
+	// First figure out the number of columns on this configuration
+	auto scanner = count_scanner.UpgradeToStringValueScanner();
+	scanner->error_handler->SetIgnoreErrors(true);
+	// Parse chunk and read csv with info candidate
+	auto &data_chunk = scanner->ParseChunk().ToChunk();
+	idx_t start_row = 0;
+	const bool should_skip_header =
+	    !options.dialect_options.header.IsSetByUser() || options.dialect_options.header.GetValue();
+	if (sniffed_column_counts.result_position > 1 && should_skip_header) {
+		// Skip the potential header when detecting types
+		start_row = 1;
+	}
+
+	// Gather Types
+	for (idx_t i = 0; i < state_machine->dialect_options.num_cols; i++) {
+		best_sql_types_candidates_per_column_idx[i] = state_machine->options.auto_type_candidates;
+	}
+	SniffTypes(data_chunk, *state_machine, best_sql_types_candidates_per_column_idx, start_row);
+## src/execution/operator/csv_scanner/util/csv_reader_options.cpp (lines 285-305, 550-575)
+	} else if (loption == "parallel") {
+		parallel = ParseBoolean(context, value, loption);
+	} else if (loption == "allow_quoted_nulls") {
+		allow_quoted_nulls = ParseBoolean(context, value, loption);
+	} else if (loption == "store_rejects") {
+		store_rejects.Set(ParseBoolean(context, value, loption));
+	} else if (loption == "force_not_null") {
+		if (!expected_names.empty()) {
+			force_not_null = ParseColumnList(value, expected_names, loption);
+		} else {
+			if (value.IsNull()) {
+				throw BinderException("Invalid value for 'force_not_null' parameter");
+			}
+			// Get the list of columns to use as a recovery key
+			auto &children = ListValue::GetChildren(value);
+			for (auto &child : children) {
+				auto col_name = child.GetValue<string>();
+				force_not_null_names.insert(col_name);
+			}
+		}
+
+
+//! A buffer sized by a user maximum line size holds this many lines of that size
+static constexpr idx_t LINES_PER_BUFFER = 16;
+
+void CSVReaderOptions::Verify(MultiFileOptions &file_options) {
+	if (rejects_table_name.IsSetByUser() && !store_rejects.GetValue() && store_rejects.IsSetByUser()) {
+		throw BinderException("REJECTS_TABLE option is only supported when store_rejects is not manually set to false");
+	}
+	if (rejects_scan_name.IsSetByUser() && !store_rejects.GetValue() && store_rejects.IsSetByUser()) {
+		throw BinderException("REJECTS_SCAN option is only supported when store_rejects is not manually set to false");
+	}
+	if (rejects_scan_name.IsSetByUser() || rejects_table_name.IsSetByUser()) {
+		// Ensure we set store_rejects to true automagically
+		store_rejects.Set(true, false);
+	}
+	// Validate rejects_table options
+	if (store_rejects.GetValue()) {
+		if (!ignore_errors.GetValue() && ignore_errors.IsSetByUser()) {
+			throw BinderException(
+			    "STORE_REJECTS option is only supported when IGNORE_ERRORS is not manually set to false");
+		}
+		// Ensure we set ignore errors to true automagically
+		ignore_errors.Set(true, false);
+		if (file_options.union_by_name) {
+			throw BinderException("REJECTS_TABLE option is not supported when UNION_BY_NAME is set to true");
+		}

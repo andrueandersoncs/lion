@@ -403,7 +403,7 @@ const readRelationRows = (database: LogicDatabase, relation: RelationInfo) =>
 });
 
 const temporalSpecError = (caller: string, kind: string, detail: string) =>
-  logicError(`${caller} temporal spec error (${kind}): ${detail}.`);
+  proofSpecError(caller, kind, detail);
 
 const maxStatesError = (caller: string, maxStates: number) =>
   temporalSpecError(caller, "maxStates", `${maxStates}`);

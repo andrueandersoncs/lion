@@ -37,7 +37,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   const db = yield* LionDatabaseService;
   const view = viewDatabaseAsOf(db, txCutoff);
   return yield* runInView(view, thunk);
-})), "a transaction id and a zero-argument lambda"), "describe": takes([0, 2], ((relationOrOpts?: unknown, maybeOpts?: unknown) => Effect.gen(function* () {
+})), "txId, thunk"), "describe": takes([0, 2], ((relationOrOpts?: unknown, maybeOpts?: unknown) => Effect.gen(function* () {
   let relName: string | undefined = undefined;
   let rawOpts: unknown = undefined;
   if (relationOrOpts !== undefined) {
@@ -60,7 +60,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return yield* describeRelation(db, relName, opts);
-})), "optional relation name and describe options"), "excisions": takes(0, (() => Effect.map(LionDatabaseService, ((db) => [...(db.excisions)]))), "no arguments"), "filter": takes(2, ((predicate: unknown, thunk: unknown) => Effect.gen(function* () {
+})), "[relation, opts]"), "excisions": takes(0, (() => Effect.map(LionDatabaseService, ((db) => [...(db.excisions)]))), "no arguments"), "filter": takes(2, ((predicate: unknown, thunk: unknown) => Effect.gen(function* () {
   const db = yield* LionDatabaseService;
   const view = yield* filterDatabase(db, ((datom) => Effect.gen(function* () {
   const res = yield* call(predicate, datom);
@@ -72,7 +72,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   return res;
 })));
   return yield* runInView(view, thunk);
-})), "a datom predicate and a zero-argument lambda"), "history": takes([0, 1], ((relationName?: unknown) => Effect.gen(function* () {
+})), "predicate, thunk"), "history": takes([0, 1], ((relationName?: unknown) => Effect.gen(function* () {
   let resolved: string | undefined;
   if (relationName !== undefined) {
     {
@@ -86,7 +86,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return historyOf(db, resolved);
-})), "an optional relation name"), "pull": takes(3, ((relationName: unknown, keyValue: unknown, pattern: unknown) => Effect.gen(function* () {
+})), "[relation]"), "pull": takes(3, ((relationName: unknown, keyValue: unknown, pattern: unknown) => Effect.gen(function* () {
   const resolvedName = resolveRelationName(relationName);
   if (resolvedName === undefined) {
     {
@@ -100,7 +100,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return yield* pullFromDatabase(db, resolvedName, keyValue, pattern);
-})), "a relation name, a key value, and a pull pattern"), "search": takes([2, 4], ((relationName: unknown, fieldOrQuery: unknown, queryOrOpts?: unknown, fieldOpts?: unknown) => Effect.gen(function* () {
+})), "relation, key, pattern"), "search": takes([2, 4], ((relationName: unknown, fieldOrQuery: unknown, queryOrOpts?: unknown, fieldOpts?: unknown) => Effect.gen(function* () {
   const resolved = resolveRelationName(relationName);
   if (resolved === undefined) {
     return yield* dbApiError("db/search", "relation", show(relationName));
@@ -123,7 +123,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const fOpts = ((typeof queryOrOpts) === "object") && (queryOrOpts !== null) ? (queryOrOpts as SearchRelationOptions) : {  };
   return yield* searchFulltext(db, resolved, fieldOrQuery, fOpts);
-})), "a relation name, a search query string, and optional search options"), "since": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
+})), "relation, query, [opts]"), "since": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(txCutoff))) {
     {
       return yield* dbApiError("db/since", "tx id", show(txCutoff));
@@ -132,7 +132,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   const db = yield* LionDatabaseService;
   const view = viewDatabaseSince(db, txCutoff);
   return yield* runInView(view, thunk);
-})), "a transaction id and a zero-argument lambda"), "symbol": Symbol("db"), "tx-data": takes(1, ((tx: unknown) => Effect.gen(function* () {
+})), "txId, thunk"), "symbol": Symbol("db"), "tx-data": takes(1, ((tx: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(tx))) {
     {
       return yield* dbApiError("db/tx-data", "tx id", show(tx));
@@ -153,4 +153,4 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return txRangeOf(db, (startTx as number | undefined), (endTx as number | undefined));
-})), "optional start and end transaction ids") };
+})), "[startTx, endTx]") };

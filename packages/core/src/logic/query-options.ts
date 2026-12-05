@@ -186,7 +186,7 @@ const validateStringListOption = (name: string, label: string, raw: unknown): st
   Array.isArray(raw) && (raw).every(isNonEmptyString) ? undefined : relationMetaMsg(name, label, "string[]", show(raw));
 
 function relationMetaMsg(name: string, field: string, expected: string, found: string): string {
-  return `The ${field} of "${name}" expects ${expected}, got ${found}.`;
+  return `The ${field} of "${name}" requires ${expected}, got ${found}.`;
 }
 
 const booleanOptionError = (form: string, option: string, value: unknown): Effect.Effect<never, LogicError> =>
@@ -447,3 +447,21 @@ export const applyQueryOptions = (rows: readonly Record<string, unknown>[], opti
   }
   return ([...(rows)].sort(cmp)).slice(start, end);
 };
+
+export const invariantRejectedMsg = (): string =>
+  "This invariant does not hold, so it was not added.";
+
+export const changeBreaksInvariantMsg = (describe: string): string =>
+  `${describe} breaks an invariant, so nothing changed.`;
+
+export const keyConflictDiffMsg = (shown: string, columns: string, rowB: string, rowA: string): string =>
+  `"${shown}" is keyed by ${columns}, but it would hold ${rowB} and ${rowA}, which differ in a column that does not merge.`;
+
+export const keyConflictDerivedMsg = (shown: string, columns: string, ruleSrc: string, derived: string, held: string): string =>
+  `"${shown}" is keyed by ${columns}, but ${ruleSrc} derived ${derived} while ${held} holds.`;
+
+export const mergeRuleAggregateMismatchMsg = (relationName: string, ruleSrc: string): string =>
+  `Every rule that aggregates into "${relationName}" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but ${ruleSrc} differs from an earlier rule.`;
+
+export const mergeRuleColumnMismatchMsg = (relationName: string, mergeCols: string, ruleSrc: string): string =>
+  `"${relationName}" merges ${mergeCols}, so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but ${ruleSrc} differs.`;

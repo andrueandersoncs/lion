@@ -7,6 +7,10 @@
     {
       "from": "typescript",
       "names": [
+        "NodeFlags",
+        "ScriptKind",
+        "ScriptTarget",
+        "SyntaxKind",
         "createSourceFile",
         "isArrayBindingPattern",
         "isArrayLiteralExpression",
@@ -18,6 +22,7 @@
         "isBlock",
         "isBreakStatement",
         "isCallExpression",
+        "isComputedPropertyName",
         "isConditionalExpression",
         "isContinueStatement",
         "isElementAccessExpression",
@@ -59,11 +64,7 @@
         "isVariableDeclarationList",
         "isVariableStatement",
         "isWhileStatement",
-        "isYieldExpression",
-        "NodeFlags",
-        "ScriptKind",
-        "ScriptTarget",
-        "SyntaxKind"
+        "isYieldExpression"
       ],
       "typeNames": [
         "BinaryExpression",
@@ -2849,8 +2850,26 @@
                     "p"
                   ],
                   [
-                    "isSpreadAssignment",
-                    "p"
+                    "or",
+                    [
+                      "isSpreadAssignment",
+                      "p"
+                    ],
+                    [
+                      "and",
+                      [
+                        "isPropertyAssignment",
+                        "p"
+                      ],
+                      [
+                        "isComputedPropertyName",
+                        [
+                          ".",
+                          "p",
+                          "name"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -2951,25 +2970,26 @@
                           "prop"
                         ],
                         [
-                          "array/push!",
-                          "entries",
+                          "if",
                           [
-                            "array/make",
+                            "isComputedPropertyName",
                             [
-                              "quote",
-                              "prop"
-                            ],
+                              ".",
+                              "prop",
+                              "name"
+                            ]
+                          ],
+                          [
+                            "array/push!",
+                            "entries",
                             [
-                              "cond",
+                              "array/make",
                               [
-                                [
-                                  "isStringLiteral",
-                                  [
-                                    ".",
-                                    "prop",
-                                    "name"
-                                  ]
-                                ],
+                                "quote",
+                                "computed"
+                              ],
+                              [
+                                "liftExpr",
                                 [
                                   ".",
                                   [
@@ -2977,54 +2997,97 @@
                                     "prop",
                                     "name"
                                   ],
-                                  "text"
-                                ]
+                                  "expression"
+                                ],
+                                "ctx"
                               ],
                               [
-                                [
-                                  "isIdentifier",
-                                  [
-                                    ".",
-                                    "prop",
-                                    "name"
-                                  ]
-                                ],
+                                "liftExpr",
                                 [
                                   ".",
-                                  [
-                                    ".",
-                                    "prop",
-                                    "name"
-                                  ],
-                                  "text"
-                                ]
-                              ],
-                              [
-                                "else",
-                                [
-                                  ".call",
-                                  [
-                                    ".",
-                                    "prop",
-                                    "name"
-                                  ],
-                                  "getText",
-                                  [
-                                    ".",
-                                    "ctx",
-                                    "sf"
-                                  ]
-                                ]
+                                  "prop",
+                                  "initializer"
+                                ],
+                                "ctx"
                               ]
-                            ],
+                            ]
+                          ],
+                          [
+                            "array/push!",
+                            "entries",
                             [
-                              "liftExpr",
+                              "array/make",
                               [
-                                ".",
-                                "prop",
-                                "initializer"
+                                "quote",
+                                "prop"
                               ],
-                              "ctx"
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "isStringLiteral",
+                                    [
+                                      ".",
+                                      "prop",
+                                      "name"
+                                    ]
+                                  ],
+                                  [
+                                    ".",
+                                    [
+                                      ".",
+                                      "prop",
+                                      "name"
+                                    ],
+                                    "text"
+                                  ]
+                                ],
+                                [
+                                  [
+                                    "isIdentifier",
+                                    [
+                                      ".",
+                                      "prop",
+                                      "name"
+                                    ]
+                                  ],
+                                  [
+                                    ".",
+                                    [
+                                      ".",
+                                      "prop",
+                                      "name"
+                                    ],
+                                    "text"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    ".call",
+                                    [
+                                      ".",
+                                      "prop",
+                                      "name"
+                                    ],
+                                    "getText",
+                                    [
+                                      ".",
+                                      "ctx",
+                                      "sf"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "liftExpr",
+                                [
+                                  ".",
+                                  "prop",
+                                  "initializer"
+                                ],
+                                "ctx"
+                              ]
                             ]
                           ]
                         ]
@@ -4743,23 +4806,79 @@
                 ]
               ],
               [
-                "if",
+                "block",
                 [
-                  "not",
+                  "define",
+                  "prefix",
                   [
-                    "value/undefined?",
+                    "cond",
                     [
-                      ".",
-                      "p",
-                      "type"
+                      [
+                        "not",
+                        [
+                          "value/undefined?",
+                          [
+                            ".",
+                            "p",
+                            "dotDotDotToken"
+                          ]
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "..."
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
                     ]
                   ]
                 ],
                 [
-                  "array/push!",
-                  "names",
+                  "define",
+                  "suffix",
                   [
-                    "array/make",
+                    "cond",
+                    [
+                      [
+                        "not",
+                        [
+                          "value/undefined?",
+                          [
+                            ".",
+                            "p",
+                            "questionToken"
+                          ]
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "?"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "pName",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      ""
+                    ],
+                    "prefix",
                     [
                       ".call",
                       "pNode",
@@ -4770,33 +4889,107 @@
                         "sf"
                       ]
                     ],
+                    "suffix"
+                  ]
+                ],
+                [
+                  "define",
+                  "pType",
+                  [
+                    "cond",
                     [
-                      ".call",
                       [
-                        ".",
-                        "p",
-                        "type"
+                        "not",
+                        [
+                          "value/undefined?",
+                          [
+                            ".",
+                            "p",
+                            "type"
+                          ]
+                        ]
                       ],
-                      "getText",
                       [
-                        ".",
-                        "ctx",
-                        "sf"
+                        ".call",
+                        [
+                          ".",
+                          "p",
+                          "type"
+                        ],
+                        "getText",
+                        [
+                          ".",
+                          "ctx",
+                          "sf"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
                       ]
                     ]
                   ]
                 ],
                 [
-                  "array/push!",
-                  "names",
+                  "if",
                   [
-                    ".call",
-                    "pNode",
-                    "getText",
+                    "not",
                     [
-                      ".",
-                      "ctx",
-                      "sf"
+                      "value/undefined?",
+                      [
+                        ".",
+                        "p",
+                        "initializer"
+                      ]
+                    ]
+                  ],
+                  [
+                    "array/push!",
+                    "names",
+                    [
+                      "array/make",
+                      "pName",
+                      "pType",
+                      [
+                        "liftExpr",
+                        [
+                          ".",
+                          "p",
+                          "initializer"
+                        ],
+                        "ctx"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "pType",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "array/push!",
+                      "names",
+                      [
+                        "array/make",
+                        "pName",
+                        "pType"
+                      ]
+                    ],
+                    [
+                      "array/push!",
+                      "names",
+                      "pName"
                     ]
                   ]
                 ]
@@ -6303,6 +6496,63 @@
             ],
             [
               "define",
+              "fb",
+              [
+                ".",
+                "stmt",
+                "finallyBlock"
+              ]
+            ],
+            [
+              "define",
+              "tryBody",
+              [
+                "liftBlock",
+                [
+                  ".",
+                  "stmt",
+                  "tryBlock"
+                ],
+                "ctx",
+                false
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "value/undefined?",
+                  "cb"
+                ],
+                [
+                  "not",
+                  [
+                    "value/undefined?",
+                    "fb"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "try-finally"
+                  ],
+                  "tryBody",
+                  [
+                    "liftBlock",
+                    "fb",
+                    "ctx",
+                    false
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
               "errName",
               [
                 "cond",
@@ -6393,6 +6643,35 @@
               ]
             ],
             [
+              "if",
+              [
+                "not",
+                [
+                  "value/undefined?",
+                  "fb"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "try"
+                  ],
+                  "tryBody",
+                  "errName",
+                  "catchBody",
+                  [
+                    "liftBlock",
+                    "fb",
+                    "ctx",
+                    false
+                  ]
+                ]
+              ]
+            ],
+            [
               "return",
               [
                 "array/make",
@@ -6400,16 +6679,7 @@
                   "quote",
                   "try"
                 ],
-                [
-                  "liftBlock",
-                  [
-                    ".",
-                    "stmt",
-                    "tryBlock"
-                  ],
-                  "ctx",
-                  false
-                ],
+                "tryBody",
                 "errName",
                 "catchBody"
               ]
@@ -7582,6 +7852,40 @@
                 ],
                 [
                   "define",
+                  "nameEnd",
+                  [
+                    "number/add",
+                    [
+                      ".call",
+                      "fullText",
+                      "indexOf",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "stmt",
+                          "name"
+                        ],
+                        "text"
+                      ]
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "stmt",
+                          "name"
+                        ],
+                        "text"
+                      ],
+                      "length"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "braceIdx",
                   [
                     ".call",
@@ -7599,6 +7903,31 @@
                   "key",
                   [
                     "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "number/greaterThanOrEqualTo",
+                          "nameEnd",
+                          0
+                        ],
+                        [
+                          "number/greaterThanOrEqualTo",
+                          "braceIdx",
+                          "nameEnd"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "fullText",
+                          "slice",
+                          "nameEnd"
+                        ],
+                        "trim"
+                      ]
+                    ],
                     [
                       [
                         "number/greaterThanOrEqualTo",

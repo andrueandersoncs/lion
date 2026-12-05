@@ -246,6 +246,9 @@ export const openJournal = (store: JournalStore, environment: Record<string, unk
 export const openReadReplica = (store: JournalStore, environment: Record<string, unknown>, upToRevision?: number): Effect.Effect<ReadReplica, EvaluationError> =>
   Effect.map(replayIntoDatabase(store, environment, upToRevision), (({ database, idempotency, revision }) => new ReadReplica(store, environment, database, revision, idempotency)));
 
+const journalRevisionMsg = (kind: string, a: number, b: number): string =>
+  `Journal revision (${kind}): ${a} vs ${b}.`;
+
 /** Default in-memory `JournalStore` for tests, workers, and embedded hosts. */
 export class MemoryJournalStore implements JournalStore {
   private readonly entries: JournalEntry[] = [];
@@ -562,7 +565,7 @@ export class JournaledDatabase extends JournalView {
     }
   }
   if (hasRevisionConflict(opts.expectedRevision, baseRev)) {
-    return Exit.fail(new ConflictError({ "actual": baseRev, "expected": (opts.expectedRevision as number), "message": `Expected revision ${opts.expectedRevision}, but database is at revision ${baseRev}.` }));
+    return Exit.fail(new ConflictError({ "actual": baseRev, "expected": (opts.expectedRevision as number), "message": journalRevisionMsg("expected", (opts.expectedRevision as number), baseRev) }));
   }
   return undefined;
 });
@@ -679,7 +682,7 @@ export class JournaledDatabase extends JournalView {
   checkout(targetRevision: number): Effect.Effect<LogicDatabase, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
   if ((targetRevision < 0) || (targetRevision > this._revision)) {
-    return yield* Effect.fail(new LogicError({ "message": `Revision ${targetRevision} is out of range (current revision is ${this._revision}).` }));
+    return yield* Effect.fail(new LogicError({ "message": journalRevisionMsg("out of range", targetRevision, this._revision) }));
   }
   const { database } = yield* replayIntoDatabase(this.store, this.environment, targetRevision);
   return database;
@@ -809,7 +812,7 @@ export class ReadReplica extends JournalView {
     if (options.allowFallback === true) {
       return { "fallback": true, "reason": "min_revision_not_reached" };
     }
-    return yield* Effect.fail(new LogicError({ "message": `Replica revision ${this._revision} is behind requested minRevision ${options.minRevision}.` }));
+    return yield* Effect.fail(new LogicError({ "message": journalRevisionMsg("behind minRevision", this._revision, options.minRevision) }));
   }
   return { "fallback": false };
 });

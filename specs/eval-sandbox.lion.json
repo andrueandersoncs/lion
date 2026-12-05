@@ -240,15 +240,15 @@
                           "kv",
                           "message",
                           [
-                            "template",
+                            "sandboxLimitMsg",
                             [
                               "quote",
-                              "Execution exceeded the limit of "
+                              "steps"
                             ],
                             "maxSteps",
                             [
                               "quote",
-                              " steps."
+                              "steps"
                             ]
                           ]
                         ]
@@ -370,15 +370,15 @@
                               "kv",
                               "message",
                               [
-                                "template",
+                                "sandboxLimitMsg",
                                 [
                                   "quote",
-                                  "Execution exceeded the limit of "
+                                  "duration"
                                 ],
                                 "maxDurationMs",
                                 [
                                   "quote",
-                                  " ms."
+                                  "ms"
                                 ]
                               ]
                             ]
@@ -490,20 +490,19 @@
                           "kv",
                           "message",
                           [
-                            "template",
+                            "sandboxLimitMsg",
                             [
                               "quote",
-                              "Database exceeded the limit of "
+                              "facts"
                             ],
                             "maxFacts",
                             [
-                              "quote",
-                              " facts (has "
-                            ],
-                            "total",
-                            [
-                              "quote",
-                              ")."
+                              "template",
+                              [
+                                "quote",
+                                "has "
+                              ],
+                              "total"
                             ]
                           ]
                         ]
@@ -858,6 +857,48 @@
     }
   ],
   "functions": [
+    {
+      "name": "sandboxLimitMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "limit",
+          "number"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Sandbox exceeded limit ("
+        ],
+        "kind",
+        [
+          "quote",
+          "): "
+        ],
+        "limit",
+        [
+          "quote",
+          " "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
     {
       "name": "countBaseFacts",
       "doc": "Counts all base facts currently stored in `database`.",

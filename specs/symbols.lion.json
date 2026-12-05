@@ -56,6 +56,7 @@
         "meets",
         "meetsSign",
         "minus",
+        "solverLimitMsg",
         "times",
         "toNumber",
         "valueAt",
@@ -461,20 +462,16 @@
             "kv",
             "message",
             [
-              "template",
+              "solverLimitMsg",
               [
                 "quote",
-                "The goals about values no goal binds split into more than "
+                "case splits"
               ],
               [
                 ".call",
                 "MOST_WAYS",
                 "toLocaleString",
                 "en"
-              ],
-              [
-                "quote",
-                " cases. Narrow the question."
               ]
             ]
           ]

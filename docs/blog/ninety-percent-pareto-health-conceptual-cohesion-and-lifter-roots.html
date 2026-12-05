@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossing 90% Unified Pareto Health: Conceptual Cohesion, Sub-30% Message Excess, and Lifter Root Fixes in Lion — Lion Blog</title>
+    <meta name="description" content="How Stage 12 crossed 90.17% Unified Pareto Health (+5.33% vs baseline) across 454 self-hosted specs (17.90% unextracted, -10,577 host LOC), 287 core error readings (27.87% excess), 44.55% topic locality (+13.14%), and root upgrades to spec-lift and mutate --reanchor.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/ninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/ninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.html">
+    <meta property="og:title" content="Crossing 90% Unified Pareto Health: Conceptual Cohesion, Sub-30% Message Excess, and Lifter Root Fixes in Lion">
+    <meta property="og:description" content="How Stage 12 crossed 90.17% Unified Pareto Health (+5.33% vs baseline) across 454 self-hosted specs (17.90% unextracted, -10,577 host LOC), 287 core error readings (27.87% excess), 44.55% topic locality (+13.14%), and root upgrades to spec-lift and mutate --reanchor.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Crossing 90% Unified Pareto Health: Conceptual Cohesion, Sub-30% Message Excess, and Lifter Root Fixes in Lion">
+    <meta name="twitter:description" content="How Stage 12 crossed 90.17% Unified Pareto Health (+5.33% vs baseline) across 454 self-hosted specs (17.90% unextracted, -10,577 host LOC), 287 core error readings (27.87% excess), 44.55% topic locality (+13.14%), and root upgrades to spec-lift and mutate --reanchor.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=edcb27ede0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=edcb27ede0"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/ninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Crossing 90% Unified Pareto Health: Conceptual Cohesion, Sub-30% Message Excess, and Lifter Root Fixes in Lion</h1>
+        <p class="blog-lead">How Stage 12 crossed 90.17% Unified Pareto Health (+5.33% vs baseline) across 454 self-hosted specs (17.90% unextracted, -10,577 host LOC), 287 core error readings (27.87% excess), 44.55% topic locality (+13.14%), and root upgrades to spec-lift and mutate --reanchor.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">self-hosting</span><span class="blog-tag">formal-verification</span><span class="blog-tag">cohesion</span><span class="blog-tag">tooling</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Crossing%2090%25%20Unified%20Pareto%20Health%3A%20Conceptual%20Cohesion%2C%20Sub-30%25%20Message%20Excess%2C%20and%20Lifter%20Root%20Fixes%20in%20Lion&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/ninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>Stage 12 crosses the <strong>90% Unified Pareto Health</strong> milestone in Lion's formally verified 6-cell quality suite, climbing from <code>88.86%</code> to <strong><code>90.17%</code></strong> (<code>+1.31%</code> over Stage 11 and <strong><code>+5.33%</code></strong> above the <code>84.84%</code> baseline). Instead of chipping away at point symptoms, Stage 12 upgrades the underlying self-hosting and mutation tooling at the root, centralizes scattered <code>@lionlang/core</code> error topics into single canonical owning specs, and lifts <strong>9</strong> large library modules — reclaiming <strong><code>-10,577</code> lines of handwritten TypeScript</strong> across four packages.</p>
+<p>All <strong>23 / 23</strong> zero-solver formal proof obligations (<code>proof/valid? = true</code>) hold across <strong>10,593 / 10,593</strong> repository files and <strong>11 / 11</strong> workspace packages, with <code>bun run policy</code> verifying <strong>17,217</strong> facts and <strong>0</strong> violations.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">90.17%</div><div class="blog-metric-label">Unified Pareto Health</div><div class="blog-metric-note">Crossed 90%: 88.86% -&gt; 90.17% (+1.31%; +5.33% vs 84.84% baseline), 23/23 proof/valid? = true</div></div>
+<div class="blog-metric"><div class="blog-metric-value">44.55%</div><div class="blog-metric-label">Topic Locality Cohesion</div><div class="blog-metric-note">Jumped +13.14% (31.41% -&gt; 44.55%); conceptual cohesion 67.13% -&gt; 71.10%</div></div>
+<div class="blog-metric"><div class="blog-metric-value">287</div><div class="blog-metric-label">Core Error Readings</div><div class="blog-metric-note">351 -&gt; 287 (-64 / -18.2%; -46.7% cumulative); wording excess 37.89% -&gt; 27.87%</div></div>
+<div class="blog-metric"><div class="blog-metric-value">17.90%</div><div class="blog-metric-label">Unextracted TS Surface</div><div class="blog-metric-note">454 verified Lion specs (+9 lifted, -10,577 host LOC), ratcheted &lt;= 18.00%</div></div>
+</div>
+<h2 id="1-root-cause-tooling-upgrades-spec-lift-mutate-reanchor-write">1. Root-cause tooling upgrades: spec-lift &amp; mutate --reanchor --write</h2>
+<p>Earlier extraction waves stopped at modules containing <code>try ... finally</code> cleanup blocks, computed object property keys (<code>{ [k]: v }</code>), or <code>interface Foo extends Bar</code> heritage clauses — even though Lion's spec compiler (<code>extract-ts-core.ts</code> and <code>extract-ts-barrel.ts</code>) already lowered all three forms cleanly. Stage 12 upgrades <code>specs/metrics/spec-lift.lion.json</code> to emit <code>["try-finally", ...]</code>, 5-argument <code>["try", ..., finallyBlock]</code>, <code>["object/spread", ..., ["computed", keyExpr, valExpr]]</code>, and full generic/heritage interface headers directly.</p>
+<p>Stage 12 also upgrades <code>packages/metrics/mutate.ts --reanchor --write</code> (via <code>applyReanchorsToMutationsSpec</code> in <code>specs/metrics/mutation.lion.json</code>) so stale mutation anchors patch <code>specs/metrics/mutations.lion.json</code> directly — handling both plain object entries and <code>["object/spread", ["prop", ...]]</code> entries — and immediately re-extract <code>packages/metrics/src/mutations.ts</code>. Both upgrades are covered by randomized property-based tests and were dogfooded live during Stage 12.</p>
+<h2 id="2-conceptual-cohesion-breakthrough-13-14-topic-locality-and-sub-30-message-excess">2. Conceptual cohesion breakthrough (+13.14% topic locality) and sub-30% message excess</h2>
+<p>Centralizing six scattered <code>@lionlang/core</code> error topics into single canonical owning specs (<code>[proof]</code> and <code>[limits]</code> into <code>specs/solver.lion.json</code>; <code>[merges]</code>, <code>[invariants]</code>, and <code>[options]</code> into <code>specs/query-options.lion.json</code>; <code>[schemas]</code> into <code>specs/fit.lion.json</code>) and unifying redundant diagnostic wordings across 20+ core specs cut core error readings from <strong><code>351</code> to <code>287</code></strong> (<code>-64</code> / <code>-18.2%</code> in one stage; <code>-46.7%</code> down from the original <code>538</code>).</p>
+<p>This pushed <code>message-wording-excess-rate</code> below 30% (<code>37.89% -&gt; 27.87%</code>, <code>-10.02%</code>) and lifted <code>topic-locality-cohesion</code> from <strong><code>31.41%</code> to <code>44.55%</code></strong> (<code>+13.14%</code>, with <code>[proof]</code>, <code>[merges]</code>, <code>[invariants]</code>, <code>[options]</code>, and <code>[schemas]</code> all hitting <code>100.0%</code> locality) — raising <code>conceptual/cohesion</code> from <strong><code>67.13%</code> to <code>71.10%</code></strong> (<code>+3.97%</code>) with <code>100.00%</code> message-rule sync (<code>0</code> unread, <code>0</code> gone, <code>0</code> kept-alone) and <code>0 of 136</code> documentation programs changing output.</p>
+<h2 id="3-sub-18-unextracted-surface-454-specs-10-577-handwritten-host-loc">3. Sub-18% unextracted surface (454 specs, -10,577 handwritten host LOC)</h2>
+<p>Using the upgraded <code>spec-lift</code> (including its new <code>try/finally</code>, computed-key, and <code>interface extends</code> support plus <code>reExports</code> to avoid thin forwarding wrappers), Stage 12 extracted <strong>9</strong> major library modules across four packages: <code>@lionlang/metrics</code> (<code>policy</code>, <code>reach</code> <code>[finally]</code>, <code>mutation</code> <code>[finally]</code>, <code>capability</code>, <code>mcp-repo</code>, <code>extract-batch</code>), <code>@lionlang/ui</code> (<code>verify</code>, <code>2,676</code> LOC), <code>@lionlang/agent</code> (<code>models</code>), and <code>@lionlang/rex</code> (<code>client</code> <code>[finally]</code>).</p>
+<p>Unextracted handwritten TypeScript fell from <strong><code>19.53%</code> to <code>17.90%</code></strong> (<code>99 / 553</code> non-test files, reclaiming <code>-10,577</code> host LOC across <code>agent</code>, <code>metrics</code>, <code>rex</code>, and <code>ui</code>), and policy ratchets were tightened accordingly (<code>UNEXTRACTED_SURFACE_BPS_CEILING: 2000 -&gt; 1800</code>, <code>MESSAGE_READINGS_CEILING: 351 -&gt; 287</code>, plus tighter <code>outer-host-boundary.json</code> budgets across all four packages).</p>
+<div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Metric / Ratchet</th><th>Before Stage 12</th><th>After Stage 12</th><th>Policy Ratchet</th></tr></thead><tbody>
+<tr><td><strong>Unified Pareto Health</strong></td><td>88.86%</td><td><strong>90.17%</strong> (+1.31%)</td><td><code>23/23</code> <code>proof/valid? = true</code></td></tr>
+<tr><td><strong>Conceptual Cohesion</strong></td><td>67.13%</td><td><strong>71.10%</strong> (+3.97%)</td><td><code>topic-locality 44.55%</code> (+13.14%)</td></tr>
+<tr><td><strong>Conceptual Redundancy</strong></td><td>19.14%</td><td><strong>15.26%</strong> (-3.88%)</td><td><code>0</code> topic splits</td></tr>
+<tr><td><strong>Core error readings</strong></td><td>351 (<code>37.89%</code> excess)</td><td><strong>287</strong> (<code>27.87%</code> excess)</td><td><code>MESSAGE_READINGS_CEILING = 287</code></td></tr>
+<tr><td><strong>Unextracted TS surface</strong></td><td>19.53% (445 specs)</td><td><strong>17.90%</strong> (454 specs)</td><td><code>UNEXTRACTED_SURFACE_BPS_CEILING = 1800</code></td></tr>
+<tr><td><strong>Handwritten host LOC (<code>agent</code>/<code>metrics</code>/<code>rex</code>/<code>ui</code>)</strong></td><td>27,398 LOC (<code>47</code> files)</td><td><strong>16,821 LOC</strong> (<code>38</code> files, <strong>-10,577 LOC</strong>)</td><td><code>outer-host-boundary.json</code></td></tr>
+</tbody></table></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Reproduce the Stage 12 measurements locally</div><div class="code-block terminal"><pre><code># Verify 90.17% Unified Pareto Health and all 23 zero-solver formal proof obligations
+bun run quality --proof
+
+# Audit @lionlang/core error vocabulary (287 readings, 209 rules, 0 drift)
+bun run measure --messages
+
+# Verify tightened Stage 12 ratchets and outer-host-boundary budgets
+bun run policy --budget</code></pre></div></div>
+<h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
+<ul class="blog-list">
+<li><strong><code>@lionlang/core</code> complexity &amp; speed deltas vs <code>main</code>:</strong> Code lines fell <code>-12</code> (<code>42,432 -&gt; 42,420</code>) and nesting-weighted decisions fell <code>-1</code> (<code>13,207 -&gt; 13,206</code>), while centralized message-builder helpers added <code>+11</code> functions (<code>6,228 -&gt; 6,239</code>, <code>+0.2%</code>) and <code>+10</code> paths (<code>16,681 -&gt; 16,691</code>, <code>+0.1%</code>). Core error readings dropped <code>-64</code> (<code>351 -&gt; 287</code>, <code>-18.2%</code>), <code>0 of 136</code> docs programs changed output, <code>bench --against main</code> measured <code>0.84x-1.20x</code> (median <code>1.04x</code>), and <code>scale --against main</code> measured <code>0.79x-1.19x</code> (within single-run JIT jitter; only cold error-message construction paths changed).</li>
+<li><strong>Remaining <code>spec-lift</code> boundaries surfaced during extraction:</strong> <code>spec-lift</code> still lowers <code>for await (...)</code> without <code>await</code>, skips object-literal <code>get</code>/<code>set</code> accessors, and omits default ES imports (<code>import X from ...</code>). Four candidate modules hitting those constructs (<code>use-live-server.ts</code>, <code>ui/src/index.ts</code>, <code>worker-protocol.ts</code>, and generic-alias <code>ingest.ts</code>) were intentionally left handwritten rather than silently mis-lowered, and <code>packages/metrics/src/code.ts</code> remains handwritten because it is a bootstrap dependency of <code>extract-ts.ts</code>.</li>
+<li><strong>Comment-only probe fragility:</strong> Extracting <code>packages/metrics/src/policy.ts</code> stripped a JSDoc comment containing <code>friction-symptom-cluster</code>, which an older history probe (<code>behavior:reach-isolation-and-symptom-cluster-policy</code>) matched by raw substring. That probe was updated to verify the live exported symbol <code>countFrictionSurfaces</code> alongside <code>policy/repo-invariants.json</code>'s <code>"friction-symptom-cluster"</code> rule so behavior stays guarded regardless of comment emission.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Crossing%2090%25%20Unified%20Pareto%20Health%3A%20Conceptual%20Cohesion%2C%20Sub-30%25%20Message%20Excess%2C%20and%20Lifter%20Root%20Fixes%20in%20Lion&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

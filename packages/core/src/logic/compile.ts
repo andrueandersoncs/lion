@@ -11,6 +11,7 @@ import { aggregateCall } from "@/logic/aggregates";
 import { unlisted } from "@/logic/listing";
 import { isInductiveSchema, symbolic } from "@/logic/symbols";
 import { Atom, callsOf, containsNestedLogic, DeferredCall, getOrSet, type Goal, isForm, isGoal, isQuestion, isRelational, isWaitingForm, LogicForm, logicKey, LogicValue, LogicVariable, memoWeak, type MergeKind, ownVariables, patternParts, type RelationInfo, render, replaceVariables, show, termVariables } from "@/logic/terms";
+import { solverLimitMsg } from "@/logic/solver";
 
 export interface CompiledRule {
   /** Head positions that hold an aggregate; empty for an ordinary rule. */
@@ -285,7 +286,7 @@ const alternatives = (goal: unknown): Literal[][] => {
   return goal.parts.reduce<Literal[][]>(((all, part) => {
   const expanded = alternatives(part);
   const combined = all.flatMap(((prefix) => expanded.map(((suffix) => [...(prefix), ...(suffix)]))));
-  return combined.length > MAX_ALTERNATIVES ? problem(`Goal expands to more than ${MAX_ALTERNATIVES} alternatives; split it into separate rules.`) : combined;
+  return combined.length > MAX_ALTERNATIVES ? problem(solverLimitMsg("goal alternatives", String(MAX_ALTERNATIVES))) : combined;
 }), [[]]);
 };
 
