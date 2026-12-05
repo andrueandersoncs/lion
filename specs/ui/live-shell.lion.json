@@ -312,7 +312,42 @@
                       ["if", ["=", [".", "payload", "activeTab"], ["quote", "workers"]], ["set!", "scrollTargetKey", ["quote", "ops-proc-log-card"]], ["ts/call", "scrollWindowTop"]]
                     ]
                   ],
-                  ["if", "applyResponse", ["ts/call", "applyTree", [".", "payload", "tree"], [".", "payload", "rev"]]]
+                  [
+                    "if",
+                    "applyResponse",
+                    [
+                      "block",
+                      ["ts/call", "applyTree", [".", "payload", "tree"], [".", "payload", "rev"]],
+                      [
+                        "if",
+                        ["and", ["=", ["typeof", "action"], ["quote", "object"]], ["!=", "action", ["null"]]],
+                        [
+                          "block",
+                          ["define", "scrollId", ["index", ["as", "action", "Record<string, unknown>"], ["quote", "scrollTo"]]],
+                          [
+                            "if",
+                            ["and", ["=", ["typeof", "scrollId"], ["quote", "string"]], ["number/greaterThan", [".", "scrollId", "length"], 0]],
+                            [
+                              "block",
+                              ["define", "sDoc", [".", "root", "ownerDocument"]],
+                              ["let", "sEl", ["if", ["!=", "sDoc", ["null"]], [".call", "sDoc", "getElementById", "scrollId"], ["null"]], "Element | null"],
+                              [
+                                "if",
+                                ["=", "sEl", ["null"]],
+                                [
+                                  "for-of",
+                                  "cand",
+                                  [".call", ["global", "Array"], "from", [".call", "root", "querySelectorAll", ["quote", "[data-ui-key]"]]],
+                                  ["if", ["=", [".call", "cand", "getAttribute", ["quote", "data-ui-key"]], "scrollId"], ["block", ["set!", "sEl", "cand"], ["break"]]]
+                                ]
+                              ],
+                              ["if", ["and", ["!=", "sEl", ["null"]], ["=", ["typeof", [".", "sEl", "scrollIntoView"]], ["quote", "function"]]], [".call", "sEl", "scrollIntoView", { "behavior": ["quote", "smooth"], "block": ["quote", "start"] }]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
                 "err",
                 [

@@ -208,7 +208,33 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
         }
       }
       if (applyResponse) {
-        applyTree(payload.tree, payload.rev);
+        {
+          applyTree(payload.tree, payload.rev);
+          if (((typeof action) === "object") && (action !== null)) {
+            {
+              const scrollId = ((action as Record<string, unknown>))["scrollTo"];
+              if (((typeof scrollId) === "string") && (scrollId.length > 0)) {
+                {
+                  const sDoc = root.ownerDocument;
+                  let sEl: Element | null = sDoc !== null ? sDoc.getElementById(scrollId) : null;
+                  if (sEl === null) {
+                    for (const cand of Array.from(root.querySelectorAll("[data-ui-key]"))) {
+                      if (cand.getAttribute("data-ui-key") === scrollId) {
+                        {
+                          sEl = cand;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                  if ((sEl !== null) && ((typeof sEl.scrollIntoView) === "function")) {
+                    sEl.scrollIntoView({ "behavior": "smooth", "block": "start" });
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   } catch (err) {
