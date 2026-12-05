@@ -1,0 +1,331 @@
+{
+  "title": "Code Redundancy & One-Blessed-Way Architectural Audit Across All 11 Lion Packages",
+  "summary": [
+    "string/concat",
+    "Auditing all ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr workspace packages audited" }, "?n"]]]],
+    " Lion packages (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr non test ts files audited" }, "?n"]]]],
+    " non-test TypeScript files, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr total lion specs audited" }, "?n"]]]],
+    " Lion specs, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr kernel ts files audited" }, "?n"]]]],
+    " *-kernel.ts files, and skills/) for Type-3/Type-4 architectural redundancy (multiple ways to do the same thing and semi-fit clusters). Even though bun run quality reports 0 literal cross-spec and 0 handwritten TS AST clones, this audit uncovers ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr zero importer kernel files" }, "?n"]]]],
+    " zero-importer kernel files, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr unreachable kernel exports" }, "?n"]]]],
+    " unreachable kernel exports, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr raw cross package relative import files" }, "?n"]]]],
+    " raw cross-package relative import files, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr live redundancy drift bugs reproduced" }, "?n"]]]],
+    " live drift bugs and policy blind spots. The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "code-redundancy"]], ["to_build", "?c"]]]], "gated consolidation pillar", "gated consolidation pillars"],
+    " (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "code-redundancy"]], ["unexamined_adoption", "?c"]]]]],
+    ", proposed dependency cycles: ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr proposed package dependency cycles" }, "?n"]]]],
+    ", estimated LOC reduction bounds [",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr loc reduction min bound" }, "?n"]]]],
+    ", ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr loc reduction max bound" }, "?n"]]]],
+    "]) while deferring or rejecting 3 over-unifications that would break Stage-0 bootstrap safety, pure in-memory core evaluation, or standalone skills portability."
+  ],
+  "names": {
+    "unified-core-codecs-and-binary-hashing": "Core codecs & byte-safe SHA-256 (fixes Prolly double-encodeWire & UTF-8 binary tamper)",
+    "unified-core-lexical-search-and-query-stats": "Unified LexicalIndex (fts + search-index), wired LsmSpine.rangeLookup & observer query stats",
+    "single-source-core-grammar-tables-and-ast-walk": "Single-source JSON Schema, calm-derived lint purity, aggregate-kernel flags & shared AST walk",
+    "unified-proof-transition-and-certificate-spine": "Shared transition-spec.ts, canonical edge tuple, forAllGoal ACI prover & kinded cert registry",
+    "unified-mcp-rex-and-host-http-kit": "Single-source MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE & secret-scrub kit",
+    "unified-git-worktree-fs-and-agent-runner": "Unified 15-var cleanGitEnv, temp-worktree lifecycle, atomic writes & single Claude CLI runner",
+    "unified-repo-scan-dist-freshness-and-tooling-spine": "Shared RepoScanContext, recursive spec-proof-trust, single dist-freshness, unified merger & SpecDialectTable",
+    "dom-free-ui-html-graph-viewport-and-site-chrome": "DOM-free @lionlang/ui/html, unified pan/zoom viewport, VDOM static graph, proof inspector & clean REPL",
+    "skills-dedup-and-grounded-text-primitives": "Skills eval grade-lib.mjs, unified safe-runner probe helpers & synced quote normalization",
+    "structural-semantic-redundancy-policy-gates": "Policy gates: zero unreachable kernel exports, spec-generated duplicate checks & universal CLI validation",
+    "collapse-stage0-into-stage1-ts-compiler": "Merge Stage-0 extract-ts-core into Stage-1 lion-compiler (deferred: circular bootstrap)",
+    "move-node-host-adapters-into-core": "Move Node HTTP/SSE, git, SQLite & FS adapters into @lionlang/core (rejected: breaks in-memory guarantee)",
+    "merge-standalone-skills-via-workspace-imports": "Import @lionlang/* workspace packages directly inside skills/ (deferred: breaks standalone npx skills add)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "code-redundancy"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Recommended consolidation pillars",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "code-redundancy"]],
+                      ["to_build", "?c"]
+                    ]
+                  ]
+                ]
+              ],
+              "note": [
+                "string/concat",
+                "Unexamined adoptions: ",
+                [
+                  "words/number",
+                  [
+                    "array/length",
+                    [
+                      "find",
+                      "?c",
+                      [
+                        "and",
+                        ["weighed_in", "?c", ["quote", "code-redundancy"]],
+                        ["unexamined_adoption", "?c"]
+                      ]
+                    ]
+                  ]
+                ],
+                "; proposed package DAG cycles: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr proposed package dependency cycles" }, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Live drift bugs reproduced",
+              "value": [
+                "words/number",
+                ["words/first", ["find", "?n", ["stated", { "counted": "cr live redundancy drift bugs reproduced" }, "?n"]]]
+              ],
+              "note": [
+                "string/concat",
+                "Verified across ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr workspace packages audited" }, "?n"]]]],
+                " packages while literal AST clones = 0"
+              ]
+            },
+            {
+              "label": "Orphaned kernel surface",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr zero importer kernel files" }, "?n"]]]],
+                " files / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr unreachable kernel exports" }, "?n"]]]],
+                " exports"
+              ],
+              "note": [
+                "string/concat",
+                "Across ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr kernel ts files audited" }, "?n"]]]],
+                " *-kernel.ts files"
+              ]
+            },
+            {
+              "label": "Verified LOC reduction bounds",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr loc reduction min bound" }, "?n"]]]],
+                " - ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "cr loc reduction max bound" }, "?n"]]]]
+              ],
+              "note": "Exact integer proof/bounds (proof/valid? = true)"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All 13 consolidation options weighed",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "code-redundancy"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Recommended Stage-1 consolidation pillars",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "code-redundancy"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?global_rank"],
+              ["standing", "?candidate", "?gains", "?publishers"]
+            ],
+            { "order": ["stage", "global_rank", "candidate"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect any weighed pillar",
+          "choose": {
+            "candidate": {
+              "label": "Candidate",
+              "options": [
+                "aggregate/unique",
+                ["find", "?c", ["weighed_in", "?c", ["quote", "code-redundancy"]]]
+              ]
+            }
+          },
+          "example": {
+            "candidate": "structural-semantic-redundancy-policy-gates"
+          },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Offers: ",
+              ["words/listed", ["find", "?f", ["offers", "candidate", "?f"]]],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "and",
+                ["offers", "candidate", "?feature"],
+                ["stated", { "lion has": "?feature" }, "?lion_has_today"]
+              ],
+              { "order": "feature" }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "cr-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Empirical counts across all 11 packages",
+          "query": [
+            "query",
+            [
+              "and",
+              ["stated", { "counted": "?metric" }, "?value"],
+              ["string/startsWith", "?metric", ["quote", "cr "]]
+            ],
+            { "order": ["metric"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required gates and mitigations for recommended pillars",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "code-redundancy"]],
+              ["to_build", "?candidate"],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Deferred or rejected over-unifications and Lion alternatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "code-redundancy"]],
+              ["passed_over", "?candidate", "?reason", "?detail"],
+              ["alternative_in_lion", "?candidate", "?alternative"]
+            ],
+            { "order": ["candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs & precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by empirical probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "cr-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by formal proofs",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "cr-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independent precedents supporting policy gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "code-redundancy"]],
+              ["precedent", "?candidate", "?_", "?system"]
+            ],
+            { "order": ["candidate", "system"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}
