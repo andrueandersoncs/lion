@@ -1,0 +1,313 @@
+[
+  {
+    "feature": "CALM-partitioned SQLite WAL work queue with two-state was epoch fencing, DAG acyclicity, and write scope-conflict invariants",
+    "id": "cap-at-calm-fenced-work-queue",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
+      [
+        "and",
+        ["string/includes", "wq", "\"was\""],
+        ["string/includes", "wq", "\"work/lease\""],
+        ["string/includes", "wq", "\"graph/cycles\""],
+        ["string/includes", "wq", "\"work/scope_conflict\""]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "parallel git-worktree worker pool with TTL lease heartbeats, validate-cmd/strict-procedure checks, and WIP checkpoint branch resume",
+    "id": "cap-at-worktree-worker-pool-wip",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "wk", ["repo/read", "packages/metrics/src/worker-procedure-kernel.ts"]],
+      [
+        "and",
+        ["string/includes", "wc", "worktree"],
+        ["string/includes", "wc", "clampHeartbeatMs"],
+        ["string/includes", "wc", "findPriorWipContext"],
+        ["string/includes", "wc", "wip(worker):"],
+        ["string/includes", "wc", "options.validateCmd"],
+        ["string/includes", "wk", "collectMissingProcedureDeliverables"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "Zuul-style speculative merge-queue conductor with TCP-AIMD batching, binary bisection, and atomic git update-ref CAS",
+    "id": "cap-at-speculative-merge-queue",
+    "program": [
+      "begin",
+      ["define", "mq", ["repo/read", "packages/metrics/src/merge-queue.ts"]],
+      ["define", "mqc", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
+      [
+        "and",
+        ["string/includes", "mq", "nextAimdWindow"],
+        ["string/includes", "mq", "bisectBatch"],
+        ["string/includes", "mqc", "advanceTargetRefCas"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "kernel-verified formal specs and TLA+ invariant, BMC, fairness liveness, and refinement proofs over ops orchestration",
+    "id": "cap-at-formal-tla-ops-proofs",
+    "program": [
+      "begin",
+      ["define", "fs", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      ["define", "ts", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "and",
+        ["string/includes", "fs", "\"proof/prove\""],
+        ["string/includes", "fs", "\"proof/smt\""],
+        ["string/includes", "ts", "\"proof/invariant\""],
+        ["string/includes", "ts", "\"proof/bmc\""],
+        ["string/includes", "ts", "\"proof/liveness\""],
+        ["string/includes", "ts", "\"proof/refines\""]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "CoW-forkable subagents with shared BudgetPool cost/call caps, recursion depth limits, and returnSchema validation",
+    "id": "cap-at-cow-subagent-budget-recursion",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "gv", ["repo/read", "packages/agent/src/governance.ts"]],
+      [
+        "and",
+        ["string/includes", "rt", "forkSubagent"],
+        ["string/includes", "rt", "returnSchema"],
+        ["string/includes", "gv", "createBudgetPool"],
+        ["string/includes", "gv", "RecursionLimitError"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "order-independent AgentHook/HookEffect lifecycle spans (12 stages), ATIF-v1.6 trajectory export, and SHA-256 drift-checking replay",
+    "id": "cap-at-order-independent-hooks-and-atif-replay",
+    "program": [
+      "begin",
+      ["define", "gv", ["repo/read", "packages/agent/src/governance.ts"]],
+      ["define", "rp", ["repo/read", "packages/agent/src/replay.ts"]],
+      [
+        "and",
+        ["string/includes", "gv", "composeHookEffects"],
+        ["string/includes", "gv", "exportAtifTrajectory"],
+        ["string/includes", "rp", "createReplayModelAdapter"],
+        ["string/includes", "rp", "diffAtifTrajectories"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "Datalog screenCheating rules, reified history plan_complete verification, and DatabasePermissions.writableRelations ACLs",
+    "id": "cap-at-screen-cheating-plans-and-db-acls",
+    "program": [
+      "begin",
+      ["define", "fa", ["repo/read", "packages/metrics/src/failure-analysis.ts"]],
+      ["define", "hp", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "sb", ["repo/read", "packages/core/src/evaluation/sandbox.ts"]],
+      [
+        "and",
+        ["string/includes", "fa", "export const screenCheating"],
+        ["string/includes", "hp", "plan_complete"],
+        ["string/includes", "sb", "writableRelations"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "programmatic forkSubagent({ workspaceRoot }) isolation, harness policy_blocked_tool invariants, and human-gated curation proposal queue",
+    "id": "cap-at-fork-workspace-root-and-policy-harness",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "hn", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "gv", ["repo/read", "packages/agent/src/governance.ts"]],
+      [
+        "and",
+        ["string/includes", "rt", "forkOpts.workspaceRoot"],
+        ["string/includes", "hn", "policy_blocked_tool"],
+        ["string/includes", "hn", "pending_approval"],
+        ["string/includes", "gv", "createWorkloadGovernanceFacade"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "independent adversarial Critic, Challenger, and cross-model Verifier stage gating work/merge_item admission",
+    "id": "cap-at-independent-verifier-gate",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "mqc", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
+      [
+        "or",
+        ["string/includes", "wc", "verifierModel"],
+        ["string/includes", "mqc", "work/verification_gate"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "declarative integrity modes (standard, strict, benchmark) wiring screenCheating and anti-mock audits into worker runs",
+    "id": "cap-at-integrity-modes-cheating-gate",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "and",
+        ["string/includes", "wc", "integrityMode"],
+        ["string/includes", "wc", "screenCheating"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "Datalog work/verification_gate relation certifying distinct verifier identity, model, and command evidence hash before merge",
+    "id": "cap-at-work-verification-gate-relation",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
+      ["string/includes", "wq", "\"work/verification_gate\""]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "declarative work/brief scoping artifact with objective acceptance commands and one-click HITL approval for L/P-N campaigns",
+    "id": "cap-at-work-brief-scoping-gate",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
+      ["string/includes", "wq", "\"work/brief\""]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "structured work/milestone clean-context successor handoffs seeded from Project DB facts and git SHA without prose drift",
+    "id": "cap-at-work-milestone-handoffs",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
+      ["string/includes", "wq", "\"work/milestone\""]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "append-only CALM work/board_post typed coordination feed with zero-token deterministic work/stalled_task watchdog",
+    "id": "cap-at-work-board-and-stall-watchdog",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
+      [
+        "and",
+        ["string/includes", "wq", "\"work/board_post\""],
+        ["string/includes", "wq", "\"work/stalled_task\""]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "child subagent pending_approval bubbling up to parent host and Mission Control with non-delegable human ACL isolation",
+    "id": "cap-at-subagent-approval-bubbling",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "or",
+        ["string/includes", "rt", "bubbleApproval"],
+        ["string/includes", "rt", "child_pending_approval"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "unified Deny > Ask > Allow target-rule permission precedence with shell-substitution exact-match hardening",
+    "id": "cap-at-deny-ask-allow-precedence",
+    "program": [
+      "begin",
+      ["define", "hn", ["repo/read", "packages/agent/src/harness.json"]],
+      [
+        "and",
+        ["string/includes", "hn", "permission_deny"],
+        ["string/includes", "hn", "permission_ask"],
+        ["string/includes", "hn", "permission_allow"]
+      ]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "declarative Lion JSON workflow combinators (phase, parallel, pipeline) in outer @lionlang/agent with returnSchema checks",
+    "id": "cap-at-declarative-lion-workflows",
+    "program": [
+      "begin",
+      ["define", "wf", ["repo/files", "packages/agent/src/*workflow*.ts"]],
+      ["number/greaterThan", ["array/length", "wf"], 0]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "model-selectable git worktree isolation mode (inherit vs worktree) on @lionlang/agent subagent-invoke with WIP-safe cleanup",
+    "id": "cap-at-subagent-worktree-mode",
+    "program": [
+      "begin",
+      ["define", "ctx", ["repo/read", "packages/agent/src/context-helpers.ts"]],
+      ["string/includes", "ctx", "workspaceMode"]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "embedded Python workflow script runtime and external interpreter orchestration inside @lionlang/core",
+    "id": "cap-at-python-workflow-in-core",
+    "program": [
+      "begin",
+      ["define", "py", ["repo/files", "packages/core/src/*python*workflow*.ts"]],
+      ["number/greaterThan", ["array/length", "py"], 0]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "prompt-directed exclusive file ownership replacing kernel-enforced Kleppmann lease epochs and Datalog scope locks",
+    "id": "cap-at-prompt-only-ownership",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", "policy/work-queue.json"]],
+      ["not", ["string/includes", "wq", "\"work/scope_conflict\""]]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "concurrent mutating parallel workers editing a single shared project directory without git worktree isolation",
+    "id": "cap-at-shared-dir-parallel-writes",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["not", ["string/includes", "wc", "worktree"]]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "unrestricted Turbo auto-approval disabling sandboxes and LLM-only Success Auditor sign-off bypassing formal/HITL gates",
+    "id": "cap-at-turbo-llm-only-signoff",
+    "program": [
+      "begin",
+      ["define", "ch", ["repo/read", "research/charter.json"]],
+      ["string/includes", "ch", "\"allowAutoMergeToMain\": true"]
+    ],
+    "run": "antigravity-teamwork"
+  },
+  {
+    "feature": "unconditional eight-persona Teamwork orchestration hierarchy applied uniformly across XS and S single-file tasks",
+    "id": "cap-at-eight-persona-small-tasks",
+    "program": [
+      "begin",
+      ["define", "wp", ["repo/read", "packages/metrics/src/worker-procedure-kernel.ts"]],
+      ["not", ["string/includes", "wp", "isFeatureMagnitude"]]
+    ],
+    "run": "antigravity-teamwork"
+  }
+]
