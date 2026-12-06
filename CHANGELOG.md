@@ -229,6 +229,9 @@
 - certify both with formal proofs, TLA+ models, and property-based tests. (`ops-proof-cache-and-merge-formal-tla` is `supported`)
 - Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation (`ops-proof-content-hash-cache` is `supported`)
 - Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (`ops-eval-window-and-m-friction-ready` is `supported`)
+- Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/ (`rex-wave5-binary-pty-kernel-and-transport` is `supported`)
+- adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering (`rex-wave5-bridge-and-canvas-pty-upgrade` is `supported`)
+- verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post (`rex-wave5-tla-formal-proofs-and-docs` is `supported`)
 
 ### Documentation
 
@@ -352,6 +355,7 @@
 - Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations. (`dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready` over `mask-eval-regression-only`, `disable-tool-step-bounds`)
 - Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests. (`ops-proof-cache-and-merge-driver-design`: `content-hash-single-flight-cache-and-ast-union-merge-driver` over `per-process-mtime-cache-and-line-merge`, `unlocked-mtime-disk-cache`)
 - Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (`ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` over `single-run-cumulative-proc-eval-and-naive-command-substring-bounces`)
+- Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/ (`rex-wave5-binary-pty-streaming-design`: `spec-extracted-binary-pty-streaming-over-rex-data-v1` over `high-frequency-sse-format-vt-polling`, `query-token-ws-auth-with-third-party-deps`)
 
 ### Rules
 
@@ -494,6 +498,7 @@
 - createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts. (rule `dogfood-agent-resilience-and-handoff-invariant`)
 - Eliminates redundant ~54s/worker formal-spec and tla-model re-evaluations across Vitest workers while keeping verification exact under @lionlang/core or spec edits, and eliminates end-of-file merge conflicts when parallel workers append proofs to packages/metrics/ops/{formal-spec,tla-model}.lion.json. (rule `ops-proof-cache-and-merge-driver-invariant`)
 - Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (rule `ops-eval-window-and-m-friction-invariant`)
+- enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback (rule `rex-wave5-binary-pty-streaming-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
