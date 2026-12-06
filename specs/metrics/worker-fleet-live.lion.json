@@ -18,6 +18,10 @@
       "typeNames": ["BottomUpFleetOptions", "BottomUpFleetPlan", "FleetWorkerSummary"]
     },
     {
+      "from": "./project-db-collectors.ts",
+      "names": ["resolveSharedProjectDbPath"]
+    },
+    {
       "from": "./yardstick-codiscovery.ts",
       "names": ["createYardstickRegistry", "recordTrueEvalAndRecheckDrift", "registerTargetYardstick"],
       "typeNames": ["YardstickTargetSpec"]
@@ -32,11 +36,14 @@
     {
       "name": "resolveLiveFleetStatePath",
       "export": true,
-      "doc": "Resolves the shared live DuoDiscover fleet state snapshot file under .cache/worker-runs/fleet-state.json.",
-      "params": [["repoRoot", "string"]],
+      "doc": "Resolves the shared cross-worktree live DuoDiscover fleet state snapshot file under <git-common-dir>/lion-worker-runs/fleet-state.json alongside the shared SQLite Project DB.",
+      "params": [
+        ["repoRoot", "string"],
+        ["storePath", "string | undefined = undefined"]
+      ],
       "returns": "string",
       "runtimeOnly": true,
-      "body": ["join", "repoRoot", ["quote", ".cache"], ["quote", "worker-runs"], ["quote", "fleet-state.json"]]
+      "body": ["join", ["dirname", ["resolveSharedProjectDbPath", "repoRoot", "storePath"]], ["quote", "lion-worker-runs"], ["quote", "fleet-state.json"]]
     },
     {
       "name": "summariesFromWorkerOutcomes",
@@ -83,13 +90,14 @@
     {
       "name": "recordLiveFleetWaveSnapshot",
       "export": true,
-      "doc": "Runs planBottomUpFleetRound on the live worker pool wave outcomes and persists .cache/worker-runs/fleet-state.json for next-wave worker briefings and Mission Control telemetry.",
+      "doc": "Runs planBottomUpFleetRound on the live worker pool wave outcomes and persists <git-common-dir>/lion-worker-runs/fleet-state.json for next-wave worker briefings and cross-worktree Mission Control telemetry.",
       "params": [
         ["repoRoot", "string"],
         ["wave", "number"],
         ["totalComputeSlots", "number"],
         ["outcomes", "readonly LiveWorkerOutcomeLike[]"],
-        ["overrides", "Partial<BottomUpFleetOptions> = {}"]
+        ["overrides", "Partial<BottomUpFleetOptions> = {}"],
+        ["storePath", "string | undefined = undefined"]
       ],
       "returns": "LiveFleetStateSnapshot",
       "runtimeOnly": true,
@@ -130,7 +138,7 @@
           "try",
           [
             "block",
-            ["define", "outPath", ["resolveLiveFleetStatePath", "repoRoot"]],
+            ["define", "outPath", ["resolveLiveFleetStatePath", "repoRoot", "storePath"]],
             ["mkdirSync", ["dirname", "outPath"], { "recursive": true }],
             ["writeFileSync", "outPath", ["template", [".call", ["global", "JSON"], "stringify", "snapshot", null, 2], ["quote", "\n"]], ["quote", "utf8"]]
           ],
@@ -143,13 +151,18 @@
     {
       "name": "readLiveFleetSnapshot",
       "export": true,
-      "doc": "Read-only loader for Mission Control and workers inspecting the latest persisted DuoDiscover fleet state snapshot without mutating SQLite or disk.",
-      "params": [["repoRoot", "string"]],
+      "doc": "Read-only loader for Mission Control and workers inspecting the latest persisted DuoDiscover fleet state snapshot from shared lion-worker-runs/ with fallback to legacy .cache/worker-runs/ without mutating SQLite or disk.",
+      "params": [
+        ["repoRoot", "string"],
+        ["storePath", "string | undefined = undefined"]
+      ],
       "returns": "LiveFleetStateSnapshot | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "p", ["resolveLiveFleetStatePath", "repoRoot"]],
+        ["define", "sharedPath", ["resolveLiveFleetStatePath", "repoRoot", "storePath"]],
+        ["define", "legacyPath", ["join", "repoRoot", ["quote", ".cache"], ["quote", "worker-runs"], ["quote", "fleet-state.json"]]],
+        ["define", "p", ["if", ["existsSync", "sharedPath"], "sharedPath", "legacyPath"]],
         ["if", ["not", ["existsSync", "p"]], ["return", ["undefined"]]],
         [
           "try",
@@ -165,13 +178,14 @@
       "doc": "Formats a concise DuoDiscover cross-fleet briefing block for injection into a worker's prompt from the latest live fleet snapshot.",
       "params": [
         ["repoRoot", "string"],
-        ["agentId", "string"]
+        ["agentId", "string"],
+        ["storePath", "string | undefined = undefined"]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "snap", ["readLiveFleetSnapshot", "repoRoot"]],
+        ["define", "snap", ["readLiveFleetSnapshot", "repoRoot", "storePath"]],
         ["if", ["or", ["=", "snap", ["undefined"]], ["=", [".", [".", "snap", "workers"], "length"], 0]], ["return", ["quote", ""]]],
         ["define", "brief", ["buildWorkerBriefing", "agentId", [".", "snap", "workers"]]],
         ["return", ["template", ["quote", "\n\n## Live DuoDiscover Fleet Briefing (wave "], [".", "snap", "wave"], ["quote", ")\n"], [".", "brief", "summary"], ["quote", "\n"]]]

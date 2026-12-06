@@ -58,7 +58,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["archiveWorkerRunReportFiles", "buildOpsAutoDrainCmdArgs", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "handleOpsTeamworkAction", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
+      "names": ["archiveWorkerRunReportFiles", "buildOpsAutoDrainCmdArgs", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "handleOpsMergeItemAction", "handleOpsTeamworkAction", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -130,15 +130,16 @@
     {
       "name": "archiveWorkerRunReport",
       "export": true,
-      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/.",
+      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into archived/.",
       "params": [
         ["repoRoot", "string"],
         ["taskId", "string"],
-        ["epoch", "number"]
+        ["epoch", "number"],
+        ["storePath", "string | undefined = undefined"]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
-      "body": ["archiveWorkerRunReportFiles", "repoRoot", "taskId", "epoch"]
+      "body": ["archiveWorkerRunReportFiles", "repoRoot", "taskId", "epoch", "storePath"]
     },
     {
       "name": "startOpsServer",
@@ -534,7 +535,7 @@
                   ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]]],
                   ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "action", ["quote", "epoch"]], 1]]],
                   ["define", "rid", ["template", "tid", ["quote", "-e"], "ep"]],
-                  ["define", "archived", ["archiveWorkerRunReport", "repoRoot", "tid", "ep"]],
+                  ["define", "archived", ["archiveWorkerRunReport", "repoRoot", "tid", "ep", "storePath"]],
                   ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["set!", "uiState", ["object/spread", "uiState", { "selectedRunId": ["undefined"] }]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["if", "archived", ["template", ["quote", "Archived run report "], "rid", ["quote", " to .cache/worker-runs/archived/"]], ["template", ["quote", "Run report not found: "], "rid"]]]
@@ -549,7 +550,7 @@
                   ["if", ["=", [".", "tid", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing taskId for retry-run."]]]],
                   ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "action", ["quote", "epoch"]], 1]]],
                   ["define", "rid", ["template", "tid", ["quote", "-e"], "ep"]],
-                  ["archiveWorkerRunReport", "repoRoot", "tid", "ep"],
+                  ["archiveWorkerRunReport", "repoRoot", "tid", "ep", "storePath"],
                   ["try", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], [".call", ["global", "Date"], "now"]]]]]], "clkErr", ["undefined"]],
                   ["define", "cmdArgs", ["buildOpsRetryCmdArgs", [".", "uiState", "drafts"], "tid", "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
@@ -914,6 +915,16 @@
                   ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["if", ["=", "type", ["quote", "auto-resolve-branch"]], ["template", ["quote", "Started auto-resolve merge cycle ("], [".", "proc", "id"], ["quote", ")"]], ["template", ["quote", "Started merge-queue cycle ("], [".", "proc", "id"], ["quote", ")"]]]]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "requeue-merge-item"]], ["=", "type", ["quote", "dismiss-merge-item"]]],
+                [
+                  "block",
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["handleOpsMergeItemAction", [".", "h", "session"], "repoRoot", "type", "action"]]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
                 ]
               ],
               [

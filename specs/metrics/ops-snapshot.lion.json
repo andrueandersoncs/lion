@@ -56,7 +56,7 @@
     },
     {
       "from": "./work-queue.ts",
-      "names": ["queryBoardPosts", "queryRows", "queryVerificationGates", "queryWorkBriefs", "queryWorkMilestones"],
+      "names": ["dedupeMergeItemsByBranch", "queryBoardPosts", "queryRows", "queryVerificationGates", "queryWorkBriefs", "queryWorkMilestones"],
       "typeNames": ["WorkBoardPostRow", "WorkBriefRow", "WorkMilestoneRow", "WorkStalledTaskRow", "WorkVerificationGateRow"]
     },
     {
@@ -72,7 +72,7 @@
   "interfaces": {
     "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly status: string;\n  readonly title: string;\n}",
     "OpsScopeLockItem": "{\n  readonly agentId: string;\n  readonly mode: string;\n  readonly pathPrefix: string;\n  readonly taskId: string;\n}",
-    "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status: string;\n}",
+    "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly rejectionReason?: string | undefined;\n  readonly status: string;\n}",
     "OpsTelemetryItem": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "OpsFrictionItem": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: string;\n  readonly summary: string;\n  readonly turn: number;\n}",
     "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
@@ -114,7 +114,7 @@
           [
             "block",
             ["if", ["not", ["existsSync", "dir"]], ["continue"]],
-            ["define", "files", [".call", [".call", ["readdirSync", "dir"], "filter", ["lambda", [["f", "string"]], [".call", "f", "endsWith", ["quote", ".json"]]]], "sort"]],
+            ["define", "files", [".call", [".call", ["readdirSync", "dir"], "filter", ["lambda", [["f", "string"]], ["and", [".call", "f", "endsWith", ["quote", ".json"]], ["!=", "f", ["quote", "fleet-state.json"]]]]], "sort"]],
             [
               "for-of",
               "f",
@@ -569,12 +569,13 @@
     {
       "name": "readWorkerLogTail",
       "export": true,
-      "doc": "Reads the last maxLines lines from .cache/worker-runs/<sanitized-task>-e<epoch>.log so Mission Control can stream live logs for external and surviving workers.",
+      "doc": "Reads the last maxLines lines from shared <git-common-dir>/lion-worker-runs/<sanitized-task>-e<epoch>.log (falling back to legacy .cache/worker-runs/) so Mission Control streams live logs across every linked git worktree.",
       "params": [
         ["repoRoot", "string"],
         ["taskId", "string"],
         ["epoch", "number"],
-        ["maxLines", "number = 80"]
+        ["maxLines", "number = 80"],
+        ["storePath", "string | undefined = undefined"]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
@@ -582,7 +583,10 @@
         "begin",
         ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
         ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
-        ["define", "logPath", ["join", "repoRoot", ["quote", ".cache/worker-runs"], ["template", "slug", ["quote", "-e"], "epoch", ["quote", ".log"]]]],
+        ["define", "logFile", ["template", "slug", ["quote", "-e"], "epoch", ["quote", ".log"]]],
+        ["define", "sharedLogPath", ["join", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"], "logFile"]],
+        ["define", "legacyLogPath", ["join", "repoRoot", ["quote", ".cache/worker-runs"], "logFile"]],
+        ["define", "logPath", ["if", ["existsSync", "sharedLogPath"], "sharedLogPath", "legacyLogPath"]],
         ["if", ["not", ["existsSync", "logPath"]], ["return", ["array/make"]]],
         [
           "try",
@@ -857,22 +861,74 @@
                 }
               ]
             ],
+            ["define", "rejByBranch", ["new", "Map<string, { readonly conflictedFiles: readonly string[]; readonly reason: string }>"]],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/merge_rejection"]],
+              [
+                "block",
+                ["define", "rejRows", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_rejection"], ["quote", "?branch"], ["quote", "?_iid"], ["quote", "?_ep"], ["quote", "?reason"], ["quote", "?cf"], ["quote", "?_ts"]]]]]],
+                [
+                  "for-of",
+                  "rr",
+                  "rejRows",
+                  [
+                    "block",
+                    ["define", "rbr", ["ts/call", ["global", "String"], ["??", ["index", "rr", ["quote", "branch"]], ["quote", ""]]]],
+                    ["define", "rsn", ["ts/call", ["global", "String"], ["??", ["index", "rr", ["quote", "reason"]], ["quote", ""]]]],
+                    ["define", "cfRaw", ["ts/call", ["global", "String"], ["??", ["index", "rr", ["quote", "cf"]], ["quote", ""]]]],
+                    ["define", "cfs", ["if", ["number/greaterThan", [".", [".call", "cfRaw", "trim"], "length"], 0], [".call", [".call", [".call", "cfRaw", "split", ["quote", ","]], "map", ["lambda", [["p", "string"]], [".call", "p", "trim"]]], "filter", ["lambda", [["p", "string"]], ["number/greaterThan", [".", "p", "length"], 0]]], ["array/make"]]],
+                    ["if", ["number/greaterThan", [".", "rbr", "length"], 0], [".call", "rejByBranch", "set", "rbr", { "conflictedFiles": "cfs", "reason": "rsn" }]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "dedupMerge",
+              [
+                "dedupeMergeItemsByBranch",
+                [
+                  ".call",
+                  [".", "qSnap", "mergeItems"],
+                  "map",
+                  [
+                    "lambda",
+                    [["mi", "Record<string, unknown>"]],
+                    {
+                      "baseSha": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "base_sha"]], ["quote", ""]]],
+                      "branch": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "branch"]], ["quote", ""]]],
+                      "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "mi", ["quote", "epoch"]], 0]],
+                      "headSha": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "head_sha"]], ["quote", ""]]],
+                      "id": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "id"]], ["quote", ""]]],
+                      "status": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "status"]], ["quote", "queued"]]]
+                    }
+                  ]
+                ]
+              ]
+            ],
             [
               "for-of",
               "mi",
-              [".", "qSnap", "mergeItems"],
+              "dedupMerge",
               [
-                ".call",
-                "mergeItems",
-                "push",
-                {
-                  "baseSha": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "base_sha"]], ["quote", ""]]],
-                  "branch": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "branch"]], ["quote", ""]]],
-                  "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "mi", ["quote", "epoch"]], 0]],
-                  "headSha": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "head_sha"]], ["quote", ""]]],
-                  "id": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "id"]], ["quote", ""]]],
-                  "status": ["ts/call", ["global", "String"], ["??", ["index", "mi", ["quote", "status"]], ["quote", "queued"]]]
-                }
+                "block",
+                ["define", "diag", [".call", "rejByBranch", "get", [".", "mi", "branch"]]],
+                [
+                  ".call",
+                  "mergeItems",
+                  "push",
+                  {
+                    "baseSha": [".", "mi", "baseSha"],
+                    "branch": [".", "mi", "branch"],
+                    "conflictedFiles": ["if", ["and", ["!=", "diag", ["undefined"]], ["number/greaterThan", [".", [".", "diag", "conflictedFiles"], "length"], 0]], [".", "diag", "conflictedFiles"], ["undefined"]],
+                    "epoch": [".", "mi", "epoch"],
+                    "headSha": [".", "mi", "headSha"],
+                    "id": [".", "mi", "id"],
+                    "rejectionReason": ["if", ["and", ["!=", "diag", ["undefined"]], ["number/greaterThan", [".", [".", "diag", "reason"], "length"], 0]], [".", "diag", "reason"], ["undefined"]],
+                    "status": [".", "mi", "status"]
+                  }
+                ]
               ]
             ],
             [
@@ -981,7 +1037,7 @@
                 "alive": true,
                 "branch": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "branch"]], ["quote", ""]]],
                 "epoch": "hbEpoch",
-                "logTail": ["readWorkerLogTail", "repoRoot", "tid", "hbEpoch", 80],
+                "logTail": ["readWorkerLogTail", "repoRoot", "tid", "hbEpoch", 80, "resolvedStore"],
                 "phase": "ph",
                 "pid": "pidOpt",
                 "source": ["quote", "heartbeat"],
@@ -1012,7 +1068,7 @@
                   "alive": true,
                   "branch": ["??", "matchedBranch", ["template", ["quote", "worker/"], [".", "ti", "id"], ["quote", "-e"], "ep"]],
                   "epoch": "ep",
-                  "logTail": ["readWorkerLogTail", "repoRoot", [".", "ti", "id"], "ep", 80],
+                  "logTail": ["readWorkerLogTail", "repoRoot", [".", "ti", "id"], "ep", 80, "resolvedStore"],
                   "phase": ["quote", "running"],
                   "pid": ["undefined"],
                   "source": ["quote", "lease"],
@@ -1031,7 +1087,7 @@
             "branches": "branches",
             "budget": ["readResearchBudget", "repoRoot"],
             "claimableCount": "claimableCount",
-            "fleetState": ["readLiveFleetSnapshot", "repoRoot"],
+            "fleetState": ["readLiveFleetSnapshot", "repoRoot", "resolvedStore"],
             "frictionEvents": "frictionEvents",
             "frontier": ["readFrontierMatrix", "repoRoot"],
             "inboxItems": ["readResearchInbox", "repoRoot"],

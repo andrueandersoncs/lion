@@ -2221,7 +2221,7 @@
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Item"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "ctrl"], "label": ["quote", "Action"] }],
+                    "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Item"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "diag"], "label": ["quote", "Diagnostics"] }, { "key": ["quote", "ctrl"], "label": ["quote", "Action"] }],
                     "id": ["quote", "ops-mq-table"],
                     "rowKey": ["quote", "id"],
                     "rows": [
@@ -2235,14 +2235,50 @@
                           ["define", "mid", ["object/get", "mi", ["quote", "id"]]],
                           ["define", "mbr", ["object/get", "mi", ["quote", "branch"]]],
                           ["define", "mst", ["object/get", "mi", ["quote", "status"]]],
+                          ["define", "mrej", ["object/get", "mi", ["quote", "rejectionReason"], ["quote", ""]]],
+                          ["define", "mcf", ["object/get", "mi", ["quote", "conflictedFiles"], ["array/make"]]],
+                          ["define", "has_rej", ["and", ["not", ["=", "mrej", null]], ["number/greaterThan", ["string/length", "mrej"], 0]]],
+                          ["define", "has_cf", ["number/greaterThan", ["array/length", "mcf"], 0]],
+                          ["define", "diag_txt", [
+                            "cond",
+                            [["and", "has_rej", "has_cf"], ["short_text", ["string/concat", "mrej", ["quote", " | conflicts: "], ["string/join", "mcf", ["quote", ", "]]], 92]],
+                            ["has_rej", ["short_text", "mrej", 92]],
+                            ["has_cf", ["short_text", ["string/concat", ["quote", "conflicts: "], ["string/join", "mcf", ["quote", ", "]]], 92]],
+                            ["else", ["quote", "—"]]
+                          ]],
                           ["define", "can_ar", ["and", ["=", "mst", ["quote", "rejected"]], ["or", ["string/startsWith", "mbr", ["quote", "worker/"]], ["string/startsWith", "mbr", ["quote", "research/auto/"]]]]],
+                          ["define", "is_rej", ["=", "mst", ["quote", "rejected"]]],
+                          ["define", "can_dismiss", ["not", ["=", "mst", ["quote", "merged"]]]],
                           {
                             "branch": "mbr",
                             "ctrl": [
                               "cond",
-                              ["can_ar", ["ui/button", { "action": { "branch": "mbr", "type": ["quote", "auto-resolve-branch"] }, "id": ["string/concat", ["quote", "ops-mq-ar-"], "mid"], "label": ["quote", "Auto-Resolve & Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+                              [
+                                "can_ar",
+                                [
+                                  "ui/row",
+                                  { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ops-mq-act-"], "mid"] },
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "requeue-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-rq-"], "mid"], "label": ["quote", "Requeue"], "variant": ["quote", "ghost"] }],
+                                  ["ui/button", { "action": { "branch": "mbr", "type": ["quote", "auto-resolve-branch"] }, "id": ["string/concat", ["quote", "ops-mq-ar-"], "mid"], "label": ["quote", "Auto-Resolve & Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "dismiss-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-dm-"], "mid"], "label": ["quote", "Dismiss"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                                ]
+                              ],
+                              [
+                                "is_rej",
+                                [
+                                  "ui/row",
+                                  { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ops-mq-act-"], "mid"] },
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "requeue-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-rq-"], "mid"], "label": ["quote", "Requeue"], "variant": ["quote", "ghost"] }],
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "dismiss-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-dm-"], "mid"], "label": ["quote", "Dismiss"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                                ]
+                              ],
+                              [
+                                "can_dismiss",
+                                ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "dismiss-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-dm-"], "mid"], "label": ["quote", "Dismiss"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                              ],
                               ["else", ["quote", "—"]]
                             ],
+                            "diag": "diag_txt",
                             "epoch": ["number/toString", ["object/get", "mi", ["quote", "epoch"], 1]],
                             "id": "mid",
                             "status": ["ui/badge", { "id": ["string/concat", ["quote", "ops-mq-st-"], "mid"], "tone": ["cond", [["=", "mst", ["quote", "merged"]], ["quote", "ok"]], [["=", "mst", ["quote", "rejected"]], ["quote", "error"]], [["=", "mst", ["quote", "queued"]], ["quote", "accent"]], ["else", ["quote", "muted"]]] }, "mst"]
