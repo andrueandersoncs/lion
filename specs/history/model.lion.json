@@ -75,6 +75,17 @@
       "body": [
         "begin",
         [
+          "define",
+          "removed",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
           "for-of",
           "name",
           [
@@ -88,20 +99,32 @@
               [
                 "and",
                 [
-                  ".call",
-                  "name",
-                  "endsWith",
+                  "and",
                   [
-                    "quote",
-                    ".json"
+                    ".call",
+                    "name",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".json"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "SOURCE",
+                      "test",
+                      "name"
+                    ]
                   ]
                 ],
                 [
                   "not",
                   [
                     ".call",
-                    "SOURCE",
-                    "test",
+                    "keep",
+                    "has",
                     "name"
                   ]
                 ]
@@ -114,22 +137,39 @@
                     "join",
                     "steps",
                     "name"
-                  ]
+                  ],
+                  {
+                    "force": true
+                  }
+                ],
+                [
+                  ".call",
+                  "removed",
+                  "push",
+                  "name"
                 ]
               ]
             ]
           ]
+        ],
+        [
+          "return",
+          "removed"
         ]
       ],
-      "export": false,
-      "name": "clearSteps",
+      "export": true,
+      "name": "pruneStaleSteps",
       "params": [
         [
           "steps",
           "string"
+        ],
+        [
+          "keep",
+          "ReadonlySet<string>"
         ]
       ],
-      "returns": "",
+      "returns": "readonly string[]",
       "runtimeOnly": true
     },
     {
@@ -256,7 +296,7 @@
               [
                 "block",
                 [
-                  "writeFileSync",
+                  "writeHistoryFileAtomic",
                   [
                     "join",
                     "root",
@@ -287,6 +327,12 @@
                       "\n"
                     ]
                   ]
+                ],
+                [
+                  ".call",
+                  "writtenSteps",
+                  "add",
+                  "name"
                 ]
               ]
             ]
@@ -437,6 +483,10 @@
         [
           "unsaid",
           "ReadonlySet<string>"
+        ],
+        [
+          "writtenSteps",
+          "Set<string>"
         ]
       ],
       "returns": "",
@@ -749,7 +799,7 @@
           ]
         ],
         [
-          "writeFileSync",
+          "writeHistoryFileAtomic",
           [
             "join",
             "root",
@@ -957,20 +1007,25 @@
               [
                 "block",
                 [
-                  "writeFileSync",
+                  "define",
+                  "target",
+                  [
+                    ".call",
+                    "name",
+                    "replace",
+                    "SOURCE",
+                    [
+                      "quote",
+                      ".json"
+                    ]
+                  ]
+                ],
+                [
+                  "writeHistoryFileAtomic",
                   [
                     "join",
                     "steps",
-                    [
-                      ".call",
-                      "name",
-                      "replace",
-                      "SOURCE",
-                      [
-                        "quote",
-                        ".json"
-                      ]
-                    ]
+                    "target"
                   ],
                   [
                     "template",
@@ -1001,6 +1056,12 @@
                       "\n"
                     ]
                   ]
+                ],
+                [
+                  ".call",
+                  "writtenSteps",
+                  "add",
+                  "target"
                 ]
               ]
             ]
@@ -1021,6 +1082,10 @@
         [
           "scripts",
           "Scripts"
+        ],
+        [
+          "writtenSteps",
+          "Set<string>"
         ]
       ],
       "returns": "",
@@ -1285,49 +1350,6 @@
           ]
         ],
         [
-          "define",
-          "files",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                "readdirSync",
-                "steps"
-              ],
-              "filter",
-              [
-                "lambda",
-                [
-                  "file"
-                ],
-                [
-                  "and",
-                  [
-                    ".call",
-                    "file",
-                    "endsWith",
-                    [
-                      "quote",
-                      ".json"
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      ".call",
-                      "SOURCE",
-                      "test",
-                      "file"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            "sort"
-          ]
-        ],
-        [
           "for-of",
           "name",
           "files",
@@ -1433,6 +1455,10 @@
         [
           "database",
           "LogicDatabase"
+        ],
+        [
+          "files",
+          "readonly string[]"
         ]
       ],
       "returns": "",
@@ -1468,10 +1494,6 @@
           {
             "recursive": true
           }
-        ],
-        [
-          "clearSteps",
-          "steps"
         ],
         [
           "define",
@@ -1599,26 +1621,33 @@
           ]
         ],
         [
-          "copyFileSync",
-          [
-            "join",
-            "repository",
-            "SKILL",
-            [
-              "quote",
-              "assets"
-            ],
-            [
-              "quote",
-              "core.json"
-            ]
-          ],
+          "writeHistoryFileAtomic",
           [
             "join",
             "steps",
             [
               "quote",
               "00-core.json"
+            ]
+          ],
+          [
+            "readFileSync",
+            [
+              "join",
+              "repository",
+              "SKILL",
+              [
+                "quote",
+                "assets"
+              ],
+              [
+                "quote",
+                "core.json"
+              ]
+            ],
+            [
+              "quote",
+              "utf8"
             ]
           ]
         ],
@@ -1686,6 +1715,29 @@
         ],
         [
           "define",
+          "writtenSteps",
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              [
+                "quote",
+                "00-core.json"
+              ],
+              [
+                "quote",
+                "03-record.json"
+              ],
+              [
+                "quote",
+                "30-findings.json"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "problems",
           [
             "array/make",
@@ -1705,7 +1757,8 @@
                 "root",
                 "scripts",
                 "textOf",
-                "unsaid"
+                "unsaid",
+                "writtenSteps"
               ]
             ]
           ]
@@ -1718,7 +1771,13 @@
           "expandSteps",
           "repository",
           "steps",
-          "scripts"
+          "scripts",
+          "writtenSteps"
+        ],
+        [
+          "pruneStaleSteps",
+          "steps",
+          "writtenSteps"
         ],
         [
           "define",
@@ -1736,7 +1795,18 @@
             [
               "runSteps",
               "steps",
-              "database"
+              "database",
+              [
+                ".call",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "writtenSteps"
+                  ]
+                ],
+                "sort"
+              ]
             ]
           ]
         ],
@@ -1752,7 +1822,7 @@
           ]
         ],
         [
-          "writeFileSync",
+          "writeHistoryFileAtomic",
           [
             "join",
             "root",
@@ -1940,13 +2010,11 @@
     {
       "from": "node:fs",
       "names": [
-        "copyFileSync",
         "existsSync",
         "mkdirSync",
         "readdirSync",
         "readFileSync",
-        "rmSync",
-        "writeFileSync"
+        "rmSync"
       ]
     },
     {
@@ -1984,6 +2052,12 @@
       "from": "effect",
       "names": [
         "Effect"
+      ]
+    },
+    {
+      "from": "./cache.ts",
+      "names": [
+        "writeHistoryFileAtomic"
       ]
     },
     {

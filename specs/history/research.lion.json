@@ -439,7 +439,7 @@
               [
                 "block",
                 [
-                  "writeFileSync",
+                  "writeHistoryFileAtomic",
                   "outPath",
                   [
                     "commitText",
@@ -558,7 +558,7 @@
                       [
                         "block",
                         [
-                          "writeFileSync",
+                          "writeHistoryFileAtomic",
                           [
                             "join",
                             "sources",
@@ -592,7 +592,7 @@
           [
             "block",
             [
-              "writeFileSync",
+              "writeHistoryFileAtomic",
               [
                 "join",
                 "sources",
@@ -644,7 +644,7 @@
           }
         ],
         [
-          "writeFileSync",
+          "writeHistoryFileAtomic",
           [
             "join",
             "repository",
@@ -871,14 +871,19 @@
         "existsSync",
         "mkdirSync",
         "readFileSync",
-        "rmSync",
-        "writeFileSync"
+        "rmSync"
       ]
     },
     {
       "from": "node:path",
       "names": [
         "join"
+      ]
+    },
+    {
+      "from": "./cache.ts",
+      "names": [
+        "writeHistoryFileAtomic"
       ]
     },
     {

@@ -2275,7 +2275,7 @@
               ]
             ],
             [
-              "writeFileSync",
+              "writeHistoryFileAtomic",
               [
                 "join",
                 "dir",
@@ -2409,7 +2409,7 @@
           ]
         ],
         [
-          "writeFileSync",
+          "writeHistoryFileAtomic",
           "file",
           "content"
         ],
@@ -3196,7 +3196,7 @@
           }
         ],
         [
-          "writeFileSync",
+          "writeHistoryFileAtomic",
           [
             "join",
             "repository",
@@ -3388,8 +3388,7 @@
         "existsSync",
         "mkdirSync",
         "readdirSync",
-        "readFileSync",
-        "writeFileSync"
+        "readFileSync"
       ]
     },
     {
@@ -3450,6 +3449,7 @@
         "probeFingerprint",
         "readProbeCache",
         "shouldCacheProbeObservation",
+        "writeHistoryFileAtomic",
         "writeProbeCache"
       ],
       "typeNames": [
