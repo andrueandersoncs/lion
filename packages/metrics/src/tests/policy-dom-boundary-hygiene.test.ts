@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -54,6 +60,8 @@ const DOM_GLOBALS = [
 const domSpecArb = Arbitrary.schema(Schema.Literals(DOM_SPECIFIERS));
 const safeSpecArb = Arbitrary.schema(Schema.Literals(DOM_FREE_SPECIFIERS));
 const domGlobalArb = Arbitrary.schema(Schema.Literals(DOM_GLOBALS));
+const UI_SRC_PREFIX_RE = /^packages\/ui\/src\//;
+const TS_EXT_RE = /\.ts$/;
 
 describe("dom-boundary-hygiene modular policy invariant", () => {
   it.prop(
@@ -237,4 +245,60 @@ export const ${fnName} = (obj: { readonly ${domGlobal}: string }, ${domGlobal}: 
   it("live repository passes dom-boundary-hygiene with zero violations", () => {
     expect(collectDomBoundaryHygieneAtoms(REPOSITORY)).toEqual([]);
   });
+
+  const renderedSpecsGuideline = readFileSync(
+    join(REPOSITORY, "guidelines/specs-and-extraction.md"),
+    "utf8"
+  );
+  const guidelinesOntologySource = readFileSync(
+    join(REPOSITORY, "docs-model/repo/guidelines.json"),
+    "utf8"
+  );
+
+  it.prop(
+    "guidelines/specs-and-extraction.md and docs-model/repo/guidelines.json dom-boundary-hygiene summary stays in sync with every NODE_ONLY_PACKAGES entry and DOM_FREE_UI_SUBPATH_FILES subpath",
+    {
+      pkgIdx: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({
+            maximum: NODE_ONLY_PACKAGES.length - 1,
+            minimum: 0,
+          })
+        )
+      ),
+      subpathIdx: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({
+            maximum: DOM_FREE_UI_SUBPATH_FILES.length - 1,
+            minimum: 0,
+          })
+        )
+      ),
+    },
+    ({ pkgIdx, subpathIdx }) => {
+      const pkg = NODE_ONLY_PACKAGES[pkgIdx];
+      const uiFile = DOM_FREE_UI_SUBPATH_FILES[subpathIdx];
+      expect(pkg).toBeDefined();
+      expect(uiFile).toBeDefined();
+      const subpath = `./${(uiFile ?? "").replace(UI_SRC_PREFIX_RE, "").replace(TS_EXT_RE, "")}`;
+      const summaryLine = renderedSpecsGuideline
+        .split("\n")
+        .find((line) =>
+          line.includes("policy/invariants/dom-boundary-hygiene.json")
+        );
+      expect(summaryLine).toBeDefined();
+      expect(summaryLine).toContain(`\`${pkg}\``);
+      expect(summaryLine).toContain(`\`${subpath}\``);
+
+      const ontologyLine = guidelinesOntologySource
+        .split("\n")
+        .find((line) =>
+          line.includes("policy/invariants/dom-boundary-hygiene.json")
+        );
+      expect(ontologyLine).toBeDefined();
+      expect(ontologyLine).toContain(`\`${pkg}\``);
+      expect(ontologyLine).toContain(`\`${subpath}\``);
+    },
+    { arbitrary: { runs: 60 } }
+  );
 });
