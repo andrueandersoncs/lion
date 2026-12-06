@@ -8,9 +8,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
+import { releaseCoordSessionLocks, upsertCoordSession } from "../../cli/src/agent-coord-sqlite.ts";
 import type { ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
@@ -212,6 +213,13 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   } catch (initHbErr) {
     undefined;
   }
+  try {
+    upsertCoordSession(storePath, { "agentId": `worker:${agentId}`, branch, "host": "worker", "intent": (taskTitle ?? receipt.taskId), "pid": workerPid, "status": "active", "taskId": receipt.taskId, ttlMs, "worktree": basename(wtDir) });
+  } catch (_coordInitErr) {
+    {
+
+    }
+  }
   const hbTimer = setInterval((() => {
   if (hbInFlight || workerStopped) {
     return;
@@ -220,7 +228,14 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   return (((withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const hbNow = Date.now();
   await renewWorkLease(s, { agentId, "epoch": receipt.epoch, "nowMs": hbNow, "taskId": receipt.taskId, ttlMs });
-  return await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": hbNow });
+  await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": hbNow });
+  try {
+    upsertCoordSession(storePath, { "agentId": `worker:${agentId}`, branch, "host": "worker", "intent": (taskTitle ?? receipt.taskId), "nowMs": hbNow, "pid": workerPid, "status": "active", "taskId": receipt.taskId, ttlMs, "worktree": basename(wtDir) });
+  } catch (_coordHbErr) {
+    {
+
+    }
+  }
 }), 3)).then((() => {
   appendWorkerLogLine(workerLogPath, `[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)`);
   return process.stderr.write(`[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)\n`);
@@ -487,6 +502,13 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "stopped", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
   } catch (stopHbErr) {
     undefined;
+  }
+  try {
+    releaseCoordSessionLocks(storePath, `worker:${agentId}`, "offline");
+  } catch (_coordStopErr) {
+    {
+
+    }
   }
   let headSha: string = baseSha;
   try {

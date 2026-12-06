@@ -7,17 +7,27 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { COORD_PRETOOL_TIMEOUT_MS, type CoordPreToolDecision, decideCoordPreToolUse, isCoordReadToolName, isCoordWriteToolName, parseCoordEnforceMode, shouldEmitCoordBriefing } from "./agent-coord-kernel.ts";
+import { checkAndAcquireCoordLock, formatCoordPeerBriefing, listUnreadCoordFeedMessages, normalizeRepoRelativePath, readCoordSnapshot, releaseCoordSessionLocks, resolveFastCoordRepoContext, updateCoordSessionBriefHash, upsertCoordSession } from "./agent-coord-sqlite.ts";
 import { classifyHookExitCode, classifyHookOutcome, defaultEventDeadlineMs, deriveStopHookActive, effectiveContextCharLimit, HOOK_START_CONTEXT_TOKEN_CAP, type HookEvent, type HookHost, type HookOutcome, shouldDedupeKey, shouldSpoolAntigravityContext, truncateContextToLimit } from "./hook-kernel.ts";
 
 export interface HookPayload {
   readonly cwd?: string;
+  readonly conversationId?: string;
   readonly session_id?: string;
   readonly sessionId?: string;
+  readonly lastUserInput?: string;
+  readonly prompt?: string;
   readonly stop_hook_active?: boolean;
   readonly continuationActive?: boolean;
   readonly executionNum?: number;
   readonly tool_name?: string;
   readonly tool_input?: Record<string, unknown>;
+  readonly toolCall?: {
+    readonly id?: string;
+    readonly name?: string;
+    readonly args?: Record<string, unknown>;
+  };
   readonly file_path?: string;
   readonly gateFailed?: boolean;
   readonly policyViolations?: readonly string[];
@@ -29,6 +39,8 @@ export interface HookContribution {
   readonly dedupeKey?: string;
   readonly refuse?: boolean;
   readonly reason?: string;
+  readonly preToolDecision?: CoordPreToolDecision;
+  readonly preToolReason?: string;
   readonly commit?: () => Promise<void> | void;
   readonly alwaysCommit?: () => Promise<void> | void;
 }
@@ -82,6 +94,8 @@ export interface HookRunResult {
   readonly emittedContext: string;
   readonly spooledContext: string;
   readonly refusalReasons: readonly string[];
+  readonly preToolDecision?: CoordPreToolDecision | undefined;
+  readonly preToolReason?: string | undefined;
   readonly dedupedKeys: readonly string[];
   readonly emittedKeys: readonly string[];
   readonly diagnostics: readonly ContributorDiagnostic[];
@@ -178,16 +192,40 @@ const flushAntigravitySpool = (cwd: string, sessionId: string): string => {
   }
 };
 
+const extractToolName = (payload: HookPayload): string => {
+  const tc = payload.toolCall;
+  if ((tc !== undefined) && (tc !== null) && ((typeof tc.name) === "string")) {
+    return tc.name;
+  }
+  if ((typeof payload.tool_name) === "string") {
+    return payload.tool_name;
+  }
+  return "";
+};
+
+const extractToolArgsObject = (payload: HookPayload): Record<string, unknown> | undefined => {
+  const tc = payload.toolCall;
+  if ((tc !== undefined) && (tc !== null) && ((typeof tc.args) === "object") && (tc.args !== null)) {
+    return tc.args;
+  }
+  const ti = payload.tool_input;
+  if ((ti !== undefined) && ((typeof ti) === "object") && (ti !== null)) {
+    return ti;
+  }
+  return undefined;
+};
+
 const extractTargetFilePath = (payload: HookPayload): string => {
-  const toolInput = payload.tool_input;
-  if (!(((toolInput) === undefined)) && ((typeof toolInput) === "object") && (toolInput !== null)) {
-    const fp = toolInput.file_path;
-    if ((typeof fp) === "string") {
-      return fp;
-    }
-    const p = toolInput.path;
-    if ((typeof p) === "string") {
-      return p;
+  const args = extractToolArgsObject(payload);
+  if (args !== undefined) {
+    const pathKeys = ["file_path", "Path", "path", "TargetFile", "AbsolutePath"];
+    for (const k of pathKeys) {
+      {
+        const v = args[k];
+        if (((typeof v) === "string") && (v.length > 0)) {
+          return v;
+        }
+      }
     }
   }
   if ((typeof payload.file_path) === "string") {
@@ -196,13 +234,29 @@ const extractTargetFilePath = (payload: HookPayload): string => {
   return "";
 };
 
-/** Formats the JSON stdout payload for Claude Code, Codex, or Antigravity hooks without ever emitting an overriding PreToolUse permission allow on Antigravity. */
-export const formatHostHookOutput = (host: HookHost, event: HookEvent, outcome: HookOutcome, emittedContext: string, refusalReasons: readonly string[]): Record<string, unknown> => {
+/** Formats the JSON stdout payload for Claude Code, Codex, or Antigravity hooks (emitting required decision on Antigravity PreToolUse, injectSteps on SessionStart/PreInvocation, and structured conflict deny/ask decisions). */
+export const formatHostHookOutput = (host: HookHost, event: HookEvent, outcome: HookOutcome, emittedContext: string, refusalReasons: readonly string[], preToolDecision: CoordPreToolDecision | undefined = undefined, preToolReason: string | undefined = undefined): Record<string, unknown> => {
   if (outcome === "refuse") {
     return { "decision": "block", "reason": (refusalReasons.length > 0 ? refusalReasons.join("; ") : "SubagentStop enforcing gate refused") };
   }
+  if ((event === "PreToolUse") && ((preToolDecision === "deny") || (preToolDecision === "ask"))) {
+    const reasonText = preToolReason ?? "Blocked by Lion peer coordination write lock";
+    if (host === "antigravity") {
+      return { "decision": preToolDecision, "reason": reasonText };
+    }
+    if (host === "claude") {
+      return { "hookSpecificOutput": { "hookEventName": "PreToolUse", "permissionDecision": preToolDecision, "permissionDecisionReason": reasonText } };
+    }
+    return { "decision": "block", "reason": reasonText };
+  }
+  if ((host === "antigravity") && (event === "PreToolUse")) {
+    return { "decision": "allow" };
+  }
   if (emittedContext.length === 0) {
     return {  };
+  }
+  if (host === "antigravity") {
+    return { "injectSteps": [{ "systemMessage": { "systemMessage": emittedContext } }] };
   }
   if (host === "claude") {
     return { "hookSpecificOutput": { "additionalContext": emittedContext, "hookEventName": event } };
@@ -258,7 +312,7 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
   const event = options.event;
   const cwd = resolve(options.cwd);
   const payload = options.payload ?? {  };
-  const rawSession = options.sessionId ?? (payload.session_id ?? (payload.sessionId ?? "default"));
+  const rawSession = options.sessionId ?? (payload.conversationId ?? (payload.session_id ?? (payload.sessionId ?? "default")));
   const sessionId = sanitizeSessionKey(rawSession);
   const deadlineMs = options.deadlineMs ?? defaultEventDeadlineMs(event);
   const maxTokens = options.maxStartTokens ?? HOOK_START_CONTEXT_TOKEN_CAP;
@@ -279,6 +333,8 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
   const alwaysCommits = [] as Array<() => Promise<void> | void>;
   let enforcesFailure = false;
   let hadErrorOrTimeout = false;
+  let preToolDecision = undefined as CoordPreToolDecision | undefined;
+  let preToolReason = undefined as string | undefined;
   if ((host === "antigravity") && (event === "PreInvocation") && persistSession) {
     const flushed = flushAntigravitySpool(cwd, sessionId);
     if (flushed.length > 0) {
@@ -318,6 +374,12 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
         refusalReasons.push((out.reason ?? `${contrib.id} refused SubagentStop`));
         diagnostics.push({ ...(diag), "message": out.reason, "status": "refused" });
         continue;
+      }
+      if ((event === "PreToolUse") && ((out.preToolDecision === "deny") || (out.preToolDecision === "ask"))) {
+        if ((preToolDecision === undefined) || (out.preToolDecision === "deny")) {
+          preToolDecision = out.preToolDecision;
+          preToolReason = out.preToolReason;
+        }
       }
       const ctxText = (typeof out.context) === "string" ? (out.context).trim() : "";
       const dKey = (typeof out.dedupeKey) === "string" ? (out.dedupeKey).trim() : "";
@@ -370,8 +432,8 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
   } else if (outcome !== "refuse") {
     emittedContext = joinedContext;
   }
-  const hostOutput = formatHostHookOutput(host, event, outcome, emittedContext, refusalReasons);
-  return { dedupedKeys, diagnostics, "durationMs": (Date.now() - startedAt), emittedContext, emittedKeys, event, exitCode, host, hostOutput, outcome, refusalReasons, sessionId, spooledContext, stopHookActive };
+  const hostOutput = formatHostHookOutput(host, event, outcome, emittedContext, refusalReasons, preToolDecision, preToolReason);
+  return { dedupedKeys, diagnostics, "durationMs": (Date.now() - startedAt), emittedContext, emittedKeys, event, exitCode, host, hostOutput, outcome, preToolDecision, preToolReason, refusalReasons, sessionId, spooledContext, stopHookActive };
 };
 
 const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution | undefined => {
@@ -447,8 +509,8 @@ const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution |
 };
 
 const extractIncomingWriteText = (payload: HookPayload): string => {
-  const ti = payload.tool_input;
-  if ((ti === undefined) || (ti === null)) {
+  const ti = extractToolArgsObject(payload);
+  if (ti === undefined) {
     return "";
   }
   const keys = ["content", "new_string", "Replacement", "Content", "CodeContent", "text"];
@@ -594,9 +656,8 @@ const runPostToolSpecReminderContributor = (ctx: HookRunContext): HookContributi
 };
 
 const runPostToolReadTraceContributor = (ctx: HookRunContext): HookContribution | undefined => {
-  const toolName = ((ctx.payload.tool_name ?? "")).toLowerCase();
-  const isReadTool = (toolName === "read") || (toolName === "read_file") || (toolName === "view_file") || (toolName === "readfile");
-  if (!(isReadTool)) {
+  const toolName = extractToolName(ctx.payload);
+  if (!(isCoordReadToolName(toolName))) {
     return undefined;
   }
   const targetFile = extractTargetFilePath(ctx.payload);
@@ -657,4 +718,133 @@ const runSubagentStopGateContributor = (ctx: HookRunContext): HookContribution |
   return undefined;
 };
 
-export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];
+const coordAgentIdForHook = (host: HookHost, sessionId: string): string => {
+  return `${host}:${sessionId.slice(0, 24)}`;
+};
+
+const extractUserIntent = (payload: HookPayload): string => {
+  if ((typeof payload.lastUserInput) === "string") {
+    return payload.lastUserInput;
+  }
+  if ((typeof payload.prompt) === "string") {
+    return payload.prompt;
+  }
+  return "";
+};
+
+const runCoordSessionSyncContributor = (ctx: HookRunContext): HookContribution | undefined => {
+  const repoCtx = resolveFastCoordRepoContext(ctx.cwd, true);
+  if (repoCtx === undefined) {
+    return undefined;
+  }
+  const agentId = coordAgentIdForHook(ctx.host, ctx.sessionId);
+  const intent = extractUserIntent(ctx.payload);
+  try {
+    const upserted = upsertCoordSession(repoCtx.storePath, { agentId, "branch": repoCtx.branch, "host": ctx.host, intent, "status": "active", "worktree": repoCtx.worktree });
+    const snap = readCoordSnapshot(repoCtx.storePath);
+    const unread = listUnreadCoordFeedMessages(repoCtx.storePath, agentId, 6);
+    const brief = formatCoordPeerBriefing(agentId, snap.sessions, snap.locks, unread);
+    const forceEmit = ctx.event === "SessionStart";
+    const hasContent = brief.text.length > 0;
+    if (!(shouldEmitCoordBriefing(hasContent, brief.briefHash, upserted.previousBriefHash, forceEmit))) {
+      if (!(hasContent) && (upserted.previousBriefHash.length > 0)) {
+        updateCoordSessionBriefHash(repoCtx.storePath, agentId, "");
+      }
+      return undefined;
+    }
+    const storePath = repoCtx.storePath;
+    const nextHash = brief.briefHash;
+    return { "alwaysCommit": (() => updateCoordSessionBriefHash(storePath, agentId, nextHash)), "context": brief.text };
+  } catch (err) {
+    return undefined;
+  }
+};
+
+const runCoordPreToolLockContributor = (ctx: HookRunContext): HookContribution | undefined => {
+  const toolName = extractToolName(ctx.payload);
+  if (!(isCoordWriteToolName(toolName))) {
+    return undefined;
+  }
+  const repoCtx = resolveFastCoordRepoContext(ctx.cwd, false);
+  if (repoCtx === undefined) {
+    return undefined;
+  }
+  const rawTarget = extractTargetFilePath(ctx.payload);
+  const relPath = normalizeRepoRelativePath(repoCtx.repoRoot, rawTarget);
+  if (relPath.length === 0) {
+    return undefined;
+  }
+  const agentId = coordAgentIdForHook(ctx.host, ctx.sessionId);
+  const enforceMode = parseCoordEnforceMode((process.env.LION_COORD_LOCK_MODE ?? "deny"));
+  try {
+    const attempt = checkAndAcquireCoordLock(repoCtx.storePath, { "acquireOnFree": true, agentId, "branch": repoCtx.branch, "mode": "write", "path": relPath });
+    if (attempt.ok) {
+      return undefined;
+    }
+    const first = attempt.conflicts[0];
+    const peerId = !(((first) === undefined)) ? first.lock.agentId : "peer";
+    const peerPath = !(((first) === undefined)) ? first.lock.path : relPath;
+    const peerSess = !(((first) === undefined)) ? first.session : undefined;
+    const peerBranch = !(((peerSess) === undefined)) && (peerSess.branch.length > 0) ? peerSess.branch : (!(((first) === undefined)) && (first.lock.branch.length > 0) ? first.lock.branch : "unknown");
+    const peerIntent = !(((peerSess) === undefined)) && (peerSess.intent.length > 0) ? ` — ${peerSess.intent}` : "";
+    const reason = `[Lion Peer Lock] Active write lock on ${peerPath} held by ${peerId} (branch=${peerBranch})${peerIntent}. Coordinate via: bun run board post --author ${agentId} --mention ${peerId} --path ${relPath} --body "..." (or set LION_COORD_LOCK_MODE=advisory to bypass).`;
+    const decision = decideCoordPreToolUse(true, true, enforceMode);
+    if ((decision === "deny") || (decision === "ask")) {
+      return { "preToolDecision": decision, "preToolReason": reason };
+    }
+    return { "context": reason, "dedupeKey": `coord:lock:${peerId}:${relPath}` };
+  } catch (err) {
+    return undefined;
+  }
+};
+
+const runCoordPostToolActivityContributor = (ctx: HookRunContext): HookContribution | undefined => {
+  const toolName = extractToolName(ctx.payload);
+  if (!(isCoordWriteToolName(toolName))) {
+    return undefined;
+  }
+  const repoCtx = resolveFastCoordRepoContext(ctx.cwd, false);
+  if (repoCtx === undefined) {
+    return undefined;
+  }
+  const rawTarget = extractTargetFilePath(ctx.payload);
+  const relPath = normalizeRepoRelativePath(repoCtx.repoRoot, rawTarget);
+  if (relPath.length === 0) {
+    return undefined;
+  }
+  const agentId = coordAgentIdForHook(ctx.host, ctx.sessionId);
+  const storePath = repoCtx.storePath;
+  const branch = repoCtx.branch;
+  const worktree = repoCtx.worktree;
+  const host = ctx.host;
+  return { "alwaysCommit": (() => {
+  try {
+    upsertCoordSession(storePath, { agentId, branch, host, "status": "active", worktree });
+    checkAndAcquireCoordLock(storePath, { "acquireOnFree": true, agentId, branch, "mode": "write", "path": relPath });
+  } catch (err) {
+    {
+
+    }
+  }
+}) };
+};
+
+const runCoordStopReleaseContributor = (ctx: HookRunContext): HookContribution | undefined => {
+  const repoCtx = resolveFastCoordRepoContext(ctx.cwd, false);
+  if (repoCtx === undefined) {
+    return undefined;
+  }
+  const agentId = coordAgentIdForHook(ctx.host, ctx.sessionId);
+  const storePath = repoCtx.storePath;
+  return { "alwaysCommit": (() => {
+  try {
+    releaseCoordSessionLocks(storePath, agentId, "idle");
+  } catch (err) {
+    {
+
+    }
+  }
+}) };
+};
+
+export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart", "PreInvocation"], "id": "lion-coord-session-sync", "priority": 5, "run": runCoordSessionSyncContributor }, { "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-coord-pretool-lock", "priority": 25, "run": runCoordPreToolLockContributor, "timeoutMs": COORD_PRETOOL_TIMEOUT_MS }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-coord-posttool-activity", "priority": 35, "run": runCoordPostToolActivityContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": false, "events": ["Stop"], "id": "lion-coord-stop-release", "priority": 50, "run": runCoordStopReleaseContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];

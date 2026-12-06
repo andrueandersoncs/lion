@@ -30,6 +30,7 @@
     {
       "from": "node:path",
       "names": [
+        "basename",
         "join"
       ]
     },
@@ -50,6 +51,14 @@
       "from": "effect",
       "names": [
         "Effect"
+      ]
+    },
+    {
+      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "names": [
+        "releaseCoordSessionLocks",
+        "upsertCoordSession"
       ]
     },
     {
@@ -959,6 +968,26 @@
           ]
         ],
         [
+          "try",
+          [
+            "upsertCoordSession",
+            "storePath",
+            {
+              "agentId": ["template", ["quote", "worker:"], "agentId"],
+              "branch": "branch",
+              "host": ["quote", "worker"],
+              "intent": ["??", "taskTitle", [".", "receipt", "taskId"]],
+              "pid": "workerPid",
+              "status": ["quote", "active"],
+              "taskId": [".", "receipt", "taskId"],
+              "ttlMs": "ttlMs",
+              "worktree": ["basename", "wtDir"]
+            }
+          ],
+          "_coordInitErr",
+          ["begin"]
+        ],
+        [
           "define",
           "hbTimer",
           [
@@ -1065,6 +1094,27 @@
                                   "updatedAtMs": "hbNow"
                                 }
                               ]
+                            ],
+                            [
+                              "try",
+                              [
+                                "upsertCoordSession",
+                                "storePath",
+                                {
+                                  "agentId": ["template", ["quote", "worker:"], "agentId"],
+                                  "branch": "branch",
+                                  "host": ["quote", "worker"],
+                                  "intent": ["??", "taskTitle", [".", "receipt", "taskId"]],
+                                  "nowMs": "hbNow",
+                                  "pid": "workerPid",
+                                  "status": ["quote", "active"],
+                                  "taskId": [".", "receipt", "taskId"],
+                                  "ttlMs": "ttlMs",
+                                  "worktree": ["basename", "wtDir"]
+                                }
+                              ],
+                              "_coordHbErr",
+                              ["begin"]
                             ]
                           ]
                         ],
@@ -4886,6 +4936,12 @@
           [
             "undefined"
           ]
+        ],
+        [
+          "try",
+          ["releaseCoordSessionLocks", "storePath", ["template", ["quote", "worker:"], "agentId"], ["quote", "offline"]],
+          "_coordStopErr",
+          ["begin"]
         ],
         [
           "let",

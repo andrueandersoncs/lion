@@ -347,6 +347,236 @@
     ]
   ],
   [
+    "define",
+    "coord_mutual_exclusion_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "lockA"], 0],
+            ["=", ["object/get", "s", "lockB"], 0],
+            ["=", ["object/get", "s", "denials"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "lockA"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "lockA"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "lockB"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "lockB"], 1],
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "lockA"], ["object/get", "s", "lockB"]], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "denials"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "lockA"], 0],
+              ["=", ["object/get", "s", "lockB"], 0],
+              ["=", ["object/get", "s2", "lockA"], 1],
+              ["=", ["object/get", "s2", "lockB"], 0],
+              ["=", ["object/get", "s2", "denials"], ["object/get", "s", "denials"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockA"], 0],
+              ["=", ["object/get", "s", "lockB"], 0],
+              ["=", ["object/get", "s2", "lockA"], 0],
+              ["=", ["object/get", "s2", "lockB"], 1],
+              ["=", ["object/get", "s2", "denials"], ["object/get", "s", "denials"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockA"], 1],
+              ["=", ["object/get", "s2", "lockA"], 1],
+              ["=", ["object/get", "s2", "lockB"], 0],
+              ["=", ["object/get", "s2", "denials"], ["number/add", ["object/get", "s", "denials"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockB"], 1],
+              ["=", ["object/get", "s2", "lockA"], 0],
+              ["=", ["object/get", "s2", "lockB"], 1],
+              ["=", ["object/get", "s2", "denials"], ["number/add", ["object/get", "s", "denials"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockA"], 1],
+              ["=", ["object/get", "s2", "lockA"], 0],
+              ["=", ["object/get", "s2", "lockB"], 0],
+              ["=", ["object/get", "s2", "denials"], ["object/get", "s", "denials"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockB"], 1],
+              ["=", ["object/get", "s2", "lockA"], 0],
+              ["=", ["object/get", "s2", "lockB"], 0],
+              ["=", ["object/get", "s2", "denials"], ["object/get", "s", "denials"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "lockA"], ["object/get", "s", "lockB"]], 1]
+        ],
+        "vars": {
+          "denials": "value/integer?",
+          "lockA": "value/integer?",
+          "lockB": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "coord_missing_pretool_lock_check_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "lockA"], 0],
+            ["=", ["object/get", "s", "lockB"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "lockA"], 1],
+              ["=", ["object/get", "s2", "lockB"], ["object/get", "s", "lockB"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "lockA"], ["object/get", "s", "lockA"]],
+              ["=", ["object/get", "s2", "lockB"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "lockA"], ["object/get", "s", "lockB"]], 1]
+        ],
+        "vars": {
+          "lockA": "value/integer?",
+          "lockB": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "coord_lock_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["and", ["=", "action", "acquire_a"], ["=", "s", "free"]], "locked_a"],
+        [["and", ["=", "action", "acquire_b"], ["=", "s", "free"]], "locked_b"],
+        [["and", ["=", "action", "deny_b_on_a"], ["=", "s", "locked_a"]], "locked_a"],
+        [["and", ["=", "action", "deny_a_on_b"], ["=", "s", "locked_b"]], "locked_b"],
+        [["and", ["=", "action", "stop_or_ttl_a"], ["=", "s", "locked_a"]], "free"],
+        [["and", ["=", "action", "stop_or_ttl_b"], ["=", "s", "locked_b"]], "free"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "coord_lock_actions",
+    [
+      "array/make",
+      "acquire_a",
+      "acquire_b",
+      "deny_b_on_a",
+      "deny_a_on_b",
+      "stop_or_ttl_a",
+      "stop_or_ttl_b"
+    ]
+  ],
+  [
+    "define",
+    "coord_lock_release_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "coord_lock_actions",
+        "init": ["array/make", "free"],
+        "p": "locked_a",
+        "q": "free",
+        "step": "coord_lock_step",
+        "wf": ["array/make", "stop_or_ttl_a"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "coord_lock_release_liveness_no_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "coord_lock_actions",
+        "init": ["array/make", "free"],
+        "p": "locked_a",
+        "q": "free",
+        "step": "coord_lock_step"
+      }
+    ]
+  ],
+  [
+    "define",
+    "coord_lock_refines_mutex",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "unlocked"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "unlocked"], ["=", "a2", "locked"]],
+              ["and", ["=", "a1", "locked"], ["=", "a2", "locked"]],
+              ["and", ["=", "a1", "locked"], ["=", "a2", "unlocked"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": "coord_lock_actions",
+          "init": ["array/make", "free"],
+          "step": "coord_lock_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "free"], "unlocked"], ["else", "locked"]]
+        ]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "holds": ["=", ["object/get", "hook_gate_exhaustive_safety", "proved"], true],
@@ -389,6 +619,30 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "hook_pipeline_refines_gate"],
       "valid": ["proof/valid?", "hook_pipeline_refines_gate"]
+    },
+    {
+      "holds": ["=", ["object/get", "coord_mutual_exclusion_invariant", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "coord_mutual_exclusion_invariant"],
+      "valid": ["proof/valid?", ["object/get", "coord_mutual_exclusion_invariant", "proof"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "coord_missing_pretool_lock_check_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "coord_missing_pretool_lock_check_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "coord_missing_pretool_lock_check_bug_caught"],
+      "valid": ["=", ["object/get", "coord_missing_pretool_lock_check_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "coord_lock_release_liveness_wf", "holds"], true], ["=", ["object/get", "coord_lock_release_liveness_no_wf", "holds"], false]],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "coord_lock_release_liveness_wf_and_lasso"],
+      "valid": ["proof/valid?", "coord_lock_release_liveness_wf"]
+    },
+    {
+      "holds": ["=", ["object/get", "coord_lock_refines_mutex", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "coord_lock_refines_mutex"],
+      "valid": ["proof/valid?", "coord_lock_refines_mutex"]
     }
   ]
 ]

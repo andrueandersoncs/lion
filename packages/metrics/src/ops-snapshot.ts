@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { readCoordSnapshot } from "../../cli/src/agent-coord-sqlite.ts";
 import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
@@ -759,6 +760,18 @@ export const collectOpsSnapshot = async (options: {
       }
       for (const sl of qSnap.scopeLocks) {
         scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
+      }
+      try {
+        const coordSnap = readCoordSnapshot(resolvedStore);
+        for (const cl of coordSnap.locks) {
+          if (!(scopeLocks.some(((ex) => (ex.agentId === cl.agentId) && (ex.pathPrefix === cl.path))))) {
+            scopeLocks.push({ "agentId": cl.agentId, "mode": cl.mode, "pathPrefix": cl.path, "taskId": (cl.taskId.length > 0 ? cl.taskId : `session:${cl.branch}`) });
+          }
+        }
+      } catch (_coordLockErr) {
+        {
+
+        }
       }
       const rejByBranch = new Map<string, { readonly conflictedFiles: readonly string[]; readonly reason: string }>();
       if (handle.session.database.relations.has("work/merge_rejection")) {
