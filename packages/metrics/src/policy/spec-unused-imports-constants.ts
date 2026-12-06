@@ -6,6 +6,7 @@
  * - [prove] shouldFlagUnusedImportBinding flags iff binding has local name and is unreferenced (proved: true, proof/valid?: true)
  * - [prove] shouldFlagUnusedPrivateConstant never flags exported, re-exported, underscore-prefixed, or referenced constants (proved: true, proof/valid?: true)
  * - [prove] shouldAddImplicitOwnGet holds iff dynamicTypes is true and nodeLength >= 4 (proved: true, proof/valid?: true)
+ * - [prove] extractDottedRootPrefix returns leading segment iff dot appears after index 0 (proved: true, proof/valid?: true)
  */
 
 import { readFileSync } from "node:fs";
@@ -39,6 +40,23 @@ export const shouldFlagUnusedPrivateConstant = (isPrivate: boolean, isInExportNa
 /** Formally verified predicate mirroring extract-ts-core: 3-argument `object/get` forms (`node.length >= 4`) under `dynamicTypes: true` lower to imported `ownGet`. */
 export const shouldAddImplicitOwnGet = (dynamicTypes: boolean, nodeLength: number): boolean =>
   dynamicTypes && (nodeLength >= 4);
+
+/** Formally verified pure helper: extracts the root identifier prefix before the first `.` when `dotIdx > 0` (e.g. `Foo` from `Foo.bar` or `Foo.bar.baz`), or `""` when no non-empty dotted root prefix exists. */
+export const extractDottedRootPrefix = (raw: string): string => {
+  const dotIdx = (raw).indexOf(".");
+  if (dotIdx > 0) {
+    return (raw).slice(0, dotIdx);
+  }
+  return "";
+};
+
+const collectStringIdentRef = (raw: string, out: Set<string>): void => {
+  out.add(raw);
+  const root = extractDottedRootPrefix(raw);
+  if (root.length > 0) {
+    out.add(root);
+  }
+};
 
 /** Extracts the local TypeScript identifier introduced by an import specifier such as `foo`, `orig as local`, `type Foo`, `type Foo as Bar`, or `* as ns`. */
 export const parseImportLocalName = (rawSpec: string): string => {
@@ -122,7 +140,7 @@ const collectFromObjectSpreadEntry = (entry: unknown, out: Set<string>, dynamicT
 const collectFromExpr = (node: unknown, out: Set<string>, dynamicTypes: boolean): void => {
   if ((typeof node) === "string") {
     {
-      out.add((node as string));
+      collectStringIdentRef((node as string), out);
       return;
     }
   }
