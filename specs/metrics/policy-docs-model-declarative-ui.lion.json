@@ -2,7 +2,7 @@
   "module": "metrics-policy-docs-model-declarative-ui",
   "target": "packages/metrics/src/policy/docs-model-declarative-ui.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension enforcing that all Diátaxis pages in docs-model/pages/**/*.json use declarative @lionlang/ui blocks (ui/prose, ui/heading, ui/table, ui/kv) with zero raw kind:\"html\" doc_blocks.",
+  "description": "Modular policy extension enforcing that all Diátaxis pages in docs-model/pages/**/*.json use declarative @lionlang/ui blocks (zero raw kind:\"html\" doc_blocks) and all blog posts in docs-model/blog/*.json use declared BlogBlockKind values (zero retired kind:\"html\" or unknown block kinds).",
   "imports": [
     {
       "from": "node:fs",
@@ -15,6 +15,39 @@
     {
       "from": "./types.ts",
       "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "InvalidBlogBlockFinding": "{\n  readonly index: number;\n  readonly kind: string;\n  readonly reason: \"retired-html\" | \"unknown\";\n  readonly slug: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_BLOG_BLOCK_KINDS",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "callout"],
+        ["quote", "code"],
+        ["quote", "heading"],
+        ["quote", "list"],
+        ["quote", "metrics"],
+        ["quote", "prose"],
+        ["quote", "table"]
+      ]
+    },
+    {
+      "name": "docsModelDeclarativeUiExtension",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "PolicyExtensionSpec",
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": ["lambda", [["repoRoot", ""]], ["collectDocsModelDeclarativeUiAtoms", "repoRoot"]],
+        "formatHint": "formatDocsModelDeclarativeUiHint",
+        "name": ["quote", "docs-model-declarative-ui"]
+      }
     }
   ],
   "functions": [
@@ -48,6 +81,56 @@
           ]
         ],
         ["return", "out"]
+      ]
+    },
+    {
+      "name": "extractAllowedBlogBlockKinds",
+      "export": true,
+      "doc": "Parses docs-model/schema.json and returns the sorted list of declared BlogBlockKind values (excluding retired \"html\"), falling back to DEFAULT_BLOG_BLOCK_KINDS.",
+      "params": [["schemaSource", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "schemaSource"], "unknown"]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", "parsed"]], ["return", "DEFAULT_BLOG_BLOCK_KINDS"]],
+            [
+              "for-of",
+              "stmt",
+              [".call", "parsed", "slice", 1],
+              [
+                "if",
+                [
+                  "and",
+                  [".call", ["global", "Array"], "isArray", "stmt"],
+                  ["=", ["index", "stmt", 0], ["quote", "schema"]],
+                  ["=", ["index", "stmt", 1], ["quote", "BlogBlockKind"]],
+                  [".call", ["global", "Array"], "isArray", ["index", "stmt", 2]],
+                  ["=", ["index", ["index", "stmt", 2], 0], ["quote", "schema/anyOf"]]
+                ],
+                [
+                  "for-of",
+                  "item",
+                  [".call", ["index", "stmt", 2], "slice", 1],
+                  [
+                    "if",
+                    ["and", ["=", ["typeof", "item"], ["quote", "string"]], ["not", ["=", "item", ["quote", "html"]]]],
+                    ["set/add!", "seen", "item"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "_err",
+          ["block"]
+        ],
+        ["if", ["=", [".", "seen", "size"], 0], ["return", "DEFAULT_BLOG_BLOCK_KINDS"]],
+        ["return", [".call", ["array/make", ["spread", "seen"]], "sort"]]
       ]
     },
     {
@@ -98,6 +181,143 @@
       ]
     },
     {
+      "name": "findInvalidBlogBlocks",
+      "export": true,
+      "doc": "Parses a docs-model blog JSON program and returns findings for any blog_post block using retired kind \"html\" or a kind not in allowedKinds.",
+      "params": [
+        ["sourceText", "string"],
+        ["allowedKinds?", "readonly string[]"]
+      ],
+      "returns": "readonly InvalidBlogBlockFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "allowedSet", ["new", "Set<string>", ["??", "allowedKinds", "DEFAULT_BLOG_BLOCK_KINDS"]]],
+        ["stmt", [".call", "allowedSet", "delete", ["quote", "html"]]],
+        ["define", "findings", ["as", ["array/make"], "InvalidBlogBlockFinding[]"]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "sourceText"], "unknown"]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", "parsed"]], ["return", "findings"]],
+            [
+              "for-of",
+              "stmt",
+              [".call", "parsed", "slice", 1],
+              [
+                "if",
+                ["and", [".call", ["global", "Array"], "isArray", "stmt"], ["=", ["index", "stmt", 0], ["quote", "fact"]]],
+                [
+                  "for-of",
+                  "fact",
+                  [".call", "stmt", "slice", 1],
+                  [
+                    "if",
+                    ["and", [".call", ["global", "Array"], "isArray", "fact"], ["=", ["index", "fact", 0], ["quote", "blog_post"]]],
+                    [
+                      "block",
+                      ["define", "rawSlug", ["index", "fact", 1]],
+                      [
+                        "define",
+                        "slug",
+                        [
+                          "if",
+                          ["and", ["=", ["typeof", "rawSlug"], ["quote", "string"]], ["number/greaterThan", [".", "rawSlug", "length"], 0]],
+                          "rawSlug",
+                          ["quote", "<unknown>"]
+                        ]
+                      ],
+                      ["define", "rawBlocks", ["index", "fact", 6]],
+                      ["let", "blocks", ["as", ["array/make"], "unknown[]"]],
+                      [
+                        "if",
+                        [".call", ["global", "Array"], "isArray", "rawBlocks"],
+                        [
+                          "if",
+                          ["=", ["index", "rawBlocks", 0], ["quote", "quote"]],
+                          [
+                            "if",
+                            [".call", ["global", "Array"], "isArray", ["index", "rawBlocks", 1]],
+                            ["set!", "blocks", ["index", "rawBlocks", 1]]
+                          ],
+                          [
+                            "if",
+                            ["=", ["index", "rawBlocks", 0], ["quote", "array/make"]],
+                            ["set!", "blocks", [".call", "rawBlocks", "slice", 1]],
+                            ["set!", "blocks", "rawBlocks"]
+                          ]
+                        ]
+                      ],
+                      [
+                        "for",
+                        ["let", "i", 0],
+                        ["number/lessThan", "i", [".", "blocks", "length"]],
+                        ["assign", "i", "+=", 1],
+                        [
+                          "block",
+                          ["define", "block", ["index", "blocks", "i"]],
+                          [
+                            "if",
+                            ["or", ["not", ["=", ["typeof", "block"], ["quote", "object"]]], ["=", "block", null], [".call", ["global", "Array"], "isArray", "block"]],
+                            [
+                              "block",
+                              ["stmt", [".call", "findings", "push", { "index": "i", "kind": ["quote", "<non-object>"], "reason": ["quote", "unknown"], "slug": "slug" }]],
+                              ["continue"]
+                            ]
+                          ],
+                          ["define", "rawKind", [".", ["as", "block", "Record<string, unknown>"], "kind"]],
+                          [
+                            "if",
+                            ["not", ["=", ["typeof", "rawKind"], ["quote", "string"]]],
+                            [
+                              "block",
+                              ["stmt", [".call", "findings", "push", { "index": "i", "kind": ["quote", "<missing>"], "reason": ["quote", "unknown"], "slug": "slug" }]],
+                              ["continue"]
+                            ]
+                          ],
+                          [
+                            "if",
+                            ["=", "rawKind", ["quote", "html"]],
+                            [
+                              "block",
+                              ["stmt", [".call", "findings", "push", { "index": "i", "kind": ["quote", "html"], "reason": ["quote", "retired-html"], "slug": "slug" }]],
+                              ["continue"]
+                            ]
+                          ],
+                          [
+                            "if",
+                            ["not", ["set/has?", "allowedSet", "rawKind"]],
+                            [
+                              "stmt",
+                              [
+                                ".call",
+                                "findings",
+                                "push",
+                                {
+                                  "index": "i",
+                                  "kind": ["if", ["number/greaterThan", [".", "rawKind", "length"], 0], "rawKind", ["quote", "<empty>"]],
+                                  "reason": ["quote", "unknown"],
+                                  "slug": "slug"
+                                }
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "_err",
+          ["block"]
+        ],
+        ["return", "findings"]
+      ]
+    },
+    {
       "name": "collectDocsModelDeclarativeUiAtoms",
       "export": true,
       "params": [["repoRoot", "string"]],
@@ -106,6 +326,18 @@
       "body": [
         "begin",
         ["define", "pagesDir", ["join", "repoRoot", ["quote", "docs-model/pages"]]],
+        ["define", "blogDir", ["join", "repoRoot", ["quote", "docs-model/blog"]]],
+        ["define", "schemaPath", ["join", "repoRoot", ["quote", "docs-model/schema.json"]]],
+        [
+          "define",
+          "allowedBlogKinds",
+          [
+            "if",
+            ["existsSync", "schemaPath"],
+            ["extractAllowedBlogBlockKinds", ["readFileSync", "schemaPath", ["quote", "utf8"]]],
+            "DEFAULT_BLOG_BLOCK_KINDS"
+          ]
+        ],
         ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
         [
           "for-of",
@@ -119,6 +351,37 @@
               "seq",
               ["findRawHtmlDocBlocks", ["readFileSync", "absPath", ["quote", "utf8"]]],
               ["stmt", [".call", "atoms", "push", ["array/make", ["quote", "docs_page_raw_html_block"], ["array/make", ["quote", "quote"], "relPath"], ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], "seq"]]]]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "absPath",
+          ["walkDocsPageJsonFiles", "blogDir"],
+          [
+            "begin",
+            ["define", "relPath", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            [
+              "for-of",
+              "finding",
+              ["findInvalidBlogBlocks", ["readFileSync", "absPath", ["quote", "utf8"]], "allowedBlogKinds"],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "docs_blog_invalid_block"],
+                    ["array/make", ["quote", "quote"], "relPath"],
+                    ["array/make", ["quote", "quote"], [".", "finding", "slug"]],
+                    ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], [".", "finding", "index"]]],
+                    ["array/make", ["quote", "quote"], [".", "finding", "reason"]],
+                    ["array/make", ["quote", "quote"], [".", "finding", "kind"]]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -137,22 +400,16 @@
           ["=", [".", "violation", "kind"], ["quote", "docs-page-raw-html-block"]],
           ["template", ["quote", "replace raw html doc_block in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") with declarative @lionlang/ui ui/prose, ui/heading, ui/table, or ui/kv blocks and run `bun run docs`"]]
         ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "docs-blog-raw-html-block"]],
+          ["template", ["quote", "replace retired raw html blog block in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") with a structured BlogBlock kind (heading, prose, metrics, table, code, callout, or list) and run `bun run docs`"]]
+        ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "docs-blog-unknown-block-kind"]],
+          ["template", ["quote", "replace unknown blog block kind in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") with a declared BlogBlockKind (heading, prose, metrics, table, code, callout, or list) or add it to docs-model/schema.json and render-blog.lion.json, then run `bun run docs`"]]
+        ],
         ["else", ["undefined"]]
       ]
-    }
-  ],
-  "constants": [
-    {
-      "name": "docsModelDeclarativeUiExtension",
-      "export": true,
-      "runtimeOnly": true,
-      "type": "PolicyExtensionSpec",
-      "afterFunctions": true,
-      "value": {
-        "collectAtoms": ["lambda", [["repoRoot", ""]], ["collectDocsModelDeclarativeUiAtoms", "repoRoot"]],
-        "formatHint": "formatDocsModelDeclarativeUiHint",
-        "name": ["quote", "docs-model-declarative-ui"]
-      }
     }
   ]
 }
