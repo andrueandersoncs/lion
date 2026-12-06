@@ -375,6 +375,51 @@
                   "if",
                   [
                     "or",
+                    ["value/equals?", "headStr", ["quote", "ts/call"]],
+                    ["value/equals?", "headStr", ["quote", "ts/opt-call"]]
+                  ],
+                  [
+                    "begin",
+                    ["define", "calleeNode", ["index", "node", 1]],
+                    [
+                      "if",
+                      ["value/string?", "calleeNode"],
+                      [
+                        "begin",
+                        ["define", "calleeStr", ["as", "calleeNode", "string"]],
+                        ["define", "ltIdx", ["string/indexOf", "calleeStr", ["quote", "<"]]],
+                        [
+                          "if",
+                          ["number/greaterThanOrEqualTo", "ltIdx", 0],
+                          [
+                            "begin",
+                            ["define", "calleePrefix", [".call", ["string/slice", "calleeStr", 0, "ltIdx"], "trim"]],
+                            [
+                              "if",
+                              ["number/greaterThan", [".", "calleePrefix", "length"], 0],
+                              ["collectValueIdent", "calleePrefix", "valOut"]
+                            ],
+                            ["collectTypeIdents", ["string/slice", "calleeStr", "ltIdx"], "typeOut"]
+                          ],
+                          ["collectValueIdent", "calleeStr", "valOut"]
+                        ]
+                      ],
+                      ["collectExprRefs", "calleeNode", "valOut", "typeOut"]
+                    ],
+                    [
+                      "for-range",
+                      "i",
+                      2,
+                      [".", "node", "length"],
+                      ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
                     ["value/equals?", "headStr", ["quote", "new"]],
                     ["value/equals?", "headStr", ["quote", "global"]],
                     ["value/equals?", "headStr", ["quote", "map/new"]],
