@@ -394,4 +394,310 @@ describe("param default const reassignment static analysis", () => {
     },
     OPTIONS
   );
+
+  it.prop(
+    "findConstReassignments catches const reassignments in cond tests, bare IIFE callables, self-recursive define defaults, try-finally, and loop/switch statement scopes",
+    {
+      constSlug: safeIdentArb,
+      head: callableHeadArb,
+      initVal: intArb,
+      localSlug: safeIdentArb,
+      nextVal: intArb,
+      paramSlug: safeIdentArb,
+    },
+    ({ constSlug, head, initVal, localSlug, nextVal, paramSlug }) => {
+      const outerConst = `c_${constSlug}`;
+      const localConst = `lc_${localSlug}`;
+      const selfFn = `self_${localSlug}`;
+      const p1 = `p1_${paramSlug}`;
+      const p2 = `p2_${paramSlug}`;
+
+      // 1. cond test expression inside param default (expr[0] is an array, not a string)
+      const condTestErrs = findConstReassignments(
+        ["return", p1],
+        "fn",
+        new Set([outerConst]),
+        [
+          [
+            p1,
+            "number",
+            [
+              "cond",
+              [["begin", ["set!", outerConst, nextVal], true], initVal],
+              ["else", initVal],
+            ],
+          ],
+        ]
+      );
+      expect(condTestErrs.length).toBe(1);
+      expect(condTestErrs[0]).toContain(
+        `cannot reassign immutable const "${outerConst}"`
+      );
+
+      // 2. Bare IIFE callable (expr[0] is ["lambda", ...]) inside param default
+      const iifeErrs = findConstReassignments(
+        ["return", p1],
+        "fn",
+        new Set([outerConst]),
+        [
+          [
+            p1,
+            "number",
+            [[head, [[p2, "number", ["set!", outerConst, nextVal]]], p2]],
+          ],
+        ]
+      );
+      expect(iifeErrs.length).toBe(1);
+      expect(iifeErrs[0]).toContain(
+        `cannot reassign immutable const "${outerConst}"`
+      );
+
+      // 3. Self-recursive define whose lambda param default reassigns its own const binding
+      const selfDefineErrs = findConstReassignments(
+        [
+          "define",
+          selfFn,
+          [head, [[p1, "number", ["set!", selfFn, nextVal]]], ["return", p1]],
+        ],
+        "fn"
+      );
+      expect(selfDefineErrs.length).toBe(1);
+      expect(selfDefineErrs[0]).toContain(
+        `cannot reassign immutable const "${selfFn}"`
+      );
+
+      // 4. try 5-arg finally block inside param default
+      const tryFinallyErrs = findConstReassignments(
+        ["return", p1],
+        "fn",
+        new Set([outerConst]),
+        [
+          [
+            p1,
+            "number",
+            [
+              "begin",
+              ["try", initVal, "err", initVal, ["set!", outerConst, nextVal]],
+              initVal,
+            ],
+          ],
+        ]
+      );
+      expect(tryFinallyErrs.length).toBe(1);
+      expect(tryFinallyErrs[0]).toContain(
+        `cannot reassign immutable const "${outerConst}"`
+      );
+
+      // 5. Loop/switch sequential define+set! caught, while for-let shadowing outer const is allowed
+      const switchDefaultErrs = findConstReassignments(
+        [
+          "switch",
+          p1,
+          [
+            "case",
+            [initVal],
+            ["define", localConst, initVal],
+            ["set!", localConst, nextVal],
+          ],
+        ],
+        "fn"
+      );
+      expect(switchDefaultErrs.length).toBe(1);
+      expect(switchDefaultErrs[0]).toContain(
+        `cannot reassign immutable const "${localConst}"`
+      );
+
+      const whileErrs = findConstReassignments(
+        [
+          "while",
+          false,
+          ["define", localConst, initVal],
+          ["set!", localConst, nextVal],
+        ],
+        "fn"
+      );
+      expect(whileErrs.length).toBe(1);
+
+      const forShadowOk = findConstReassignments(
+        [
+          "for",
+          ["let", outerConst, 0],
+          ["number/lessThan", outerConst, 2],
+          ["set!", outerConst, ["number/add", outerConst, 1]],
+          ["return", outerConst],
+        ],
+        "fn",
+        new Set([outerConst])
+      );
+      expect(forShadowOk).toEqual([]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "validateSpecAst catches lambda param default const reassignments across constants, class fields, constructors, and top-level statements while skipping destr params cleanly",
+    {
+      clsSlug: safeIdentArb,
+      constSlug: safeIdentArb,
+      fieldSlug: safeIdentArb,
+      fnSlug: safeIdentArb,
+      head: callableHeadArb,
+      initVal: intArb,
+      modSlug: safeIdentArb,
+      nextVal: intArb,
+      paramSlug: safeIdentArb,
+    },
+    ({
+      clsSlug,
+      constSlug,
+      fieldSlug,
+      fnSlug,
+      head,
+      initVal,
+      modSlug,
+      nextVal,
+      paramSlug,
+    }) => {
+      const constName = `IMMUT_${constSlug}`;
+      const helperConst = `HELPER_${constSlug}`;
+      const clsName = `Cls_${clsSlug}`;
+      const fieldName = `f_${fieldSlug}`;
+      const fnName = `fn_${fnSlug}`;
+      const p1 = `p1_${paramSlug}`;
+      const p2 = `p2_${paramSlug}`;
+      const base = makeBaseSpec(modSlug);
+
+      const badSpec: LionModuleSpec = {
+        ...base,
+        classes: [
+          {
+            export: true,
+            fields: [
+              {
+                init: [
+                  head,
+                  [
+                    [
+                      p1,
+                      "number",
+                      ["begin", ["set!", constName, nextVal], initVal],
+                    ],
+                  ],
+                  ["return", p1],
+                ],
+                name: fieldName,
+              },
+            ],
+            methods: [
+              {
+                body: ["return", p1],
+                kind: "constructor",
+                name: "constructor",
+                params: [
+                  [
+                    p1,
+                    "number",
+                    [
+                      "cond",
+                      [["begin", ["set!", constName, nextVal], true], initVal],
+                      ["else", initVal],
+                    ],
+                  ],
+                ],
+              },
+            ],
+            name: clsName,
+          },
+        ],
+        constants: [
+          {
+            export: true,
+            name: constName,
+            runtimeOnly: true,
+            type: "number",
+            value: initVal,
+          },
+          {
+            export: true,
+            name: helperConst,
+            runtimeOnly: true,
+            value: [
+              head,
+              [
+                [
+                  p1,
+                  "number",
+                  ["begin", ["set!", constName, nextVal], initVal],
+                ],
+              ],
+              ["return", p1],
+            ],
+          },
+        ],
+        statements: [
+          [
+            "define",
+            fnName,
+            [
+              head,
+              [[p2, "number", ["begin", ["set!", fnName, nextVal], initVal]]],
+              ["return", p2],
+            ],
+          ],
+        ],
+      };
+
+      const errs = validateSpecAst(badSpec, new Map());
+      expect(
+        errs.some(
+          (e) =>
+            e.startsWith(`constant ${helperConst}:`) &&
+            e.includes(`cannot reassign immutable const "${constName}"`)
+        )
+      ).toBe(true);
+      expect(
+        errs.some(
+          (e) =>
+            e.startsWith(`field ${clsName}.${fieldName}:`) &&
+            e.includes(`cannot reassign immutable const "${constName}"`)
+        )
+      ).toBe(true);
+      expect(
+        errs.some(
+          (e) =>
+            e.startsWith(`method ${clsName}.constructor:`) &&
+            e.includes(`cannot reassign immutable const "${constName}"`)
+        )
+      ).toBe(true);
+      expect(
+        errs.some(
+          (e) =>
+            e.startsWith("statements[0]:") &&
+            e.includes(`cannot reassign immutable const "${fnName}"`)
+        )
+      ).toBe(true);
+
+      // checkParamDefaults ignores ["destr", kind, names] without treating names array as a default expression
+      const destrSpec: LionModuleSpec = {
+        ...base,
+        functions: [
+          {
+            body: ["return", p1],
+            export: true,
+            name: fnName,
+            params: [
+              ["destr", "obj", [p1, p2]] as unknown as readonly [
+                string,
+                string,
+              ],
+            ],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      expect(validateSpecAst(destrSpec, new Map())).toEqual([]);
+    },
+    OPTIONS
+  );
 });
