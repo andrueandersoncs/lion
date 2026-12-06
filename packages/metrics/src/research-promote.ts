@@ -10,7 +10,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { gitEnvForCwd } from "./git-env.ts";
 import { openSharedQueueSession, queryQueueStatus } from "./queue-cli.ts";
-import { buildPromotionTaskTitle, deriveTaskIdForCandidate, inferCandidateMagnitude, isCandidatePromotable, shouldSelectRoadmapCandidate } from "./research-promote-kernel.ts";
+import { buildPromotionTaskTitle, deriveTaskIdForCandidate, inferCandidateMagnitude, isCandidatePromotable, isSemanticallyDuplicateTask, shouldSelectRoadmapCandidate } from "./research-promote-kernel.ts";
+import { countSharedTokens, tokenizeTaskTitle } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
 import { enqueueWorkTask } from "./work-queue.ts";
 
@@ -50,7 +51,7 @@ export interface PromotedTaskSummary {
   readonly candidateId: string;
   readonly magnitude: "S" | "M" | "L";
   readonly runId: string;
-  readonly status: "enqueued" | "planned_dry_run" | "skipped_already_queued" | "skipped_unexamined";
+  readonly status: "enqueued" | "planned_dry_run" | "skipped_already_queued" | "skipped_duplicate" | "skipped_unexamined";
   readonly taskId: string;
   readonly title: string;
 }
@@ -253,11 +254,16 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
     {
       const status = await queryQueueStatus(handle.session, handle.storePath);
       const existingIds = new Set<string>();
+      const existingTokenSets = [] as ReadonlySet<string>[];
       for (const t of status.tasks) {
         {
           const tid = t["id"];
           if ((typeof tid) === "string") {
             existingIds.add(tid);
+          }
+          const ttitle = t["title"];
+          if ((typeof ttitle) === "string") {
+            existingTokenSets.push(tokenizeTaskTitle(ttitle));
           }
         }
       }
@@ -292,6 +298,23 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
               continue;
             }
           }
+          const candTokens = tokenizeTaskTitle(item.title);
+          let semanticDup: boolean = false;
+          for (const exToks of existingTokenSets) {
+            if (isSemanticallyDuplicateTask(countSharedTokens(candTokens, exToks), candTokens.size, exToks.size, 650)) {
+              {
+                semanticDup = true;
+                break;
+              }
+            }
+          }
+          if (semanticDup) {
+            {
+              skippedCount += 1;
+              results.push({ blockedBy, "candidateId": item.candidateId, "magnitude": item.magnitude, "runId": item.runId, "status": "skipped_duplicate", "taskId": item.taskId, "title": taskTitle });
+              continue;
+            }
+          }
           if (dryRun) {
             {
               results.push({ blockedBy, "candidateId": item.candidateId, "magnitude": item.magnitude, "runId": item.runId, "status": "planned_dry_run", "taskId": item.taskId, "title": taskTitle });
@@ -300,6 +323,7 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
           }
           await enqueueWorkTask(handle.session, { blockedBy, "createdAtMs": Date.now(), "id": item.taskId, "magnitude": item.magnitude, "title": taskTitle });
           existingIds.add(item.taskId);
+          existingTokenSets.push(candTokens);
           enqueuedCount += 1;
           results.push({ blockedBy, "candidateId": item.candidateId, "magnitude": item.magnitude, "runId": item.runId, "status": "enqueued", "taskId": item.taskId, "title": taskTitle });
         }

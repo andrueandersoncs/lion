@@ -22539,86 +22539,1098 @@
   ],
   [
     "define",
+    "research_self_review_auto_queue_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "gatesPassed"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "selfReviewed"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "queued"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              3
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "gatesPassed"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "gatesPassed"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "selfReviewed"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "selfReviewed"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "queued"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "queued"
+              ],
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "queued"
+              ],
+              [
+                "object/get",
+                "s",
+                "selfReviewed"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "selfReviewed"
+              ],
+              [
+                "object/get",
+                "s",
+                "gatesPassed"
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "gatesPassed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfReviewed"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "queued"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "gatesPassed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "gatesPassed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfReviewed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "queued"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "gatesPassed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "selfReviewed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                3
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "gatesPassed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfReviewed"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "queued"
+                ],
+                1
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "gatesPassed"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "gatesPassed"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfReviewed"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "selfReviewed"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "queued"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "queued"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "vars": {
+          "gatesPassed": "value/integer?",
+          "phase": "value/integer?",
+          "queued": "value/integer?",
+          "selfReviewed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "unreviewed_research_auto_queue_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "gatesPassed"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "selfReviewed"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "queued"
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "phase"
+              ],
+              3
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "gatesPassed"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "selfReviewed"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "queued"
+              ],
+              1
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "object/get",
+              "s",
+              "queued"
+            ],
+            [
+              "object/get",
+              "s",
+              "selfReviewed"
+            ]
+          ]
+        ],
+        "vars": {
+          "gatesPassed": "value/integer?",
+          "phase": "value/integer?",
+          "queued": "value/integer?",
+          "selfReviewed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_self_review_step",
+    [
+      "lambda",
+      [
+        "s",
+        "act"
+      ],
+      [
+        "cond",
+        [
+          [
+            "=",
+            "act",
+            "stutter"
+          ],
+          "s"
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "run_research"
+            ],
+            [
+              "=",
+              "s",
+              0
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "self_review_approve"
+            ],
+            [
+              "=",
+              "s",
+              1
+            ]
+          ],
+          2
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "auto_land_and_queue"
+            ],
+            [
+              "=",
+              "s",
+              2
+            ]
+          ],
+          3
+        ],
+        [
+          "else",
+          null
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "research_self_review_to_queue_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "stutter",
+          "run_research",
+          "self_review_approve",
+          "auto_land_and_queue"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
+        "p": 1,
+        "q": 3,
+        "step": "research_self_review_step",
+        "wf": [
+          "array/make",
+          "self_review_approve",
+          "auto_land_and_queue"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
     "proc_ring_buffer_safety",
     [
       "proof/invariant",
       {
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "running"], 0],
-            ["=", ["object/get", "s", "exited"], 0],
-            ["=", ["object/get", "s", "droppedRunning"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "exited"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "droppedRunning"
+              ],
+              0
+            ]
           ]
         ],
         "invariant": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 3],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "exited"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "exited"], 2],
-            ["=", ["object/get", "s", "droppedRunning"], 0],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              3
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "exited"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "exited"
+              ],
+              2
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "droppedRunning"
+              ],
+              0
+            ],
             [
               "or",
-              ["=", ["object/get", "s", "exited"], 0],
-              ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "exited"
+                ],
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "running"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "exited"
+                  ]
+                ],
+                2
+              ]
             ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "and",
-            ["=", ["object/get", "s2", "droppedRunning"], ["object/get", "s", "droppedRunning"]],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "droppedRunning"
+              ],
+              [
+                "object/get",
+                "s",
+                "droppedRunning"
+              ]
+            ],
             [
               "or",
               [
                 "and",
-                ["number/lessThan", ["object/get", "s", "running"], 3],
-                ["number/lessThan", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
-                ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
-                ["=", ["object/get", "s2", "exited"], ["object/get", "s", "exited"]]
+                [
+                  "number/lessThan",
+                  [
+                    "object/get",
+                    "s",
+                    "running"
+                  ],
+                  3
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    "number/add",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    [
+                      "object/get",
+                      "s",
+                      "exited"
+                    ]
+                  ],
+                  2
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "running"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    1
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "exited"
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    "exited"
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThan", ["object/get", "s", "running"], 3],
-                ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
-                ["number/greaterThan", ["object/get", "s", "exited"], 0],
-                ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
-                ["=", ["object/get", "s2", "exited"], ["number/subtract", ["object/get", "s", "exited"], 1]]
+                [
+                  "number/lessThan",
+                  [
+                    "object/get",
+                    "s",
+                    "running"
+                  ],
+                  3
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/add",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    [
+                      "object/get",
+                      "s",
+                      "exited"
+                    ]
+                  ],
+                  2
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "object/get",
+                    "s",
+                    "exited"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "running"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    1
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "exited"
+                  ],
+                  [
+                    "number/subtract",
+                    [
+                      "object/get",
+                      "s",
+                      "exited"
+                    ],
+                    1
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThan", ["object/get", "s", "running"], 3],
-                ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 2],
-                ["=", ["object/get", "s", "exited"], 0],
-                ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
-                ["=", ["object/get", "s2", "exited"], 0]
+                [
+                  "number/lessThan",
+                  [
+                    "object/get",
+                    "s",
+                    "running"
+                  ],
+                  3
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "object/get",
+                    "s",
+                    "running"
+                  ],
+                  2
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "exited"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "running"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    1
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "exited"
+                  ],
+                  0
+                ]
               ],
               [
                 "and",
-                ["number/greaterThan", ["object/get", "s", "running"], 0],
-                ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
-                ["=", ["object/get", "s2", "running"], ["number/subtract", ["object/get", "s", "running"], 1]],
-                ["=", ["object/get", "s2", "exited"], ["number/add", ["object/get", "s", "exited"], 1]]
+                [
+                  "number/greaterThan",
+                  [
+                    "object/get",
+                    "s",
+                    "running"
+                  ],
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  [
+                    "number/add",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    [
+                      "object/get",
+                      "s",
+                      "exited"
+                    ]
+                  ],
+                  2
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "running"
+                  ],
+                  [
+                    "number/subtract",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    1
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "exited"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "object/get",
+                      "s",
+                      "exited"
+                    ],
+                    1
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/greaterThan", ["object/get", "s", "running"], 2],
-                ["=", ["object/get", "s", "exited"], 0],
-                ["=", ["object/get", "s2", "running"], ["number/subtract", ["object/get", "s", "running"], 1]],
-                ["=", ["object/get", "s2", "exited"], 0]
+                [
+                  "number/greaterThan",
+                  [
+                    "object/get",
+                    "s",
+                    "running"
+                  ],
+                  2
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "exited"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "running"
+                  ],
+                  [
+                    "number/subtract",
+                    [
+                      "object/get",
+                      "s",
+                      "running"
+                    ],
+                    1
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "exited"
+                  ],
+                  0
+                ]
               ]
             ]
           ]
         ],
-        "vars": ["array/make", "running", "exited", "droppedRunning"]
+        "vars": [
+          "array/make",
+          "running",
+          "exited",
+          "droppedRunning"
+        ]
       }
     ]
   ],
@@ -22631,32 +23643,132 @@
         "depth": 2,
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "running"], 1],
-            ["=", ["object/get", "s", "exited"], 2],
-            ["=", ["object/get", "s", "droppedRunning"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "exited"
+              ],
+              2
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "droppedRunning"
+              ],
+              0
+            ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "and",
-            ["number/greaterThan", ["object/get", "s", "running"], 0],
-            ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
-            ["=", ["object/get", "s2", "running"], ["object/get", "s", "running"]],
-            ["=", ["object/get", "s2", "exited"], ["object/get", "s", "exited"]],
-            ["=", ["object/get", "s2", "droppedRunning"], 1]
+            [
+              "number/greaterThan",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  "running"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "exited"
+                ]
+              ],
+              2
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "running"
+              ],
+              [
+                "object/get",
+                "s",
+                "running"
+              ]
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "exited"
+              ],
+              [
+                "object/get",
+                "s",
+                "exited"
+              ]
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "droppedRunning"
+              ],
+              1
+            ]
           ]
         ],
         "property": [
           "lambda",
-          ["s"],
-          ["=", ["object/get", "s", "droppedRunning"], 0]
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "droppedRunning"
+            ],
+            0
+          ]
         ],
-        "vars": ["array/make", "running", "exited", "droppedRunning"]
+        "vars": [
+          "array/make",
+          "running",
+          "exited",
+          "droppedRunning"
+        ]
       }
     ]
   ],
@@ -22665,11 +23777,32 @@
     "proc_ring_buffer_liveness_step",
     [
       "lambda",
-      ["s", "act"],
+      [
+        "s",
+        "act"
+      ],
       [
         "cond",
-        [["and", ["=", "s", 0], ["=", "act", "finish_burst"]], 1],
-        ["else", "s"]
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              0
+            ],
+            [
+              "=",
+              "act",
+              "finish_burst"
+            ]
+          ],
+          1
+        ],
+        [
+          "else",
+          "s"
+        ]
       ]
     ]
   ],
@@ -22679,12 +23812,21 @@
     [
       "proof/liveness",
       {
-        "actions": ["array/make", "finish_burst"],
-        "init": ["array/make", 0],
+        "actions": [
+          "array/make",
+          "finish_burst"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
         "p": 0,
         "q": 1,
         "step": "proc_ring_buffer_liveness_step",
-        "wf": ["array/make", "finish_burst"]
+        "wf": [
+          "array/make",
+          "finish_burst"
+        ]
       }
     ]
   ],
@@ -25952,12 +27094,133 @@
     {
       "detail": [
         "quote",
+        "Autonomous research auto-queue safety invariant: queued <= selfReviewed <= gatesPassed across all reachable phases (0=init, 1=gates_ok, 2=reviewed, 3=landed_queued, 4=blocked)"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "research_self_review_auto_queue_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "research_self_review_auto_queue_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "research_self_review_auto_queue_safety"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected skip-self-review bug enqueuing tasks with selfReviewed == 0"
+      ],
+      "holds": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            "unreviewed_research_auto_queue_bug_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "unreviewed_research_auto_queue_bug_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "unreviewed_research_auto_queue_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "unreviewed_research_auto_queue_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(self_review_approve, auto_land_and_queue), every 12-gate research run (1) progresses through self-review (2) to auto-land & work-queue promotion (3)"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "research_self_review_to_queue_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "research_self_review_to_queue_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "research_self_review_to_queue_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
         "Trimming ctx.procs via selectManagedProcEvictionIndex never drops a running process and enforces cap whenever finished entries exist"
       ],
-      "holds": ["=", ["object/get", "proc_ring_buffer_safety", "proved"], true],
-      "kind": ["quote", "TLA+ proof/invariant"],
-      "name": ["quote", "proc_ring_buffer_safety"],
-      "valid": ["proof/valid?", "proc_ring_buffer_safety"]
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "proc_ring_buffer_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "proc_ring_buffer_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "proc_ring_buffer_safety"
+      ]
     },
     {
       "detail": [
@@ -25966,22 +27229,75 @@
       ],
       "holds": [
         "and",
-        ["=", ["object/get", "naive_pop_evicts_running_bug_bmc", "proved"], false],
-        ["number/greaterThan", ["array/length", ["object/get", "naive_pop_evicts_running_bug_bmc", "trace"]], 0]
+        [
+          "=",
+          [
+            "object/get",
+            "naive_pop_evicts_running_bug_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "naive_pop_evicts_running_bug_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
       ],
-      "kind": ["quote", "TLA+ proof/bmc (neg)"],
-      "name": ["quote", "naive_pop_evicts_running_bug_caught"],
-      "valid": ["=", ["object/get", "naive_pop_evicts_running_bug_bmc", "phase"], ["quote", "property"]]
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "naive_pop_evicts_running_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "naive_pop_evicts_running_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
     },
     {
       "detail": [
         "quote",
         "Under WF(finish_burst), any burst of >maxEntries simultaneous running processes drains cleanly back within cap"
       ],
-      "holds": ["=", ["object/get", "proc_ring_buffer_liveness", "holds"], true],
-      "kind": ["quote", "TLA+ proof/liveness"],
-      "name": ["quote", "proc_ring_buffer_liveness"],
-      "valid": ["proof/valid?", "proc_ring_buffer_liveness"]
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "proc_ring_buffer_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "proc_ring_buffer_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "proc_ring_buffer_liveness"
+      ]
     }
   ]
 ]
