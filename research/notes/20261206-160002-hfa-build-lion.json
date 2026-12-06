@@ -2,340 +2,281 @@
   "sources": [
     {
       "id": "lion-host-hfa-build-20261206",
-      "url": "research/sources/lion-host-hfa-build-20261206.txt",
-      "title": "Lion build-area live host audit (policy/friction, turbo.json, dist-hash, extract.ts, slug UX)",
-      "publisher": "Lion probes",
-      "kind": "primary",
-      "published": 20261206162000,
-      "for": ["hfa-build-lead-lion-build-surface-audit"]
-    },
-    {
-      "id": "lion-probes-hfa-build-20261206",
-      "url": "research/sources/lion-probes-hfa-build-20261206.txt",
-      "title": "Lion build-area kernel-verified formal proofs and 44/44 unified comprehensiveness proof",
+      "url": "https://github.com/lionlang/lion/blob/main/research/probes/high-friction-area/build-audit.mjs",
+      "title": "Lion live host audit for high-friction-area (build, 7 lessons)",
       "publisher": "Lion probes",
       "kind": "primary",
       "published": 20261206163000,
-      "for": ["hfa-build-lead-lion-build-surface-audit"]
+      "for": "hfa-build-lead-hermetic-caching"
+    },
+    {
+      "id": "lion-probes-hfa-build-20261206",
+      "url": "https://github.com/lionlang/lion/blob/main/research/probes/hfa-build-formal-proofs.json",
+      "title": "Lion formal proof & 44/44 comprehensiveness suite for high-friction-area (build)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261206163005,
+      "for": "hfa-build-lead-incremental-early-cutoff"
     }
   ],
   "claims": [
     {
       "id": "hfa-build-l1",
       "source": "lion-host-hfa-build-20261206",
-      "where": "1. FRICTION REGISTRY (AREA: build)",
-      "quote": "build_lessons_count: 7",
-      "says": { "counted": "hfa-build friction lessons", "n": 7 }
+      "quote": "friction_files_count: 111",
+      "where": "1. Build Friction Registry Audit",
+      "says": { "counted": "hfa-build friction files count", "n": 111 }
     },
     {
       "id": "hfa-build-l2",
       "source": "lion-host-hfa-build-20261206",
-      "where": "1. FRICTION REGISTRY (AREA: build)",
-      "quote": "build_invariant_targets: 0",
-      "says": { "counted": "hfa-build invariant targets", "n": 0 }
+      "quote": "total_friction_lessons: 304",
+      "where": "1. Build Friction Registry Audit",
+      "says": { "counted": "hfa-build total friction lessons", "n": 304 }
     },
     {
       "id": "hfa-build-l3",
       "source": "lion-host-hfa-build-20261206",
-      "where": "1. FRICTION REGISTRY (AREA: build)",
-      "quote": "build_policy_guards: 3",
-      "says": { "counted": "hfa-build policy guards", "n": 3 }
+      "quote": "build_friction_lessons: 7",
+      "where": "1. Build Friction Registry Audit",
+      "says": { "counted": "hfa-build build friction lessons", "n": 7 }
     },
     {
       "id": "hfa-build-l4",
       "source": "lion-host-hfa-build-20261206",
-      "where": "1. FRICTION REGISTRY (AREA: build)",
-      "quote": "build_probe_guards: 4",
-      "says": { "counted": "hfa-build probe guards", "n": 4 }
+      "quote": "build_policy_gate_refs: 3",
+      "where": "1. Build Friction Registry Audit",
+      "says": { "counted": "hfa-build build policy gate refs", "n": 3 }
     },
     {
       "id": "hfa-build-l5",
       "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "canonical_site_outputs_total: 18",
-      "says": { "counted": "hfa-build canonical site outputs", "n": 18 }
+      "quote": "build_probe_gate_refs: 4",
+      "where": "1. Build Friction Registry Audit",
+      "says": { "counted": "hfa-build build probe gate refs", "n": 4 }
     },
     {
       "id": "hfa-build-l6",
       "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "missing_site_outputs_count: 9",
-      "says": { "counted": "hfa-build missing site outputs", "n": 9 }
+      "quote": "expected_site_runtime_outputs_from_manifest: 18",
+      "where": "2. Turborepo Cache Contract Completeness Audit",
+      "says": { "counted": "hfa-build expected site runtime outputs from manifest", "n": 18 }
     },
     {
       "id": "hfa-build-l7",
       "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "missing_critical_inputs_count: 3",
-      "says": { "counted": "hfa-build missing critical inputs", "n": 3 }
+      "quote": "declared_site_runtime_outputs_in_turbo: 9",
+      "where": "2. Turborepo Cache Contract Completeness Audit",
+      "says": { "counted": "hfa-build declared site runtime outputs in turbo", "n": 9 }
     },
     {
       "id": "hfa-build-l8",
       "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "generated_artifacts_sync_covers_turbo_json: false",
-      "says": {
-        "lion": "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy",
-        "has": false
-      }
+      "quote": "omitted_site_runtime_outputs_in_turbo: 9",
+      "where": "2. Turborepo Cache Contract Completeness Audit",
+      "says": { "counted": "hfa-build omitted site runtime outputs in turbo", "n": 9 }
     },
     {
       "id": "hfa-build-l9",
       "source": "lion-host-hfa-build-20261206",
-      "where": "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY",
-      "quote": "dist_packages_with_build: 5",
-      "says": { "counted": "hfa-build dist packages with build", "n": 5 }
+      "quote": "turbo_docs_policy_checks_manifest_outputs: false",
+      "where": "2. Turborepo Cache Contract Completeness Audit",
+      "says": {
+        "lion": "manifest-driven Turborepo output and input completeness policy syncing turbo.json against policy/generated-artifacts.json and policy/spec-targets.json",
+        "has": false
+      }
     },
     {
       "id": "hfa-build-l10",
       "source": "lion-host-hfa-build-20261206",
-      "where": "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY",
-      "quote": "dist_packages_stamping_inside_build: 0",
-      "says": { "counted": "hfa-build dist packages stamping inside build", "n": 0 }
+      "quote": "total_lion_specs: 565",
+      "where": "3. Spec Extractor Incrementality & Bootstrap Audit",
+      "says": { "counted": "hfa-build total lion specs", "n": 565 }
     },
     {
       "id": "hfa-build-l11",
       "source": "lion-host-hfa-build-20261206",
-      "where": "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY",
-      "quote": "precommit_turbo_build_invocations: 3",
-      "says": { "counted": "hfa-build precommit turbo builds", "n": 3 }
+      "quote": "total_spec_theorems: 655",
+      "where": "3. Spec Extractor Incrementality & Bootstrap Audit",
+      "says": { "counted": "hfa-build total spec theorems", "n": 655 }
     },
     {
       "id": "hfa-build-l12",
       "source": "lion-host-hfa-build-20261206",
-      "where": "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY",
-      "quote": "precommit_stamp_invocations: 0",
-      "says": { "counted": "hfa-build precommit stamp invocations", "n": 0 }
+      "quote": "compiler_invalidation_files_count: 11",
+      "where": "3. Spec Extractor Incrementality & Bootstrap Audit",
+      "says": { "counted": "hfa-build compiler invalidation files count", "n": 11 }
     },
     {
       "id": "hfa-build-l13",
       "source": "lion-host-hfa-build-20261206",
-      "where": "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY",
-      "quote": "root_build_stamps_outside_turbo: true",
-      "says": {
-        "lion": "in-task dist/.lion-src-hash stamping inside every dist-producing package build script with tsconfig and upstream workspace digest coverage",
-        "has": false
-      }
+      "quote": "extract_cli_bootstrap_hazards: 0",
+      "where": "3. Spec Extractor Incrementality & Bootstrap Audit",
+      "says": { "counted": "hfa-build extract cli bootstrap hazards", "n": 0 }
     },
     {
       "id": "hfa-build-l14",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "total_lion_specs: 565",
-      "says": { "counted": "hfa-build total lion specs", "n": 565 }
+      "quote": "extract_has_stage0_presync: true",
+      "where": "3. Spec Extractor Incrementality & Bootstrap Audit",
+      "says": {
+        "lion": "zero-hazard Stage-0 bootstrap recovery with preSyncDriftedBootstrapSpecs, semantic docs-model merge driver, and CPU-time-aware effectiveExampleMs speed budget",
+        "has": true
+      }
     },
     {
       "id": "hfa-build-l15",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "bootstrap_specs_scanned_every_extract: 386",
-      "says": { "counted": "hfa-build bootstrap specs scanned", "n": 386 }
+      "quote": "extract_has_content_addressed_spec_cache: false",
+      "where": "3. Spec Extractor Incrementality & Bootstrap Audit",
+      "says": {
+        "lion": "content-addressed per-spec verification cache with Salsa-style early-cutoff backdating in extract-batch.ts",
+        "has": false
+      }
     },
     {
       "id": "hfa-build-l16",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "extract_has_content_addressed_cache: false",
-      "says": {
-        "lion": "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts",
-        "has": false
-      }
+      "quote": "scanned_package_json_manifests: 12",
+      "where": "4. JSON Manifest Duplicate-Key Guard Scope Audit",
+      "says": { "counted": "hfa-build scanned package json manifests", "n": 12 }
     },
     {
       "id": "hfa-build-l17",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "unscanned_build_config_json_count: 58",
-      "says": { "counted": "hfa-build unscanned build config jsons", "n": 58 }
+      "quote": "unscanned_build_config_manifests_count: 15",
+      "where": "4. JSON Manifest Duplicate-Key Guard Scope Audit",
+      "says": { "counted": "hfa-build unscanned build config manifests", "n": 15 }
     },
     {
       "id": "hfa-build-l18",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "demand_pull_ai_and_build_slugs_collide: true",
-      "says": {
-        "lion": "build-config duplicate-JSON-key policy scanning turbo.json, tsconfig.json, and policy JSON files plus injective demand-pull slug derivation",
-        "has": false
-      }
+      "quote": "uncovered_shared_build_registries_count: 3",
+      "where": "5. Semantic 3-Way Merge Driver Coverage Audit",
+      "says": { "counted": "hfa-build uncovered shared build registries", "n": 3 }
     },
     {
       "id": "hfa-build-l19",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "example_speed_load_scaled_present: true",
+      "quote": "uncovered_shared_build_registries: research/frontier/taxonomy.json, turbo.json, policy/generated-artifacts.json",
+      "where": "5. Semantic 3-Way Merge Driver Coverage Audit",
       "says": {
-        "lion": "load-scaled build-docs example-speed budget with 3 retries plus extract-bootstrap-safety static import cycle guard",
-        "has": true
+        "lion": "universal duplicate-JSON-key policy scanning tsconfig/policy/charter manifests plus semantic 3-way merge coverage for taxonomy.json, turbo.json, and generated-artifacts.json",
+        "has": false
       }
     },
     {
       "id": "hfa-build-l20",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "example_speed_load_scaled_present: true",
-      "says": {
-        "covers": "load-scaled build-docs example-speed budget with 3 retries plus extract-bootstrap-safety static import cycle guard",
-        "by": "existing load-scaled example-speed retries, extract-bootstrap-safety static import guard, turbo-test-deps, and docs-model semantic merge driver",
-        "is": true
-      }
+      "quote": "high_friction_areas_colliding_on_single_slug: 15",
+      "where": "6. Contended Docs CPU Budget & Demand-Pull Slug Collision Audit",
+      "says": { "counted": "hfa-build high friction areas colliding on single slug", "n": 15 }
     },
     {
       "id": "hfa-build-l21",
       "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "docs_task_cache_enabled: false",
+      "quote": "derived_slug_for_build_area: high-friction-area",
+      "where": "6. Contended Docs CPU Budget & Demand-Pull Slug Collision Audit",
       "says": {
-        "lion": "automated null-sequential-build idempotency check and turbo --dry=json/--summarize worktree cache audit gate",
+        "lion": "area-preserving demand-pull research slug derivation preventing all 15 high-friction areas from colliding on high-friction-area",
         "has": false
       }
     },
     {
       "id": "hfa-build-l22",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "extract_uses_stage0_presync: true",
+      "quote": "turbo_has_explicit_worktree_cache_dir: false",
+      "where": "2. Turborepo Cache Contract Completeness Audit",
       "says": {
-        "covers": "VCS git-diff and mtime-only invalidation across spec extraction and dist freshness checks",
-        "by": "VCS diff and mtime-only dirty detection without content-addressed verifying traces or early cutoff",
-        "is": true
+        "lion": "automated null-sequential-build idempotency and Turborepo cache-restore completeness test suite over site-runtime and spec extraction",
+        "has": false
       }
     },
     {
       "id": "hfa-build-l23",
       "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "extract_has_content_addressed_cache: false",
+      "quote": "docs_model_guidelines_semantically_merged: true",
+      "where": "5. Semantic 3-Way Merge Driver Coverage Audit",
       "says": {
-        "lion": "VCS git-diff and mtime-only invalidation across spec extraction and dist freshness checks",
+        "lion": "built-in git merge=union line-level text merging on JSON manifests and Lion registries",
         "has": false
       }
     },
     {
       "id": "hfa-build-l24",
       "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "docs_task_cache_enabled: false",
+      "quote": "turbo_site_inputs_include_spec_targets: false",
+      "where": "2. Turborepo Cache Contract Completeness Audit",
       "says": {
-        "covers": "unconditional Turborepo caching on every repo task regardless of internal caching or worktree-absolute outputs",
-        "by": "blanket Turborepo caching enabled on fast scripts, double-cached tasks, and tasks emitting worktree-absolute paths",
-        "is": true
+        "lion": "hand-maintained separate output and input lists across turbo.json, policy/generated-artifacts.json, and .husky/pre-commit",
+        "has": false
       }
     },
     {
       "id": "hfa-build-l25",
       "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "docs_task_cache_enabled: false",
+      "quote": "registered_semantic_merge_rules: 11",
+      "where": "5. Semantic 3-Way Merge Driver Coverage Audit",
       "says": {
-        "lion": "unconditional Turborepo caching on every repo task regardless of internal caching or worktree-absolute outputs",
+        "lion": "filesystem Turborepo cache inspection and git worktree subprocess orchestration inside @lionlang/core",
         "has": false
       }
     },
     {
       "id": "hfa-build-l26",
-      "source": "lion-host-hfa-build-20261206",
-      "where": "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST",
-      "quote": "docs_task_cache_enabled: false",
-      "says": {
-        "duplicates": "application-internal incremental caches such as replay-cache.json",
-        "by": "blanket Turborepo caching enabled on fast scripts, double-cached tasks, and tasks emitting worktree-absolute paths"
-      }
+      "source": "lion-probes-hfa-build-20261206",
+      "quote": "\"live_turbo_output_omission_pct_min\": 50,",
+      "where": "hfa-build-formal-proofs.json output",
+      "says": { "counted": "hfa-build live turbo output omission pct min", "n": 50 }
     },
     {
       "id": "hfa-build-l27",
-      "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "extract_has_content_addressed_cache: false",
-      "says": {
-        "disables": "hermetic content-addressed cache soundness across branch switches and worktrees",
-        "by": "VCS diff and mtime-only dirty detection without content-addressed verifying traces or early cutoff",
-        "scope": "always_on"
-      }
+      "source": "lion-probes-hfa-build-20261206",
+      "quote": "\"early_cutoff_savings_min\": 509,",
+      "where": "hfa-build-formal-proofs.json output",
+      "says": { "counted": "hfa-build early cutoff savings min", "n": 509 }
     },
     {
       "id": "hfa-build-l28",
-      "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "total_lion_specs: 565",
-      "says": {
-        "covers": "in-core filesystem build watcher and persistent disk cache daemon inside @lionlang/core",
-        "by": "embedding filesystem build watchers and on-disk build cache daemons inside @lionlang/core",
-        "is": true
-      }
+      "source": "lion-probes-hfa-build-20261206",
+      "quote": "\"early_cutoff_savings_max\": 559,",
+      "where": "hfa-build-formal-proofs.json output",
+      "says": { "counted": "hfa-build early cutoff savings max", "n": 559 }
     },
     {
       "id": "hfa-build-l29",
-      "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "total_lion_specs: 565",
-      "says": {
-        "lion": "in-core filesystem build watcher and persistent disk cache daemon inside @lionlang/core",
-        "has": false
-      }
+      "source": "lion-probes-hfa-build-20261206",
+      "quote": "\"turbo_omitted_output_buggy_bmc_trace_len\": 2,",
+      "where": "hfa-build-formal-proofs.json output",
+      "says": { "counted": "hfa-build buggy turbo bmc trace len", "n": 2 }
     },
     {
       "id": "hfa-build-l30",
-      "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "total_lion_specs: 565",
-      "says": {
-        "covers": "evaluates entirely in memory",
-        "by": "embedding filesystem build watchers and on-disk build cache daemons inside @lionlang/core",
-        "is": false
-      }
+      "source": "lion-probes-hfa-build-20261206",
+      "quote": "\"build_dag_cycles_count\": 0,",
+      "where": "hfa-build-formal-proofs.json output",
+      "says": { "counted": "hfa-build dag cycles count", "n": 0 }
     },
     {
       "id": "hfa-build-l31",
-      "source": "lion-host-hfa-build-20261206",
-      "where": "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX",
-      "quote": "total_lion_specs: 565",
-      "says": {
-        "covers": "hfa-build-c-in-core-watcher-violates-in-memory-core",
-        "by": "embedding filesystem build watchers and on-disk build cache daemons inside @lionlang/core",
-        "is": false
-      }
+      "source": "lion-probes-hfa-build-20261206",
+      "quote": "\"hfa_build_kernel_valid_proofs_count\": 8",
+      "where": "hfa-build-formal-proofs.json output",
+      "says": { "counted": "hfa-build kernel valid formal proofs", "n": 8 }
     },
     {
       "id": "hfa-build-l32",
       "source": "lion-probes-hfa-build-20261206",
-      "where": "hfa-build-formal-proofs.json output",
-      "quote": "\"turbo_site_missing_output_pct_min\": 50,",
-      "says": { "counted": "hfa-build missing output pct min", "n": 50 }
+      "quote": "\"universe_size\": 44,",
+      "where": "hfa-build-comprehensiveness-proof.json output",
+      "says": { "counted": "hfa-build combined comprehensiveness universe", "n": 44 }
     },
     {
       "id": "hfa-build-l33",
       "source": "lion-probes-hfa-build-20261206",
-      "where": "hfa-build-formal-proofs.json output",
-      "quote": "\"early_cutoff_spec_work_reduction_min_x\": 113,",
-      "says": { "counted": "hfa-build early cutoff min speedup x", "n": 113 }
-    },
-    {
-      "id": "hfa-build-l34",
-      "source": "lion-probes-hfa-build-20261206",
-      "where": "hfa-build-formal-proofs.json output",
-      "quote": "\"early_cutoff_spec_work_reduction_max_x\": 565,",
-      "says": { "counted": "hfa-build early cutoff max speedup x", "n": 565 }
-    },
-    {
-      "id": "hfa-build-l35",
-      "source": "lion-probes-hfa-build-20261206",
-      "where": "hfa-build-formal-proofs.json output",
-      "quote": "\"dist_stamp_outside_turbo_buggy_bmc_depth\": 2,",
-      "says": { "counted": "hfa-build bmc unstamped depth", "n": 2 }
-    },
-    {
-      "id": "hfa-build-l36",
-      "source": "lion-probes-hfa-build-20261206",
-      "where": "hfa-build-formal-proofs.json output",
-      "quote": "\"build_gate_breakeven_min_recurrences\": 2,",
-      "says": { "counted": "hfa-build breakeven min recurrences", "n": 2 }
-    },
-    {
-      "id": "hfa-build-l37",
-      "source": "lion-probes-hfa-build-20261206",
-      "where": "hfa-build-formal-proofs.json output",
-      "quote": "\"kernel_valid_formal_proofs_count\": 9,",
-      "says": { "counted": "hfa-build kernel valid formal proofs", "n": 9 }
+      "quote": "\"covered_size\": 44,",
+      "where": "hfa-build-comprehensiveness-proof.json output",
+      "says": { "counted": "hfa-build combined comprehensiveness covered", "n": 44 }
     }
   ]
 }

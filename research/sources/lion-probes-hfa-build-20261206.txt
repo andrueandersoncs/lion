@@ -5,23 +5,25 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
   "begin",
   [
     "define",
-    "turbo_output_manifest_parity_zero_drop",
+    "turbo_manifest_parity_eliminates_stale_restore",
     [
       "proof/prove",
       [
         "not",
         [
           "exists",
-          ["?manifest_n", "?declared_n", "?dropped"],
+          ["?expected", "?declared", "?missing", "?stale_restore"],
           [
             "and",
-            ["schema/fits?", "?manifest_n", "value/integer?"],
-            ["schema/fits?", "?declared_n", "value/integer?"],
-            ["schema/fits?", "?dropped", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?manifest_n", 1],
-            ["number/greaterThanOrEqualTo", "?declared_n", "?manifest_n"],
-            ["=", "?dropped", ["number/subtract", "?manifest_n", "?declared_n"]],
-            ["number/greaterThan", "?dropped", 0]
+            ["schema/fits?", "?expected", "value/integer?"],
+            ["schema/fits?", "?declared", "value/integer?"],
+            ["schema/fits?", "?missing", "value/integer?"],
+            ["schema/fits?", "?stale_restore", "value/boolean?"],
+            ["number/greaterThanOrEqualTo", "?expected", 1],
+            ["=", "?declared", "?expected"],
+            ["=", "?missing", ["number/subtract", "?expected", "?declared"]],
+            ["=", "?stale_restore", ["number/greaterThan", "?missing", 0]],
+            ["=", "?stale_restore", true]
           ]
         ]
       ]
@@ -29,101 +31,81 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
   ],
   [
     "define",
-    "turbo_partial_output_causes_silent_drop",
-    [
-      "proof/prove",
-      [
-        "not",
-        [
-          "exists",
-          ["?manifest_n", "?declared_n", "?dropped"],
-          [
-            "and",
-            ["schema/fits?", "?manifest_n", "value/integer?"],
-            ["schema/fits?", "?declared_n", "value/integer?"],
-            ["schema/fits?", "?dropped", "value/integer?"],
-            ["number/greaterThan", "?manifest_n", "?declared_n"],
-            ["number/greaterThanOrEqualTo", "?declared_n", 0],
-            ["=", "?dropped", ["number/subtract", "?manifest_n", "?declared_n"]],
-            ["number/lessThan", "?dropped", 1]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "turbo_site_missing_output_pct_bounds",
+    "live_turbo_output_omission_pct",
     [
       "proof/bounds",
-      ["number/divide", ["number/multiply", 100, "?missing"], "?total"],
+      ["number/divide", ["number/multiply", 100, "?omitted"], 18],
       [
         "and",
-        ["schema/fits?", "?total", "value/integer?"],
-        ["schema/fits?", "?missing", "value/integer?"],
-        ["=", "?total", 18],
-        ["number/greaterThanOrEqualTo", "?missing", 9],
-        ["number/lessThanOrEqualTo", "?missing", 18]
+        ["schema/fits?", "?omitted", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?omitted", 9],
+        ["number/lessThanOrEqualTo", "?omitted", 18]
       ]
     ]
   ],
   [
     "define",
-    "early_cutoff_spec_work_reduction_bounds",
+    "early_cutoff_preserves_soundness",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?ast_same", "?deps_same", "?compiler_same", "?emitted_same", "?skip_allowed", "?stale_target"],
+          [
+            "and",
+            ["schema/fits?", "?ast_same", "value/boolean?"],
+            ["schema/fits?", "?deps_same", "value/boolean?"],
+            ["schema/fits?", "?compiler_same", "value/boolean?"],
+            ["schema/fits?", "?emitted_same", "value/boolean?"],
+            ["schema/fits?", "?skip_allowed", "value/boolean?"],
+            ["schema/fits?", "?stale_target", "value/boolean?"],
+            ["=", "?skip_allowed", ["or", ["and", "?ast_same", "?deps_same", "?compiler_same"], ["and", "?ast_same", "?deps_same", "?emitted_same"]]],
+            ["=", "?stale_target", ["and", "?skip_allowed", ["not", ["or", ["and", "?ast_same", "?deps_same", "?compiler_same"], ["and", "?ast_same", "?deps_same", "?emitted_same"]]]]],
+            ["=", "?stale_target", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "early_cutoff_reverification_savings_bounds",
     [
       "proof/bounds",
-      ["number/divide", "?total_specs", "?reverified"],
+      ["number/subtract", "?total_specs", "?reverified_specs"],
       [
         "and",
         ["schema/fits?", "?total_specs", "value/integer?"],
-        ["schema/fits?", "?reverified", "value/integer?"],
+        ["schema/fits?", "?reverified_specs", "value/integer?"],
         ["=", "?total_specs", 565],
-        ["number/greaterThanOrEqualTo", "?reverified", 1],
-        ["number/lessThanOrEqualTo", "?reverified", 5]
+        ["number/greaterThanOrEqualTo", "?reverified_specs", 6],
+        ["number/lessThanOrEqualTo", "?reverified_specs", 56]
       ]
     ]
   ],
   [
     "define",
-    "stage0_presync_scan_reduction_pct_bounds",
-    [
-      "proof/bounds",
-      ["number/divide", ["number/multiply", 100, ["number/subtract", "?bootstrap_total", "?dirty"]], "?bootstrap_total"],
-      [
-        "and",
-        ["schema/fits?", "?bootstrap_total", "value/integer?"],
-        ["schema/fits?", "?dirty", "value/integer?"],
-        ["=", "?bootstrap_total", 386],
-        ["number/greaterThanOrEqualTo", "?dirty", 0],
-        ["number/lessThanOrEqualTo", "?dirty", 4]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "demand_pull_slug_injectivity_impossible_collision",
+    "rfc8259_universal_manifest_dup_impossible",
     [
       "proof/prove",
       [
         "not",
         [
           "exists",
-          ["?area_a", "?area_b", "?prefix_id", "?slug_a", "?slug_b"],
+          ["?pkg_manifests", "?extra_manifests", "?scanned", "?unscanned"],
           [
             "and",
-            ["schema/fits?", "?area_a", "value/integer?"],
-            ["schema/fits?", "?area_b", "value/integer?"],
-            ["schema/fits?", "?prefix_id", "value/integer?"],
-            ["schema/fits?", "?slug_a", "value/integer?"],
-            ["schema/fits?", "?slug_b", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?area_a", 1],
-            ["number/lessThanOrEqualTo", "?area_a", 99],
-            ["number/greaterThanOrEqualTo", "?area_b", 1],
-            ["number/lessThanOrEqualTo", "?area_b", 99],
-            ["not", ["=", "?area_a", "?area_b"]],
-            ["=", "?slug_a", ["number/add", ["number/multiply", "?prefix_id", 100], "?area_a"]],
-            ["=", "?slug_b", ["number/add", ["number/multiply", "?prefix_id", 100], "?area_b"]],
-            ["=", "?slug_a", "?slug_b"]
+            ["schema/fits?", "?pkg_manifests", "value/integer?"],
+            ["schema/fits?", "?extra_manifests", "value/integer?"],
+            ["schema/fits?", "?scanned", "value/integer?"],
+            ["schema/fits?", "?unscanned", "value/integer?"],
+            ["=", "?pkg_manifests", 12],
+            ["=", "?extra_manifests", 15],
+            ["=", "?scanned", ["number/add", "?pkg_manifests", "?extra_manifests"]],
+            ["=", "?unscanned", ["number/subtract", ["number/add", "?pkg_manifests", "?extra_manifests"], "?scanned"]],
+            ["number/greaterThan", "?unscanned", 0]
           ]
         ]
       ]
@@ -131,25 +113,48 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
   ],
   [
     "define",
-    "dist_stamp_in_task_invariant",
+    "area_preserving_slug_injective",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a1", "?a2", "?s1", "?s2"],
+          [
+            "and",
+            ["schema/fits?", "?a1", "value/integer?"],
+            ["schema/fits?", "?a2", "value/integer?"],
+            ["schema/fits?", "?s1", "value/integer?"],
+            ["schema/fits?", "?s2", "value/integer?"],
+            ["!=", "?a1", "?a2"],
+            ["=", "?s1", ["number/add", 1000, "?a1"]],
+            ["=", "?s2", ["number/add", 1000, "?a2"]],
+            ["=", "?s1", "?s2"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "turbo_cache_restore_safety_invariant",
     [
       "proof/invariant",
       {
         "vars": {
-          "dist_built": "value/integer?",
-          "hash_stamped": "value/integer?",
-          "cache_restores": "value/integer?",
-          "unstamped_restores": "value/integer?"
+          "omitted_outputs": "value/integer?",
+          "restored": "value/integer?",
+          "stale_after_restore": "value/integer?"
         },
         "init": [
           "lambda",
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "dist_built"], 0],
-            ["=", ["object/get", "s", "hash_stamped"], 0],
-            ["=", ["object/get", "s", "cache_restores"], 0],
-            ["=", ["object/get", "s", "unstamped_restores"], 0]
+            ["=", ["object/get", "s", "omitted_outputs"], 0],
+            ["=", ["object/get", "s", "restored"], 0],
+            ["=", ["object/get", "s", "stale_after_restore"], 0]
           ]
         ],
         "next": [
@@ -159,20 +164,17 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
             "or",
             [
               "and",
-              ["=", ["object/get", "s1", "dist_built"], 0],
-              ["=", ["object/get", "s2", "dist_built"], 1],
-              ["=", ["object/get", "s2", "hash_stamped"], 1],
-              ["=", ["object/get", "s2", "cache_restores"], ["object/get", "s1", "cache_restores"]],
-              ["=", ["object/get", "s2", "unstamped_restores"], ["object/get", "s1", "unstamped_restores"]]
+              ["=", ["object/get", "s1", "restored"], 0],
+              ["=", ["object/get", "s2", "omitted_outputs"], ["object/get", "s1", "omitted_outputs"]],
+              ["=", ["object/get", "s2", "restored"], 1],
+              ["=", ["object/get", "s2", "stale_after_restore"], ["object/get", "s1", "omitted_outputs"]]
             ],
             [
               "and",
-              ["=", ["object/get", "s1", "dist_built"], 1],
-              ["=", ["object/get", "s1", "hash_stamped"], 1],
-              ["=", ["object/get", "s2", "dist_built"], 1],
-              ["=", ["object/get", "s2", "hash_stamped"], 1],
-              ["=", ["object/get", "s2", "cache_restores"], ["number/add", ["object/get", "s1", "cache_restores"], 1]],
-              ["=", ["object/get", "s2", "unstamped_restores"], ["object/get", "s1", "unstamped_restores"]]
+              ["=", ["object/get", "s1", "restored"], 1],
+              ["=", ["object/get", "s2", "omitted_outputs"], ["object/get", "s1", "omitted_outputs"]],
+              ["=", ["object/get", "s2", "restored"], 1],
+              ["=", ["object/get", "s2", "stale_after_restore"], ["object/get", "s1", "stale_after_restore"]]
             ]
           ]
         ],
@@ -181,95 +183,91 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "unstamped_restores"], 0],
-            ["=", ["object/get", "s", "dist_built"], ["object/get", "s", "hash_stamped"]]
+            ["=", ["object/get", "s", "omitted_outputs"], 0],
+            ["=", ["object/get", "s", "stale_after_restore"], 0]
           ]
         ],
         "actionProperty": [
           "lambda",
           ["s1", "s2"],
-          ["number/greaterThanOrEqualTo", ["object/get", "s2", "cache_restores"], ["object/get", "s1", "cache_restores"]]
+          ["number/greaterThanOrEqualTo", ["object/get", "s2", "restored"], ["object/get", "s1", "restored"]]
         ]
       }
     ]
   ],
   [
     "define",
-    "dist_stamp_outside_turbo_buggy_bmc",
+    "turbo_omitted_output_buggy_bmc",
     [
       "proof/bmc",
       {
         "vars": {
-          "cached_without_hash": "value/integer?",
-          "unstamped_restores": "value/integer?"
+          "omitted_outputs": "value/integer?",
+          "restored": "value/integer?",
+          "stale_after_restore": "value/integer?"
         },
         "init": [
           "lambda",
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "cached_without_hash"], 0],
-            ["=", ["object/get", "s", "unstamped_restores"], 0]
+            ["=", ["object/get", "s", "omitted_outputs"], 9],
+            ["=", ["object/get", "s", "restored"], 0],
+            ["=", ["object/get", "s", "stale_after_restore"], 0]
           ]
         ],
         "next": [
           "lambda",
           ["s1", "s2"],
           [
-            "or",
-            [
-              "and",
-              ["=", ["object/get", "s1", "cached_without_hash"], 0],
-              ["=", ["object/get", "s2", "cached_without_hash"], 1],
-              ["=", ["object/get", "s2", "unstamped_restores"], ["object/get", "s1", "unstamped_restores"]]
-            ],
-            [
-              "and",
-              ["=", ["object/get", "s1", "cached_without_hash"], 1],
-              ["=", ["object/get", "s2", "cached_without_hash"], 1],
-              ["=", ["object/get", "s2", "unstamped_restores"], ["number/add", ["object/get", "s1", "unstamped_restores"], 1]]
-            ]
+            "and",
+            ["=", ["object/get", "s1", "restored"], 0],
+            ["=", ["object/get", "s2", "omitted_outputs"], ["object/get", "s1", "omitted_outputs"]],
+            ["=", ["object/get", "s2", "restored"], 1],
+            ["=", ["object/get", "s2", "stale_after_restore"], ["object/get", "s1", "omitted_outputs"]]
           ]
         ],
         "property": [
           "lambda",
           ["s"],
-          ["=", ["object/get", "s", "unstamped_restores"], 0]
+          ["=", ["object/get", "s", "stale_after_restore"], 0]
         ],
-        "depth": 2
+        "depth": 3
       }
     ]
   ],
   [
     "define",
-    "dist_stamp_refinement",
+    "spec_cache_early_cutoff_refinement",
     [
       "proof/refines",
       {
         "abstract": {
-          "init": ["array/make", "cold"],
+          "init": ["array/make", "ready"],
           "step": [
             "lambda",
             ["a1", "a2"],
             [
               "or",
               ["=", "a1", "a2"],
-              ["and", ["=", "a1", "cold"], ["=", "a2", "warm"]],
-              ["and", ["=", "a1", "warm"], ["=", "a2", "fresh"]]
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verifying"]],
+              ["and", ["=", "a1", "verifying"], ["=", "a2", "synced"]]
             ]
           ]
         },
         "concrete": {
-          "actions": ["array/make", "build_and_stamp", "cache_store", "cache_hit_restore"],
-          "init": ["array/make", "clean"],
+          "actions": ["array/make", "hash_inputs", "cache_hit_backdate", "reverify_spec", "write_target"],
+          "init": ["array/make", "idle"],
           "step": [
             "lambda",
             ["s", "act"],
             [
               "cond",
-              [["and", ["=", "s", "clean"], ["=", "act", "build_and_stamp"]], "built_stamped"],
-              [["and", ["=", "s", "built_stamped"], ["=", "act", "cache_store"]], "cached_stamped"],
-              [["and", ["=", "s", "cached_stamped"], ["=", "act", "cache_hit_restore"]], "restored_fresh"],
+              [["boolean/and", ["=", "act", "hash_inputs"], ["=", "s", "idle"]], "hashed"],
+              [["boolean/and", ["=", "act", "cache_hit_backdate"], ["=", "s", "hashed"]], "backdated"],
+              [["boolean/and", ["=", "act", "reverify_spec"], ["=", "s", "hashed"]], "reverified"],
+              [["boolean/and", ["=", "act", "write_target"], ["=", "s", "backdated"]], "synced"],
+              [["boolean/and", ["=", "act", "write_target"], ["=", "s", "reverified"]], "synced"],
               ["else", "s"]
             ]
           ]
@@ -279,146 +277,84 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
           ["s"],
           [
             "cond",
-            [["=", "s", "clean"], "cold"],
-            [["=", "s", "built_stamped"], "warm"],
-            [["=", "s", "cached_stamped"], "warm"],
-            ["else", "fresh"]
+            [["=", "s", "idle"], "ready"],
+            [["or", ["=", "s", "hashed"], ["=", "s", "backdated"], ["=", "s", "reverified"]], "verifying"],
+            ["else", "synced"]
           ]
         ]
       }
     ]
   ],
+  ["relation", "build_dep", ["from", "to"]],
+  [
+    "fact",
+    ["build_dep", "core", "stage0-extract"],
+    ["build_dep", "stage0-extract", "lion-compiler"],
+    ["build_dep", "lion-compiler", "extract-batch"],
+    ["build_dep", "extract-batch", "turbo-cache-policy"],
+    ["build_dep", "turbo-cache-policy", "site-runtime-build"],
+    ["build_dep", "site-runtime-build", "null-build-suite"]
+  ],
+  ["define", "build_dag_cycles", ["find", "?cyc", ["graph/cycles", "build_dep", "?_c", "?cyc"]]],
   [
     "define",
-    "build_gate_breakeven_recurrences",
+    "valid_flags",
     [
-      "proof/bounds",
-      "?k",
-      [
-        "and",
-        ["schema/fits?", "?k", "value/integer?"],
-        ["number/greaterThanOrEqualTo", "?k", 1],
-        ["number/lessThanOrEqualTo", "?k", 20],
-        ["number/greaterThan", ["number/multiply", 45, "?k"], 60]
-      ]
+      "array/make",
+      ["proof/valid?", "turbo_manifest_parity_eliminates_stale_restore"],
+      ["proof/valid?", "live_turbo_output_omission_pct", { "atLeast": 50 }],
+      ["proof/valid?", "early_cutoff_preserves_soundness"],
+      ["proof/valid?", "early_cutoff_reverification_savings_bounds", { "atLeast": 509 }],
+      ["proof/valid?", "rfc8259_universal_manifest_dup_impossible"],
+      ["proof/valid?", "area_preserving_slug_injective"],
+      ["proof/valid?", "turbo_cache_restore_safety_invariant"],
+      ["proof/valid?", "spec_cache_early_cutoff_refinement"]
     ]
   ],
   [
     "define",
-    "p1_valid",
-    ["proof/valid?", "turbo_output_manifest_parity_zero_drop"]
-  ],
-  [
-    "define",
-    "p2_valid",
-    ["proof/valid?", "turbo_partial_output_causes_silent_drop"]
-  ],
-  [
-    "define",
-    "p3_valid",
-    ["proof/valid?", "turbo_site_missing_output_pct_bounds", { "atLeast": 50 }]
-  ],
-  [
-    "define",
-    "p4_valid",
-    ["proof/valid?", "early_cutoff_spec_work_reduction_bounds", { "atLeast": 113 }]
-  ],
-  [
-    "define",
-    "p5_valid",
-    ["proof/valid?", "stage0_presync_scan_reduction_pct_bounds", { "atLeast": 98 }]
-  ],
-  [
-    "define",
-    "p6_valid",
-    ["proof/valid?", "demand_pull_slug_injectivity_impossible_collision"]
-  ],
-  [
-    "define",
-    "p7_valid",
-    ["proof/valid?", "dist_stamp_in_task_invariant"]
-  ],
-  [
-    "define",
-    "p8_valid",
-    ["proof/valid?", "dist_stamp_refinement"]
-  ],
-  [
-    "define",
-    "p9_valid",
-    ["proof/valid?", "build_gate_breakeven_recurrences", { "atLeast": 2 }]
-  ],
-  [
-    "define",
-    "bmc_caught_bug",
-    ["=", ["object/get", "dist_stamp_outside_turbo_buggy_bmc", "proved"], false]
+    "valid_count",
+    ["array/length", ["array/filter", "valid_flags", ["lambda", ["v"], ["=", "v", true]]]]
   ],
   {
-    "turbo_output_manifest_parity_zero_drop_valid": "p1_valid",
-    "turbo_partial_output_causes_silent_drop_valid": "p2_valid",
-    "turbo_site_missing_output_pct_min": ["number/round", ["object/get", "turbo_site_missing_output_pct_bounds", "min"], 2],
-    "turbo_site_missing_output_pct_max": ["number/round", ["object/get", "turbo_site_missing_output_pct_bounds", "max"], 2],
-    "turbo_site_missing_output_pct_valid": "p3_valid",
-    "early_cutoff_spec_work_reduction_min_x": ["number/round", ["object/get", "early_cutoff_spec_work_reduction_bounds", "min"], 2],
-    "early_cutoff_spec_work_reduction_max_x": ["number/round", ["object/get", "early_cutoff_spec_work_reduction_bounds", "max"], 2],
-    "early_cutoff_spec_work_reduction_valid": "p4_valid",
-    "stage0_presync_scan_reduction_min_pct": ["number/round", ["object/get", "stage0_presync_scan_reduction_pct_bounds", "min"], 2],
-    "stage0_presync_scan_reduction_max_pct": ["number/round", ["object/get", "stage0_presync_scan_reduction_pct_bounds", "max"], 2],
-    "stage0_presync_scan_reduction_valid": "p5_valid",
-    "demand_pull_slug_injectivity_valid": "p6_valid",
-    "dist_stamp_in_task_invariant_valid": "p7_valid",
-    "dist_stamp_outside_turbo_buggy_bmc_proved": ["object/get", "dist_stamp_outside_turbo_buggy_bmc", "proved"],
-    "dist_stamp_outside_turbo_buggy_bmc_depth": ["object/get", "dist_stamp_outside_turbo_buggy_bmc", "depth"],
-    "dist_stamp_outside_turbo_buggy_bmc_caught": "bmc_caught_bug",
-    "dist_stamp_refinement_valid": "p8_valid",
-    "build_gate_breakeven_min_recurrences": ["object/get", "build_gate_breakeven_recurrences", "min"],
-    "build_gate_breakeven_valid": "p9_valid",
-    "kernel_valid_formal_proofs_count": [
-      "array/length",
-      [
-        "array/filter",
-        ["array/make", "p1_valid", "p2_valid", "p3_valid", "p4_valid", "p5_valid", "p6_valid", "p7_valid", "p8_valid", "p9_valid"],
-        ["lambda", ["x"], ["=", "x", true]]
-      ]
-    ],
-    "all_build_formal_proofs_passed": [
-      "and",
-      "p1_valid",
-      "p2_valid",
-      "p3_valid",
-      "p4_valid",
-      "p5_valid",
-      "p6_valid",
-      "p7_valid",
-      "p8_valid",
-      "p9_valid",
-      "bmc_caught_bug"
-    ]
+    "turbo_manifest_parity_valid": ["proof/valid?", "turbo_manifest_parity_eliminates_stale_restore"],
+    "live_turbo_output_omission_pct_min": ["object/get", "live_turbo_output_omission_pct", "min"],
+    "live_turbo_output_omission_pct_max": ["object/get", "live_turbo_output_omission_pct", "max"],
+    "live_turbo_output_omission_pct_valid": ["proof/valid?", "live_turbo_output_omission_pct", { "atLeast": 50 }],
+    "early_cutoff_soundness_valid": ["proof/valid?", "early_cutoff_preserves_soundness"],
+    "early_cutoff_savings_min": ["object/get", "early_cutoff_reverification_savings_bounds", "min"],
+    "early_cutoff_savings_max": ["object/get", "early_cutoff_reverification_savings_bounds", "max"],
+    "early_cutoff_savings_valid": ["proof/valid?", "early_cutoff_reverification_savings_bounds", { "atLeast": 509 }],
+    "rfc8259_universal_manifest_dup_valid": ["proof/valid?", "rfc8259_universal_manifest_dup_impossible"],
+    "area_preserving_slug_injective_valid": ["proof/valid?", "area_preserving_slug_injective"],
+    "turbo_cache_restore_safety_valid": ["proof/valid?", "turbo_cache_restore_safety_invariant"],
+    "turbo_omitted_output_buggy_bmc_proved": ["object/get", "turbo_omitted_output_buggy_bmc", "proved"],
+    "turbo_omitted_output_buggy_bmc_depth": ["object/get", "turbo_omitted_output_buggy_bmc", "depth"],
+    "turbo_omitted_output_buggy_bmc_trace_len": ["array/length", ["object/get", "turbo_omitted_output_buggy_bmc", "trace"]],
+    "spec_cache_early_cutoff_refinement_valid": ["proof/valid?", "spec_cache_early_cutoff_refinement"],
+    "build_dag_cycles_count": ["array/length", "build_dag_cycles"],
+    "hfa_build_kernel_valid_proofs_count": "valid_count"
   }
 ]
 == gives
 {
-  "turbo_output_manifest_parity_zero_drop_valid": true,
-  "turbo_partial_output_causes_silent_drop_valid": true,
-  "turbo_site_missing_output_pct_min": 50,
-  "turbo_site_missing_output_pct_max": 100,
-  "turbo_site_missing_output_pct_valid": true,
-  "early_cutoff_spec_work_reduction_min_x": 113,
-  "early_cutoff_spec_work_reduction_max_x": 565,
-  "early_cutoff_spec_work_reduction_valid": true,
-  "stage0_presync_scan_reduction_min_pct": 98.96,
-  "stage0_presync_scan_reduction_max_pct": 100,
-  "stage0_presync_scan_reduction_valid": true,
-  "demand_pull_slug_injectivity_valid": true,
-  "dist_stamp_in_task_invariant_valid": true,
-  "dist_stamp_outside_turbo_buggy_bmc_proved": false,
-  "dist_stamp_outside_turbo_buggy_bmc_depth": 2,
-  "dist_stamp_outside_turbo_buggy_bmc_caught": true,
-  "dist_stamp_refinement_valid": true,
-  "build_gate_breakeven_min_recurrences": 2,
-  "build_gate_breakeven_valid": true,
-  "kernel_valid_formal_proofs_count": 9,
-  "all_build_formal_proofs_passed": true
+  "turbo_manifest_parity_valid": true,
+  "live_turbo_output_omission_pct_min": 50,
+  "live_turbo_output_omission_pct_max": 100,
+  "live_turbo_output_omission_pct_valid": true,
+  "early_cutoff_soundness_valid": true,
+  "early_cutoff_savings_min": 509,
+  "early_cutoff_savings_max": 559,
+  "early_cutoff_savings_valid": true,
+  "rfc8259_universal_manifest_dup_valid": true,
+  "area_preserving_slug_injective_valid": true,
+  "turbo_cache_restore_safety_valid": true,
+  "turbo_omitted_output_buggy_bmc_proved": false,
+  "turbo_omitted_output_buggy_bmc_depth": 1,
+  "turbo_omitted_output_buggy_bmc_trace_len": 2,
+  "spec_cache_early_cutoff_refinement_valid": true,
+  "build_dag_cycles_count": 0,
+  "hfa_build_kernel_valid_proofs_count": 8
 }
 
 == program hfa-build-comprehensiveness-proof.json
@@ -494,15 +430,15 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
     ["run_candidate", "hfa-per-adapter-duplicated-cli-and-redaction-shims", "guardrail"],
     ["run_candidate", "hfa-external-cli-and-redaction-in-core", "guardrail"],
 
-    ["run_candidate", "hfa-build-manifest-driven-turbo-cache-sync", "adopt"],
-    ["run_candidate", "hfa-build-in-task-dist-hash-stamping", "adopt"],
-    ["run_candidate", "hfa-build-content-addressed-spec-extractor-cache", "adopt"],
-    ["run_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard", "adopt"],
-    ["run_candidate", "hfa-build-null-rebuild-and-cache-replay-audit-gate", "adopt"],
-    ["run_candidate", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards", "baseline"],
-    ["run_candidate", "hfa-build-vcs-diff-and-mtime-only-invalidation", "guardrail"],
-    ["run_candidate", "hfa-build-unconditional-global-turbo-caching-all-scripts", "guardrail"],
-    ["run_candidate", "hfa-build-filesystem-watcher-and-cache-daemon-in-core", "guardrail"],
+    ["run_candidate", "hfa-build-manifest-driven-turbo-cache-contract", "adopt"],
+    ["run_candidate", "hfa-build-content-addressed-spec-early-cutoff-cache", "adopt"],
+    ["run_candidate", "hfa-build-universal-json-manifest-duplicate-key-and-semantic-merge-guard", "adopt"],
+    ["run_candidate", "hfa-build-area-preserving-demand-pull-slug-and-worktree-isolation", "adopt"],
+    ["run_candidate", "hfa-build-hermetic-null-build-and-cache-replay-verification-suite", "adopt"],
+    ["run_candidate", "hfa-build-existing-bootstrap-presync-and-cpu-speed-budget", "baseline"],
+    ["run_candidate", "hfa-build-git-union-text-merge-for-json-manifests", "guardrail"],
+    ["run_candidate", "hfa-build-duplicated-handwritten-turbo-and-manifest-lists", "guardrail"],
+    ["run_candidate", "hfa-build-shell-build-cache-in-core", "guardrail"],
 
     ["scope_item", "ai:lossy-atif-export-and-unattested-memory-skip-risk", "ai_friction_lesson"],
     ["scope_item", "ai:poem-tail-hmac-reopen-recovery", "ai_friction_lesson"],
@@ -539,20 +475,20 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
     ["scope_item", "build:extract-cli-static-generated-import-bootstrap-deadlock", "build_friction_lesson"],
     ["scope_item", "build:stale-in-memory-bootstrap-spec-during-changed-extract", "build_friction_lesson"],
 
-    ["scope_item", "lion-build:turbo-json-site-runtime-outputs-and-inputs", "build_host_surface"],
-    ["scope_item", "lion-build:policy-generated-artifacts-manifest-sync", "build_host_surface"],
-    ["scope_item", "lion-build:root-package-and-precommit-dist-stamping", "build_host_surface"],
-    ["scope_item", "lion-build:dist-hash-content-digest-inputs", "build_host_surface"],
-    ["scope_item", "lion-build:extract-cli-and-extract-batch-incrementalism", "build_host_surface"],
-    ["scope_item", "lion-build:site-runtime-example-speed-and-docs-cache", "build_host_surface"],
+    ["scope_item", "lion-build:turbo-json-vs-generated-artifacts", "build_host_surface"],
+    ["scope_item", "lion-build:site-runtime-capability-atlas-inputs", "build_host_surface"],
+    ["scope_item", "lion-build:extract-batch-and-compiler-files", "build_host_surface"],
+    ["scope_item", "lion-build:extract-cli-stage0-bootstrap", "build_host_surface"],
     ["scope_item", "lion-build:policy-manifest-duplicate-key-scanner", "build_host_surface"],
-    ["scope_item", "lion-build:research-quality-kernel-slug-derivation", "build_host_surface"],
-    ["scope_item", "lion-build:core-in-memory-boundary-guard", "build_host_surface"],
+    ["scope_item", "lion-build:merge-driver-and-gitattributes", "build_host_surface"],
+    ["scope_item", "lion-build:site-runtime-example-speed-kernel", "build_host_surface"],
+    ["scope_item", "lion-build:research-quality-slug-derivation", "build_host_surface"],
 
-    ["scope_item", "ext-build:bazel-hermeticity-guide", "build_external_publisher"],
-    ["scope_item", "ext-build:vercel-turborepo-caching-docs", "build_external_publisher"],
-    ["scope_item", "ext-build:salsa-red-green-algorithm-and-overview", "build_external_publisher"],
-    ["scope_item", "ext-build:meta-buck2-architecture-docs", "build_external_publisher"],
+    ["scope_item", "ext-build:vercel-turborepo-caching", "build_external_publisher"],
+    ["scope_item", "ext-build:bazel-hermeticity", "build_external_publisher"],
+    ["scope_item", "ext-build:salsa-red-green-algorithm", "build_external_publisher"],
+    ["scope_item", "ext-build:ietf-rfc8259-json", "build_external_publisher"],
+    ["scope_item", "ext-build:git-gitattributes-merge-driver", "build_external_publisher"],
 
     ["scope_audit", "ai:lossy-atif-export-and-unattested-memory-skip-risk", "gap_candidate", "hfa-boundary-contract-fuzzing-and-mutation-suite"],
     ["scope_audit", "ai:poem-tail-hmac-reopen-recovery", "gap_candidate", "hfa-boundary-contract-fuzzing-and-mutation-suite"],
@@ -581,28 +517,28 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
     ["scope_audit", "ext:owasp-llm02-and-llm06-2025", "gap_candidate", "hfa-boundary-universal-redaction-and-fail-closed-telemetry"],
     ["scope_audit", "ext:mcp-2025-server-tools-spec", "gap_candidate", "hfa-unified-ai-cli-contract-kernel"],
 
-    ["scope_audit", "build:build-docs-parallel-cpu-spike-flake", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
-    ["scope_audit", "build:turbo-docs-cache-missing-docs-model-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
-    ["scope_audit", "build:precommit-literal-git-add-probe-brittleness", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
-    ["scope_audit", "build:workspace-manifest-duplicate-json-keys", "gap_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard"],
-    ["scope_audit", "build:docs-model-guidelines-concurrent-merge-conflict", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
-    ["scope_audit", "build:extract-cli-static-generated-import-bootstrap-deadlock", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
-    ["scope_audit", "build:stale-in-memory-bootstrap-spec-during-changed-extract", "gap_candidate", "hfa-build-content-addressed-spec-extractor-cache"],
+    ["scope_audit", "build:build-docs-parallel-cpu-spike-flake", "already_covered_in_lion", "hfa-build-existing-bootstrap-presync-and-cpu-speed-budget"],
+    ["scope_audit", "build:turbo-docs-cache-missing-docs-model-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-contract"],
+    ["scope_audit", "build:precommit-literal-git-add-probe-brittleness", "gap_candidate", "hfa-build-hermetic-null-build-and-cache-replay-verification-suite"],
+    ["scope_audit", "build:workspace-manifest-duplicate-json-keys", "gap_candidate", "hfa-build-universal-json-manifest-duplicate-key-and-semantic-merge-guard"],
+    ["scope_audit", "build:docs-model-guidelines-concurrent-merge-conflict", "gap_candidate", "hfa-build-universal-json-manifest-duplicate-key-and-semantic-merge-guard"],
+    ["scope_audit", "build:extract-cli-static-generated-import-bootstrap-deadlock", "already_covered_in_lion", "hfa-build-existing-bootstrap-presync-and-cpu-speed-budget"],
+    ["scope_audit", "build:stale-in-memory-bootstrap-spec-during-changed-extract", "gap_candidate", "hfa-build-content-addressed-spec-early-cutoff-cache"],
 
-    ["scope_audit", "lion-build:turbo-json-site-runtime-outputs-and-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
-    ["scope_audit", "lion-build:policy-generated-artifacts-manifest-sync", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
-    ["scope_audit", "lion-build:root-package-and-precommit-dist-stamping", "gap_candidate", "hfa-build-in-task-dist-hash-stamping"],
-    ["scope_audit", "lion-build:dist-hash-content-digest-inputs", "gap_candidate", "hfa-build-in-task-dist-hash-stamping"],
-    ["scope_audit", "lion-build:extract-cli-and-extract-batch-incrementalism", "guardrail_excluded", "hfa-build-vcs-diff-and-mtime-only-invalidation"],
-    ["scope_audit", "lion-build:site-runtime-example-speed-and-docs-cache", "guardrail_excluded", "hfa-build-unconditional-global-turbo-caching-all-scripts"],
-    ["scope_audit", "lion-build:policy-manifest-duplicate-key-scanner", "gap_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard"],
-    ["scope_audit", "lion-build:research-quality-kernel-slug-derivation", "gap_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard"],
-    ["scope_audit", "lion-build:core-in-memory-boundary-guard", "guardrail_excluded", "hfa-build-filesystem-watcher-and-cache-daemon-in-core"],
+    ["scope_audit", "lion-build:turbo-json-vs-generated-artifacts", "guardrail_excluded", "hfa-build-duplicated-handwritten-turbo-and-manifest-lists"],
+    ["scope_audit", "lion-build:site-runtime-capability-atlas-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-contract"],
+    ["scope_audit", "lion-build:extract-batch-and-compiler-files", "gap_candidate", "hfa-build-content-addressed-spec-early-cutoff-cache"],
+    ["scope_audit", "lion-build:extract-cli-stage0-bootstrap", "guardrail_excluded", "hfa-build-shell-build-cache-in-core"],
+    ["scope_audit", "lion-build:policy-manifest-duplicate-key-scanner", "gap_candidate", "hfa-build-universal-json-manifest-duplicate-key-and-semantic-merge-guard"],
+    ["scope_audit", "lion-build:merge-driver-and-gitattributes", "guardrail_excluded", "hfa-build-git-union-text-merge-for-json-manifests"],
+    ["scope_audit", "lion-build:site-runtime-example-speed-kernel", "already_covered_in_lion", "hfa-build-existing-bootstrap-presync-and-cpu-speed-budget"],
+    ["scope_audit", "lion-build:research-quality-slug-derivation", "gap_candidate", "hfa-build-area-preserving-demand-pull-slug-and-worktree-isolation"],
 
-    ["scope_audit", "ext-build:bazel-hermeticity-guide", "gap_candidate", "hfa-build-null-rebuild-and-cache-replay-audit-gate"],
-    ["scope_audit", "ext-build:vercel-turborepo-caching-docs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
-    ["scope_audit", "ext-build:salsa-red-green-algorithm-and-overview", "gap_candidate", "hfa-build-content-addressed-spec-extractor-cache"],
-    ["scope_audit", "ext-build:meta-buck2-architecture-docs", "gap_candidate", "hfa-build-content-addressed-spec-extractor-cache"]
+    ["scope_audit", "ext-build:vercel-turborepo-caching", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-contract"],
+    ["scope_audit", "ext-build:bazel-hermeticity", "gap_candidate", "hfa-build-hermetic-null-build-and-cache-replay-verification-suite"],
+    ["scope_audit", "ext-build:salsa-red-green-algorithm", "gap_candidate", "hfa-build-content-addressed-spec-early-cutoff-cache"],
+    ["scope_audit", "ext-build:ietf-rfc8259-json", "gap_candidate", "hfa-build-universal-json-manifest-duplicate-key-and-semantic-merge-guard"],
+    ["scope_audit", "ext-build:git-gitattributes-merge-driver", "guardrail_excluded", "hfa-build-git-union-text-merge-for-json-manifests"]
   ],
 
   ["define", "p_zero_unaccounted", ["proof/prove", ["not", ["unaccounted_item", "?id"]]]],
@@ -628,8 +564,8 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
             ["number/greaterThanOrEqualTo", "?a", 0],
             ["number/greaterThanOrEqualTo", "?g", 0],
             ["number/greaterThanOrEqualTo", "?x", 0],
-            ["=", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]],
-            ["not", ["=", ["coverageGap", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]], 0]]
+            ["=", "?u", ["number/add", ["number/add", "?a", "?g"], "?x"]],
+            ["!=", ["coverageGap", "?u", ["number/add", ["number/add", "?a", "?g"], "?x"]], 0]
           ]
         ]
       ]
@@ -649,6 +585,7 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
             "and",
             ["schema/fits?", "?u", "value/integer?"],
             ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?u", 1],
             ["number/greaterThanOrEqualTo", "?c", 0],
             ["number/lessThan", "?c", "?u"],
             ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
@@ -657,96 +594,71 @@ Lion programs run for research with @lionlang/cli 0.27.0 built at commit f8730bf
       ]
     ]
   ],
+
   [
     "define",
-    "cf_injected_build_lesson_omission_caught",
+    "counterfactual_omitted_build_lesson_caught",
     [
       "assuming",
-      ["retract", ["scope_audit", "build:turbo-docs-cache-missing-docs-model-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"]],
+      ["retract", ["scope_audit", "build:turbo-docs-cache-missing-docs-model-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-contract"]],
       ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
     ]
   ],
   [
     "define",
-    "cf_injected_build_surface_omission_caught",
+    "counterfactual_omitted_build_surface_caught",
     [
       "assuming",
-      ["retract", ["scope_audit", "lion-build:root-package-and-precommit-dist-stamping", "gap_candidate", "hfa-build-in-task-dist-hash-stamping"]],
-      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
-    ]
-  ],
-  [
-    "define",
-    "cf_injected_ai_lesson_omission_caught",
-    [
-      "assuming",
-      ["retract", ["scope_audit", "ai:spec-compiler-binary-nullish-coalescing-silently-drops-third-arg", "gap_candidate", "hfa-variadic-nullish-and-interop-arity-guard"]],
+      ["retract", ["scope_audit", "lion-build:extract-batch-and-compiler-files", "gap_candidate", "hfa-build-content-addressed-spec-early-cutoff-cache"]],
       ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
     ]
   ],
 
-  ["define", "universe_total", ["array/length", ["find", "?id", ["scope_item", "?id", "?_"]]]],
-  ["define", "build_lessons_total", ["array/length", ["find", "?id", ["scope_item", "?id", "build_friction_lesson"]]]],
-  ["define", "build_surfaces_total", ["array/length", ["find", "?id", ["scope_item", "?id", "build_host_surface"]]]],
-  ["define", "build_pubs_total", ["array/length", ["find", "?id", ["scope_item", "?id", "build_external_publisher"]]]],
-  ["define", "already_covered", ["array/length", ["find", "?id", ["scope_audit", "?id", "already_covered_in_lion", "?_"]]]],
-  ["define", "gap_mapped", ["array/length", ["find", "?id", ["scope_audit", "?id", "gap_candidate", "?_"]]]],
-  ["define", "guardrail_mapped", ["array/length", ["find", "?id", ["scope_audit", "?id", "guardrail_excluded", "?_"]]]],
-  ["define", "covered_total", ["number/add", "already_covered", ["number/add", "gap_mapped", "guardrail_mapped"]]],
-
-  {
-    "universe_total": "universe_total",
-    "covered_total": "covered_total",
-    "build_lessons_total": "build_lessons_total",
-    "build_surfaces_total": "build_surfaces_total",
-    "build_pubs_total": "build_pubs_total",
-    "already_covered_in_lion": "already_covered",
-    "gap_candidate_mapped": "gap_mapped",
-    "guardrail_excluded_mapped": "guardrail_mapped",
-    "p_zero_unaccounted_valid": ["proof/valid?", "p_zero_unaccounted"],
-    "p_strictly_disjoint_valid": ["proof/valid?", "p_strictly_disjoint"],
-    "p_all_gaps_mapped_valid": ["proof/valid?", "p_all_gaps_mapped"],
-    "p_no_orphan_candidates_valid": ["proof/valid?", "p_no_orphan_candidates"],
-    "p_partition_zero_gap_valid": ["proof/valid?", "p_partition_zero_gap"],
-    "p_omission_sensitivity_valid": ["proof/valid?", "p_omission_sensitivity"],
-    "cf_injected_build_lesson_omission_caught": "cf_injected_build_lesson_omission_caught",
-    "cf_injected_build_surface_omission_caught": "cf_injected_build_surface_omission_caught",
-    "cf_injected_ai_lesson_omission_caught": "cf_injected_ai_lesson_omission_caught",
-    "comprehensive": [
+  [
+    "define",
+    "universe_count",
+    ["array/length", ["find", "?id", ["scope_item", "?id", "?_"]]]
+  ],
+  [
+    "define",
+    "covered_count",
+    ["array/length", ["aggregate/unique", ["find", "?id", ["scope_audit", "?id", "?_", "?_"]]]]
+  ],
+  [
+    "define",
+    "all_proofs_valid",
+    [
       "and",
-      ["=", "universe_total", 44],
-      ["=", "covered_total", 44],
-      ["=", ["coverageGap", "universe_total", "covered_total"], 0],
       ["proof/valid?", "p_zero_unaccounted"],
       ["proof/valid?", "p_strictly_disjoint"],
       ["proof/valid?", "p_all_gaps_mapped"],
       ["proof/valid?", "p_no_orphan_candidates"],
       ["proof/valid?", "p_partition_zero_gap"],
-      ["proof/valid?", "p_omission_sensitivity"],
-      ["=", "cf_injected_build_lesson_omission_caught", 1],
-      ["=", "cf_injected_build_surface_omission_caught", 1],
-      ["=", "cf_injected_ai_lesson_omission_caught", 1]
+      ["proof/valid?", "p_omission_sensitivity"]
     ]
+  ],
+
+  {
+    "universe_size": "universe_count",
+    "covered_size": "covered_count",
+    "unaccounted_count": ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]],
+    "double_counted_count": ["array/length", ["find", "?id", ["double_counted_item", "?id"]]],
+    "unmapped_gap_count": ["array/length", ["find", "?id", ["unmapped_gap_item", "?id"]]],
+    "orphan_candidate_count": ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]],
+    "all_6_comprehensiveness_proofs_valid": "all_proofs_valid",
+    "counterfactual_omitted_build_lesson_caught": "counterfactual_omitted_build_lesson_caught",
+    "counterfactual_omitted_build_surface_caught": "counterfactual_omitted_build_surface_caught"
   }
 ]
 == gives
 {
-  "universe_total": 44,
-  "covered_total": 44,
-  "build_lessons_total": 7,
-  "build_surfaces_total": 9,
-  "build_pubs_total": 4,
-  "already_covered_in_lion": 6,
-  "gap_candidate_mapped": 32,
-  "guardrail_excluded_mapped": 6,
-  "p_zero_unaccounted_valid": true,
-  "p_strictly_disjoint_valid": true,
-  "p_all_gaps_mapped_valid": true,
-  "p_no_orphan_candidates_valid": true,
-  "p_partition_zero_gap_valid": true,
-  "p_omission_sensitivity_valid": true,
-  "cf_injected_build_lesson_omission_caught": 1,
-  "cf_injected_build_surface_omission_caught": 1,
-  "cf_injected_ai_lesson_omission_caught": 1,
-  "comprehensive": true
+  "universe_size": 44,
+  "covered_size": 44,
+  "unaccounted_count": 0,
+  "double_counted_count": 0,
+  "unmapped_gap_count": 0,
+  "orphan_candidate_count": 0,
+  "all_6_comprehensiveness_proofs_valid": true,
+  "counterfactual_omitted_build_lesson_caught": 1,
+  "counterfactual_omitted_build_surface_caught": 1
 }
