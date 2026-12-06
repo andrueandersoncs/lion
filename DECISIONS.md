@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 595 questions have been decided, 351 records explain them, and of what the records assert, 1835 hold when Lion is run, 0 are broken, 769 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 596 questions have been decided, 352 records explain them, and of what the records assert, 1837 hold when Lion is run, 0 are broken, 770 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -599,8 +599,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
 | 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
-| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
 | 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
+| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
 
@@ -14863,37 +14864,37 @@ Recorded 2026-12-05 in `history/notes/merge-queue-fencing-and-test-isolation.jso
 - Holds when Lion is run: `merge-queue-lock-recovery-and-backoff` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
 - Holds when Lion is run: `git-env-and-project-db-test-isolation` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
 
-<a id="eventcatalog-research-dogfooding-design"></a>
+<a id="autonomous-fleet-hardening-followups-design"></a>
 
-## eventcatalog-research-dogfooding-design
+## autonomous-fleet-hardening-followups-design
 
-Now: `eventcatalog-verified-research-and-dogfood-hardening`.
+Now: `autonomous-fleet-hardening-followups`.
 
-- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+- 2026-12-05 `autonomous-fleet-hardening-followups-design`: `autonomous-fleet-hardening-followups` over `skip-typecheck-in-worker-validate`, `per-worktree-cache-worker-runs`, `ephemeral-merge-rejection-logs`: "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants" (`autonomous-fleet-hardening-followups.json`)
 
-<a id="eventcatalog-research-dogfooding"></a>
+<a id="autonomous-fleet-hardening-followups"></a>
 
-### EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo
+### Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics
 
-Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
+Recorded 2026-12-05 in `history/notes/autonomous-fleet-hardening-followups.json`.
 
-**Context.** Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.
+**Context.** Addresses the top three fleet-hardening tasks in the CALM work queue (followup-add-typecheck-to-worker-validate-cmd, followup-shared-worktree-worker-runs-dir, and followup-merge-queue-rejection-diagnostics-and-dedup) observed directly during live DuoDiscover dogfooding and Mission Control browser QA.
 
-**Decision.** Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.
+**Decision.** We will add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants.
 
-**Consequences.** Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.
+**Consequences.** Eliminates three structural autonomous-fleet failure classes (untypechecked worker/merge landings, per-worktree log/fleet blind spots, and duplicate/opaque merge-queue rejections) with 0 @lionlang/core LOC and expanded Lion formal proofs + TLA+ checks.
 
 **Alternatives considered.**
 
-- Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants. Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open.
+- Leave turbo typecheck out of DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD and rely only on pre-commit or manual fixes. Workers passing --no-verify or running targeted vitest tests already landed tsc errors onto main (such as ast-walk.test.ts), blocking every subsequent merge.
+- Keep live worker logs, fleet-state.json, and archive moves in per-worktree .cache/worker-runs/. Causes Mission Control running in one linked git worktree to show blind waiting-for-logs and awaiting-next-wave placeholders for active workers running in sibling worktrees.
+- Leave work/merge_item un-deduplicated by branch and keep merge rejection reasons ephemeral in stderr logs. Re-enqueuing branches under new IDs creates duplicate rows on the Merge tab, loses conflicted file lists after process exit, and leaves operators without Requeue or Dismiss controls.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: rule `eventcatalog-dogfooding-and-spec-return-invariant` holds. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Stated, not checked by running Lion: decided `autonomous-fleet-hardening-followups-design`: `autonomous-fleet-hardening-followups`. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
+- Holds when Lion is run: rule `autonomous-fleet-hardening-followups-invariant` holds. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
+- Holds when Lion is run: `autonomous-fleet-hardening-followups-ready` is `supported`. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
 
 <a id="wal-write-lock-and-worker-slot-isolation-design"></a>
 
@@ -14926,3 +14927,35 @@ Recorded 2026-12-05 in `history/notes/wal-write-lock-and-worker-slot-isolation.j
 - Holds when Lion is run: `wal-write-lock-verified-kernel` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
 - Holds when Lion is run: `queue-cli-cross-process-write-lock` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
 - Holds when Lion is run: `merge-queue-non-throwing-cas-and-worker-slot-isolation` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+
+<a id="eventcatalog-research-dogfooding-design"></a>
+
+## eventcatalog-research-dogfooding-design
+
+Now: `eventcatalog-verified-research-and-dogfood-hardening`.
+
+- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+
+<a id="eventcatalog-research-dogfooding"></a>
+
+### EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
+
+**Context.** Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.
+
+**Decision.** Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.
+
+**Consequences.** Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.
+
+**Alternatives considered.**
+
+- Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants. Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: rule `eventcatalog-dogfooding-and-spec-return-invariant` holds. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."

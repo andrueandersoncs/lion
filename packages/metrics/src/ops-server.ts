@@ -17,7 +17,7 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec } from "./merge-queue-cli.ts";
 import { clampOpsPort, computeAutoDrainSlots, isAllowedOpsAction, isLoopbackHost, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { runOpsBranchAction } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
@@ -82,9 +82,9 @@ const matchesOpsToken = (candidate: string, expected: string): boolean => {
 export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined =>
   normalizeOpsTabValue(raw);
 
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean =>
-  archiveWorkerRunReportFiles(repoRoot, taskId, epoch);
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into archived/. */
+export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean =>
+  archiveWorkerRunReportFiles(repoRoot, taskId, epoch, storePath);
 
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
@@ -270,7 +270,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     const tid = String((action["taskId"] ?? ""));
     const ep = Number((action["epoch"] ?? 1));
     const rid = `${tid}-e${ep}`;
-    const archived = archiveWorkerRunReport(repoRoot, tid, ep);
+    const archived = archiveWorkerRunReport(repoRoot, tid, ep, storePath);
     if (uiState.selectedRunId === rid) {
       uiState = { ...(uiState), "selectedRunId": undefined };
     }
@@ -285,7 +285,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const ep = Number((action["epoch"] ?? 1));
       const rid = `${tid}-e${ep}`;
-      archiveWorkerRunReport(repoRoot, tid, ep);
+      archiveWorkerRunReport(repoRoot, tid, ep, storePath);
       try {
         await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
       } catch (clkErr) {
@@ -557,6 +557,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
       return type === "auto-resolve-branch" ? `Started auto-resolve merge cycle (${proc.id})` : `Started merge-queue cycle (${proc.id})`;
+    }
+  }
+  if ((type === "requeue-merge-item") || (type === "dismiss-merge-item")) {
+    {
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsMergeItemAction(h.session, repoRoot, type, action)));
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
     }
   }
   if (type === "stop-process") {
