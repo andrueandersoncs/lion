@@ -13,6 +13,7 @@
         "canReuseDomNode",
         "isSafeHrefProtocol",
         "isVoidHtmlTag",
+        "normalizeCodeSpanContent",
         "reconcileOp",
         "shouldPatchChildren",
         "shouldSyncInputValue"
@@ -136,6 +137,51 @@
         ["value/equals?", "tag", "source"],
         ["value/equals?", "tag", "col"],
         ["value/equals?", "tag", "wbr"]
+      ]
+    },
+    {
+      "name": "normalizeCodeSpanContent",
+      "doc": "Applies CommonMark 6.1 inline code span normalization: converts line endings to spaces and strips one leading and one trailing ASCII space when both are present and the span is not all spaces.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "singleLine",
+          [
+            "string/replaceAll",
+            ["string/replaceAll", "raw", "\r\n", " "],
+            "\n",
+            " "
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["string/length", "singleLine"], 2],
+              ["string/startsWith", "singleLine", " "],
+              ["string/endsWith", "singleLine", " "],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  ["string/replaceAll", "singleLine", " ", ""],
+                  ""
+                ]
+              ]
+            ],
+            [
+              "string/slice",
+              "singleLine",
+              1,
+              ["number/subtract", ["string/length", "singleLine"], 1]
+            ]
+          ],
+          ["else", "singleLine"]
+        ]
       ]
     }
   ],
@@ -264,6 +310,24 @@
         ["=", ["isVoidHtmlTag", "div"], false],
         ["=", ["isVoidHtmlTag", "section"], false],
         ["=", ["isVoidHtmlTag", "button"], false]
+      ]
+    },
+    {
+      "name": "normalizeCodeSpanContent strips one symmetric space pad on non-blank code spans and preserves all-space or unpadded spans",
+      "goal": [
+        "and",
+        ["=", ["normalizeCodeSpanContent", " ` "], "`"],
+        ["=", ["normalizeCodeSpanContent", " `code` "], "`code`"],
+        ["=", ["normalizeCodeSpanContent", "**`code`**"], "**`code`**"],
+        ["=", ["normalizeCodeSpanContent", " a "], "a"],
+        ["=", ["normalizeCodeSpanContent", "  a  "], " a "],
+        ["=", ["normalizeCodeSpanContent", "   "], "   "],
+        ["=", ["normalizeCodeSpanContent", " "], " "],
+        ["=", ["normalizeCodeSpanContent", " a"], " a"],
+        ["=", ["normalizeCodeSpanContent", "a "], "a "],
+        ["=", ["normalizeCodeSpanContent", "a\nb"], "a b"],
+        ["=", ["normalizeCodeSpanContent", "\n`x`\n"], "`x`"],
+        ["=", ["normalizeCodeSpanContent", ""], ""]
       ]
     }
   ]

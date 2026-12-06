@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=6d4b0ac852">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -87,7 +87,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=6d4b0ac852"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/declarative-ui-prose-docs-migration.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -155,7 +155,7 @@
 <div class="blog-metric"><div class="blog-metric-value">0 violations</div><div class="blog-metric-label">Permanent Policy Gate</div><div class="blog-metric-note">policy/invariants/docs-model-declarative-ui.json enforced by bun run policy</div></div>
 </div>
 <h2 id="1-extending-lionlang-ui-for-rich-technical-documentation">1. Extending @lionlang/ui for Rich Technical Documentation</h2>
-<div data-ui-key="" data-ui-kind="prose"><p>Rather than adding a second Markdown pipeline or inflating <code>UI_KINDS</code>, we enhanced <code>@lionlang/ui</code>'s existing primitives in <code>specs/ui/render-rich.lion.json</code> and <code>specs/ui/lower-ui.lion.json</code>: <code>parseInlineProse</code> now lowers inline links (<code>[label](href)</code> sanitized through the verified <code>isSafeHrefProtocol</code> kernel), nested bold+code (<code>**</code>code<code>**</code>), keyboard shortcuts (<code>[[Ctrl]]</code>), and line breaks (<code>&lt;br&gt;</code>); <code>ui/prose</code> supports ordered and unordered lists (<code>items</code>, <code>ordered</code>) with <code>data-entry</code> anchors; <code>ui/heading</code> and <code>ui/table</code> accept safe <code>data-*</code> metadata (<code>safeDataset</code>) for release, stdlib, and runtime-guarantee verification; and <code>ui/kv</code> adds an <code>entries</code> definition-list layout.</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Rather than adding a second Markdown pipeline or inflating <code>UI_KINDS</code>, we enhanced <code>@lionlang/ui</code>'s existing primitives in <code>specs/ui/render-rich.lion.json</code> and <code>specs/ui/lower-ui.lion.json</code>: <code>parseInlineProse</code> now lowers inline links (<code>[label](href)</code> sanitized through the verified <code>isSafeHrefProtocol</code> kernel), nested bold+code (<code>**`code`**</code>), keyboard shortcuts (<code>[[Ctrl]]</code>), and line breaks (<code>&lt;br&gt;</code>); <code>ui/prose</code> supports ordered and unordered lists (<code>items</code>, <code>ordered</code>) with <code>data-entry</code> anchors; <code>ui/heading</code> and <code>ui/table</code> accept safe <code>data-*</code> metadata (<code>safeDataset</code>) for release, stdlib, and runtime-guarantee verification; and <code>ui/kv</code> adds an <code>entries</code> definition-list layout.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Authoring headings, inline links, keyboard shortcuts, and searchable reference tables with @lionlang/ui/ssr</div><div class="code-block"><pre><code>import { renderUiToHtml } from &quot;@lionlang/ui/ssr&quot;;
 import type { UiNode } from &quot;@lionlang/ui/types&quot;;
 

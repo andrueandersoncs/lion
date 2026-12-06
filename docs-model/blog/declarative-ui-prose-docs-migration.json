@@ -55,7 +55,7 @@
           {
             "kind": "prose",
             "text": [
-              "Rather than adding a second Markdown pipeline or inflating `UI_KINDS`, we enhanced `@lionlang/ui`'s existing primitives in `specs/ui/render-rich.lion.json` and `specs/ui/lower-ui.lion.json`: `parseInlineProse` now lowers inline links (`[label](href)` sanitized through the verified `isSafeHrefProtocol` kernel), nested bold+code (`**`code`**`), keyboard shortcuts (`[[Ctrl]]`), and line breaks (`<br>`); `ui/prose` supports ordered and unordered lists (`items`, `ordered`) with `data-entry` anchors; `ui/heading` and `ui/table` accept safe `data-*` metadata (`safeDataset`) for release, stdlib, and runtime-guarantee verification; and `ui/kv` adds an `entries` definition-list layout."
+              "Rather than adding a second Markdown pipeline or inflating `UI_KINDS`, we enhanced `@lionlang/ui`'s existing primitives in `specs/ui/render-rich.lion.json` and `specs/ui/lower-ui.lion.json`: `parseInlineProse` now lowers inline links (`[label](href)` sanitized through the verified `isSafeHrefProtocol` kernel), nested bold+code (``**`code`**``), keyboard shortcuts (`[[Ctrl]]`), and line breaks (`<br>`); `ui/prose` supports ordered and unordered lists (`items`, `ordered`) with `data-entry` anchors; `ui/heading` and `ui/table` accept safe `data-*` metadata (`safeDataset`) for release, stdlib, and runtime-guarantee verification; and `ui/kv` adds an `entries` definition-list layout."
             ]
           },
           {

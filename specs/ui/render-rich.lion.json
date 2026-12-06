@@ -28,7 +28,8 @@
     {
       "from": "./vdom-kernel.ts",
       "names": [
-        "isSafeHrefProtocol"
+        "isSafeHrefProtocol",
+        "normalizeCodeSpanContent"
       ]
     },
     {
@@ -70,17 +71,6 @@
     "RichLowerer": "(node: UiNode, ctx: LowerRichContext) => DomVNode"
   },
   "constants": [
-    {
-      "name": "INLINE_PROSE_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "type": "RegExp",
-      "value": [
-        "regex",
-        "`([^`]+)`|\\[\\[([^\\[\\]\\n]+)\\]\\]|\\[((?:`[^`]+`|[^\\]])+)\\]\\(([^)\\s]+)\\)|\\*\\*((?:`[^`]+`|[^*])+)\\*\\*|\\*([^\\s*][^\\n*<>]*?)\\*|(\\n)",
-        "g"
-      ]
-    },
     {
       "name": "SAFE_DATA_KEY_RE",
       "export": false,
@@ -10105,6 +10095,448 @@
       ]
     },
     {
+      "name": "isInlineWhitespace",
+      "export": false,
+      "params": [
+        [
+          "ch",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "or",
+        ["=", "ch", 32],
+        ["=", "ch", 9],
+        ["=", "ch", 10],
+        ["=", "ch", 13]
+      ]
+    },
+    {
+      "name": "countBackticksAt",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string"
+        ],
+        [
+          "pos",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "end", "pos"],
+        [
+          "while",
+          [
+            "and",
+            ["number/lessThan", "end", [".", "raw", "length"]],
+            ["=", [".call", "raw", "charCodeAt", "end"], 96]
+          ],
+          ["set!", "end", ["number/add", "end", 1]]
+        ],
+        ["return", ["number/subtract", "end", "pos"]]
+      ]
+    },
+    {
+      "name": "findCodeSpanClose",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string"
+        ],
+        [
+          "afterOpen",
+          "number"
+        ],
+        [
+          "tickCount",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "pos", "afterOpen"],
+        [
+          "while",
+          ["number/lessThan", "pos", [".", "raw", "length"]],
+          [
+            "if",
+            ["=", [".call", "raw", "charCodeAt", "pos"], 96],
+            [
+              "block",
+              ["define", "run", ["countBackticksAt", "raw", "pos"]],
+              [
+                "if",
+                ["=", "run", "tickCount"],
+                ["return", "pos"]
+              ],
+              ["set!", "pos", ["number/add", "pos", "run"]]
+            ],
+            ["set!", "pos", ["number/add", "pos", 1]]
+          ]
+        ],
+        ["return", -1]
+      ]
+    },
+    {
+      "name": "matchInlineKbd",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string"
+        ],
+        [
+          "pos",
+          "number"
+        ]
+      ],
+      "returns": "readonly [string, number] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", [".call", "raw", "charCodeAt", "pos"], 91]],
+            ["not", ["=", [".call", "raw", "charCodeAt", ["number/add", "pos", 1]], 91]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["let", "k", ["number/add", "pos", 2]],
+        [
+          "while",
+          ["number/lessThan", "k", [".", "raw", "length"]],
+          [
+            "block",
+            ["define", "ch", [".call", "raw", "charCodeAt", "k"]],
+            [
+              "if",
+              [
+                "and",
+                ["=", "ch", 93],
+                ["=", [".call", "raw", "charCodeAt", ["number/add", "k", 1]], 93]
+              ],
+              [
+                "if",
+                ["number/greaterThan", "k", ["number/add", "pos", 2]],
+                [
+                  "return",
+                  [
+                    "array/make",
+                    [".call", "raw", "slice", ["number/add", "pos", 2], "k"],
+                    ["number/add", "k", 2]
+                  ]
+                ],
+                ["return", ["undefined"]]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "ch", 91], ["=", "ch", 93], ["=", "ch", 10]],
+              ["return", ["undefined"]]
+            ],
+            ["set!", "k", ["number/add", "k", 1]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "matchInlineLink",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string"
+        ],
+        [
+          "pos",
+          "number"
+        ]
+      ],
+      "returns": "readonly [string, string, number] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "k", ["number/add", "pos", 1]],
+        [
+          "while",
+          ["number/lessThan", "k", [".", "raw", "length"]],
+          [
+            "block",
+            ["define", "ch", [".call", "raw", "charCodeAt", "k"]],
+            [
+              "if",
+              ["=", "ch", 96],
+              [
+                "block",
+                ["define", "run", ["countBackticksAt", "raw", "k"]],
+                ["define", "close", ["findCodeSpanClose", "raw", ["number/add", "k", "run"], "run"]],
+                [
+                  "set!",
+                  "k",
+                  [
+                    "cond",
+                    [["not", ["=", "close", -1]], ["number/add", "close", "run"]],
+                    ["else", ["number/add", "k", "run"]]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", 91],
+                ["return", ["undefined"]],
+                [
+                  "if",
+                  ["=", "ch", 93],
+                  [
+                    "block",
+                    [
+                      "if",
+                      [
+                        "and",
+                        ["number/greaterThan", "k", ["number/add", "pos", 1]],
+                        ["=", [".call", "raw", "charCodeAt", ["number/add", "k", 1]], 40]
+                      ],
+                      [
+                        "block",
+                        ["let", "hEnd", ["number/add", "k", 2]],
+                        [
+                          "while",
+                          [
+                            "and",
+                            ["number/lessThan", "hEnd", [".", "raw", "length"]],
+                            ["not", ["=", [".call", "raw", "charCodeAt", "hEnd"], 41]],
+                            ["not", ["isInlineWhitespace", [".call", "raw", "charCodeAt", "hEnd"]]]
+                          ],
+                          ["set!", "hEnd", ["number/add", "hEnd", 1]]
+                        ],
+                        [
+                          "if",
+                          [
+                            "and",
+                            ["number/greaterThan", "hEnd", ["number/add", "k", 2]],
+                            ["number/lessThan", "hEnd", [".", "raw", "length"]],
+                            ["=", [".call", "raw", "charCodeAt", "hEnd"], 41]
+                          ],
+                          [
+                            "return",
+                            [
+                              "array/make",
+                              [".call", "raw", "slice", ["number/add", "pos", 1], "k"],
+                              [".call", "raw", "slice", ["number/add", "k", 2], "hEnd"],
+                              ["number/add", "hEnd", 1]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["return", ["undefined"]]
+                  ],
+                  ["set!", "k", ["number/add", "k", 1]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "matchInlineBold",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string"
+        ],
+        [
+          "pos",
+          "number"
+        ]
+      ],
+      "returns": "readonly [string, number] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", [".call", "raw", "charCodeAt", "pos"], 42]],
+            ["not", ["=", [".call", "raw", "charCodeAt", ["number/add", "pos", 1]], 42]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["let", "k", ["number/add", "pos", 2]],
+        [
+          "while",
+          ["number/lessThan", "k", [".", "raw", "length"]],
+          [
+            "block",
+            ["define", "ch", [".call", "raw", "charCodeAt", "k"]],
+            [
+              "if",
+              ["=", "ch", 96],
+              [
+                "block",
+                ["define", "run", ["countBackticksAt", "raw", "k"]],
+                ["define", "close", ["findCodeSpanClose", "raw", ["number/add", "k", "run"], "run"]],
+                [
+                  "set!",
+                  "k",
+                  [
+                    "cond",
+                    [["not", ["=", "close", -1]], ["number/add", "close", "run"]],
+                    ["else", ["number/add", "k", "run"]]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  ["=", "ch", 42],
+                  ["=", [".call", "raw", "charCodeAt", ["number/add", "k", 1]], 42]
+                ],
+                [
+                  "block",
+                  ["let", "sEnd", ["number/add", "k", 2]],
+                  [
+                    "while",
+                    [
+                      "and",
+                      ["number/lessThan", "sEnd", [".", "raw", "length"]],
+                      ["=", [".call", "raw", "charCodeAt", "sEnd"], 42]
+                    ],
+                    ["set!", "sEnd", ["number/add", "sEnd", 1]]
+                  ],
+                  ["define", "closeAt", ["number/subtract", "sEnd", 2]],
+                  [
+                    "if",
+                    ["number/greaterThan", "closeAt", ["number/add", "pos", 2]],
+                    [
+                      "return",
+                      [
+                        "array/make",
+                        [".call", "raw", "slice", ["number/add", "pos", 2], "closeAt"],
+                        "sEnd"
+                      ]
+                    ],
+                    ["return", ["undefined"]]
+                  ]
+                ],
+                ["set!", "k", ["number/add", "k", 1]]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "matchInlineItalic",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string"
+        ],
+        [
+          "pos",
+          "number"
+        ]
+      ],
+      "returns": "readonly [string, number] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", [".call", "raw", "charCodeAt", "pos"], 42]],
+            ["number/greaterThanOrEqualTo", ["number/add", "pos", 1], [".", "raw", "length"]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "first", [".call", "raw", "charCodeAt", ["number/add", "pos", 1]]],
+        [
+          "if",
+          [
+            "or",
+            ["=", "first", 42],
+            ["=", "first", 60],
+            ["=", "first", 62],
+            ["isInlineWhitespace", "first"]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["let", "k", ["number/add", "pos", 1]],
+        [
+          "while",
+          ["number/lessThan", "k", [".", "raw", "length"]],
+          [
+            "block",
+            ["define", "ch", [".call", "raw", "charCodeAt", "k"]],
+            [
+              "if",
+              ["=", "ch", 96],
+              [
+                "block",
+                ["define", "run", ["countBackticksAt", "raw", "k"]],
+                ["define", "close", ["findCodeSpanClose", "raw", ["number/add", "k", "run"], "run"]],
+                [
+                  "set!",
+                  "k",
+                  [
+                    "cond",
+                    [["not", ["=", "close", -1]], ["number/add", "close", "run"]],
+                    ["else", ["number/add", "k", "run"]]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", 42],
+                [
+                  "if",
+                  ["number/greaterThan", "k", ["number/add", "pos", 1]],
+                  [
+                    "return",
+                    [
+                      "array/make",
+                      [".call", "raw", "slice", ["number/add", "pos", 1], "k"],
+                      ["number/add", "k", 1]
+                    ]
+                  ],
+                  ["return", ["undefined"]]
+                ],
+                [
+                  "if",
+                  ["or", ["=", "ch", 10], ["=", "ch", 60], ["=", "ch", 62]],
+                  ["return", ["undefined"]],
+                  ["set!", "k", ["number/add", "k", 1]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
       "name": "parseInlineProse",
       "export": true,
       "params": [
@@ -10128,349 +10560,156 @@
             "DomVChild[]"
           ]
         ],
+        ["let", "pos", 0],
+        ["let", "plainStart", 0],
         [
-          "let",
-          "lastIndex",
-          0
+          "define",
+          "flushPlain",
+          [
+            "lambda",
+            [["end", "number"]],
+            [
+              "if",
+              ["number/greaterThan", "end", "plainStart"],
+              [
+                "stmt",
+                [".call", "out", "push", [".call", "raw", "slice", "plainStart", "end"]]
+              ]
+            ]
+          ]
         ],
         [
-          "for-of",
-          "match",
+          "while",
+          ["number/lessThan", "pos", [".", "raw", "length"]],
           [
-            ".call",
-            "raw",
-            "matchAll",
-            "INLINE_PROSE_RE"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "idx",
-              [
-                "??",
-                [
-                  ".",
-                  "match",
-                  "index"
-                ],
-                0
-              ]
-            ],
+            "block",
+            ["define", "ch", [".call", "raw", "charCodeAt", "pos"]],
             [
               "if",
+              ["=", "ch", 96],
               [
-                "number/greaterThan",
-                "idx",
-                "lastIndex"
-              ],
-              [
-                "stmt",
+                "block",
+                ["define", "run", ["countBackticksAt", "raw", "pos"]],
+                ["define", "close", ["findCodeSpanClose", "raw", ["number/add", "pos", "run"], "run"]],
                 [
-                  ".call",
-                  "out",
-                  "push",
+                  "if",
+                  ["not", ["=", "close", -1]],
                   [
-                    ".call",
-                    "raw",
-                    "slice",
-                    "lastIndex",
-                    "idx"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    "index",
-                    "match",
-                    1
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  ".call",
-                  "out",
-                  "push",
-                  [
-                    "h",
+                    "block",
+                    ["stmt", ["flushPlain", "pos"]],
                     [
-                      "quote",
-                      "code"
+                      "stmt",
+                      [
+                        ".call",
+                        "out",
+                        "push",
+                        [
+                          "h",
+                          ["quote", "code"],
+                          {},
+                          [
+                            "normalizeCodeSpanContent",
+                            [".call", "raw", "slice", ["number/add", "pos", "run"], "close"]
+                          ]
+                        ]
+                      ]
                     ],
-                    {},
-                    [
-                      "index",
-                      "match",
-                      1
-                    ]
-                  ]
+                    ["set!", "pos", ["number/add", "close", "run"]],
+                    ["set!", "plainStart", "pos"]
+                  ],
+                  ["set!", "pos", ["number/add", "pos", "run"]]
                 ]
               ],
               [
                 "if",
+                ["=", "ch", 91],
                 [
-                  "not",
-                  [
-                    "=",
-                    [
-                      "index",
-                      "match",
-                      2
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "stmt",
-                  [
-                    ".call",
-                    "out",
-                    "push",
-                    [
-                      "h",
-                      [
-                        "quote",
-                        "kbd"
-                      ],
-                      {},
-                      [
-                        "index",
-                        "match",
-                        2
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "index",
-                          "match",
-                          3
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "index",
-                          "match",
-                          4
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "define",
-                      "href",
-                      [
-                        "sanitizeHref",
-                        [
-                          "index",
-                          "match",
-                          4
-                        ]
-                      ]
-                    ],
-                    [
-                      "define",
-                      "isExt",
-                      [
-                        "or",
-                        [
-                          ".call",
-                          "href",
-                          "startsWith",
-                          [
-                            "quote",
-                            "https://"
-                          ]
-                        ],
-                        [
-                          ".call",
-                          "href",
-                          "startsWith",
-                          [
-                            "quote",
-                            "http://"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "stmt",
-                      [
-                        ".call",
-                        "out",
-                        "push",
-                        [
-                          "h",
-                          [
-                            "quote",
-                            "a"
-                          ],
-                          {
-                            "attrs": [
-                              "cond",
-                              [
-                                "isExt",
-                                {
-                                  "href": "href",
-                                  "rel": [
-                                    "quote",
-                                    "noopener"
-                                  ],
-                                  "target": [
-                                    "quote",
-                                    "_blank"
-                                  ]
-                                }
-                              ],
-                              [
-                                "else",
-                                {
-                                  "href": "href"
-                                }
-                              ]
-                            ]
-                          },
-                          [
-                            "parseInlineProse",
-                            [
-                              "index",
-                              "match",
-                              3
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
+                  "block",
+                  ["define", "kbdMatch", ["matchInlineKbd", "raw", "pos"]],
                   [
                     "if",
+                    ["not", ["=", "kbdMatch", ["undefined"]]],
                     [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "index",
-                          "match",
-                          5
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ],
-                    [
-                      "stmt",
-                      [
-                        ".call",
-                        "out",
-                        "push",
-                        [
-                          "h",
-                          [
-                            "quote",
-                            "strong"
-                          ],
-                          {},
-                          [
-                            "parseInlineProse",
-                            [
-                              "index",
-                              "match",
-                              5
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "not",
-                        [
-                          "=",
-                          [
-                            "index",
-                            "match",
-                            6
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      ],
+                      "block",
+                      ["stmt", ["flushPlain", "pos"]],
                       [
                         "stmt",
                         [
                           ".call",
                           "out",
                           "push",
-                          [
-                            "h",
-                            [
-                              "quote",
-                              "em"
-                            ],
-                            {},
-                            [
-                              "parseInlineProse",
-                              [
-                                "index",
-                                "match",
-                                6
-                              ]
-                            ]
-                          ]
+                          ["h", ["quote", "kbd"], {}, ["index", "kbdMatch", 0]]
                         ]
                       ],
+                      ["set!", "pos", ["index", "kbdMatch", 1]],
+                      ["set!", "plainStart", "pos"]
+                    ],
+                    [
+                      "block",
+                      ["define", "linkMatch", ["matchInlineLink", "raw", "pos"]],
                       [
                         "if",
+                        ["not", ["=", "linkMatch", ["undefined"]]],
                         [
-                          "not",
+                          "block",
+                          ["stmt", ["flushPlain", "pos"]],
+                          ["define", "href", ["sanitizeHref", ["index", "linkMatch", 1]]],
                           [
-                            "=",
+                            "define",
+                            "isExt",
                             [
-                              "index",
-                              "match",
-                              7
-                            ],
-                            [
-                              "undefined"
+                              "or",
+                              [".call", "href", "startsWith", ["quote", "https://"]],
+                              [".call", "href", "startsWith", ["quote", "http://"]]
                             ]
-                          ]
+                          ],
+                          [
+                            "stmt",
+                            [
+                              ".call",
+                              "out",
+                              "push",
+                              [
+                                "h",
+                                ["quote", "a"],
+                                {
+                                  "attrs": [
+                                    "cond",
+                                    [
+                                      "isExt",
+                                      {
+                                        "href": "href",
+                                        "rel": ["quote", "noopener"],
+                                        "target": ["quote", "_blank"]
+                                      }
+                                    ],
+                                    ["else", { "href": "href" }]
+                                  ]
+                                },
+                                ["parseInlineProse", ["index", "linkMatch", 0]]
+                              ]
+                            ]
+                          ],
+                          ["set!", "pos", ["index", "linkMatch", 2]],
+                          ["set!", "plainStart", "pos"]
                         ],
+                        ["set!", "pos", ["number/add", "pos", 1]]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["=", "ch", 42],
+                  [
+                    "block",
+                    ["define", "boldMatch", ["matchInlineBold", "raw", "pos"]],
+                    [
+                      "if",
+                      ["not", ["=", "boldMatch", ["undefined"]]],
+                      [
+                        "block",
+                        ["stmt", ["flushPlain", "pos"]],
                         [
                           "stmt",
                           [
@@ -10479,96 +10718,70 @@
                             "push",
                             [
                               "h",
-                              [
-                                "quote",
-                                "br"
-                              ],
-                              {}
+                              ["quote", "strong"],
+                              {},
+                              ["parseInlineProse", ["index", "boldMatch", 0]]
                             ]
                           ]
                         ],
+                        ["set!", "pos", ["index", "boldMatch", 1]],
+                        ["set!", "plainStart", "pos"]
+                      ],
+                      [
+                        "if",
+                        ["=", [".call", "raw", "charCodeAt", ["number/add", "pos", 1]], 42],
+                        ["set!", "pos", ["number/add", "pos", 2]],
                         [
-                          "stmt",
+                          "block",
+                          ["define", "emMatch", ["matchInlineItalic", "raw", "pos"]],
                           [
-                            ".call",
-                            "out",
-                            "push",
+                            "if",
+                            ["not", ["=", "emMatch", ["undefined"]]],
                             [
-                              "??",
+                              "block",
+                              ["stmt", ["flushPlain", "pos"]],
                               [
-                                "index",
-                                "match",
-                                0
+                                "stmt",
+                                [
+                                  ".call",
+                                  "out",
+                                  "push",
+                                  [
+                                    "h",
+                                    ["quote", "em"],
+                                    {},
+                                    ["parseInlineProse", ["index", "emMatch", 0]]
+                                  ]
+                                ]
                               ],
-                              [
-                                "quote",
-                                ""
-                              ]
-                            ]
+                              ["set!", "pos", ["index", "emMatch", 1]],
+                              ["set!", "plainStart", "pos"]
+                            ],
+                            ["set!", "pos", ["number/add", "pos", 1]]
                           ]
                         ]
                       ]
                     ]
+                  ],
+                  [
+                    "if",
+                    ["=", "ch", 10],
+                    [
+                      "block",
+                      ["stmt", ["flushPlain", "pos"]],
+                      ["stmt", [".call", "out", "push", ["h", ["quote", "br"], {}]]],
+                      ["set!", "pos", ["number/add", "pos", 1]],
+                      ["set!", "plainStart", "pos"]
+                    ],
+                    ["set!", "pos", ["number/add", "pos", 1]]
                   ]
                 ]
               ]
-            ],
-            [
-              "set!",
-              "lastIndex",
-              [
-                "number/add",
-                "idx",
-                [
-                  ".",
-                  [
-                    "??",
-                    [
-                      "index",
-                      "match",
-                      0
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ],
-                  "length"
-                ]
-              ]
             ]
           ]
         ],
-        [
-          "if",
-          [
-            "number/lessThan",
-            "lastIndex",
-            [
-              ".",
-              "raw",
-              "length"
-            ]
-          ],
-          [
-            "stmt",
-            [
-              ".call",
-              "out",
-              "push",
-              [
-                ".call",
-                "raw",
-                "slice",
-                "lastIndex"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "out"
-        ]
+        ["stmt", ["flushPlain", [".", "raw", "length"]]],
+        ["return", "out"]
       ]
     },
     {
