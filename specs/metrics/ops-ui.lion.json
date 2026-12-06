@@ -9,6 +9,10 @@
       "names": ["spawn"]
     },
     {
+      "from": "node:crypto",
+      "names": ["timingSafeEqual"]
+    },
+    {
       "from": "node:fs",
       "names": ["chmodSync", "existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
     },
@@ -19,6 +23,10 @@
     {
       "from": "node:path",
       "names": ["dirname", "join"]
+    },
+    {
+      "from": "../../cli/src/admission.ts",
+      "names": ["classifyLoopbackHttpAdmission", "isAllowedCorsOrigin", "isCrossSiteFetchMetadata", "isExactLoopbackHostHeader", "isSameLoopbackOrigin", "parseCookieValue"]
     },
     {
       "from": "@lionlang/core/evaluation/evaluate",
@@ -57,10 +65,6 @@
       "names": ["resolveGitSha"]
     },
     {
-      "from": "./ops-kernel.ts",
-      "names": ["clampAutoWorkerCount"]
-    },
-    {
       "from": "./ops-snapshot.ts",
       "names": ["readResearchExplorerHtml"],
       "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot", "OpsTaskItem"]
@@ -79,7 +83,7 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n  readonly workerRunFilter: string;\n}",
+    "OpsAutonomyState": "{\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n  readonly workerRunFilter: string;\n}",
     "OpsDraftState": "{\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
@@ -97,6 +101,13 @@
       "runtimeOnly": true,
       "type": "Map<string, readonly OpsProofCheckResult[]>",
       "value": ["new", "Map<string, readonly OpsProofCheckResult[]>"]
+    },
+    {
+      "name": "CACHED_LION_PROGRAMS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, { readonly mtimeMs: number; readonly program: unknown }>",
+      "value": ["new", "Map<string, { readonly mtimeMs: number; readonly program: unknown }>"]
     },
     {
       "name": "INFLIGHT_PROOF_RUNS",
@@ -150,8 +161,15 @@
       "returns": "unknown",
       "runtimeOnly": true,
       "body": [
-        "return",
-        [".call", ["global", "JSON"], "parse", ["readFileSync", ["resolveLionProgramPath", "repoRoot", "relPath"], ["quote", "utf8"]]]
+        "begin",
+        ["define", "fullPath", ["resolveLionProgramPath", "repoRoot", "relPath"]],
+        ["define", "mtimeMs", ["if", ["existsSync", "fullPath"], [".", ["statSync", "fullPath"], "mtimeMs"], 0]],
+        ["define", "cached", [".call", "CACHED_LION_PROGRAMS", "get", "fullPath"]],
+        ["if", ["and", ["!=", "cached", ["undefined"]], ["=", [".", "cached", "mtimeMs"], "mtimeMs"]], ["return", [".", "cached", "program"]]],
+        ["define", "program", [".call", ["global", "JSON"], "parse", ["readFileSync", "fullPath", ["quote", "utf8"]]]],
+        ["if", ["number/greaterThan", [".", "CACHED_LION_PROGRAMS", "size"], 16], [".call", "CACHED_LION_PROGRAMS", "clear"]],
+        [".call", "CACHED_LION_PROGRAMS", "set", "fullPath", { "mtimeMs": "mtimeMs", "program": "program" }],
+        ["return", "program"]
       ]
     },
     {
@@ -166,12 +184,14 @@
         "autonomy": {
           "autoDrainWorkers": true,
           "autoLandBranches": true,
+          "autoPushMain": true,
+          "autoUpgradeOnCodeChange": true,
           "lastAutoDrainAtMs": 0,
           "lastAutoLandAtMs": 0,
           "lastMergeSweepAtMs": 0,
           "lastTriggeredAtMs": 0,
           "mergeSweepIntervalMin": 0,
-          "researchIntervalMin": 0,
+          "researchIntervalMin": 60,
           "workerRunFilter": ["quote", ""]
         },
         "drafts": {
@@ -186,7 +206,7 @@
           "mergeSweepScheduleMin": ["quote", "0"],
           "researchModel": ["quote", "gemini-4-neon-high"],
           "researchRunner": ["quote", "agy"],
-          "researchScheduleMin": ["quote", "0"],
+          "researchScheduleMin": ["quote", "60"],
           "roadmapRunFilter": ["quote", "all"],
           "taskBlockedBy": ["quote", ""],
           "taskId": ["quote", ""],
@@ -236,6 +256,7 @@
         ["define", "formalRes", ["as", [".call", "Effect", "runSync", ["run", "formalProg", "stdlib"]], "readonly OpsProofCheckResult[]"]],
         ["define", "tlaRes", ["as", [".call", "Effect", "runSync", ["run", "tlaProg", "stdlib"]], "readonly OpsProofCheckResult[]"]],
         ["define", "combined", [".call", "formalRes", "concat", "tlaRes"]],
+        [".call", "CACHED_PROOF_RESULTS", "clear"],
         [".call", "CACHED_PROOF_RESULTS", "set", "cacheKey", "combined"],
         ["return", "combined"]
       ]
@@ -1032,7 +1053,8 @@
       "params": [
         ["type", "string"],
         ["action", "Record<string, unknown>"],
-        ["storePath", "string | undefined"]
+        ["storePath", "string | undefined"],
+        ["autoPushMain", "boolean = false"]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
@@ -1047,15 +1069,73 @@
             "block",
             ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
             ["if", ["and", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["not", [".call", "br", "startsWith", ["quote", "research/auto/"]]]], ["throw", ["new", "Error", ["quote", "Only worker/* or research/auto/* branches may be auto-resolved from Mission Control."]]]],
-            [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
+            [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]],
+            ["if", "autoPushMain", [".call", "mqArgs", "push", ["quote", "--auto-push"]]]
           ],
           [
             "block",
-            ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
-            ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
+            ["define", "isDry", ["=", ["index", "action", ["quote", "dryRun"]], true]],
+            ["if", "isDry", [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
+            ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]],
+            ["if", ["and", "autoPushMain", ["not", "isDry"]], [".call", "mqArgs", "push", ["quote", "--auto-push"]]]
           ]
         ],
         ["return", "mqArgs"]
+      ]
+    },
+    {
+      "name": "matchesOpsToken",
+      "export": true,
+      "doc": "Constant-time comparison for Mission Control bearer/session tokens using node:crypto timingSafeEqual.",
+      "params": [
+        ["candidate", "string"],
+        ["expected", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", [".", "candidate", "length"], 0], ["=", [".", "expected", "length"], 0]], ["return", false]],
+        ["define", "a", [".call", ["global", "Buffer"], "from", "candidate", ["quote", "utf8"]]],
+        ["define", "b", [".call", ["global", "Buffer"], "from", "expected", ["quote", "utf8"]]],
+        ["if", ["!=", [".", "a", "length"], [".", "b", "length"]], ["return", false]],
+        ["return", ["timingSafeEqual", "a", "b"]]
+      ]
+    },
+    {
+      "name": "evaluateOpsRequestAdmission",
+      "export": true,
+      "doc": "Evaluates the 4-predicate loopback HTTP admission policy (Host, Fetch Metadata, Origin/CORS, Bearer/Cookie/Query token) for a Mission Control request.",
+      "params": [
+        ["req", "IncomingMessage"],
+        ["boundPort", "number"],
+        ["authToken", "string"],
+        ["corsOrigins", "readonly string[]"],
+        ["rawUrl", "string"],
+        ["pathOnly", "string"],
+        ["reqMethod", "string"]
+      ],
+      "returns": "{ readonly corsHeaderOrigin: string | undefined; readonly isDocRoot: boolean; readonly verdict: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hostHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "host"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "host"]], "string"], ["quote", ""]]],
+        ["define", "origin", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "origin"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "origin"]], "string"], ["undefined"]]],
+        ["define", "fetchSite", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]], "string"], ["quote", ""]]],
+        ["define", "corsAllowed", ["and", ["!=", "origin", ["undefined"]], ["isAllowedCorsOrigin", "origin", "corsOrigins"]]],
+        ["define", "corsHeaderOrigin", ["if", "corsAllowed", "origin", ["undefined"]]],
+        ["define", "authHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "authorization"]]], ["quote", "string"]], [".call", ["as", ["index", [".", "req", "headers"], ["quote", "authorization"]], "string"], "trim"], ["quote", ""]]],
+        ["define", "bearerCandidate", ["if", [".call", "authHeader", "startsWith", ["quote", "Bearer "]], [".call", [".call", "authHeader", "slice", 7], "trim"], ["quote", ""]]],
+        ["define", "bearerOk", ["matchesOpsToken", "bearerCandidate", "authToken"]],
+        ["define", "cookieHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "cookie"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "cookie"]], "string"], ["quote", ""]]],
+        ["define", "cookieOk", ["matchesOpsToken", ["parseCookieValue", "cookieHeader", ["quote", "lion_ops_session"]], "authToken"]],
+        ["define", "isDocRoot", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]]],
+        ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]], [".call", "pathOnly", "startsWith", ["quote", "/docs/"]]]]],
+        ["define", "queryOk", ["and", "isDocRoot", ["matchesOpsToken", ["parseOpsQueryToken", "rawUrl"], "authToken"]]],
+        ["define", "requireAuth", ["!=", "reqMethod", ["quote", "OPTIONS"]]],
+        ["define", "tokenOk", ["if", "isDocRoot", ["or", "bearerOk", "cookieOk", "queryOk"], ["if", "isSessionAssetOrSse", ["or", "bearerOk", "cookieOk"], "bearerOk"]]],
+        ["define", "verdict", ["classifyLoopbackHttpAdmission", ["isExactLoopbackHostHeader", "hostHeader", "boundPort"], ["isCrossSiteFetchMetadata", "fetchSite"], ["!=", "origin", ["undefined"]], ["and", ["!=", "origin", ["undefined"]], ["isSameLoopbackOrigin", "origin", "boundPort"]], "corsAllowed", "requireAuth", "tokenOk"]],
+        ["return", { "corsHeaderOrigin": "corsHeaderOrigin", "isDocRoot": "isDocRoot", "verdict": "verdict" }]
       ]
     },
     {
@@ -1152,86 +1232,6 @@
         ["if", ["not", ["existsSync", "fullPath"]], ["block", ["sendOpsJson", "res", 404, { "error": ["template", ["quote", "Docs asset not found: docs/"], "fileName"] }, "allowedCorsOrigin"], ["return", true]]],
         ["sendOpsStaticAsset", "res", "contentType", ["readFileSync", "fullPath", ["quote", "utf8"]]],
         ["return", true]
-      ]
-    },
-    {
-      "name": "applyOpsInitialAutonomy",
-      "export": true,
-      "doc": "Applies startup autonomy CLI/server options (autoDrainWorkers, autoLandBranches, autoWorkers, researchIntervalMin, workerRunFilter) to initial OpsUiState.",
-      "params": [
-        ["state", "OpsUiState"],
-        ["autoDrainWorkers", "boolean | undefined"],
-        ["autoLandBranches", "boolean | undefined"],
-        ["autoWorkers", "number | undefined"],
-        ["researchIntervalMin", "number | undefined"],
-        ["workerRunFilter", "string | undefined"]
-      ],
-      "returns": "OpsUiState",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "initAutoWorkers", ["clampAutoWorkerCount", ["??", "autoWorkers", 0]]],
-        ["define", "initResIv", ["if", ["number/greaterThan", ["??", "researchIntervalMin", 0], 0], ["number/floor", ["??", "researchIntervalMin", 0]], [".", [".", "state", "autonomy"], "researchIntervalMin"]]],
-        ["define", "initRunFilter", ["??", "workerRunFilter", [".", [".", "state", "autonomy"], "workerRunFilter"]]],
-        ["define", "initConc", ["if", ["number/greaterThan", "initAutoWorkers", 0], ["ts/call", ["global", "String"], "initAutoWorkers"], [".", [".", "state", "drafts"], "workerConcurrency"]]],
-        ["define", "nextDrain", ["if", ["=", "autoDrainWorkers", false], false, [".", [".", "state", "autonomy"], "autoDrainWorkers"]]],
-        ["define", "nextLand", ["if", ["=", "autoLandBranches", false], false, [".", [".", "state", "autonomy"], "autoLandBranches"]]],
-        ["return", ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "autoDrainWorkers": "nextDrain", "autoLandBranches": "nextLand", "researchIntervalMin": "initResIv", "workerRunFilter": "initRunFilter" }], "drafts": ["object/spread", [".", "state", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "initResIv"], "workerConcurrency": "initConc" }] }]]
-      ]
-    },
-    {
-      "name": "applyOpsAutonomyAction",
-      "export": true,
-      "doc": "Applies set-auto-drain, set-auto-land, or set-autonomy UI/API actions to OpsUiState and returns the updated state plus toast message.",
-      "params": [
-        ["state", "OpsUiState"],
-        ["type", "string"],
-        ["action", "Record<string, unknown>"],
-        ["value", "unknown"]
-      ],
-      "returns": "{ readonly message: string; readonly state: OpsUiState }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          ["=", "type", ["quote", "set-auto-drain"]],
-          [
-            "block",
-            ["define", "nextAutoDrain", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", [".", "state", "autonomy"], "autoDrainWorkers"]]]]],
-            ["return", { "message": ["if", "nextAutoDrain", ["quote", "Enabled automatic queue-draining workers"], ["quote", "Paused automatic queue-draining workers"]], "state": ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "autoDrainWorkers": "nextAutoDrain" }] }] }]
-          ]
-        ],
-        [
-          "if",
-          ["=", "type", ["quote", "set-auto-land"]],
-          [
-            "block",
-            ["define", "nextAutoLand", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", [".", "state", "autonomy"], "autoLandBranches"]]]]],
-            ["return", { "message": ["if", "nextAutoLand", ["quote", "Enabled automatic branch landing on main"], ["quote", "Paused automatic branch landing"]], "state": ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "autoLandBranches": "nextAutoLand" }] }] }]
-          ]
-        ],
-        ["define", "isAutoWorkers", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "autoWorkers"]], ["!=", ["index", "action", ["quote", "autoWorkers"]], ["undefined"]]]],
-        [
-          "if",
-          "isAutoWorkers",
-          [
-            "block",
-            ["define", "rawAw", ["ts/call", ["global", "Number"], ["??", ["??", ["index", "action", ["quote", "autoWorkers"]], "value"], 0]]],
-            ["define", "aw", ["clampAutoWorkerCount", ["if", [".call", ["global", "Number"], "isFinite", "rawAw"], [".call", ["global", "Math"], "floor", "rawAw"], 0]]],
-            ["define", "nextRf", ["if", ["=", ["typeof", ["index", "action", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "workerRunFilter"]], "string"], [".", [".", "state", "autonomy"], "workerRunFilter"]]],
-            ["return", { "message": ["if", ["number/greaterThan", "aw", 0], ["template", ["quote", "Enabled auto-drain worker waves (concurrency="], "aw", ["quote", ")"]], ["quote", "Paused auto-drain worker waves"]], "state": ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "autoDrainWorkers": ["number/greaterThan", "aw", 0], "workerRunFilter": "nextRf" }], "drafts": ["object/spread", [".", "state", "drafts"], { "workerConcurrency": ["if", ["number/greaterThan", "aw", 0], ["ts/call", ["global", "String"], "aw"], [".", [".", "state", "drafts"], "workerConcurrency"]] }] }] }]
-          ]
-        ],
-        ["define", "isMerge", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "mergeSweepIntervalMin"]], ["!=", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["undefined"]]]],
-        ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["??", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["index", "action", ["quote", "intervalMin"]]], "value"], 0]]],
-        ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
-        [
-          "if",
-          "isMerge",
-          ["return", { "message": ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]], "state": ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "state", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }] }]
-        ],
-        ["return", { "message": ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]], "state": ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "state", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }] }]
       ]
     },
     {

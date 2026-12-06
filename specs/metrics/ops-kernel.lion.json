@@ -50,6 +50,8 @@
         ["quote", "select-run"],
         ["quote", "set-auto-drain"],
         ["quote", "set-auto-land"],
+        ["quote", "set-auto-push"],
+        ["quote", "set-auto-upgrade"],
         ["quote", "set-autonomy"],
         ["quote", "set-tab"],
         ["quote", "start-worker"],
@@ -57,6 +59,12 @@
         ["quote", "update-draft"],
         ["quote", "verify-models"]
       ]
+    },
+    {
+      "name": "HOT_RELOAD_EXIT_CODE",
+      "export": true,
+      "type": "number",
+      "value": 75
     }
   ],
   "functions": [
@@ -219,6 +227,53 @@
         [["number/lessThanOrEqualTo", "count", 0], 0],
         [["number/greaterThan", "count", 16], 16],
         ["else", "count"]
+      ]
+    },
+    {
+      "name": "shouldTriggerHotReload",
+      "doc": "Fail-closed guard for zero-downtime supervised self-upgrade: returns true iff hot-reload is enabled, host code changed on disk, zero active child jobs are in flight, and crashCount < maxCrashes.",
+      "params": [
+        ["enabled", "boolean"],
+        ["codeChanged", "boolean"],
+        ["activeChildren", "number"],
+        ["crashCount", "number"],
+        ["maxCrashes", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enabled",
+        "codeChanged",
+        ["number/lessThanOrEqualTo", "activeChildren", 0],
+        ["number/greaterThanOrEqualTo", "crashCount", 0],
+        ["number/greaterThan", "maxCrashes", 0],
+        ["number/lessThan", "crashCount", "maxCrashes"]
+      ]
+    },
+    {
+      "name": "shouldAdvanceWorkClock",
+      "doc": "Fail-closed no-spin guard for Mission Control work/clock ticks: advances work/clock only when an expired lease exists AND either the expired-task signature changed or clock has not yet advanced after minIntervalMs.",
+      "params": [
+        ["hasExpiredTask", "boolean"],
+        ["elapsedSinceAdvanceMs", "number"],
+        ["minIntervalMs", "number"],
+        ["clockAlreadyAdvanced", "boolean"],
+        ["expiredSigChanged", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "hasExpiredTask",
+        ["number/greaterThanOrEqualTo", "minIntervalMs", 0],
+        [
+          "or",
+          "expiredSigChanged",
+          [
+            "and",
+            ["not", "clockAlreadyAdvanced"],
+            ["number/greaterThanOrEqualTo", "elapsedSinceAdvanceMs", "minIntervalMs"]
+          ]
+        ]
       ]
     },
     {
@@ -447,6 +502,58 @@
               "or",
               ["number/lessThan", ["clampAutoWorkerCount", "?n"], 0],
               ["number/greaterThan", ["clampAutoWorkerCount", "?n"], 16]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldTriggerHotReload never interrupts active children or exceeds crash budget",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?act", "?cr", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?act", "value/integer?"],
+            ["schema/fits?", "?cr", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldTriggerHotReload", false, true, "?act", "?cr", "?max"], true],
+              ["=", ["shouldTriggerHotReload", true, false, "?act", "?cr", "?max"], true],
+              [
+                "and",
+                ["=", ["shouldTriggerHotReload", true, true, "?act", "?cr", "?max"], true],
+                [
+                  "or",
+                  ["number/greaterThan", "?act", 0],
+                  ["number/lessThan", "?cr", 0],
+                  ["number/lessThanOrEqualTo", "?max", 0],
+                  ["number/greaterThanOrEqualTo", "?cr", "?max"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAdvanceWorkClock never spins repeatedly once an unchanged expired signature is clocked",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?el", "?min"],
+          [
+            "and",
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?min", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldAdvanceWorkClock", false, "?el", "?min", false, true], true],
+              ["=", ["shouldAdvanceWorkClock", true, "?el", "?min", true, false], true]
             ]
           ]
         ]

@@ -21,8 +21,8 @@
       "names": ["auditMemorySurface"]
     },
     {
-      "from": "./merge-queue-cli.ts",
-      "names": ["gitExec"]
+      "from": "./hot-reload.ts",
+      "names": ["gitExec", "isLocalPidAlive"]
     },
     {
       "from": "./project-db-collectors.ts",
@@ -602,36 +602,6 @@
       ]
     },
     {
-      "name": "isLocalPidAlive",
-      "export": true,
-      "doc": "Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited).",
-      "params": [["pid", "number"]],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["or", ["not", [".call", ["global", "Number"], "isInteger", "pid"]], ["number/lessThanOrEqualTo", "pid", 0]], ["return", false]],
-        [
-          "try",
-          [
-            "block",
-            [".call", ["global", "process"], "kill", "pid", 0],
-            ["return", true]
-          ],
-          "killErr",
-          [
-            "return",
-            [
-              "and",
-              ["!=", "killErr", ["null"]],
-              ["=", ["typeof", "killErr"], ["quote", "object"]],
-              ["=", [".", ["as", "killErr", "{ readonly code?: string }"], "code"], ["quote", "EPERM"]]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "collectOpsSnapshot",
       "export": true,
       "async": true,
@@ -1114,5 +1084,11 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "reExports": [
+    {
+      "from": "./hot-reload.ts",
+      "names": ["isLocalPidAlive"]
+    }
+  ]
 }

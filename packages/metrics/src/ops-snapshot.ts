@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
-import { gitExec } from "./merge-queue-cli.ts";
+import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
@@ -20,6 +20,8 @@ import { REPOSITORY } from "./sources.ts";
 import { dedupeMergeItemsByBranch, queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
+
+export { isLocalPidAlive } from "./hot-reload.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -539,21 +541,6 @@ export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: numbe
     }
   } catch (tailErr) {
     return [];
-  }
-};
-
-/** Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited). */
-export const isLocalPidAlive = (pid: number): boolean => {
-  if (!(Number.isInteger(pid)) || (pid <= 0)) {
-    return false;
-  }
-  try {
-    {
-      process.kill(pid, 0);
-      return true;
-    }
-  } catch (killErr) {
-    return (killErr !== null) && ((typeof killErr) === "object") && (((killErr as { readonly code?: string })).code === "EPERM");
   }
 };
 

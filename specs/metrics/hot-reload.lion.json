@@ -1,0 +1,523 @@
+{
+  "module": "metrics-hot-reload",
+  "target": "packages/metrics/src/hot-reload.ts",
+  "tier": "compiled-module",
+  "description": "Zero-downtime self-updating hot-reload supervisor, file-mtime code fingerprinting, and state/token persistence for Lion Mission Control (bun run ops) and continuous worker swarms (bun run worker --watch).",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawn", "spawnSync"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv"]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": ["clampAutoWorkerCount", "HOT_RELOAD_EXIT_CODE"]
+    },
+    {
+      "from": "./ops-ui.ts",
+      "typeNames": ["OpsAutonomyState", "OpsUiState"]
+    },
+    {
+      "from": "./research-promote.ts",
+      "names": ["loadResearchRoadmapAsync"],
+      "typeNames": ["RoadmapCandidateItem"]
+    }
+  ],
+  "interfaces": {
+    "SupervisedHotReloadOptions": "{\n  readonly argv: readonly string[];\n  readonly childEnvKey: string;\n  readonly cwd?: string | undefined;\n  readonly entryScript: string;\n  readonly label: string;\n  readonly maxCrashes?: number | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "OPS_WATCHED_PATHS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "packages/metrics/src/hot-reload.ts"],
+        ["quote", "packages/metrics/src/merge-queue-cli.ts"],
+        ["quote", "packages/metrics/src/merge-queue-recovery.ts"],
+        ["quote", "packages/metrics/src/ops-kernel.ts"],
+        ["quote", "packages/metrics/src/ops-server.ts"],
+        ["quote", "packages/metrics/src/ops-snapshot.ts"],
+        ["quote", "packages/metrics/src/ops-ui.ts"],
+        ["quote", "packages/metrics/src/queue-cli.ts"]
+      ]
+    },
+    {
+      "name": "WORKER_WATCHED_PATHS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "packages/metrics/src/agent-runner.ts"],
+        ["quote", "packages/metrics/src/hot-reload.ts"],
+        ["quote", "packages/metrics/src/merge-queue-cli.ts"],
+        ["quote", "packages/metrics/src/merge-queue-recovery.ts"],
+        ["quote", "packages/metrics/src/queue-cli.ts"],
+        ["quote", "packages/metrics/src/worker-cli.ts"],
+        ["quote", "packages/metrics/src/worker-followups.ts"],
+        ["quote", "packages/metrics/src/worker-procedure-kernel.ts"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "gitExec",
+      "export": true,
+      "doc": "Executes a git command synchronously in cwd using sanitized cleanGitEnv and returns trimmed stdout/stderr.",
+      "params": [
+        ["cwd", "string"],
+        ["args", "readonly string[]"]
+      ],
+      "returns": "{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "res", ["spawnSync", ["quote", "git"], ["array/make", ["spread", "args"]], { "cwd": "cwd", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }]],
+        ["return", { "ok": ["=", [".", "res", "status"], 0], "stderr": [".call", ["??", [".", "res", "stderr"], ["quote", ""]], "trim"], "stdout": [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"] }]
+      ]
+    },
+    {
+      "name": "isLocalPidAlive",
+      "export": true,
+      "doc": "Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited).",
+      "params": [["pid", "number"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["not", [".call", ["global", "Number"], "isInteger", "pid"]], ["number/lessThanOrEqualTo", "pid", 0]], ["return", false]],
+        [
+          "try",
+          [
+            "block",
+            [".call", ["global", "process"], "kill", "pid", 0],
+            ["return", true]
+          ],
+          "killErr",
+          [
+            "return",
+            [
+              "and",
+              ["!=", "killErr", ["null"]],
+              ["=", ["typeof", "killErr"], ["quote", "object"]],
+              ["=", [".", ["as", "killErr", "{ readonly code?: string }"], "code"], ["quote", "EPERM"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeCodeFingerprint",
+      "export": true,
+      "doc": "Computes a fast stat-only mtime+size fingerprint across watched host TypeScript modules (<0.3ms) to detect self-improvement updates landed on disk.",
+      "params": [
+        ["repoRoot", "string"],
+        ["relPaths", "readonly string[]"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "parts", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "rel",
+          "relPaths",
+          [
+            "try",
+            [
+              "block",
+              ["define", "full", ["join", "repoRoot", "rel"]],
+              ["if", ["existsSync", "full"], ["block", ["define", "st", ["statSync", "full"]], [".call", "parts", "push", ["template", "rel", ["quote", ":"], [".", "st", "mtimeMs"], ["quote", ":"], [".", "st", "size"]]]], [".call", "parts", "push", ["template", "rel", ["quote", ":missing"]]]]
+            ],
+            "statErr",
+            [".call", "parts", "push", ["template", "rel", ["quote", ":err"]]]
+          ]
+        ],
+        ["return", [".call", "parts", "join", ["quote", "|"]]]
+      ]
+    },
+    {
+      "name": "loadOrPreserveOpsToken",
+      "export": true,
+      "doc": "Reuses an existing mode-0600 bearer token file across seamless hot-reloads so open Mission Control browser tabs stay authenticated without 401 errors.",
+      "params": [
+        ["tokenPath", "string"],
+        ["fallbackToken", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "try",
+          [
+            "if",
+            ["existsSync", "tokenPath"],
+            [
+              "block",
+              ["define", "existing", [".call", ["readFileSync", "tokenPath", ["quote", "utf8"]], "trim"]],
+              ["if", ["number/greaterThanOrEqualTo", [".", "existing", "length"], 24], ["return", "existing"]]
+            ]
+          ],
+          "tokErr",
+          ["undefined"]
+        ],
+        ["return", "fallbackToken"]
+      ]
+    },
+    {
+      "name": "loadPersistedOpsAutonomy",
+      "export": true,
+      "doc": "Loads persisted Mission Control autonomy toggles and schedule timestamps from disk so self-upgrades preserve operator settings seamlessly.",
+      "params": [
+        ["statePath", "string"],
+        ["defaults", "OpsAutonomyState"]
+      ],
+      "returns": "OpsAutonomyState",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "try",
+          [
+            "if",
+            ["existsSync", "statePath"],
+            [
+              "block",
+              ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "statePath", ["quote", "utf8"]]], "Record<string, unknown>"]],
+              [
+                "return",
+                {
+                  "autoDrainWorkers": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoDrainWorkers"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoDrainWorkers"]], "boolean"], [".", "defaults", "autoDrainWorkers"]],
+                  "autoLandBranches": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoLandBranches"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoLandBranches"]], "boolean"], [".", "defaults", "autoLandBranches"]],
+                  "autoPushMain": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoPushMain"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoPushMain"]], "boolean"], [".", "defaults", "autoPushMain"]],
+                  "autoUpgradeOnCodeChange": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoUpgradeOnCodeChange"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoUpgradeOnCodeChange"]], "boolean"], [".", "defaults", "autoUpgradeOnCodeChange"]],
+                  "lastAutoDrainAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastAutoDrainAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastAutoDrainAtMs"]], "number"], [".", "defaults", "lastAutoDrainAtMs"]],
+                  "lastAutoLandAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastAutoLandAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastAutoLandAtMs"]], "number"], [".", "defaults", "lastAutoLandAtMs"]],
+                  "lastMergeSweepAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastMergeSweepAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastMergeSweepAtMs"]], "number"], [".", "defaults", "lastMergeSweepAtMs"]],
+                  "lastTriggeredAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastTriggeredAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastTriggeredAtMs"]], "number"], [".", "defaults", "lastTriggeredAtMs"]],
+                  "mergeSweepIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "mergeSweepIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "mergeSweepIntervalMin"]], "number"], [".", "defaults", "mergeSweepIntervalMin"]],
+                  "researchIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "researchIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "researchIntervalMin"]], "number"], [".", "defaults", "researchIntervalMin"]],
+                  "workerRunFilter": ["if", ["=", ["typeof", ["index", "raw", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "workerRunFilter"]], "string"], [".", "defaults", "workerRunFilter"]]
+                }
+              ]
+            ]
+          ],
+          "loadErr",
+          ["undefined"]
+        ],
+        ["return", "defaults"]
+      ]
+    },
+    {
+      "name": "savePersistedOpsAutonomy",
+      "export": true,
+      "doc": "Atomically writes Mission Control autonomy settings to disk so hot-reloads preserve toggles and schedule timestamps.",
+      "params": [
+        ["statePath", "string"],
+        ["autonomy", "OpsAutonomyState"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["mkdirSync", ["dirname", "statePath"], { "recursive": true }],
+          ["define", "tmp", ["template", "statePath", ["quote", ".tmp-"], [".", ["global", "process"], "pid"]]],
+          ["writeFileSync", "tmp", ["template", [".call", ["global", "JSON"], "stringify", "autonomy", null, 2], ["quote", "\n"]], ["quote", "utf8"]],
+          ["renameSync", "tmp", "statePath"]
+        ],
+        "saveErr",
+        ["undefined"]
+      ]
+    },
+    {
+      "name": "restoreOpsBootAutonomy",
+      "export": true,
+      "doc": "Applies startup autonomy overrides and restores persisted Mission Control toggles across hot-reloads while anchoring fresh research schedules to boot time.",
+      "params": [
+        ["repoRoot", "string"],
+        ["actualPort", "number"],
+        ["preserveToken", "boolean"],
+        ["statePath", "string | undefined"],
+        ["baseState", "OpsUiState"],
+        ["overrides", "{ readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly autoWorkers?: number | undefined; readonly researchIntervalMin?: number | undefined; readonly workerRunFilter?: string | undefined }"]
+      ],
+      "returns": "{ readonly stateFilePath: string; readonly uiState: OpsUiState }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "auto", [".", "baseState", "autonomy"], "OpsAutonomyState"],
+        ["if", ["=", [".", "overrides", "autoDrainWorkers"], false], ["set!", "auto", ["object/spread", "auto", { "autoDrainWorkers": false }]]],
+        ["if", ["=", [".", "overrides", "autoLandBranches"], false], ["set!", "auto", ["object/spread", "auto", { "autoLandBranches": false }]]],
+        ["if", ["=", [".", "overrides", "autoPushMain"], false], ["set!", "auto", ["object/spread", "auto", { "autoPushMain": false }]]],
+        ["if", ["=", [".", "overrides", "autoUpgradeOnCodeChange"], false], ["set!", "auto", ["object/spread", "auto", { "autoUpgradeOnCodeChange": false }]]],
+        ["if", ["!=", [".", "overrides", "researchIntervalMin"], ["undefined"]], ["set!", "auto", ["object/spread", "auto", { "researchIntervalMin": [".", "overrides", "researchIntervalMin"] }]]],
+        ["if", ["!=", [".", "overrides", "workerRunFilter"], ["undefined"]], ["set!", "auto", ["object/spread", "auto", { "workerRunFilter": [".", "overrides", "workerRunFilter"] }]]],
+        ["let", "sfPath", ["quote", ""], "string"],
+        [
+          "if",
+          ["or", "preserveToken", ["!=", "statePath", ["undefined"]]],
+          [
+            "block",
+            ["set!", "sfPath", ["??", "statePath", ["join", "repoRoot", ["quote", ".cache/ops-server"], ["template", ["quote", "state-"], "actualPort", ["quote", ".json"]]]]],
+            ["set!", "auto", ["loadPersistedOpsAutonomy", "sfPath", "auto"]]
+          ]
+        ],
+        ["if", ["and", ["number/greaterThan", [".", "auto", "researchIntervalMin"], 0], ["=", [".", "auto", "lastTriggeredAtMs"], 0]], ["set!", "auto", ["object/spread", "auto", { "lastTriggeredAtMs": [".call", ["global", "Date"], "now"] }]]],
+        ["define", "initAutoWorkers", ["clampAutoWorkerCount", ["??", [".", "overrides", "autoWorkers"], 0]]],
+        ["define", "initConc", ["if", ["number/greaterThan", "initAutoWorkers", 0], ["ts/call", ["global", "String"], "initAutoWorkers"], [".", [".", "baseState", "drafts"], "workerConcurrency"]]],
+        ["define", "nextState", ["object/spread", "baseState", { "autonomy": "auto", "drafts": ["object/spread", [".", "baseState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], [".", "auto", "researchIntervalMin"]], "workerConcurrency": "initConc" }] }]],
+        ["return", { "stateFilePath": "sfPath", "uiState": "nextState" }]
+      ]
+    },
+    {
+      "name": "applyOpsAutonomyAction",
+      "export": true,
+      "doc": "Applies a Mission Control autonomy toggle or interval update action, persists state to disk when configured, and returns the updated OpsUiState plus user notice.",
+      "params": [
+        ["uiState", "OpsUiState"],
+        ["stateFilePath", "string"],
+        ["type", "string"],
+        ["value", "unknown"],
+        ["action", "Record<string, unknown>"]
+      ],
+      "returns": "{ readonly message: string; readonly uiState: OpsUiState }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "auto", [".", "uiState", "autonomy"]],
+        ["let", "nextState", "uiState", "OpsUiState"],
+        ["let", "msg", ["quote", "Updated autonomy settings"], "string"],
+        [
+          "if",
+          ["=", "type", ["quote", "set-auto-drain"]],
+          [
+            "block",
+            ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", "auto", "autoDrainWorkers"]]]]],
+            ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainWorkers": "nextVal" }] }]],
+            ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic queue-draining workers"], ["quote", "Paused automatic queue-draining workers"]]]
+          ],
+          [
+            "if",
+            ["=", "type", ["quote", "set-auto-land"]],
+            [
+              "block",
+              ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", "auto", "autoLandBranches"]]]]],
+              ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoLandBranches": "nextVal" }] }]],
+              ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic branch landing on main"], ["quote", "Paused automatic branch landing"]]]
+            ],
+            [
+              "if",
+              ["=", "type", ["quote", "set-auto-push"]],
+              [
+                "block",
+                ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["not", [".", "auto", "autoPushMain"]]]],
+                ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoPushMain": "nextVal" }] }]],
+                ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic git push origin main after merge-queue landings"], ["quote", "Disabled automatic git push"]]]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "set-auto-upgrade"]],
+                [
+                  "block",
+                  ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["not", [".", "auto", "autoUpgradeOnCodeChange"]]]],
+                  ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoUpgradeOnCodeChange": "nextVal" }] }]],
+                  ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic zero-downtime hot-reload when code updates land"], ["quote", "Paused automatic hot-reload on code upgrades"]]]
+                ],
+                [
+                  "block",
+                  ["define", "isAutoWorkers", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "autoWorkers"]], ["!=", ["index", "action", ["quote", "autoWorkers"]], ["undefined"]]]],
+                  [
+                    "if",
+                    "isAutoWorkers",
+                    [
+                      "block",
+                      ["define", "rawAw", ["ts/call", ["global", "Number"], ["??", ["??", ["index", "action", ["quote", "autoWorkers"]], "value"], 0]]],
+                      ["define", "aw", ["clampAutoWorkerCount", ["if", [".call", ["global", "Number"], "isFinite", "rawAw"], [".call", ["global", "Math"], "floor", "rawAw"], 0]]],
+                      ["define", "nextRf", ["if", ["=", ["typeof", ["index", "action", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "workerRunFilter"]], "string"], [".", "auto", "workerRunFilter"]]],
+                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainWorkers": ["number/greaterThan", "aw", 0], "workerRunFilter": "nextRf" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "workerConcurrency": ["if", ["number/greaterThan", "aw", 0], ["ts/call", ["global", "String"], "aw"], [".", [".", "uiState", "drafts"], "workerConcurrency"]] }] }]],
+                      ["set!", "msg", ["if", ["number/greaterThan", "aw", 0], ["template", ["quote", "Enabled auto-drain worker waves (concurrency="], "aw", ["quote", ")"]], ["quote", "Paused auto-drain worker waves"]]]
+                    ],
+                    [
+                      "block",
+                      ["define", "isMerge", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "mergeSweepIntervalMin"]], ["!=", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["undefined"]]]],
+                      ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["??", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["index", "action", ["quote", "intervalMin"]]], "value"], 0]]],
+                      ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
+                      [
+                        "if",
+                        "isMerge",
+                        [
+                          "block",
+                          ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
+                          ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]]]
+                        ],
+                        [
+                          "block",
+                          ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
+                          ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "nextState", "autonomy"]]],
+        ["return", { "message": "msg", "uiState": "nextState" }]
+      ]
+    },
+    {
+      "name": "syncOpsRoadmapIfChanged",
+      "export": true,
+      "async": true,
+      "doc": "Reloads open research roadmap items only when research/model.json mtime has changed (or once on first boot when research/steps exists).",
+      "params": [
+        ["repoRoot", "string"],
+        ["prevMtime", "number"],
+        ["initStarted", "boolean"],
+        ["roadmapLoading", "boolean"]
+      ],
+      "returns": "Promise<{ readonly changed: boolean; readonly initStarted: boolean; readonly items?: readonly RoadmapCandidateItem[] | undefined; readonly mtime: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "rmPath", ["join", "repoRoot", ["quote", "research/model.json"]]],
+          ["define", "hasModel", ["existsSync", "rmPath"]],
+          ["let", "nextInit", "initStarted", "boolean"],
+          [
+            "if",
+            ["not", "hasModel"],
+            [
+              "block",
+              ["if", ["or", ["not", ["existsSync", ["join", "repoRoot", ["quote", "research/steps"]]]], "initStarted", "roadmapLoading"], ["return", { "changed": false, "initStarted": "initStarted", "mtime": "prevMtime" }]],
+              ["set!", "nextInit", true]
+            ],
+            ["if", ["=", [".", ["statSync", "rmPath"], "mtimeMs"], "prevMtime"], ["return", { "changed": false, "initStarted": "initStarted", "mtime": "prevMtime" }]]
+          ],
+          ["define", "rm", ["ts/await", ["loadResearchRoadmapAsync", "repoRoot"]]],
+          ["define", "nextMtime", ["if", ["existsSync", "rmPath"], [".", ["statSync", "rmPath"], "mtimeMs"], 0]],
+          ["return", { "changed": true, "initStarted": "nextInit", "items": [".", "rm", "items"], "mtime": "nextMtime" }]
+        ],
+        "rmSyncErr",
+        ["return", { "changed": false, "initStarted": "initStarted", "mtime": "prevMtime" }]
+      ]
+    },
+    {
+      "name": "runSupervisedHotReloadLoop",
+      "export": true,
+      "async": true,
+      "doc": "Thin parent supervisor loop that spawns a Lion daemon child and automatically respawns it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection.",
+      "params": [["options", "SupervisedHotReloadOptions"]],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "maxCrashes", ["??", [".", "options", "maxCrashes"], 3]],
+        ["let", "crashCount", 0, "number"],
+        ["let", "stopping", false, "boolean"],
+        ["let", "activeChild", ["null"], "ReturnType<typeof spawn> | null"],
+        [
+          "define",
+          "forwardStop",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["set!", "stopping", true],
+              ["if", ["!=", "activeChild", ["null"]], [".call", "activeChild", "kill", ["quote", "SIGTERM"]]]
+            ]
+          ]
+        ],
+        [".call", ["global", "process"], "on", ["quote", "SIGINT"], "forwardStop"],
+        [".call", ["global", "process"], "on", ["quote", "SIGTERM"], "forwardStop"],
+        [
+          "while",
+          ["not", "stopping"],
+          [
+            "define",
+            "startedAt",
+            [".call", ["global", "Date"], "now"]
+          ],
+          [
+            "define",
+            "childEnv",
+            ["as", ["object/spread", [".", ["global", "process"], "env"], { "LION_HOT_RELOAD_SUPERVISED": ["quote", "1"] }], "NodeJS.ProcessEnv"]
+          ],
+          ["set!", ["index", "childEnv", [".", "options", "childEnvKey"]], ["quote", "1"]],
+          [
+            "define",
+            "exitCode",
+            [
+              "ts/await",
+              [
+                "new",
+                "Promise<number>",
+                [
+                  "lambda",
+                  [["resolve", "(v: number) => void"]],
+                  [
+                    "begin",
+                    ["define", "child", ["spawn", ["quote", "bun"], ["array/make", ["quote", "run"], [".", "options", "entryScript"], ["spread", [".", "options", "argv"]]], { "cwd": ["??", [".", "options", "cwd"], [".call", ["global", "process"], "cwd"]], "env": "childEnv", "stdio": ["quote", "inherit"] }]],
+                    ["set!", "activeChild", "child"],
+                    [".call", "child", "once", ["quote", "exit"], ["lambda", [["code", "number | null"]], ["begin", ["set!", "activeChild", ["null"]], ["ts/call", "resolve", ["??", "code", 1]]]]],
+                    [".call", "child", "once", ["quote", "error"], ["lambda", [], ["begin", ["set!", "activeChild", ["null"]], ["ts/call", "resolve", 1]]]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["if", ["or", "stopping", ["=", "exitCode", 0]], ["block", [".call", ["global", "process"], "off", ["quote", "SIGINT"], "forwardStop"], [".call", ["global", "process"], "off", ["quote", "SIGTERM"], "forwardStop"], ["return", "exitCode"]]],
+          [
+            "if",
+            ["=", "exitCode", "HOT_RELOAD_EXIT_CODE"],
+            [
+              "block",
+              ["set!", "crashCount", 0],
+              [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[hot-reload] "], [".", "options", "label"], ["quote", " drained cleanly (exit 75) — respawning on upgraded code...\n"]]],
+              ["continue"]
+            ]
+          ],
+          ["define", "elapsedMs", ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"]],
+          ["if", ["number/lessThan", "elapsedMs", 5000], ["set!", "crashCount", ["number/add", "crashCount", 1]], ["set!", "crashCount", 1]],
+          [
+            "if",
+            ["number/greaterThanOrEqualTo", "crashCount", "maxCrashes"],
+            [
+              "block",
+              [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[hot-reload] "], [".", "options", "label"], ["quote", " hit crash budget ("], "crashCount", ["quote", "/"], "maxCrashes", ["quote", ") — halting supervisor.\n"]]],
+              [".call", ["global", "process"], "off", ["quote", "SIGINT"], "forwardStop"],
+              [".call", ["global", "process"], "off", ["quote", "SIGTERM"], "forwardStop"],
+              ["return", "exitCode"]
+            ]
+          ],
+          [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[hot-reload] "], [".", "options", "label"], ["quote", " exited with code "], "exitCode", ["quote", " (crash "], "crashCount", ["quote", "/"], "maxCrashes", ["quote", ") — retrying in 2s...\n"]]],
+          ["ts/await", ["new", "Promise<void>", ["lambda", [["r", "() => void"]], ["ts/call", ["global", "setTimeout"], "r", 2000]]]]
+        ],
+        [".call", ["global", "process"], "off", ["quote", "SIGINT"], "forwardStop"],
+        [".call", ["global", "process"], "off", ["quote", "SIGTERM"], "forwardStop"],
+        ["return", 0]
+      ]
+    }
+  ],
+  "theorems": []
+}
