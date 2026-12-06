@@ -63,7 +63,7 @@ export const HYPHENATED_SPEC_HEADS: readonly string[] = ["define-destr", "for-of
 
 const HYPHENATED_SPEC_HEAD_SET: ReadonlySet<string> = new Set(HYPHENATED_SPEC_HEADS);
 
-const CONSTANT_BUILTIN_HEADS: ReadonlySet<string> = new Set([...(SUPPORTED_SPEC_OPERATORS), ".", "?. ", "?.", ".call", "?.call", "index", "as", "typeof", "instanceof", "void", "delete", "spread", "...", "??", "?", "and", "or", "not", "+", "-", "*", "/", "%", "=", "<", "<=", ">", ">=", "in-op", "kv", "prop", "obj", "record", "template", "global", "new", "cond", "else", "begin", "quote", "regex", "undefined", "null", "lambda", "ts/fn", "ts/gen", "ts/async-lambda", "yield", "yield*", "await", "return"]);
+export const CONSTANT_BUILTIN_HEADS: ReadonlySet<string> = new Set([...(SUPPORTED_SPEC_OPERATORS), ".", "?. ", "?.", ".call", "?.call", "index", "as", "typeof", "instanceof", "void", "delete", "spread", "...", "??", "?", "and", "or", "not", "+", "-", "*", "/", "%", "=", "<", "<=", ">", ">=", "in-op", "kv", "prop", "obj", "record", "template", "global", "new", "cond", "else", "begin", "quote", "regex", "undefined", "null", "lambda", "ts/fn", "ts/gen", "ts/async-lambda", "yield", "yield*", "await", "return"]);
 
 const CONTROL_FLOW_HEADS: ReadonlySet<string> = new Set(["break", "continue", "return"]);
 
@@ -788,12 +788,20 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
     }
   }
   for (const c of spec.constants ?? []) {
-    walkSpecExpr(c.value, new Set<string>(), { arities, declaredNames, errors, "inConst": true, "where": `constant ${c.name}` }, false);
+    const cCtx = { arities, declaredNames, errors, "inConst": true, "where": `constant ${c.name}` };
+    if (c.type !== "string") {
+      checkBareNullishLiteral(c.value, cCtx);
+    }
+    walkSpecExpr(c.value, new Set<string>(), cCtx, false);
   }
   for (const cls of spec.classes ?? []) {
     for (const field of cls.fields ?? []) {
       if (field.init !== undefined) {
-        walkSpecExpr(field.init, new Set<string>(), { arities, declaredNames, errors, "inConst": false, "where": `field ${cls.name}.${field.name}` }, false);
+        const fCtx = { arities, declaredNames, errors, "inConst": false, "where": `field ${cls.name}.${field.name}` };
+        if ((field.type !== "string") || (field.optional === true)) {
+          checkBareNullishLiteral(field.init, fCtx);
+        }
+        walkSpecExpr(field.init, new Set<string>(), fCtx, false);
       }
     }
     for (const m of cls.methods ?? []) {
