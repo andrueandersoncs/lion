@@ -1,0 +1,363 @@
+{
+  "sources": [
+    {
+      "id": "hfa-rustc-diagnostics",
+      "url": "https://rustc-dev-guide.rust-lang.org/diagnostics.html",
+      "title": "Rust Compiler Development Guide: Errors and lints",
+      "publisher": "Rust Project",
+      "kind": "primary",
+      "published": 20261206,
+      "for": ["hfa-lead-compiler-ux-and-diagnostics"]
+    },
+    {
+      "id": "hfa-anthropic-effective-agents",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "title": "Building effective agents",
+      "publisher": "Anthropic",
+      "kind": "primary",
+      "published": 20241219,
+      "for": ["hfa-lead-agent-boundary-security"]
+    },
+    {
+      "id": "hfa-google-sre-postmortem",
+      "url": "https://sre.google/sre-book/postmortem-culture/",
+      "title": "Site Reliability Engineering — Chapter 15: Postmortem Culture: Learning from Failure",
+      "publisher": "Google",
+      "kind": "primary",
+      "published": 20170101,
+      "for": ["hfa-lead-postmortem-and-lion-audit"]
+    },
+    {
+      "id": "hfa-owasp-llm02",
+      "url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/",
+      "title": "OWASP Top 10 for LLM Applications — LLM02:2025 Sensitive Information Disclosure",
+      "publisher": "OWASP Foundation",
+      "kind": "primary",
+      "published": 20250101,
+      "for": ["hfa-lead-agent-boundary-security"]
+    },
+    {
+      "id": "hfa-owasp-llm06",
+      "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+      "title": "OWASP Top 10 for LLM Applications — LLM06:2025 Excessive Agency",
+      "publisher": "OWASP Foundation",
+      "kind": "primary",
+      "published": 20250101,
+      "for": ["hfa-lead-agent-boundary-security"]
+    },
+    {
+      "id": "hfa-mcp-tools-spec",
+      "url": "https://modelcontextprotocol.io/specification/2025-03-26/server/tools",
+      "title": "Model Context Protocol Specification (2025-03-26): Server Features — Tools",
+      "publisher": "Model Context Protocol",
+      "kind": "primary",
+      "published": 20250326,
+      "for": ["hfa-lead-agent-boundary-security"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "hfa-s1",
+      "source": "hfa-rustc-diagnostics",
+      "where": "Diagnostic levels",
+      "quote": "emitted when the compiler detects a problem that makes it unable to compile the program, either because the program is invalid or the programmer has decided to make a specific warning into an error.",
+      "says": {
+        "covers": "variadic nullish coalescing folding and exhaustive fixed-arity interop checks in Lion spec compiler and validator",
+        "by": "variadic nullish folding paired with fixed-error interop arity checks and actionable fix diagnostics in the spec compiler",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s2",
+      "source": "hfa-rustc-diagnostics",
+      "where": "Diagnostic levels — help",
+      "quote": "These messages often include a suggestion string and rustc_errors::Applicability confidence level to guide automated source fixes by tools.",
+      "says": {
+        "adopted": "variadic nullish folding paired with fixed-error interop arity checks and actionable fix diagnostics in the spec compiler",
+        "in": "rustc"
+      }
+    },
+    {
+      "id": "hfa-s3",
+      "source": "hfa-rustc-diagnostics",
+      "where": "Diagnostic levels — future-incompatible lints",
+      "quote": "It was decided that making them fixed errors would cause too much breakage, so warnings are instead emitted, and will eventually be turned into fixed (hard) errors.",
+      "says": {
+        "covers": "hfa-c-arity-rollout-existing-spec-breakage",
+        "by": "variadic nullish folding paired with fixed-error interop arity checks and actionable fix diagnostics in the spec compiler",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-s4",
+      "source": "hfa-rustc-diagnostics",
+      "where": "Diagnostic levels — warning",
+      "quote": "Code that is very likely to be incorrect, dangerous, or confusing, but the language technically allows, and is not ready or confident enough to make an error.",
+      "says": {
+        "covers": "silent argument truncation and heuristic-only secret skipping keeping malformed specs green without errors",
+        "by": "silent truncation of extra spec interop arguments and heuristic suppression of short numeric secrets without compile or runtime errors",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s5",
+      "source": "hfa-rustc-diagnostics",
+      "where": "Lints versus fixed diagnostics",
+      "quote": "The user cannot adjust the level of these diagnostics to silence the borrow checker.",
+      "says": {
+        "covers": "hfa-c-silent-truncation-corrupts-spec-semantics",
+        "by": "silent truncation of extra spec interop arguments and heuristic suppression of short numeric secrets without compile or runtime errors",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-s6",
+      "source": "hfa-anthropic-effective-agents",
+      "where": "Appendix 2: Prompt engineering your tools",
+      "quote": "Poka-yoke your tools. Change the arguments so that it is harder to make mistakes.",
+      "says": {
+        "covers": "variadic nullish coalescing folding and exhaustive fixed-arity interop checks in Lion spec compiler and validator",
+        "by": "variadic nullish folding paired with fixed-error interop arity checks and actionable fix diagnostics in the spec compiler",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s7",
+      "source": "hfa-anthropic-effective-agents",
+      "where": "When and how to use frameworks",
+      "quote": "Incorrect assumptions about what's under the hood are a common source of customer error.",
+      "says": {
+        "covers": "verified specs/agent/cli-contract-kernel.lion.json governing agy and claude flags, effort mutual exclusion, and strict MCP isolation across agent and metrics",
+        "by": "single declarative verified AI CLI contract kernel enforcing flag mutual exclusion and hermetic extension minimization across all callers",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s8",
+      "source": "hfa-anthropic-effective-agents",
+      "where": "Agents",
+      "quote": "The autonomous nature of agents means higher costs, and the potential for compounding errors. We recommend extensive testing in sandboxed environments, along with the appropriate guardrails.",
+      "says": {
+        "covers": "property-based AI boundary contract fuzzing and mutation anchors covering CLI mutual exclusion, numeric-nonce redaction, and fail-closed telemetry",
+        "by": "sandboxed property-based boundary fuzzing and SAST/DAST mutation anchors over unified AI CLI and agent host contracts",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s9",
+      "source": "hfa-anthropic-effective-agents",
+      "where": "Agents",
+      "quote": "During execution, it's crucial for the agents to gain “ground truth” from the environment at each step (such as tool call results or code execution) to assess its progress.",
+      "says": {
+        "covers": "fail-closed dogfood-runner telemetry emitting terminal result status only after failedActs reconciliation and surfacing seedMemory failures",
+        "by": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s10",
+      "source": "hfa-anthropic-effective-agents",
+      "where": "When (and when not) to use agents",
+      "quote": "Agentic systems often trade latency and cost for better task performance, and you should consider when this tradeoff makes sense.",
+      "says": {
+        "covers": "hfa-c-fuzz-and-mutation-ci-runtime-budget",
+        "by": "sandboxed property-based boundary fuzzing and SAST/DAST mutation anchors over unified AI CLI and agent host contracts",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-s11",
+      "source": "hfa-anthropic-effective-agents",
+      "where": "Summary",
+      "quote": "Frameworks can help you get started quickly, but don't hesitate to reduce abstraction layers and build with basic components as you move to production.",
+      "says": {
+        "covers": "hfa-c-duplicated-adapter-shims-drift",
+        "by": "duplicated per-adapter CLI flag builders and unwired standalone redaction helpers across models.ts, agent-runner.ts, and diagnostics.ts",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-s12",
+      "source": "hfa-anthropic-effective-agents",
+      "where": "Summary",
+      "quote": "Carefully craft your agent-computer interface (ACI) through thorough tool documentation and testing .",
+      "says": {
+        "adopted": "sandboxed property-based boundary fuzzing and SAST/DAST mutation anchors over unified AI CLI and agent host contracts",
+        "in": "Anthropic SWE-bench agent"
+      }
+    },
+    {
+      "id": "hfa-s13",
+      "source": "hfa-google-sre-postmortem",
+      "where": "Introduction",
+      "quote": "Unless we have some formalized process of learning from these incidents in place, they may recur ad infinitum.",
+      "says": {
+        "covers": "typed friction-class closure policy gate requiring structural invariants or explicit waivers for high-friction areas with >= 4 lessons and accurate ai domain routing",
+        "by": "typed postmortem-to-invariant closure gate requiring systemic prevention for high-friction areas plus canonical ai signal domain routing",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s14",
+      "source": "hfa-google-sre-postmortem",
+      "where": "Google's Postmortem Philosophy",
+      "quote": "You can’t \"fix\" people, but you can fix systems and processes to better support people making the right choices when designing and maintaining complex systems.",
+      "says": {
+        "adopted": "typed postmortem-to-invariant closure gate requiring systemic prevention for high-friction areas plus canonical ai signal domain routing",
+        "in": "Google SRE"
+      }
+    },
+    {
+      "id": "hfa-s15",
+      "source": "hfa-google-sre-postmortem",
+      "where": "Google's Postmortem Philosophy",
+      "quote": "The postmortem process does present an inherent cost in terms of time or effort, so we are deliberate in choosing when to write one.",
+      "says": {
+        "covers": "hfa-c-postmortem-and-invariant-authoring-overhead",
+        "by": "typed postmortem-to-invariant closure gate requiring systemic prevention for high-friction areas plus canonical ai signal domain routing",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-s16",
+      "source": "hfa-google-sre-postmortem",
+      "where": "Conclusion and Ongoing Improvements",
+      "quote": "These tools help us identify common themes and areas for improvement across product boundaries.",
+      "says": {
+        "covers": "typed friction-class closure policy gate requiring structural invariants or explicit waivers for high-friction areas with >= 4 lessons and accurate ai domain routing",
+        "by": "typed postmortem-to-invariant closure gate requiring systemic prevention for high-friction areas plus canonical ai signal domain routing",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s17",
+      "source": "hfa-owasp-llm02",
+      "where": "Overview",
+      "quote": "Adding restrictions within the system prompt about data types that the LLM should return can provide mitigation against sensitive information disclosure. However, such restrictions may not always be honored and could be bypassed via prompt injection or other methods.",
+      "says": {
+        "covers": "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText",
+        "by": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s18",
+      "source": "hfa-owasp-llm02",
+      "where": "Prevention and Mitigation Strategies — Tokenization and Redaction",
+      "quote": "Techniques like pattern matching can detect and redact confidential content before processing.",
+      "says": {
+        "adopted": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success",
+        "in": "OWASP LLM02:2025 guidance"
+      }
+    },
+    {
+      "id": "hfa-s19",
+      "source": "hfa-owasp-llm02",
+      "where": "Prevention and Mitigation Strategies — Secure System Configuration",
+      "quote": "Follow guidelines like “OWASP API8:2023 Security Misconfiguration” to prevent leaking sensitive information through error messages or configuration details.",
+      "says": {
+        "covers": "hfa-c-over-redaction-of-benign-short-numbers",
+        "by": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-s20",
+      "source": "hfa-owasp-llm06",
+      "where": "Prevention and Mitigation Strategies — Minimize extensions",
+      "quote": "Limit the extensions that LLM agents are allowed to call to only the minimum necessary.",
+      "says": {
+        "covers": "verified specs/agent/cli-contract-kernel.lion.json governing agy and claude flags, effort mutual exclusion, and strict MCP isolation across agent and metrics",
+        "by": "single declarative verified AI CLI contract kernel enforcing flag mutual exclusion and hermetic extension minimization across all callers",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s21",
+      "source": "hfa-owasp-llm06",
+      "where": "Prevention and Mitigation Strategies — Complete mediation",
+      "quote": "Enforce the complete mediation principle so that all requests made to downstream systems via extensions are validated against security policies.",
+      "says": {
+        "covers": "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText",
+        "by": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s22",
+      "source": "hfa-owasp-llm06",
+      "where": "Prevention and Mitigation Strategies — Sanitise LLM inputs and outputs",
+      "quote": "Use Static Application Security Testing (SAST) and Dynamic and Interactive application testing (DAST, IAST) in development pipelines.",
+      "says": {
+        "covers": "property-based AI boundary contract fuzzing and mutation anchors covering CLI mutual exclusion, numeric-nonce redaction, and fail-closed telemetry",
+        "by": "sandboxed property-based boundary fuzzing and SAST/DAST mutation anchors over unified AI CLI and agent host contracts",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s23",
+      "source": "hfa-owasp-llm06",
+      "where": "Common Examples of Risks — Excessive Functionality",
+      "quote": "An extension may have been trialled during a development phase and dropped in favor of a better alternative, but the original plugin remains available to the LLM agent.",
+      "says": {
+        "covers": "hfa-c-external-cli-upstream-flag-drift",
+        "by": "single declarative verified AI CLI contract kernel enforcing flag mutual exclusion and hermetic extension minimization across all callers",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-s24",
+      "source": "hfa-mcp-tools-spec",
+      "where": "Error Handling",
+      "quote": "Tool Execution Errors : Reported in tool results with isError: true :",
+      "says": {
+        "covers": "fail-closed dogfood-runner telemetry emitting terminal result status only after failedActs reconciliation and surfacing seedMemory failures",
+        "by": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s25",
+      "source": "hfa-mcp-tools-spec",
+      "where": "Security Considerations",
+      "quote": "Sanitize tool outputs",
+      "says": {
+        "covers": "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText",
+        "by": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s26",
+      "source": "hfa-mcp-tools-spec",
+      "where": "Data Types — Tool",
+      "quote": "For trust & safety and security, clients MUST consider tool annotations to be untrusted unless they come from trusted servers.",
+      "says": {
+        "covers": "verified specs/agent/cli-contract-kernel.lion.json governing agy and claude flags, effort mutual exclusion, and strict MCP isolation across agent and metrics",
+        "by": "single declarative verified AI CLI contract kernel enforcing flag mutual exclusion and hermetic extension minimization across all callers",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-s27",
+      "source": "hfa-mcp-tools-spec",
+      "where": "Protocol Messages — Calling Tools",
+      "quote": "Each tool is uniquely identified by a name and includes metadata describing its schema.",
+      "says": {
+        "adopted": "single declarative verified AI CLI contract kernel enforcing flag mutual exclusion and hermetic extension minimization across all callers",
+        "in": "Model Context Protocol 2025-03-26"
+      }
+    },
+    {
+      "id": "hfa-s28",
+      "source": "hfa-mcp-tools-spec",
+      "where": "Security Considerations",
+      "quote": "Validate tool results before passing to LLM",
+      "says": {
+        "covers": "host-universal tool-call ID disambiguation in AgentHost preventing silent act_done collisions across non-CLI adapters",
+        "by": "existing spec-grammar-rules validator, modular external-cli-contracts policy, and AgentHost turn-scoped tool-call ID disambiguation",
+        "is": true
+      }
+    }
+  ]
+}
