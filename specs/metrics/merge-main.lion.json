@@ -3396,6 +3396,93 @@
     },
     {
       "body": [
+        "or",
+        [
+          "=",
+          "file",
+          [
+            "quote",
+            "packages/cli/src/index.ts"
+          ]
+        ],
+        [
+          "=",
+          "file",
+          [
+            "quote",
+            "policy/spec-targets.json"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "file",
+          [
+            "quote",
+            "packages/core/src/"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "file",
+          [
+            "quote",
+            "packages/examples/"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "file",
+          [
+            "quote",
+            "packages/site-runtime/"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "file",
+          [
+            "quote",
+            "packages/ui/src/"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "file",
+          [
+            "quote",
+            "policy/invariants/"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "file",
+          [
+            "quote",
+            "research/"
+          ]
+        ],
+        [
+          "string/startsWith",
+          "file",
+          [
+            "quote",
+            "specs/"
+          ]
+        ]
+      ],
+      "doc": "Returns true when a changed repository path is an input to `bun run --cwd packages/site-runtime artifacts` (examples, site-runtime, UI/core sources, CLI registry, policy invariants, spec manifest, specs, or research corpus).",
+      "export": true,
+      "name": "isArtifactSourcePath",
+      "params": [
+        [
+          "file",
+          "string"
+        ]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
         "begin",
         [
           "define",
@@ -3488,6 +3575,41 @@
         ],
         [
           "define",
+          "needsArtifacts",
+          [
+            "or",
+            [
+              "or",
+              [
+                ".",
+                "actions",
+                "artifacts"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "input",
+                  "changedFiles"
+                ],
+                "some",
+                "isArtifactGeneratedPath"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "input",
+                "changedFiles"
+              ],
+              "some",
+              "isArtifactSourcePath"
+            ]
+          ]
+        ],
+        [
+          "define",
           "needsBuild",
           [
             ".call",
@@ -3528,17 +3650,9 @@
           [
             "or",
             [
-              "or",
-              [
-                ".",
-                "actions",
-                "docs"
-              ],
-              [
-                ".",
-                "actions",
-                "artifacts"
-              ]
+              ".",
+              "actions",
+              "docs"
             ],
             [
               ".call",
@@ -3645,6 +3759,7 @@
           {
             "generatedPathsToStage": "allGenerated",
             "handwrittenConflicts": "handwritten",
+            "needsArtifacts": "needsArtifacts",
             "needsBuild": "needsBuild",
             "needsDocs": "needsDocs",
             "needsExtract": "needsExtract",
@@ -3816,6 +3931,26 @@
               [
                 "quote",
                 "Run `bun run docs` (doc outputs conflicted or merged)"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "plan",
+            "needsArtifacts"
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "actions",
+              "push",
+              [
+                "quote",
+                "Run `bun run --cwd packages/site-runtime artifacts` (site artifact sources or outputs merged)"
               ]
             ]
           ]
@@ -4371,7 +4506,118 @@
   ],
   "module": "metrics-merge-main",
   "target": "packages/metrics/src/merge-main.ts",
-  "theorems": [],
+  "theorems": [
+    {
+      "kind": "prove",
+      "name": "isArtifactSourcePath matches site-runtime artifact inputs and rejects unrelated repository paths",
+      "goal": [
+        "and",
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "packages/examples/capability-atlas.json"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "packages/site-runtime/build-artifacts.ts"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "packages/ui/src/styles.css"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "packages/core/src/modules/db.ts"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "packages/cli/src/index.ts"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "policy/spec-targets.json"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "policy/invariants/spec-targets.json"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "research/runs/demo/report.md"
+          ]
+        ],
+        [
+          "isArtifactSourcePath",
+          [
+            "quote",
+            "specs/metrics/merge-main.lion.json"
+          ]
+        ],
+        [
+          "not",
+          [
+            "isArtifactSourcePath",
+            [
+              "quote",
+              "docs-model/pages/reference/core.json"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isArtifactSourcePath",
+            [
+              "quote",
+              "history/notes/example.json"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isArtifactSourcePath",
+            [
+              "quote",
+              "packages/metrics/merge-main.ts"
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "isArtifactSourcePath",
+            [
+              "quote",
+              "packages/agent/src/index.ts"
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
   "tier": "compiled-module",
   "imports": [
     {
@@ -4404,6 +4650,7 @@
     {
       "from": "./merge-driver.ts",
       "names": [
+        "isArtifactGeneratedPath",
         "regenActionsFor",
         "resolveGitDir"
       ]
@@ -4421,7 +4668,7 @@
     "MergeBlocker": "{\n  readonly code: MergeBlockerCode;\n  readonly detail: string;\n}",
     "MergeReadiness": "{\n  readonly blockers: readonly MergeBlocker[];\n  readonly ready: boolean;\n}",
     "MergeMainCliOptions": "{\n  readonly checkOnly: boolean;\n  readonly continueMerge: boolean;\n  readonly maxRetries: number;\n  readonly traceUnmapped: boolean;\n  readonly waitSeconds: number;\n}",
-    "PreCommitMergeRegenPlan": "{\n  readonly generatedPathsToStage: readonly string[];\n  readonly handwrittenConflicts: readonly string[];\n  readonly needsBuild: boolean;\n  readonly needsDocs: boolean;\n  readonly needsExtract: boolean;\n  readonly needsHistory: boolean;\n  readonly needsInstall: boolean;\n  readonly needsReanchor: boolean;\n}",
+    "PreCommitMergeRegenPlan": "{\n  readonly generatedPathsToStage: readonly string[];\n  readonly handwrittenConflicts: readonly string[];\n  readonly needsArtifacts: boolean;\n  readonly needsBuild: boolean;\n  readonly needsDocs: boolean;\n  readonly needsExtract: boolean;\n  readonly needsHistory: boolean;\n  readonly needsInstall: boolean;\n  readonly needsReanchor: boolean;\n}",
     "LiftedMergeClobber": "{\n  readonly specPath: string;\n  readonly targetPath: string;\n}"
   },
   "types": {

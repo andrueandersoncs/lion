@@ -20,6 +20,7 @@ import { assertWorktreeGitHealthy, gitEnvForCwd } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  isArtifactGeneratedPath,
   isDocGeneratedPath,
   resolveGitDir,
   syncVitestCacheWithLockfile,
@@ -201,14 +202,20 @@ const resolveAutoMergeableConflicts = (
   return remaining;
 };
 
-const runPreCommitRegenSteps = (
+export const buildPreCommitRegenSteps = (
   plan: ReturnType<typeof planPreCommitMergeRegen>
-): boolean => {
-  const steps: {
-    readonly args: readonly string[];
-    readonly message: string;
-    readonly run: boolean;
-  }[] = [
+): readonly {
+  readonly args: readonly string[];
+  readonly message: string;
+  readonly run: boolean;
+}[] => {
+  const runFullBuild =
+    plan.needsBuild &&
+    (plan.needsArtifacts ||
+      plan.needsDocs ||
+      plan.needsHistory ||
+      plan.needsReanchor);
+  return [
     {
       args: ["install", "--frozen-lockfile"],
       message:
@@ -224,10 +231,8 @@ const runPreCommitRegenSteps = (
     {
       args: ["run", "build"],
       message:
-        "Rebuilding workspace before regenerating merged docs/history/mutation outputs...",
-      run:
-        plan.needsBuild &&
-        (plan.needsDocs || plan.needsHistory || plan.needsReanchor),
+        "Rebuilding workspace before regenerating merged docs/artifacts/history/mutation outputs...",
+      run: runFullBuild,
     },
     {
       args: ["run", "mutate", "--reanchor", "--write"],
@@ -241,12 +246,22 @@ const runPreCommitRegenSteps = (
       run: plan.needsDocs,
     },
     {
+      args: ["run", "--cwd", "packages/site-runtime", "artifacts"],
+      message: "Regenerating site artifacts before merge commit...",
+      run: plan.needsArtifacts,
+    },
+    {
       args: ["run", "history", "write"],
       message: "Regenerating history outputs before merge commit...",
       run: plan.needsHistory,
     },
   ];
-  for (const step of steps) {
+};
+
+const runPreCommitRegenSteps = (
+  plan: ReturnType<typeof planPreCommitMergeRegen>
+): boolean => {
+  for (const step of buildPreCommitRegenSteps(plan)) {
     if (!step.run) {
       continue;
     }
@@ -270,12 +285,13 @@ const runPreCommitRegenSteps = (
   return true;
 };
 
-const collectDocOutputsToStage = (
-  generatedTargets: ReadonlySet<string>
+const collectOutputsToStage = (
+  generatedTargets: ReadonlySet<string>,
+  matches: (file: string) => boolean
 ): readonly string[] => {
   const out = new Set<string>();
   for (const file of generatedTargets) {
-    if (isDocGeneratedPath(file) && existsSync(join(REPOSITORY, file))) {
+    if (matches(file) && existsSync(join(REPOSITORY, file))) {
       out.add(file);
     }
   }
@@ -284,7 +300,7 @@ const collectDocOutputsToStage = (
     ...gitLines(REPOSITORY, ["ls-files", "--others", "--exclude-standard"]),
   ];
   for (const file of dirty) {
-    if (isDocGeneratedPath(file)) {
+    if (matches(file)) {
       out.add(file);
     }
   }
@@ -459,7 +475,18 @@ const finalizeStagedMerge = (
     toStage.add("packages/metrics/src/mutations.ts");
   }
   if (plan.needsDocs) {
-    for (const file of collectDocOutputsToStage(generatedTargets)) {
+    for (const file of collectOutputsToStage(
+      generatedTargets,
+      isDocGeneratedPath
+    )) {
+      toStage.add(file);
+    }
+  }
+  if (plan.needsArtifacts) {
+    for (const file of collectOutputsToStage(
+      generatedTargets,
+      isArtifactGeneratedPath
+    )) {
       toStage.add(file);
     }
   }

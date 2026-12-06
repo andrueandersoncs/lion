@@ -3,13 +3,14 @@
  * Pure worktree inspection and readiness planning helpers for `bun run merge-main`. Prevents concurrent worktree agents from colliding on the `main` worktree when another session holds an active `MERGE_HEAD`, `REBASE_HEAD`, `CHERRY_PICK_HEAD`, `index.lock`, or uncommitted files.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isArtifactSourcePath matches site-runtime artifact inputs and rejects unrelated repository paths (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
-import { regenActionsFor, resolveGitDir } from "./merge-driver.ts";
+import { isArtifactGeneratedPath, regenActionsFor, resolveGitDir } from "./merge-driver.ts";
 import { classifyConflicts } from "./regen.ts";
 
 export interface WorktreeEntry {
@@ -50,6 +51,7 @@ export interface MergeMainCliOptions {
 export interface PreCommitMergeRegenPlan {
   readonly generatedPathsToStage: readonly string[];
   readonly handwrittenConflicts: readonly string[];
+  readonly needsArtifacts: boolean;
   readonly needsBuild: boolean;
   readonly needsDocs: boolean;
   readonly needsExtract: boolean;
@@ -533,6 +535,10 @@ export const isDocSourcePath = (file: string): boolean =>
 const isHistorySourcePath = (file: string): boolean =>
   HISTORY_SOURCE_FILES.has(file) || HISTORY_SOURCE_PREFIXES.some(((prefix) => file.startsWith(prefix)));
 
+/** Returns true when a changed repository path is an input to `bun run --cwd packages/site-runtime artifacts` (examples, site-runtime, UI/core sources, CLI registry, policy invariants, spec manifest, specs, or research corpus). */
+export const isArtifactSourcePath = (file: string): boolean =>
+  (file === "packages/cli/src/index.ts") || (file === "policy/spec-targets.json") || (file).startsWith("packages/core/src/") || (file).startsWith("packages/examples/") || (file).startsWith("packages/site-runtime/") || (file).startsWith("packages/ui/src/") || (file).startsWith("policy/invariants/") || (file).startsWith("research/") || (file).startsWith("specs/");
+
 export const planPreCommitMergeRegen = (input: {
   readonly buildPrefixes?: readonly string[];
   readonly changedFiles: readonly string[];
@@ -547,13 +553,14 @@ export const planPreCommitMergeRegen = (input: {
   const allGenerated = ([...(new Set([...(generated), ...(input.sentinelPaths)]))]).sort();
   const actions = regenActionsFor(allGenerated);
   const buildPrefixes = input.buildPrefixes ?? DEFAULT_BUILD_TRIGGER_PREFIXES;
+  const needsArtifacts = (actions.artifacts || input.changedFiles.some(isArtifactGeneratedPath)) || input.changedFiles.some(isArtifactSourcePath);
   const needsBuild = input.changedFiles.some(((file) => buildPrefixes.some(((prefix) => file.startsWith(prefix)))));
-  const needsDocs = (actions.docs || actions.artifacts) || input.changedFiles.some(isDocSourcePath);
+  const needsDocs = actions.docs || input.changedFiles.some(isDocSourcePath);
   const needsExtract = ([...(input.changedFiles), ...(allGenerated)]).some(((file) => isSpecExtractTriggerPath(file, input.specTargets)));
   const needsHistory = actions.history || input.changedFiles.some(isHistorySourcePath);
   const needsInstall = input.changedFiles.some(isDependencyManifestPath);
   const needsReanchor = input.changedFiles.some(isMutationAnchorSourcePath);
-  return { "generatedPathsToStage": allGenerated, "handwrittenConflicts": handwritten, needsBuild, needsDocs, needsExtract, needsHistory, needsInstall, needsReanchor };
+  return { "generatedPathsToStage": allGenerated, "handwrittenConflicts": handwritten, needsArtifacts, needsBuild, needsDocs, needsExtract, needsHistory, needsInstall, needsReanchor };
 };
 
 export const formatConflictRecoveryChecklist = (plan: PreCommitMergeRegenPlan): readonly string[] => {
@@ -586,6 +593,11 @@ export const formatConflictRecoveryChecklist = (plan: PreCommitMergeRegenPlan): 
   if (plan.needsDocs) {
     {
       actions.push("Run `bun run docs` (doc outputs conflicted or merged)");
+    }
+  }
+  if (plan.needsArtifacts) {
+    {
+      actions.push("Run `bun run --cwd packages/site-runtime artifacts` (site artifact sources or outputs merged)");
     }
   }
   if (plan.needsHistory) {

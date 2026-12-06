@@ -3,12 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
+import { buildPreCommitRegenSteps } from "../../merge-main.ts";
 import { STATIC_GENERATED_FILES } from "../generated-paths.ts";
 import {
   classifyPostMergeDirtyFiles,
   DEFAULT_MERGE_RETRIES,
   decideFastForwardRetry,
   discoverBuiltPackagePrefixes,
+  isArtifactSourcePath,
   isDependencyManifestPath,
   isDocSourcePath,
   isMutationAnchorSourcePath,
@@ -457,5 +459,113 @@ describe("merge-main CLI parsing, retry transitions, and pre-commit regen planni
       expect(plan.needsExtract).toBe(extractKind !== "none");
     },
     { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsArtifacts and schedules site-runtime artifacts step when artifact outputs or inputs merge without a full build",
+    {
+      inputKind: Arbitrary.schema(
+        Schema.Literals([
+          "none",
+          "research",
+          "policy-invariant",
+          "spec-targets",
+          "ui-css",
+          "examples",
+          "site-runtime",
+          "cli-index",
+          "specs",
+          "docs-only",
+        ])
+      ),
+      outputChannel: Arbitrary.schema(
+        Schema.Literals(["none", "conflicted", "sentinel", "changed"])
+      ),
+      outputKind: Arbitrary.schema(
+        Schema.Literals([
+          "capability-atlas-json",
+          "docs-artifact-html",
+          "playground-html",
+          "research-html",
+          "view-html",
+        ])
+      ),
+      stem: branchName,
+    },
+    ({ inputKind, outputChannel, outputKind, stem }) => {
+      const inputPaths: Record<typeof inputKind, string> = {
+        "cli-index": "packages/cli/src/index.ts",
+        "docs-only": `docs-model/pages/reference/${stem}.json`,
+        examples: `packages/examples/${stem}.json`,
+        none: `packages/metrics/src/${stem}.ts`,
+        "policy-invariant": `policy/invariants/${stem}.json`,
+        research: `research/runs/${stem}/report.md`,
+        "site-runtime": `packages/site-runtime/src/${stem}.ts`,
+        "spec-targets": "policy/spec-targets.json",
+        specs: `specs/metrics/${stem}.lion.json`,
+        "ui-css": "packages/ui/src/styles.css",
+      };
+      const outputPaths: Record<typeof outputKind, string> = {
+        "capability-atlas-json": "packages/examples/capability-atlas.json",
+        "docs-artifact-html": `docs/artifacts/${stem}.html`,
+        "playground-html": "docs/playground.html",
+        "research-html": "docs/research.html",
+        "view-html": "docs/view.html",
+      };
+      const inputFile = inputPaths[inputKind];
+      const outputFile = outputPaths[outputKind];
+
+      const isArtifactInput = inputKind !== "none" && inputKind !== "docs-only";
+      expect(isArtifactSourcePath(inputFile)).toBe(isArtifactInput);
+
+      const changedFiles = [
+        inputFile,
+        ...(outputChannel === "changed" ? [outputFile] : []),
+      ];
+      const conflicted = outputChannel === "conflicted" ? [outputFile] : [];
+      const sentinelPaths = outputChannel === "sentinel" ? [outputFile] : [];
+
+      const plan = planPreCommitMergeRegen({
+        changedFiles,
+        conflicted,
+        generatedTargets: new Set([...STATIC_GENERATED_FILES, outputFile]),
+        sentinelPaths,
+      });
+
+      const expectedNeedsArtifacts =
+        isArtifactInput || outputChannel !== "none";
+      expect(plan.needsArtifacts).toBe(expectedNeedsArtifacts);
+      expect(plan.handwrittenConflicts).toEqual([]);
+
+      const activeSteps = buildPreCommitRegenSteps(plan)
+        .filter((step) => step.run)
+        .map((step) => step.args.join(" "));
+      expect(
+        activeSteps.includes("run --cwd packages/site-runtime artifacts")
+      ).toBe(expectedNeedsArtifacts);
+
+      const expectedNeedsBuild =
+        inputKind === "ui-css" ||
+        inputKind === "examples" ||
+        inputKind === "site-runtime" ||
+        inputKind === "cli-index" ||
+        inputKind === "specs" ||
+        (outputChannel === "changed" && outputKind === "capability-atlas-json");
+      expect(plan.needsBuild).toBe(expectedNeedsBuild);
+      expect(activeSteps.includes("run build")).toBe(expectedNeedsBuild);
+
+      if (expectedNeedsArtifacts && !expectedNeedsBuild) {
+        expect(activeSteps).toContain(
+          "run --cwd packages/site-runtime artifacts"
+        );
+        expect(activeSteps).not.toContain("run build");
+      }
+      if (expectedNeedsArtifacts && expectedNeedsBuild) {
+        expect(activeSteps.indexOf("run build")).toBeLessThan(
+          activeSteps.indexOf("run --cwd packages/site-runtime artifacts")
+        );
+      }
+    },
+    { arbitrary: { runs: 80 } }
   );
 });
