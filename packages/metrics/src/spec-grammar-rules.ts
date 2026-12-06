@@ -547,8 +547,6 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
     ctx.errors.push(`${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`);
   } else if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
     ctx.errors.push(`${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`);
-  } else if (((head === ".") || (head === "?.")) && (expr.length !== 3)) {
-    ctx.errors.push(`${ctx.where}: "${head}" takes exactly 2 arguments (object, property), got ${expr.length - 1}`);
   } else if (genericMatch !== null) {
     {
       const fnName = genericMatch[1];
