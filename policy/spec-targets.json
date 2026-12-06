@@ -45,6 +45,14 @@
       "target": "packages/agent/src/harness-permissions-kernel.ts"
     },
     {
+      "spec": "specs/agent/headless.lion.json",
+      "target": "packages/agent/src/headless.ts"
+    },
+    {
+      "spec": "specs/agent/lib.lion.json",
+      "target": "packages/agent/src/lib.ts"
+    },
+    {
       "spec": "specs/agent/meta-optimize.lion.json",
       "target": "packages/agent/src/meta-optimize.ts"
     },
@@ -2297,6 +2305,8 @@
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
     "packages/agent/src/harness-permissions-kernel.ts",
+    "packages/agent/src/headless.ts",
+    "packages/agent/src/lib.ts",
     "packages/agent/src/meta-optimize.ts",
     "packages/agent/src/model-helpers.ts",
     "packages/agent/src/models.ts",

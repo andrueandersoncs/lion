@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/unified-headless-lion-agent-workers-and-evals.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Our repository-wide dogfooding audit (<code>research/runs/dogfooding/report.md</code>, backed by a kernel-verified proof of comprehensiveness over all 4,424 tracked files) overturned the assumption that Lion's own <code>@lionlang/agent</code> was already powering repository automation cleanly: <code>packages/agent/package.json</code> had no <code>exports</code> or <code>bin</code>, <code>packages/agent/src/index.ts</code> unconditionally launched OpenTUI, <code>packages/metrics</code> fragmented CLI spawns across four separate sites with relative <code>../../agent/src/</code> imports, Mission Control restricted <code>researchRunner</code> to <code>agy</code>, and <code>research-runner.ts</code> never invoked a quarantined agent or <code>evaluateAntiSlopGate</code>.</p>
+<p>Our repository-wide dogfooding audit (<code>research/runs/dogfooding/report.md</code>, backed by a kernel-verified proof of comprehensiveness over all 4,424 tracked files) overturned the assumption that Lion&#39;s own <code>@lionlang/agent</code> was already powering repository automation cleanly: <code>packages/agent/package.json</code> had no <code>exports</code> or <code>bin</code>, <code>packages/agent/src/index.ts</code> unconditionally launched OpenTUI, <code>packages/metrics</code> fragmented CLI spawns across four separate sites with relative <code>../../agent/src/</code> imports, Mission Control restricted <code>researchRunner</code> to <code>agy</code>, and <code>research-runner.ts</code> never invoked a quarantined agent or <code>evaluateAntiSlopGate</code>.</p>
 <p>We resolved the entire class in one unified pass — strictly outside <code>@lionlang/core</code> (<code>0</code> core LOC touched), extracted from declarative Lion specs under the 100-LOC host boundary ceiling for <code>@lionlang/agent</code>, and backed by standalone formal (<code>proof/prove</code>, <code>proof/bounds</code>, <code>proof/smt</code>) and TLA+ (<code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/liveness</code>, <code>proof/refines</code>) proofs.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Zero changes to @lionlang/core</div></div>
@@ -154,14 +154,14 @@
 </div>
 <h2 id="1-exported-lionlang-agent-workspace-library-headless-cli">1. Exported @lionlang/agent Workspace Library &amp; Headless CLI</h2>
 <p><code>packages/agent/package.json</code> now exports a side-effect-free library surface (<code>.</code>, <code>./headless</code>, <code>./dogfood-runner</code>, <code>./models</code>, <code>./runtime</code>, <code>./governance</code>, <code>./board</code>, <code>./board-sqlite</code>, <code>./workflow-compiler</code>, <code>./*</code>) and a <code>lion-agent</code> CLI <code>bin</code> (<code>./src/headless.ts</code>) extracted from <code>specs/agent/headless.lion.json</code> and <code>specs/agent/lib.lion.json</code>.</p>
-<p><code>packages/agent/src/index.ts</code> (70 LOC, strictly within the 100-LOC <code>package_host_loc_ceiling</code>) checks <code>isHeadlessCliInvocation(process.argv.slice(2))</code> before ever calling <code>OpenTUI.createCliRenderer(...)</code>, so <code>-p</code>, <code>--prompt</code>, <code>--headless</code>, <code>--quarantined</code>, and <code>--help</code> run headlessly without touching the terminal renderer. <code>formatHeadlessAgentJsonOutput</code> emits a Claude-compatible <code>{ type: "result", subtype, is_error, result, duration_ms, total_cost_usd, num_turns, modelUsage, atif }</code> JSON envelope parsed losslessly by existing graders.</p>
+<p><code>packages/agent/src/index.ts</code> (70 LOC, strictly within the 100-LOC <code>package_host_loc_ceiling</code>) checks <code>isHeadlessCliInvocation(process.argv.slice(2))</code> before ever calling <code>OpenTUI.createCliRenderer(...)</code>, so <code>-p</code>, <code>--prompt</code>, <code>--headless</code>, <code>--quarantined</code>, and <code>--help</code> run headlessly without touching the terminal renderer. <code>formatHeadlessAgentJsonOutput</code> emits a Claude-compatible <code>{ type: &quot;result&quot;, subtype, is_error, result, duration_ms, total_cost_usd, num_turns, modelUsage, atif }</code> JSON envelope parsed losslessly by existing graders.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Headless and zero-tool quarantined @lionlang/agent CLI invocations</div><div class="code-block terminal"><pre><code># Run @lionlang/agent headlessly with JSON + ATIF output
-bun packages/agent/src/headless.ts -p "Audit specs/" --output-format json --max-turns 10
+bun packages/agent/src/headless.ts -p &quot;Audit specs/&quot; --output-format json --max-turns 10
 
 # Run in zero-tool quarantined mode (empty in-memory workspace, shell disabled, all privileged tools blocked)
-bun packages/agent/src/headless.ts -p "Extract verbatim quotes" --quarantined --output-format json</code></pre></div></div>
+bun packages/agent/src/headless.ts -p &quot;Extract verbatim quotes&quot; --quarantined --output-format json</code></pre></div></div>
 <h2 id="2-unified-lion-agent-runner-across-workers-evals-and-mission-control">2. Unified lion-agent Runner Across Workers, Evals, and Mission Control</h2>
-<p><code>@lionlang/metrics</code> now depends on <code>@lionlang/agent</code> via <code>workspace:*</code> with zero relative <code>../../agent/src/</code> imports in <code>agent-runner.ts</code> or <code>jaz-eval-cli.ts</code>. In <code>specs/metrics/agent-runner.lion.json</code>, <code>AgentRunnerKind</code> promotes <code>"lion-agent"</code> alongside <code>"lion"</code>, <code>"agy"</code>, <code>"claude"</code>, and <code>"cmd"</code> (preserving paired external baselines per guardrail <code>df-c-agent-dogfood-baseline-and-ceiling</code>), adds hyphenated <code>"edit-file"</code> and <code>"write-file"</code> to <code>isEditToolName</code>, and fixes a real bug where <code>resolveAgentBinary("lion")</code> previously fell through to <code>which claude</code> — breaking <code>bun run proc-eval --agents --runner lion</code> on machines without <code>claude</code> on <code>PATH</code>.</p>
+<p><code>@lionlang/metrics</code> now depends on <code>@lionlang/agent</code> via <code>workspace:*</code> with zero relative <code>../../agent/src/</code> imports in <code>agent-runner.ts</code> or <code>jaz-eval-cli.ts</code>. In <code>specs/metrics/agent-runner.lion.json</code>, <code>AgentRunnerKind</code> promotes <code>&quot;lion-agent&quot;</code> alongside <code>&quot;lion&quot;</code>, <code>&quot;agy&quot;</code>, <code>&quot;claude&quot;</code>, and <code>&quot;cmd&quot;</code> (preserving paired external baselines per guardrail <code>df-c-agent-dogfood-baseline-and-ceiling</code>), adds hyphenated <code>&quot;edit-file&quot;</code> and <code>&quot;write-file&quot;</code> to <code>isEditToolName</code>, and fixes a real bug where <code>resolveAgentBinary(&quot;lion&quot;)</code> previously fell through to <code>which claude</code> — breaking <code>bun run proc-eval --agents --runner lion</code> on machines without <code>claude</code> on <code>PATH</code>.</p>
 <p><code>corpus-run.ts</code>, <code>capability.ts</code>, and <code>skill-eval.ts</code> now route every session through <code>runAgentPromptAsync</code> with pluggable <code>--runner lion-agent|lion|agy|claude|cmd</code> (defaulting to <code>claude</code> for historical baseline parity), <code>jaz-eval-cli.ts</code> reuses <code>createClaudeCliModelAdapter</code> directly from <code>@lionlang/agent/models</code> instead of duplicating <code>invokeClaudeOnce</code>, and Mission Control (<code>packages/metrics/ops/app.lion.json</code> + <code>ops-ui.ts</code>) enables <code>lion</code> for both <code>workerRunner</code> and <code>researchRunner</code>.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Uniform @lionlang/agent execution across every Lion workflow</div><div class="code-block terminal"><pre><code>bun run worker --runner lion-agent --model gemini-4-neon-high --once
 bun run proc-eval --agents --runner lion-agent --tasks &lt;id&gt;
@@ -175,7 +175,7 @@ bun run research-runner quarantined-extract --id &lt;source-id&gt; --json</code>
 <ul class="blog-list">
 <li><strong>Paired external baselines preserved (<code>df-c-agent-dogfood-baseline-and-ceiling</code>)</strong>: <code>agy</code> and <code>claude</code> remain first-class runners alongside <code>lion-agent</code>/<code>lion</code>, and <code>corpus-run</code>/<code>skill-eval</code> default to <code>claude</code> unless <code>--runner</code> is specified so longitudinal eval series stay comparable and <code>improvement/</code> keeps its isolated pinned judge.</li>
 <li><strong>Host boundary ceiling preserved</strong>: <code>packages/agent/src/index.ts</code> stays at 70 LOC (under the 100-LOC <code>package_host_loc_ceiling</code>), while <code>headless.ts</code>, <code>lib.ts</code>, and <code>dogfood-runner.ts</code> are 100% extracted from <code>specs/agent/*.lion.json</code>.</li>
-<li><strong>Quarantined mode blocks tools at two independent layers</strong>: Both the host boundary (<code>assertQuarantinedToolBoundary</code> + empty <code>createMemoryWorkspace</code> + <code>shell: undefined</code>) and Lion's Datalog harness (<code>policy_blocked_tool</code> facts committed before turn 1) refuse privileged capabilities independently.</li>
+<li><strong>Quarantined mode blocks tools at two independent layers</strong>: Both the host boundary (<code>assertQuarantinedToolBoundary</code> + empty <code>createMemoryWorkspace</code> + <code>shell: undefined</code>) and Lion&#39;s Datalog harness (<code>policy_blocked_tool</code> facts committed before turn 1) refuse privileged capabilities independently.</li>
 </ul>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">
