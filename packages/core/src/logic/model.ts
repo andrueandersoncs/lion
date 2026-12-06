@@ -12,6 +12,7 @@ import { aggregateWholeArgHint, aggregator } from "@/logic/aggregates";
 import { type ProofCertificate, refuteCases } from "@/logic/certificate";
 import { compilable, type CompiledRule, compiling, headsOf, isPlainRule, isWhereRetract, type Literal, planLiterals, questionPlans, Solved } from "@/logic/compile";
 import { matching } from "@/logic/fit";
+import { detectIeJoinBlock, IEJOIN_THRESHOLD, type IeJoinBlock, ieJoinMatchesForStart } from "@/logic/iejoin";
 import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
@@ -1383,6 +1384,53 @@ const joinBlock = (model: Model, body: readonly Literal[], at: number, reader: R
   return multiWayBenefit && hasSharedVariable(atoms) ? { atoms, end } : undefined;
 };
 
+/** Detects a two-inequality IEJoin block starting at `at` whose two relations are readable `TupleSet`s meeting `IEJOIN_THRESHOLD`. */
+const ieJoinBlock = (model: Model, body: readonly Literal[], at: number, reader: Reader | undefined, optimistic: boolean): { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet } | undefined => {
+  if (reader?.meet !== undefined) {
+    return undefined;
+  }
+  const block = detectIeJoinBlock(body, at);
+  if (block === undefined) {
+    return undefined;
+  }
+  const leftRows = readableRows(model, block.leftAtom.relation.name, reader, at, optimistic);
+  const rightRows = readableRows(model, block.rightAtom.relation.name, reader, (at + 1), optimistic);
+  if (!((leftRows instanceof TupleSet)) || !((rightRows instanceof TupleSet))) {
+    return undefined;
+  }
+  if ((leftRows.size < IEJOIN_THRESHOLD) || (rightRows.size < IEJOIN_THRESHOLD)) {
+    return undefined;
+  }
+  return { block, leftRows, rightRows };
+};
+
+const runIeJoinBlock = (model: Model, body: readonly Literal[], ie: { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean): LogicEffect<void> | undefined => {
+  const batches = [] as (readonly Vars[])[];
+  for (const vars of answers) {
+    const matched = ieJoinMatchesForStart(ie.block, ie.leftRows, ie.rightRows, vars);
+    if (matched === undefined) {
+      return undefined;
+    }
+    batches.push(matched);
+  }
+  const afterBlock = (out: readonly Vars[]) => flow(model, body, ie.block.end, out, reader, sink, optimistic);
+  return Effect.gen(function* () {
+  let out: Vars[] = [];
+  for (const group of batches) {
+    for (const matched of group) {
+      out.push(matched);
+      if (out.length >= BATCH) {
+        {
+          yield* afterBlock(out);
+          out = [];
+        }
+      }
+    }
+  }
+  return yield* afterBlock(out);
+});
+};
+
 /** Gives a sink the answers of a body from the goal at `at` on, for some answers of the goals before it, in the order they are found. `reader` says what a relation goal reads instead of the relation's own rows, by the goal's position in the body. */
 const flow = (model: Model, body: readonly Literal[], at: number, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic = false): LogicEffect<void> => {
   if (answers.length === 0) {
@@ -1421,6 +1469,15 @@ const flow = (model: Model, body: readonly Literal[], at: number, answers: reado
   }
   return yield* afterBlock(out);
 });
+  }
+  const ie = ieJoinBlock(model, body, at, reader, optimistic);
+  if (ie !== undefined) {
+    {
+      const ieRun = runIeJoinBlock(model, body, ie, answers, reader, sink, optimistic);
+      if (ieRun !== undefined) {
+        return ieRun;
+      }
+    }
   }
   return matchRows(model, literal, answers, (rows ?? seen(model, literal.relation.name, optimistic)), on, meet, latersOf(model, body, at, reader, optimistic), body, at);
 }));

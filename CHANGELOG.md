@@ -133,6 +133,9 @@
 - enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs (`stale-comp-cycle-baseline-shrink-ready` is `supported`)
 - Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json (`cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`)
 - adds 6 formally verified Lion/TLA+ proofs. (`cas-conflict-resolve-and-orphan-pruning-tla` is `supported`)
+- specs/asof-join.lion.json (`asof-join-spec-and-hook` is `supported`)
+- specs/iejoin.lion.json (`iejoin-spec-and-hook` is `supported`)
+- specs/window-segment-tree.lion.json (`window-segment-tree-spec-and-hook` is `supported`)
 
 ### Documentation
 
@@ -207,6 +210,7 @@
 - implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (`fast-write-time-mirrors-and-git-migration-advice-design`: `verified-fast-write-time-mirrors-and-git-migration-advice` over `raw-heuristic-pretool-matching`, `quadratic-reaches-blocking-hooks`)
 - enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs (`stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink` over `manual-cycle-baseline-pruning`)
 - Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post. (`merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning` over `single-resolve-no-cas-budget`, `unbounded-cas-conflict-retries`)
+- Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json) (`asof-and-inequality-range-joins-design`: `threshold-gated-asof-iejoin-window-tree-specs` over `quadratic-nested-loops`, `separate-vectorized-engine`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (`eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`)
 
 ### Rules
@@ -284,6 +288,7 @@
 - implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (rule `fast-write-time-mirrors-and-git-migration-advice-invariant`)
 - enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs (rule `stale-comp-cycle-baseline-shrink-invariant`)
 - Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs. (rule `merge-queue-cas-conflict-resolve-invariant`)
+- wire them with threshold gating and incremental fallback directly into specs/model.lion.json and specs/weights.lion.json. (rule `asof-and-inequality-range-joins-invariant`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (rule `eventcatalog-dogfooding-and-spec-return-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0

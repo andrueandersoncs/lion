@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=fd4c4cde77">
+    <link rel="stylesheet" href="styles.css?v=f4a4e8c252">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -55,8 +55,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -85,7 +85,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=fd4c4cde77"></script>
+    <script type="module" src="script.js?v=f4a4e8c252"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -136,6 +136,13 @@
         <p class="blog-lead">Measured releases, runnable Lion proofs, and architecture deep dives — compiled directly from Lion facts in <code>docs-model/blog/</code>.</p>
       </header>
       <section class="blog-index-grid" aria-label="Blog posts">
+<a class="blog-card" href="blog/asof-iejoin-window-segment-tree.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">109x Faster Interval Overlaps and 33x Faster Temporal ASOF Joins in Lion Datalog</h2>
+          <p class="blog-card-summary">Partitioned sort-merge ASOF joins, two-inequality IEJoin with two-level bitsets, and fanout-16 Window Segment Trees — extracted from declarative Lion specs with formal proofs, TLA+ models, exact rational arithmetic, and zero new syntax.</p>
+          <div class="blog-tags"><span class="blog-tag">datalog</span><span class="blog-tag">asof-join</span><span class="blog-tag">iejoin</span><span class="blog-tag">window-segment-tree</span><span class="blog-tag">formal-verification</span><span class="blog-tag">duckdb</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/agent-trace-memory-stage1.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Verifiable Agent Trace-to-Memory in Lion: Contrastive Guardrails, Fenced Consolidation, and PoEM Attestation</h2>
