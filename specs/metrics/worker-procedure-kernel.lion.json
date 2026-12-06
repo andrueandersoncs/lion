@@ -7,50 +7,184 @@
     {
       "name": "isFeatureMagnitude",
       "doc": "Returns true when a queued task magnitude (M, L, or P-N) requires full Lion Procedure deliverables (reified history plan, live blog post, and property tests).",
-      "params": [["magnitude", "string"]],
+      "params": [
+        [
+          "magnitude",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["=", "magnitude", ["quote", "M"]],
-        ["=", "magnitude", ["quote", "L"]],
-        ["=", "magnitude", ["quote", "P-N"]]
+        [
+          "=",
+          "magnitude",
+          [
+            "quote",
+            "M"
+          ]
+        ],
+        [
+          "=",
+          "magnitude",
+          [
+            "quote",
+            "L"
+          ]
+        ],
+        [
+          "=",
+          "magnitude",
+          [
+            "quote",
+            "P-N"
+          ]
+        ]
       ]
     },
     {
       "name": "computeWorkerAfi",
       "doc": "Computes deterministic Agent Friction Index (AFI >= 0) from parsed extract, policy, and lint bounces plus missing query-before-edit discipline.",
       "params": [
-        ["extractBounces", "number"],
-        ["policyBounces", "number"],
-        ["lintBounces", "number"],
-        ["queriedBeforeFirstEdit", "boolean"]
+        [
+          "extractBounces",
+          "number"
+        ],
+        [
+          "policyBounces",
+          "number"
+        ],
+        [
+          "lintBounces",
+          "number"
+        ],
+        [
+          "queriedBeforeFirstEdit",
+          "boolean"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "e", ["cond", [["number/greaterThan", "extractBounces", 0], "extractBounces"], ["else", 0]]],
-        ["define", "p", ["cond", [["number/greaterThan", "policyBounces", 0], "policyBounces"], ["else", 0]]],
-        ["define", "l", ["cond", [["number/greaterThan", "lintBounces", 0], "lintBounces"], ["else", 0]]],
-        ["define", "qPenalty", ["cond", ["queriedBeforeFirstEdit", 0], ["else", 1]]],
-        ["number/add", "e", ["number/add", "p", ["number/add", "l", "qPenalty"]]]
+        [
+          "define",
+          "e",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "extractBounces",
+                0
+              ],
+              "extractBounces"
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "p",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "policyBounces",
+                0
+              ],
+              "policyBounces"
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "l",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "lintBounces",
+                0
+              ],
+              "lintBounces"
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "qPenalty",
+          [
+            "cond",
+            [
+              "queriedBeforeFirstEdit",
+              0
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
+        ],
+        [
+          "number/add",
+          "e",
+          [
+            "number/add",
+            "p",
+            [
+              "number/add",
+              "l",
+              "qPenalty"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "formatBlogLiveUrl",
       "doc": "Formats the live lionlang.dev blog URL for a published docs-model/blog/<slug>.json post.",
-      "params": [["slug", "string"]],
+      "params": [
+        [
+          "slug",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "string/concat",
-        ["quote", "https://lionlang.dev/blog/"],
+        [
+          "quote",
+          "https://lionlang.dev/blog/"
+        ],
         "slug",
-        ["quote", ".html"]
+        [
+          "quote",
+          ".html"
+        ]
       ]
     },
     {
       "name": "extractBlogSlugsFromPaths",
       "doc": "Extracts sorted-order blog post slugs from repository paths matching docs-model/blog/<slug>.json.",
-      "params": [["changedPaths", "readonly string[]"]],
+      "params": [
+        [
+          "changedPaths",
+          "readonly string[]"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "array/map",
@@ -59,23 +193,55 @@
           "changedPaths",
           [
             "lambda",
-            ["p"],
+            [
+              "p"
+            ],
             [
               "and",
-              ["string/startsWith", "p", ["quote", "docs-model/blog/"]],
-              ["string/endsWith", "p", ["quote", ".json"]],
-              ["number/greaterThan", ["string/length", "p"], 21]
+              [
+                "string/startsWith",
+                "p",
+                [
+                  "quote",
+                  "docs-model/blog/"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  ".json"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "p"
+                ],
+                21
+              ]
             ]
           ]
         ],
         [
           "lambda",
-          ["p"],
+          [
+            "p"
+          ],
           [
             "string/slice",
             "p",
             16,
-            ["number/subtract", ["string/length", "p"], 5]
+            [
+              "number/subtract",
+              [
+                "string/length",
+                "p"
+              ],
+              5
+            ]
           ]
         ]
       ]
@@ -84,28 +250,112 @@
       "name": "collectMissingProcedureDeliverables",
       "doc": "Returns missing Lion Procedure deliverables for M/L/P-N or research-promoted tasks (history-note, blog-post, property-tests), or empty list for XS/S maintenance tasks.",
       "params": [
-        ["magnitude", "string"],
-        ["isResearchTask", "boolean"],
-        ["hasHistoryNote", "boolean"],
-        ["hasBlogPost", "boolean"],
-        ["hasTestFile", "boolean"]
+        [
+          "magnitude",
+          "string"
+        ],
+        [
+          "isResearchTask",
+          "boolean"
+        ],
+        [
+          "hasHistoryNote",
+          "boolean"
+        ],
+        [
+          "hasBlogPost",
+          "boolean"
+        ],
+        [
+          "hasTestFile",
+          "boolean"
+        ]
       ],
       "returns": "readonly string[]",
       "body": [
         "cond",
         [
-          ["and", ["not", ["isFeatureMagnitude", "magnitude"]], ["not", "isResearchTask"]],
-          ["array/make"]
+          [
+            "and",
+            [
+              "not",
+              [
+                "isFeatureMagnitude",
+                "magnitude"
+              ]
+            ],
+            [
+              "not",
+              "isResearchTask"
+            ]
+          ],
+          [
+            "array/make"
+          ]
         ],
         [
           "else",
           [
             "array/concat",
-            ["cond", ["hasHistoryNote", ["array/make"]], ["else", ["array/make", ["quote", "history-note"]]]],
+            [
+              "cond",
+              [
+                "hasHistoryNote",
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "history-note"
+                  ]
+                ]
+              ]
+            ],
             [
               "array/concat",
-              ["cond", ["hasBlogPost", ["array/make"]], ["else", ["array/make", ["quote", "blog-post"]]]],
-              ["cond", ["hasTestFile", ["array/make"]], ["else", ["array/make", ["quote", "property-tests"]]]]
+              [
+                "cond",
+                [
+                  "hasBlogPost",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "blog-post"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  "hasTestFile",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "property-tests"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -114,21 +364,49 @@
     {
       "name": "clampMaxFollowups",
       "doc": "Clamps the maximum number of auto-enqueued follow-up tasks per completed worker run into [0, 3] to prevent runaway queue amplification.",
-      "params": [["limit", "number"]],
+      "params": [
+        [
+          "limit",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThanOrEqualTo", "limit", 0], 0],
-        [["number/greaterThan", "limit", 3], 3],
-        ["else", "limit"]
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "limit",
+            0
+          ],
+          0
+        ],
+        [
+          [
+            "number/greaterThan",
+            "limit",
+            3
+          ],
+          3
+        ],
+        [
+          "else",
+          "limit"
+        ]
       ]
     },
     {
       "name": "canEnqueueReconcile",
       "doc": "Fail-closed guard for automatic merge-queue reconciliation tasks: allows only attempts in [1, min(2, max(0, maxAttempts))] so conflicting branches never cause infinite retry storms.",
       "params": [
-        ["attempt", "number"],
-        ["maxAttempts", "number"]
+        [
+          "attempt",
+          "number"
+        ],
+        [
+          "maxAttempts",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -138,15 +416,40 @@
           "cap",
           [
             "cond",
-            [["number/lessThanOrEqualTo", "maxAttempts", 0], 0],
-            [["number/greaterThan", "maxAttempts", 2], 2],
-            ["else", "maxAttempts"]
+            [
+              [
+                "number/lessThanOrEqualTo",
+                "maxAttempts",
+                0
+              ],
+              0
+            ],
+            [
+              [
+                "number/greaterThan",
+                "maxAttempts",
+                2
+              ],
+              2
+            ],
+            [
+              "else",
+              "maxAttempts"
+            ]
           ]
         ],
         [
           "and",
-          ["number/greaterThanOrEqualTo", "attempt", 1],
-          ["number/lessThanOrEqualTo", "attempt", "cap"]
+          [
+            "number/greaterThanOrEqualTo",
+            "attempt",
+            1
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "attempt",
+            "cap"
+          ]
         ]
       ]
     },
@@ -154,8 +457,14 @@
       "name": "inferTaskKind",
       "doc": "Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability).",
       "params": [
-        ["taskId", "string"],
-        ["taskTitle", "string"]
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "taskTitle",
+          "string"
+        ]
       ],
       "returns": "string",
       "body": [
@@ -163,58 +472,228 @@
         [
           [
             "or",
-            ["string/includes", "taskTitle", ["quote", "[code-redundancy]"]],
-            ["string/includes", "taskId", ["quote", "dedup"]],
-            ["string/includes", "taskId", ["quote", "policy-gates"]],
-            ["string/includes", "taskId", ["quote", "hygiene"]],
-            ["string/includes", "taskId", ["quote", "refactor"]]
+            [
+              "string/includes",
+              "taskTitle",
+              [
+                "quote",
+                "[code-redundancy]"
+              ]
+            ],
+            [
+              "string/includes",
+              "taskId",
+              [
+                "quote",
+                "dedup"
+              ]
+            ],
+            [
+              "string/includes",
+              "taskId",
+              [
+                "quote",
+                "policy-gates"
+              ]
+            ],
+            [
+              "string/includes",
+              "taskId",
+              [
+                "quote",
+                "hygiene"
+              ]
+            ],
+            [
+              "string/includes",
+              "taskId",
+              [
+                "quote",
+                "refactor"
+              ]
+            ]
           ],
-          ["quote", "refactor"]
+          [
+            "quote",
+            "refactor"
+          ]
         ],
-        ["else", ["quote", "feature"]]
+        [
+          "else",
+          [
+            "quote",
+            "feature"
+          ]
+        ]
       ]
     },
     {
       "name": "shouldQuarantineTask",
       "doc": "Returns true iff a task's current attempt epoch has reached or exceeded the bounded maxAttempts threshold (>= 1).",
       "params": [
-        ["epoch", "number"],
-        ["maxAttempts", "number"]
+        [
+          "epoch",
+          "number"
+        ],
+        [
+          "maxAttempts",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "cap", ["cond", [["number/greaterThan", "maxAttempts", 0], "maxAttempts"], ["else", 1]]],
-        ["number/greaterThanOrEqualTo", "epoch", "cap"]
+        [
+          "define",
+          "cap",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "maxAttempts",
+                0
+              ],
+              "maxAttempts"
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "epoch",
+          "cap"
+        ]
       ]
     },
     {
       "name": "collectMissingProcedureDeliverablesForKind",
       "doc": "Returns missing Lion Procedure deliverables tailored by taskKind: refactor tasks require history-note and property-tests (blog-post optional), whereas feature tasks require history-note, blog-post, and property-tests.",
       "params": [
-        ["magnitude", "string"],
-        ["isResearchTask", "boolean"],
-        ["taskKind", "string"],
-        ["hasHistoryNote", "boolean"],
-        ["hasBlogPost", "boolean"],
-        ["hasTestFile", "boolean"]
+        [
+          "magnitude",
+          "string"
+        ],
+        [
+          "isResearchTask",
+          "boolean"
+        ],
+        [
+          "taskKind",
+          "string"
+        ],
+        [
+          "hasHistoryNote",
+          "boolean"
+        ],
+        [
+          "hasBlogPost",
+          "boolean"
+        ],
+        [
+          "hasTestFile",
+          "boolean"
+        ]
       ],
       "returns": "readonly string[]",
       "body": [
         "cond",
         [
-          ["and", ["not", ["isFeatureMagnitude", "magnitude"]], ["not", "isResearchTask"]],
-          ["array/make"]
+          [
+            "and",
+            [
+              "not",
+              [
+                "isFeatureMagnitude",
+                "magnitude"
+              ]
+            ],
+            [
+              "not",
+              "isResearchTask"
+            ]
+          ],
+          [
+            "array/make"
+          ]
         ],
         [
           "else",
           [
             "array/concat",
-            ["cond", ["hasHistoryNote", ["array/make"]], ["else", ["array/make", ["quote", "history-note"]]]],
+            [
+              "cond",
+              [
+                "hasHistoryNote",
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "history-note"
+                  ]
+                ]
+              ]
+            ],
             [
               "array/concat",
-              ["cond", [["or", "hasBlogPost", ["=", "taskKind", ["quote", "refactor"]]], ["array/make"]], ["else", ["array/make", ["quote", "blog-post"]]]],
-              ["cond", ["hasTestFile", ["array/make"]], ["else", ["array/make", ["quote", "property-tests"]]]]
+              [
+                "cond",
+                [
+                  [
+                    "or",
+                    "hasBlogPost",
+                    [
+                      "=",
+                      "taskKind",
+                      [
+                        "quote",
+                        "refactor"
+                      ]
+                    ]
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "blog-post"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  "hasTestFile",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "property-tests"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -224,101 +703,586 @@
       "name": "shouldAllowWorkerCompletion",
       "doc": "Fail-closed completion predicate: an autonomous worker may only mark a task complete when execution/verification succeeded AND at least one commit was produced (empty-diff no-ops never complete).",
       "params": [
-        ["ok", "boolean"],
-        ["hasCommits", "boolean"]
+        [
+          "ok",
+          "boolean"
+        ],
+        [
+          "hasCommits",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
-      "body": ["and", "ok", "hasCommits"]
+      "body": [
+        "and",
+        "ok",
+        "hasCommits"
+      ]
     },
     {
       "name": "shouldRunSelfRepair",
       "doc": "Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3).",
       "params": [
-        ["ok", "boolean"],
-        ["attempt", "number"],
-        ["maxRepairs", "number"]
+        [
+          "ok",
+          "boolean"
+        ],
+        [
+          "attempt",
+          "number"
+        ],
+        [
+          "maxRepairs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", "ok"],
-        ["number/greaterThanOrEqualTo", "attempt", 0],
-        ["number/greaterThan", "maxRepairs", 0],
-        ["number/lessThanOrEqualTo", "maxRepairs", 3],
-        ["number/lessThan", "attempt", "maxRepairs"]
+        [
+          "not",
+          "ok"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "attempt",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "maxRepairs",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "maxRepairs",
+          3
+        ],
+        [
+          "number/lessThan",
+          "attempt",
+          "maxRepairs"
+        ]
       ]
     },
     {
       "name": "shouldRunConflictResolve",
       "doc": "Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2).",
       "params": [
-        ["hasHandwrittenConflict", "boolean"],
-        ["attempt", "number"],
-        ["maxResolves", "number"]
+        [
+          "hasHandwrittenConflict",
+          "boolean"
+        ],
+        [
+          "attempt",
+          "number"
+        ],
+        [
+          "maxResolves",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "hasHandwrittenConflict",
-        ["number/greaterThanOrEqualTo", "attempt", 0],
-        ["number/greaterThan", "maxResolves", 0],
-        ["number/lessThanOrEqualTo", "maxResolves", 2],
-        ["number/lessThan", "attempt", "maxResolves"]
+        [
+          "number/greaterThanOrEqualTo",
+          "attempt",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "maxResolves",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "maxResolves",
+          2
+        ],
+        [
+          "number/lessThan",
+          "attempt",
+          "maxResolves"
+        ]
       ]
     },
     {
       "name": "shouldRunCasConflictResolve",
       "doc": "Returns true iff a single-branch CAS-race re-validation hit a conflict within the shared bounded conflict budget (0 <= totalAttempts < maxResolves <= 2) and bounded CAS retry cap (1 <= casTry <= maxCasTries <= 3).",
       "params": [
-        ["hasConflict", "boolean"],
-        ["isSingleBatch", "boolean"],
-        ["totalAttempts", "number"],
-        ["maxResolves", "number"],
-        ["casTry", "number"],
-        ["maxCasTries", "number"]
+        [
+          "hasConflict",
+          "boolean"
+        ],
+        [
+          "isSingleBatch",
+          "boolean"
+        ],
+        [
+          "totalAttempts",
+          "number"
+        ],
+        [
+          "maxResolves",
+          "number"
+        ],
+        [
+          "casTry",
+          "number"
+        ],
+        [
+          "maxCasTries",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "isSingleBatch",
-        ["shouldRunConflictResolve", "hasConflict", "totalAttempts", "maxResolves"],
-        ["number/greaterThanOrEqualTo", "casTry", 1],
-        ["number/greaterThanOrEqualTo", "maxCasTries", 1],
-        ["number/lessThanOrEqualTo", "maxCasTries", 3],
-        ["number/lessThanOrEqualTo", "casTry", "maxCasTries"]
+        [
+          "shouldRunConflictResolve",
+          "hasConflict",
+          "totalAttempts",
+          "maxResolves"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "casTry",
+          1
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "maxCasTries",
+          1
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "maxCasTries",
+          3
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "casTry",
+          "maxCasTries"
+        ]
       ]
     },
     {
       "name": "shouldPruneOrphanWorkerBranch",
       "doc": "Fail-closed orphan worker-branch prune predicate: only prunes local worker/* branches not checked out in any active worktree that are already merged into target, belong to a done task, or are superseded by a higher-epoch branch.",
       "params": [
-        ["isWorkerBranch", "boolean"],
-        ["hasActiveWorktree", "boolean"],
-        ["isMergedIntoTarget", "boolean"],
-        ["isTaskDone", "boolean"],
-        ["isSupersededEpoch", "boolean"]
+        [
+          "isWorkerBranch",
+          "boolean"
+        ],
+        [
+          "hasActiveWorktree",
+          "boolean"
+        ],
+        [
+          "isMergedIntoTarget",
+          "boolean"
+        ],
+        [
+          "isTaskDone",
+          "boolean"
+        ],
+        [
+          "isSupersededEpoch",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "isWorkerBranch",
-        ["not", "hasActiveWorktree"],
-        ["or", "isMergedIntoTarget", "isTaskDone", "isSupersededEpoch"]
+        [
+          "not",
+          "hasActiveWorktree"
+        ],
+        [
+          "or",
+          "isMergedIntoTarget",
+          "isTaskDone",
+          "isSupersededEpoch"
+        ]
       ]
     },
     {
       "name": "effectiveFollowupLimit",
       "doc": "Caps recursive follow-up depth at 1: returns 0 whenever the parent task is already a followup-* or reconcile-* task, and clamps primary tasks into [0, 3].",
       "params": [
-        ["isFollowupTask", "boolean"],
-        ["isReconcileTask", "boolean"],
-        ["limit", "number"]
+        [
+          "isFollowupTask",
+          "boolean"
+        ],
+        [
+          "isReconcileTask",
+          "boolean"
+        ],
+        [
+          "limit",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["or", "isFollowupTask", "isReconcileTask"], 0],
-        ["else", ["clampMaxFollowups", "limit"]]
+        [
+          [
+            "or",
+            "isFollowupTask",
+            "isReconcileTask"
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "clampMaxFollowups",
+            "limit"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isPolicyFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output contains explicit Lion policy gate failure markers.",
+      "params": [
+        [
+          "output",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "Lion repo policy FAILED"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"policy\" exited"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isExtractFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output contains explicit Lion spec extraction failure markers.",
+      "params": [
+        [
+          "output",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"extract\" exited"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "[FAILED] specs/"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "DRIFT:"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "Lion spec operator"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isLintFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output contains explicit Biome/Ultracite check or fix failure markers.",
+      "params": [
+        [
+          "output",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"check\" exited"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"fix\" exited"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "Formatter would have printed"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "Some errors were emitted while running checks"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isOtherStageFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output identifies a non-lint/policy/extract stage failure (typecheck, vitest/affected, history, build, or docs) inside a compound shell command.",
+      "params": [
+        [
+          "output",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "#typecheck"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error TS"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"history\" exited"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "The model does not hold"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "Test Files "
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"affected\" exited"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"build\" exited"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "#build"
+          ]
+        ],
+        [
+          "string/includes",
+          "output",
+          [
+            "quote",
+            "error: script \"docs\" exited"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyCommandFailureMode",
+      "doc": "Attributes a failed shell command to lint-bounce, policy-bounce, extract-bounce, or command-retry by inspecting explicit failing stage markers in output before falling back to command-line substrings so compound && pipelines never misattribute typecheck/test/history/policy/extract failures to lint.",
+      "params": [
+        [
+          "cmdLine",
+          "string"
+        ],
+        [
+          "output",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "isPolicyFailureOutput",
+            "output"
+          ],
+          [
+            "quote",
+            "policy-bounce"
+          ]
+        ],
+        [
+          [
+            "isExtractFailureOutput",
+            "output"
+          ],
+          [
+            "quote",
+            "extract-bounce"
+          ]
+        ],
+        [
+          [
+            "isLintFailureOutput",
+            "output"
+          ],
+          [
+            "quote",
+            "lint-bounce"
+          ]
+        ],
+        [
+          [
+            "isOtherStageFailureOutput",
+            "output"
+          ],
+          [
+            "quote",
+            "command-retry"
+          ]
+        ],
+        [
+          [
+            "or",
+            [
+              "string/includes",
+              "cmdLine",
+              [
+                "quote",
+                "bun run check"
+              ]
+            ],
+            [
+              "string/includes",
+              "cmdLine",
+              [
+                "quote",
+                "ultracite"
+              ]
+            ],
+            [
+              "string/includes",
+              "cmdLine",
+              [
+                "quote",
+                "biome"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "lint-bounce"
+          ]
+        ],
+        [
+          [
+            "string/includes",
+            "cmdLine",
+            [
+              "quote",
+              "bun run policy"
+            ]
+          ],
+          [
+            "quote",
+            "policy-bounce"
+          ]
+        ],
+        [
+          [
+            "string/includes",
+            "cmdLine",
+            [
+              "quote",
+              "bun run extract"
+            ]
+          ],
+          [
+            "quote",
+            "extract-bounce"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "command-retry"
+          ]
+        ]
       ]
     }
   ],
@@ -327,11 +1291,61 @@
       "name": "isFeatureMagnitude partitions M/L/P-N feature tasks from XS/S quick tasks",
       "goal": [
         "and",
-        ["=", ["isFeatureMagnitude", ["quote", "XS"]], false],
-        ["=", ["isFeatureMagnitude", ["quote", "S"]], false],
-        ["=", ["isFeatureMagnitude", ["quote", "M"]], true],
-        ["=", ["isFeatureMagnitude", ["quote", "L"]], true],
-        ["=", ["isFeatureMagnitude", ["quote", "P-N"]], true]
+        [
+          "=",
+          [
+            "isFeatureMagnitude",
+            [
+              "quote",
+              "XS"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isFeatureMagnitude",
+            [
+              "quote",
+              "S"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isFeatureMagnitude",
+            [
+              "quote",
+              "M"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFeatureMagnitude",
+            [
+              "quote",
+              "L"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFeatureMagnitude",
+            [
+              "quote",
+              "P-N"
+            ]
+          ],
+          true
+        ]
       ]
     },
     {
@@ -340,16 +1354,52 @@
         "not",
         [
           "exists",
-          ["?e", "?p", "?l"],
+          [
+            "?e",
+            "?p",
+            "?l"
+          ],
           [
             "and",
-            ["schema/fits?", "?e", "value/integer?"],
-            ["schema/fits?", "?p", "value/integer?"],
-            ["schema/fits?", "?l", "value/integer?"],
+            [
+              "schema/fits?",
+              "?e",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?l",
+              "value/integer?"
+            ],
             [
               "or",
-              ["number/lessThan", ["computeWorkerAfi", "?e", "?p", "?l", true], 0],
-              ["number/lessThan", ["computeWorkerAfi", "?e", "?p", "?l", false], 1]
+              [
+                "number/lessThan",
+                [
+                  "computeWorkerAfi",
+                  "?e",
+                  "?p",
+                  "?l",
+                  true
+                ],
+                0
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeWorkerAfi",
+                  "?e",
+                  "?p",
+                  "?l",
+                  false
+                ],
+                1
+              ]
             ]
           ]
         ]
@@ -363,31 +1413,134 @@
           "extractBlogSlugsFromPaths",
           [
             "array/make",
-            ["quote", "docs-model/blog/moldable-repl.json"],
-            ["quote", "docs/blog/moldable-repl.html"],
-            ["quote", "docs-model/blog/.json"],
-            ["quote", "packages/metrics/src/worker-cli.ts"]
+            [
+              "quote",
+              "docs-model/blog/moldable-repl.json"
+            ],
+            [
+              "quote",
+              "docs/blog/moldable-repl.html"
+            ],
+            [
+              "quote",
+              "docs-model/blog/.json"
+            ],
+            [
+              "quote",
+              "packages/metrics/src/worker-cli.ts"
+            ]
           ]
         ],
-        ["array/make", ["quote", "moldable-repl"]]
+        [
+          "array/make",
+          [
+            "quote",
+            "moldable-repl"
+          ]
+        ]
       ]
     },
     {
       "name": "formatBlogLiveUrl formats canonical lionlang.dev blog URLs",
       "goal": [
         "=",
-        ["formatBlogLiveUrl", ["quote", "moldable-repl"]],
-        ["quote", "https://lionlang.dev/blog/moldable-repl.html"]
+        [
+          "formatBlogLiveUrl",
+          [
+            "quote",
+            "moldable-repl"
+          ]
+        ],
+        [
+          "quote",
+          "https://lionlang.dev/blog/moldable-repl.html"
+        ]
       ]
     },
     {
       "name": "collectMissingProcedureDeliverables returns empty for XS/S non-research tasks and exact missing deliverables for M/L/research tasks",
       "goal": [
         "and",
-        ["=", ["collectMissingProcedureDeliverables", ["quote", "S"], false, false, false, false], ["array/make"]],
-        ["=", ["collectMissingProcedureDeliverables", ["quote", "M"], false, true, true, true], ["array/make"]],
-        ["=", ["collectMissingProcedureDeliverables", ["quote", "M"], false, false, true, false], ["array/make", ["quote", "history-note"], ["quote", "property-tests"]]],
-        ["=", ["collectMissingProcedureDeliverables", ["quote", "S"], true, true, false, true], ["array/make", ["quote", "blog-post"]]]
+        [
+          "=",
+          [
+            "collectMissingProcedureDeliverables",
+            [
+              "quote",
+              "S"
+            ],
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "=",
+          [
+            "collectMissingProcedureDeliverables",
+            [
+              "quote",
+              "M"
+            ],
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "=",
+          [
+            "collectMissingProcedureDeliverables",
+            [
+              "quote",
+              "M"
+            ],
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "history-note"
+            ],
+            [
+              "quote",
+              "property-tests"
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "collectMissingProcedureDeliverables",
+            [
+              "quote",
+              "S"
+            ],
+            true,
+            true,
+            false,
+            true
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "blog-post"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -396,14 +1549,34 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
             [
               "or",
-              ["number/lessThan", ["clampMaxFollowups", "?n"], 0],
-              ["number/greaterThan", ["clampMaxFollowups", "?n"], 3]
+              [
+                "number/lessThan",
+                [
+                  "clampMaxFollowups",
+                  "?n"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampMaxFollowups",
+                  "?n"
+                ],
+                3
+              ]
             ]
           ]
         ]
@@ -415,17 +1588,48 @@
         "not",
         [
           "exists",
-          ["?a", "?m"],
+          [
+            "?a",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["=", ["canEnqueueReconcile", "?a", "?m"], true],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "canEnqueueReconcile",
+                "?a",
+                "?m"
+              ],
+              true
+            ],
             [
               "or",
-              ["number/lessThanOrEqualTo", "?a", 0],
-              ["number/greaterThan", "?a", 2],
-              ["number/greaterThan", "?a", "?m"]
+              [
+                "number/lessThanOrEqualTo",
+                "?a",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?a",
+                2
+              ],
+              [
+                "number/greaterThan",
+                "?a",
+                "?m"
+              ]
             ]
           ]
         ]
@@ -435,8 +1639,42 @@
       "name": "inferTaskKind classifies code-redundancy and policy-gates tasks as refactor and feature tasks as feature",
       "goal": [
         "and",
-        ["=", ["inferTaskKind", ["quote", "res-skills-dedup"], ["quote", "[code-redundancy] Dedup"]], ["quote", "refactor"]],
-        ["=", ["inferTaskKind", ["quote", "res-asof-joins"], ["quote", "[duckdb] ASOF joins"]], ["quote", "feature"]]
+        [
+          "=",
+          [
+            "inferTaskKind",
+            [
+              "quote",
+              "res-skills-dedup"
+            ],
+            [
+              "quote",
+              "[code-redundancy] Dedup"
+            ]
+          ],
+          [
+            "quote",
+            "refactor"
+          ]
+        ],
+        [
+          "=",
+          [
+            "inferTaskKind",
+            [
+              "quote",
+              "res-asof-joins"
+            ],
+            [
+              "quote",
+              "[duckdb] ASOF joins"
+            ]
+          ],
+          [
+            "quote",
+            "feature"
+          ]
+        ]
       ]
     },
     {
@@ -445,14 +1683,41 @@
         "not",
         [
           "exists",
-          ["?e", "?m"],
+          [
+            "?e",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?e", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?m", 1],
-            ["number/greaterThanOrEqualTo", "?e", "?m"],
-            ["=", ["shouldQuarantineTask", "?e", "?m"], false]
+            [
+              "schema/fits?",
+              "?e",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?m",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?e",
+              "?m"
+            ],
+            [
+              "=",
+              [
+                "shouldQuarantineTask",
+                "?e",
+                "?m"
+              ],
+              false
+            ]
           ]
         ]
       ]
@@ -461,19 +1726,119 @@
       "name": "collectMissingProcedureDeliverablesForKind makes blog-post optional for refactor tasks while enforcing history-note and property-tests",
       "goal": [
         "and",
-        ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "refactor"], true, false, true], ["array/make"]],
-        ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "refactor"], false, false, true], ["array/make", ["quote", "history-note"]]],
-        ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "feature"], true, false, true], ["array/make", ["quote", "blog-post"]]]
+        [
+          "=",
+          [
+            "collectMissingProcedureDeliverablesForKind",
+            [
+              "quote",
+              "M"
+            ],
+            true,
+            [
+              "quote",
+              "refactor"
+            ],
+            true,
+            false,
+            true
+          ],
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "=",
+          [
+            "collectMissingProcedureDeliverablesForKind",
+            [
+              "quote",
+              "M"
+            ],
+            true,
+            [
+              "quote",
+              "refactor"
+            ],
+            false,
+            false,
+            true
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "history-note"
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "collectMissingProcedureDeliverablesForKind",
+            [
+              "quote",
+              "M"
+            ],
+            true,
+            [
+              "quote",
+              "feature"
+            ],
+            true,
+            false,
+            true
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "blog-post"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations",
       "goal": [
         "and",
-        ["=", ["shouldAllowWorkerCompletion", true, false], false],
-        ["=", ["shouldAllowWorkerCompletion", false, true], false],
-        ["=", ["shouldAllowWorkerCompletion", false, false], false],
-        ["=", ["shouldAllowWorkerCompletion", true, true], true]
+        [
+          "=",
+          [
+            "shouldAllowWorkerCompletion",
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAllowWorkerCompletion",
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAllowWorkerCompletion",
+            false,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldAllowWorkerCompletion",
+            true,
+            true
+          ],
+          true
+        ]
       ]
     },
     {
@@ -482,16 +1847,70 @@
         "not",
         [
           "exists",
-          ["?a", "?m"],
+          [
+            "?a",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldRunSelfRepair", true, "?a", "?m"], true],
-              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]],
-              ["and", ["number/greaterThan", "?m", 3], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]]
+              [
+                "=",
+                [
+                  "shouldRunSelfRepair",
+                  true,
+                  "?a",
+                  "?m"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  "?m"
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunSelfRepair",
+                    false,
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?m",
+                  3
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunSelfRepair",
+                    false,
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ]
@@ -503,17 +1922,88 @@
         "not",
         [
           "exists",
-          ["?a", "?m"],
+          [
+            "?a",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldRunConflictResolve", false, "?a", "?m"], true],
-              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
-              ["and", ["number/greaterThan", "?m", 2], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
-              ["and", ["number/lessThan", "?a", 0], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]]
+              [
+                "=",
+                [
+                  "shouldRunConflictResolve",
+                  false,
+                  "?a",
+                  "?m"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  "?m"
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunConflictResolve",
+                    true,
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?m",
+                  2
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunConflictResolve",
+                    true,
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThan",
+                  "?a",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunConflictResolve",
+                    true,
+                    "?a",
+                    "?m"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ]
@@ -525,22 +2015,167 @@
         "not",
         [
           "exists",
-          ["?a", "?m", "?c", "?mc"],
+          [
+            "?a",
+            "?m",
+            "?c",
+            "?mc"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?mc", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?mc",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldRunCasConflictResolve", false, true, "?a", "?m", "?c", "?mc"], true],
-              ["=", ["shouldRunCasConflictResolve", true, false, "?a", "?m", "?c", "?mc"], true],
-              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
-              ["and", ["number/greaterThan", "?m", 2], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
-              ["and", ["number/lessThanOrEqualTo", "?c", 0], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
-              ["and", ["number/greaterThan", "?c", "?mc"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
-              ["and", ["number/greaterThan", "?mc", 3], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]]
+              [
+                "=",
+                [
+                  "shouldRunCasConflictResolve",
+                  false,
+                  true,
+                  "?a",
+                  "?m",
+                  "?c",
+                  "?mc"
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "shouldRunCasConflictResolve",
+                  true,
+                  false,
+                  "?a",
+                  "?m",
+                  "?c",
+                  "?mc"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  "?m"
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?m",
+                  2
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?c",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?c",
+                  "?mc"
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?mc",
+                  3
+                ],
+                [
+                  "=",
+                  [
+                    "shouldRunCasConflictResolve",
+                    true,
+                    true,
+                    "?a",
+                    "?m",
+                    "?c",
+                    "?mc"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ]
@@ -550,12 +2185,78 @@
       "name": "shouldPruneOrphanWorkerBranch never prunes non-worker or active-worktree branches and preserves unmerged active epochs",
       "goal": [
         "and",
-        ["=", ["shouldPruneOrphanWorkerBranch", false, false, true, true, true], false],
-        ["=", ["shouldPruneOrphanWorkerBranch", true, true, true, true, true], false],
-        ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, false, false], false],
-        ["=", ["shouldPruneOrphanWorkerBranch", true, false, true, false, false], true],
-        ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, true, false], true],
-        ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, false, true], true]
+        [
+          "=",
+          [
+            "shouldPruneOrphanWorkerBranch",
+            false,
+            false,
+            true,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPruneOrphanWorkerBranch",
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPruneOrphanWorkerBranch",
+            true,
+            false,
+            false,
+            false,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPruneOrphanWorkerBranch",
+            true,
+            false,
+            true,
+            false,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldPruneOrphanWorkerBranch",
+            true,
+            false,
+            false,
+            true,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldPruneOrphanWorkerBranch",
+            true,
+            false,
+            false,
+            false,
+            true
+          ],
+          true
+        ]
       ]
     },
     {
@@ -564,18 +2265,228 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
             [
               "or",
-              ["not", ["=", ["effectiveFollowupLimit", true, false, "?n"], 0]],
-              ["not", ["=", ["effectiveFollowupLimit", false, true, "?n"], 0]],
-              ["not", ["=", ["effectiveFollowupLimit", true, true, "?n"], 0]],
-              ["number/lessThan", ["effectiveFollowupLimit", false, false, "?n"], 0],
-              ["number/greaterThan", ["effectiveFollowupLimit", false, false, "?n"], 3]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "effectiveFollowupLimit",
+                    true,
+                    false,
+                    "?n"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "effectiveFollowupLimit",
+                    false,
+                    true,
+                    "?n"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "effectiveFollowupLimit",
+                    true,
+                    true,
+                    "?n"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "effectiveFollowupLimit",
+                  false,
+                  false,
+                  "?n"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "effectiveFollowupLimit",
+                  false,
+                  false,
+                  "?n"
+                ],
+                3
+              ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyCommandFailureMode attributes compound && pipeline failures by actual failing output stage and falls back cleanly on minimal output",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run extract --changed && bun run policy && bun run check && bun run affected --run"
+            ],
+            [
+              "quote",
+              "Test Files  1 failed (1)\nerror: script \"affected\" exited with code 1"
+            ]
+          ],
+          [
+            "quote",
+            "command-retry"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run extract --changed && bun run typecheck && bun run policy && bun run check"
+            ],
+            [
+              "quote",
+              "Failed: @lionlang/core#typecheck\nerror TS2345"
+            ]
+          ],
+          [
+            "quote",
+            "command-retry"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run policy && bun run check"
+            ],
+            [
+              "quote",
+              "Lion repo policy FAILED (1 violation)"
+            ]
+          ],
+          [
+            "quote",
+            "policy-bounce"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run extract --changed && bun run check"
+            ],
+            [
+              "quote",
+              "[FAILED] specs/foo.lion.json\nerror: script \"extract\" exited with code 1"
+            ]
+          ],
+          [
+            "quote",
+            "extract-bounce"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run extract --changed && bun run check"
+            ],
+            [
+              "quote",
+              "Formatter would have printed the following content\nerror: script \"check\" exited with code 1"
+            ]
+          ],
+          [
+            "quote",
+            "lint-bounce"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run check"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "lint-bounce"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run policy"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "policy-bounce"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            [
+              "quote",
+              "bun run extract --changed"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "extract-bounce"
           ]
         ]
       ]

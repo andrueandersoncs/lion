@@ -6243,105 +6243,6 @@
   ],
   [
     "define",
-    "queue_fair_share_display_order_sound_proof",
-    [
-      "proof/prove",
-      [
-        "not",
-        [
-          "exists",
-          [
-            "?oa",
-            "?ob",
-            "?ga",
-            "?gb"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?oa",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?ob",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?ga",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?gb",
-              "value/integer?"
-            ],
-            [
-              "or",
-              [
-                "and",
-                [
-                  "=",
-                  "?ga",
-                  1
-                ],
-                [
-                  "=",
-                  "?gb",
-                  1
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?oa",
-                  1
-                ],
-                [
-                  "number/lessThan",
-                  "?oa",
-                  "?ob"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "number/subtract",
-                    "?oa",
-                    "?ob"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "and",
-                [
-                  "=",
-                  "?ga",
-                  1
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?gb",
-                  2
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "number/subtract",
-                    "?ga",
-                    "?gb"
-                  ],
-                  0
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
     "fifo_oldest_first_beats_lexical_id_proof",
     [
       "proof/prove",
@@ -6608,6 +6509,105 @@
                       "else",
                       0
                     ]
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "queue_fair_share_display_order_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?oa",
+            "?ob",
+            "?ga",
+            "?gb"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?oa",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ob",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ga",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?gb",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "=",
+                  "?ga",
+                  1
+                ],
+                [
+                  "=",
+                  "?gb",
+                  1
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?oa",
+                  1
+                ],
+                [
+                  "number/lessThan",
+                  "?oa",
+                  "?ob"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/subtract",
+                    "?oa",
+                    "?ob"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "?ga",
+                  1
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?gb",
+                  2
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/subtract",
+                    "?ga",
+                    "?gb"
                   ],
                   0
                 ]
@@ -7033,6 +7033,215 @@
             "state": "Int",
             "actor_is_human": "Int",
             "injected": "Int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_proof_cache_key_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?force",
+            "?disabled",
+            "?progMatch",
+            "?coreMatch",
+            "?entryValid"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?force",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?disabled",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?progMatch",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?coreMatch",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?entryValid",
+              "value/boolean?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "or",
+                  "?force",
+                  "?disabled",
+                  [
+                    "not",
+                    "?progMatch"
+                  ],
+                  [
+                    "not",
+                    "?coreMatch"
+                  ],
+                  [
+                    "not",
+                    "?entryValid"
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "not",
+                    "?force"
+                  ],
+                  [
+                    "not",
+                    "?disabled"
+                  ],
+                  "?progMatch",
+                  "?coreMatch",
+                  "?entryValid"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?force"
+                ],
+                [
+                  "not",
+                  "?disabled"
+                ],
+                "?progMatch",
+                "?coreMatch",
+                "?entryValid",
+                [
+                  "not",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "?force"
+                    ],
+                    [
+                      "not",
+                      "?disabled"
+                    ],
+                    "?progMatch",
+                    "?coreMatch",
+                    "?entryValid"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ops_proof_merge_conflict_fail_closed_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "diverged",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "diverged",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "dangling_ref",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "dangling_ref",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "has_cycle",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "has_cycle",
+              1
+            ],
+            [
+              "=",
+              "merge_ok",
+              1
+            ],
+            [
+              "=",
+              "faults",
+              [
+                "number/add",
+                "diverged",
+                "dangling_ref"
+              ]
+            ],
+            [
+              "=",
+              "total_faults",
+              [
+                "number/add",
+                "faults",
+                "has_cycle"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                "merge_ok",
+                "total_faults"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "total_faults",
+              1
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "dangling_ref": "int",
+            "diverged": "int",
+            "faults": "int",
+            "has_cycle": "int",
+            "merge_ok": "int",
+            "total_faults": "int"
           }
         ]
       }
@@ -8675,6 +8884,60 @@
     {
       "detail": [
         "quote",
+        "Strict oldest-first FIFO comparator always orders older created_at ahead of newer created_at regardless of lexical taskId rank"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "fifo_oldest_first_beats_lexical_id_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "fifo_oldest_first_beats_lexical_id"
+      ],
+      "valid": [
+        "proof/valid?",
+        "fifo_oldest_first_beats_lexical_id_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "FIFO comparator tie-breaks equal timestamps deterministically by lexical taskId and returns 0 on identity"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "fifo_equal_timestamp_tiebreak_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "fifo_equal_timestamp_tiebreak"
+      ],
+      "valid": [
+        "proof/valid?",
+        "fifo_equal_timestamp_tiebreak_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
         "Mission Control #queue display comparator strictly preserves live fair-share scheduleOrder among claimable rows and always places claimable open rows ahead of blocked, quarantined, and done rows"
       ],
       "holds": [
@@ -8811,13 +9074,13 @@
     {
       "detail": [
         "quote",
-        "Strict oldest-first FIFO comparator always orders older created_at ahead of newer created_at regardless of lexical taskId rank"
+        "Cross-worker ops proof cache serves a cached verdict iff force=false, disk cache enabled, exact program SHA-256 and @lionlang/core source hash match, and entry payload is well-formed"
       ],
       "holds": [
         "=",
         [
           "object/get",
-          "fifo_oldest_first_beats_lexical_id_proof",
+          "ops_proof_cache_key_soundness_proof",
           "proved"
         ],
         true
@@ -8828,38 +9091,42 @@
       ],
       "name": [
         "quote",
-        "fifo_oldest_first_beats_lexical_id"
+        "ops_proof_cache_key_soundness"
       ],
       "valid": [
         "proof/valid?",
-        "fifo_oldest_first_beats_lexical_id_proof"
+        "ops_proof_cache_key_soundness_proof"
       ]
     },
     {
       "detail": [
         "quote",
-        "FIFO comparator tie-breaks equal timestamps deterministically by lexical taskId and returns 0 on identity"
+        "AST-union 3-way merge driver for ops/{formal-spec,tla-model}.lion.json fails closed whenever same-name definitions/checks diverge, a deleted define is still referenced, or defines cycle (UNSAT)"
       ],
       "holds": [
         "=",
         [
           "object/get",
-          "fifo_equal_timestamp_tiebreak_proof",
-          "proved"
+          "ops_proof_merge_conflict_fail_closed_smt",
+          "satisfiable"
         ],
-        true
+        false
       ],
       "kind": [
         "quote",
-        "proof/prove"
+        "proof/smt"
       ],
       "name": [
         "quote",
-        "fifo_equal_timestamp_tiebreak"
+        "ops_proof_merge_conflict_fail_closed"
       ],
       "valid": [
         "proof/valid?",
-        "fifo_equal_timestamp_tiebreak_proof"
+        [
+          "object/get",
+          "ops_proof_merge_conflict_fail_closed_smt",
+          "proof"
+        ]
       ]
     }
   ]

@@ -37,6 +37,9 @@
  * - [prove] shouldProposePrincipleFromMismatch triggers exclusively for wrong_intent and mental_model_gap (proved: true, proof/valid?: true)
  * - [prove] detectAlignmentEvalRegression never fires on unmeasured scores, below minVerdicts, or when both scores meet threshold (proved: true, proof/valid?: true)
  * - [prove] canPruneTempWorktree never prunes active leases, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
+ * - [prove] computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows (proved: true, proof/valid?: true)
+ * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
+ * - [prove] detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -382,3 +385,11 @@ export const detectAlignmentEvalRegression = (alignmentScorePct: number, firstPa
 /** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased worktrees, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
 export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean): boolean =>
   ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || ((minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));
+
+/** Computes a deterministic integer half-up rounded rolling-window mean in basis points (0..10000); returns 0 when sumBps <= 0 or count <= 0. */
+export const computeRollingBaselineBps = (sumBps: number, count: number): number =>
+  (count <= 0) || (sumBps <= 0) ? 0 : Math.floor(((sumBps + Math.floor((count / 2))) / count));
+
+/** Noise-resistant proc-eval regression detector: requires a basis-point drop below rollingBaselineBps beyond toleranceBps, positive thresholds, at least one new failure (preventing stagnant repeat alarms), AND either a multi-failure burst (newFailures >= minNewFailures) or a sustained rolling-window drop (consecutiveDrops >= minConsecutiveDrops). */
+export const detectProcEvalRegression = (rollingBaselineBps: number, currPassBps: number, toleranceBps: number, newFailures: number, minNewFailures: number, consecutiveDrops: number, minConsecutiveDrops: number): boolean =>
+  detectEvalRegression(rollingBaselineBps, currPassBps, toleranceBps) && (minNewFailures > 0) && (minConsecutiveDrops > 0) && (newFailures > 0) && ((newFailures >= minNewFailures) || (consecutiveDrops >= minConsecutiveDrops));

@@ -24,10 +24,7 @@
           "name": "mission-control-section-1",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -43,10 +40,7 @@
               "ui/heading",
               [
                 "quote",
-                {
-                  "level": 2,
-                  "text": "Start Mission Control and authenticate"
-                }
+                { "level": 2, "text": "Start Mission Control and authenticate" }
               ]
             ],
             [
@@ -54,19 +48,14 @@
               [
                 "quote",
                 {
-                  "text": [
-                    "Run from your repository checkout (ideally `main`):"
-                  ]
+                  "text": ["Run from your repository checkout (ideally `main`):"]
                 }
               ]
             ]
           ]
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "mission-control",
@@ -79,10 +68,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "mission-control",
@@ -94,10 +80,7 @@
           "name": "mission-control-section-3",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/prose",
               [
@@ -150,21 +133,12 @@
             ],
             [
               "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Autonomy defaults at a glance"
-                }
-              ]
+              ["quote", { "level": 2, "text": "Autonomy defaults at a glance" }]
             ]
           ]
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "mission-control",
@@ -180,28 +154,13 @@
               "columns": [
                 "quote",
                 [
-                  {
-                    "key": "stage",
-                    "label": "Subsystem"
-                  },
-                  {
-                    "key": "boot",
-                    "label": "Auto on Boot?"
-                  },
-                  {
-                    "key": "guard",
-                    "label": "Verified Guard / Control"
-                  }
+                  { "key": "stage", "label": "Subsystem" },
+                  { "key": "boot", "label": "Auto on Boot?" },
+                  { "key": "guard", "label": "Verified Guard / Control" }
                 ]
               ],
-              "id": [
-                "quote",
-                "doc-ops-autonomy-table"
-              ],
-              "rowKey": [
-                "quote",
-                "stage"
-              ],
+              "id": ["quote", "doc-ops-autonomy-table"],
+              "rowKey": ["quote", "stage"],
               "rows": [
                 "quote",
                 [
@@ -232,7 +191,7 @@
                   },
                   {
                     "boot": "Yes (change-gated)",
-                    "guard": "shouldRunScheduledSelfEval + detectEvalRegression (50 bps) · Proofs tab Run Self-Eval Now",
+                    "guard": "shouldRunScheduledSelfEval + detectEvalRegression (50 bps quality) + detectProcEvalRegression (3-run rolling window / >=2 failures) · Proofs tab Run Self-Eval Now",
                     "stage": "Self-improvement eval loop"
                   },
                   {
@@ -246,10 +205,7 @@
           ]
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "mission-control",
@@ -261,19 +217,10 @@
           "name": "mission-control-section-5",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "What each of the 6 tabs does"
-                }
-              ]
+              ["quote", { "level": 2, "text": "What each of the 6 tabs does" }]
             ],
             [
               "ui/prose",
@@ -350,10 +297,7 @@
           ]
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "mission-control",
@@ -370,11 +314,7 @@
               "compute_auto_drain_slots",
               [
                 "lambda",
-                [
-                  "claimable",
-                  "alive_external",
-                  "target"
-                ],
+                ["claimable", "alive_external", "target"],
                 [
                   "begin",
                   [
@@ -382,105 +322,43 @@
                     "cap",
                     [
                       "cond",
-                      [
-                        [
-                          "number/lessThanOrEqualTo",
-                          "target",
-                          0
-                        ],
-                        0
-                      ],
-                      [
-                        [
-                          "number/greaterThan",
-                          "target",
-                          16
-                        ],
-                        16
-                      ],
-                      [
-                        "else",
-                        "target"
-                      ]
+                      [["number/lessThanOrEqualTo", "target", 0], 0],
+                      [["number/greaterThan", "target", 16], 16],
+                      ["else", "target"]
                     ]
                   ],
                   [
                     "define",
                     "headroom",
-                    [
-                      "number/subtract",
-                      "cap",
-                      "alive_external"
-                    ]
+                    ["number/subtract", "cap", "alive_external"]
                   ],
                   [
                     "cond",
                     [
                       [
                         "or",
-                        [
-                          "number/lessThanOrEqualTo",
-                          "claimable",
-                          0
-                        ],
-                        [
-                          "number/lessThanOrEqualTo",
-                          "headroom",
-                          0
-                        ]
+                        ["number/lessThanOrEqualTo", "claimable", 0],
+                        ["number/lessThanOrEqualTo", "headroom", 0]
                       ],
                       0
                     ],
-                    [
-                      [
-                        "number/lessThan",
-                        "claimable",
-                        "headroom"
-                      ],
-                      "claimable"
-                    ],
-                    [
-                      "else",
-                      "headroom"
-                    ]
+                    [["number/lessThan", "claimable", "headroom"], "claimable"],
+                    ["else", "headroom"]
                   ]
                 ]
               ]
             ],
             {
-              "freshQueueTwoSlots": [
-                "compute_auto_drain_slots",
-                6,
-                0,
-                2
-              ],
-              "oneExternalRunning": [
-                "compute_auto_drain_slots",
-                6,
-                1,
-                2
-              ],
-              "saturatedByExternal": [
-                "compute_auto_drain_slots",
-                6,
-                2,
-                2
-              ],
-              "singleTaskRemaining": [
-                "compute_auto_drain_slots",
-                1,
-                0,
-                4
-              ]
+              "freshQueueTwoSlots": ["compute_auto_drain_slots", 6, 0, 2],
+              "oneExternalRunning": ["compute_auto_drain_slots", 6, 1, 2],
+              "saturatedByExternal": ["compute_auto_drain_slots", 6, 2, 2],
+              "singleTaskRemaining": ["compute_auto_drain_slots", 1, 0, 4]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"compute_auto_drain_slots\",\n    [\"lambda\", [\"claimable\", \"alive_external\", \"target\"],\n      [\"begin\",\n        [\"define\", \"cap\",\n          [\"cond\",\n            [[\"number/lessThanOrEqualTo\", \"target\", 0], 0],\n            [[\"number/greaterThan\", \"target\", 16], 16],\n            [\"else\", \"target\"]]],\n        [\"define\", \"headroom\", [\"number/subtract\", \"cap\", \"alive_external\"]],\n        [\"cond\",\n          [[\"or\", [\"number/lessThanOrEqualTo\", \"claimable\", 0], [\"number/lessThanOrEqualTo\", \"headroom\", 0]], 0],\n          [[\"number/lessThan\", \"claimable\", \"headroom\"], \"claimable\"],\n          [\"else\", \"headroom\"]]]]],\n  {\"freshQueueTwoSlots\": [\"compute_auto_drain_slots\", 6, 0, 2],\n   \"oneExternalRunning\": [\"compute_auto_drain_slots\", 6, 1, 2],\n   \"saturatedByExternal\": [\"compute_auto_drain_slots\", 6, 2, 2],\n   \"singleTaskRemaining\": [\"compute_auto_drain_slots\", 1, 0, 4]}]"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "mission-control",
@@ -492,10 +370,7 @@
           "name": "mission-control-section-7",
           "program": [
             "ui/prose",
-            [
-              "quote",
-              {}
-            ],
+            ["quote", {}],
             [
               "ui/heading",
               [
@@ -520,10 +395,7 @@
           ]
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "mission-control",

@@ -47,8 +47,10 @@
       "from": "./ops-kernel.ts",
       "names": [
         "canAcquireConductorLease",
+        "computeRollingBaselineBps",
         "detectAlignmentEvalRegression",
         "detectEvalRegression",
+        "detectProcEvalRegression",
         "shouldAutoCompactSharedDb",
         "shouldAutoHarvestResearchInbox",
         "shouldEnqueueCeilingSplitTask",
@@ -90,7 +92,7 @@
   "interfaces": {
     "OpsConductorLeaseRecord": "{\n  readonly acquiredAtMs: number;\n  readonly expiresAtMs: number;\n  readonly pid: number;\n  readonly port: number;\n  readonly renewedAtMs: number;\n  readonly worktree: string;\n}",
     "OpsConductorStatus": "{\n  readonly expiresAtMs: number;\n  readonly isConductor: boolean;\n  readonly leasePath: string;\n  readonly ownerAlive: boolean;\n  readonly ownerPid: number;\n  readonly ownerPort: number;\n  readonly ownerWorktree: string;\n  readonly tookOver: boolean;\n}",
-    "OpsSelfEvalEntry": "{\n  readonly alignmentRegressed?: boolean | undefined;\n  readonly alignmentScorePct?: number | null | undefined;\n  readonly alignmentVerdicts?: number | undefined;\n  readonly ceilingWarningCount?: number | undefined;\n  readonly checkedAt: string;\n  readonly enqueuedAlignmentTaskId?: string | undefined;\n  readonly enqueuedCeilingTaskId?: string | undefined;\n  readonly enqueuedTaskId: string | undefined;\n  readonly firstPassQaPct?: number | null | undefined;\n  readonly headSha: string;\n  readonly healthBps: number;\n  readonly healthPct: number;\n  readonly procPassBps: number;\n  readonly procPassPct: number;\n  readonly procTaskCount: number;\n  readonly proposedPrinciplesCount?: number | undefined;\n  readonly regressionDetected: boolean;\n  readonly regressionSummary: string;\n  readonly tightestCeilingSubject?: string | undefined;\n  readonly tightestCeilingUsedPct?: number | undefined;\n}",
+    "OpsSelfEvalEntry": "{\n  readonly alignmentRegressed?: boolean | undefined;\n  readonly alignmentScorePct?: number | null | undefined;\n  readonly alignmentVerdicts?: number | undefined;\n  readonly ceilingWarningCount?: number | undefined;\n  readonly checkedAt: string;\n  readonly enqueuedAlignmentTaskId?: string | undefined;\n  readonly enqueuedCeilingTaskId?: string | undefined;\n  readonly enqueuedTaskId: string | undefined;\n  readonly firstPassQaPct?: number | null | undefined;\n  readonly headSha: string;\n  readonly healthBps: number;\n  readonly healthPct: number;\n  readonly procConsecutiveDrops?: number | undefined;\n  readonly procFailedCount?: number | undefined;\n  readonly procNewFailures?: number | undefined;\n  readonly procPassBps: number;\n  readonly procPassPct: number;\n  readonly procRollingBaselineBps?: number | undefined;\n  readonly procTaskCount: number;\n  readonly proposedPrinciplesCount?: number | undefined;\n  readonly regressionDetected: boolean;\n  readonly regressionSummary: string;\n  readonly tightestCeilingSubject?: string | undefined;\n  readonly tightestCeilingUsedPct?: number | undefined;\n}",
     "OpsSelfEvalStatus": "{\n  readonly latest: OpsSelfEvalEntry | undefined;\n  readonly previous: OpsSelfEvalEntry | undefined;\n  readonly regressionsDetected: number;\n  readonly totalRuns: number;\n}",
     "OpsDbHealth": "{\n  readonly currentRevision: number;\n  readonly dbBytes: number;\n  readonly lastCompactedAt?: string | undefined;\n  readonly lastCompactedAtMs: number;\n  readonly lastCompactedRevision: number;\n  readonly lastSavedBytes: number;\n  readonly needsCompact: boolean;\n  readonly storePath: string;\n  readonly uncompactedRevisions: number;\n  readonly walBytes: number;\n}",
     "OpsCeilingBudgetEntry": "{\n  readonly actual: number;\n  readonly ceiling: number;\n  readonly kind: string;\n  readonly subject: string;\n  readonly usedPctBps: number;\n}",
@@ -110,6 +112,24 @@
       "export": true,
       "type": "number",
       "value": 50
+    },
+    {
+      "name": "DEFAULT_PROC_EVAL_WINDOW_SIZE",
+      "export": true,
+      "type": "number",
+      "value": 3
+    },
+    {
+      "name": "DEFAULT_PROC_EVAL_MIN_NEW_FAILURES",
+      "export": true,
+      "type": "number",
+      "value": 2
+    },
+    {
+      "name": "DEFAULT_PROC_EVAL_MIN_CONSECUTIVE_DROPS",
+      "export": true,
+      "type": "number",
+      "value": 2
     },
     {
       "name": "DEFAULT_DB_COMPACT_THRESHOLD_BYTES",
@@ -1322,10 +1342,588 @@
       ]
     },
     {
+      "name": "inferEntryFailedCount",
+      "export": false,
+      "doc": "Derives a non-negative integer failed-task count from an explicit count or from taskCount and passRate in basis points.",
+      "params": [
+        [
+          "taskCount",
+          "number"
+        ],
+        [
+          "passBps",
+          "number"
+        ],
+        [
+          "explicitFailed",
+          "number | undefined"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "explicitFailed",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isFinite",
+              "explicitFailed"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "max",
+              0,
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "round",
+                "explicitFailed"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/lessThanOrEqualTo",
+            "taskCount",
+            0
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "define",
+          "clampedPass",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            10000,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "max",
+              0,
+              "passBps"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "round",
+              [
+                "number/divide",
+                [
+                  "number/multiply",
+                  "taskCount",
+                  [
+                    "number/subtract",
+                    10000,
+                    "clampedPass"
+                  ]
+                ],
+                10000
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "dedupeProcEntriesByTaskCount",
+      "export": false,
+      "doc": "Filters positive-sample self-eval entries and collapses adjacent stagnant runs with identical procTaskCount so unchanged eval ticks never dilute the rolling baseline window.",
+      "params": [
+        [
+          "entries",
+          "readonly OpsSelfEvalEntry[]"
+        ]
+      ],
+      "returns": "readonly OpsSelfEvalEntry[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsSelfEvalEntry[]"
+          ]
+        ],
+        [
+          "for-of",
+          "e",
+          "entries",
+          [
+            "if",
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "e",
+                  "procTaskCount"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "e",
+                  "procPassBps"
+                ],
+                0
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "len",
+                [
+                  ".",
+                  "out",
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "last",
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "len",
+                    0
+                  ],
+                  [
+                    "index",
+                    "out",
+                    [
+                      "number/subtract",
+                      "len",
+                      1
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    "last",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "last",
+                      "procTaskCount"
+                    ],
+                    [
+                      ".",
+                      "e",
+                      "procTaskCount"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  [
+                    "index",
+                    "out",
+                    [
+                      "number/subtract",
+                      "len",
+                      1
+                    ]
+                  ],
+                  "e"
+                ],
+                [
+                  ".call",
+                  "out",
+                  "push",
+                  "e"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
+      "name": "summarizeProcEvalWindow",
+      "export": false,
+      "doc": "Computes rolling-window proc-eval baseline bps, new-failure delta, and consecutive degraded check streak across recent distinct positive-sample history entries.",
+      "params": [
+        [
+          "entries",
+          "readonly OpsSelfEvalEntry[]"
+        ],
+        [
+          "procTaskCount",
+          "number"
+        ],
+        [
+          "procPassBps",
+          "number"
+        ],
+        [
+          "toleranceBps",
+          "number"
+        ],
+        [
+          "explicitFailedCount",
+          "number | undefined"
+        ]
+      ],
+      "returns": "{ readonly consecutiveDrops: number; readonly currFailedCount: number; readonly newFailures: number; readonly rollingBaselineBps: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "currFailedCount",
+          [
+            "inferEntryFailedCount",
+            "procTaskCount",
+            "procPassBps",
+            "explicitFailedCount"
+          ]
+        ],
+        [
+          "define",
+          "priorProc",
+          [
+            "dedupeProcEntriesByTaskCount",
+            "entries"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "procTaskCount",
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "priorProc",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            {
+              "consecutiveDrops": 0,
+              "currFailedCount": "currFailedCount",
+              "newFailures": 0,
+              "rollingBaselineBps": 0
+            }
+          ]
+        ],
+        [
+          "define",
+          "prevProc",
+          [
+            "index",
+            "priorProc",
+            [
+              "number/subtract",
+              [
+                ".",
+                "priorProc",
+                "length"
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "prevProc",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "number/lessThan",
+              "procTaskCount",
+              [
+                ".",
+                "prevProc",
+                "procTaskCount"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "consecutiveDrops": 0,
+              "currFailedCount": "currFailedCount",
+              "newFailures": 0,
+              "rollingBaselineBps": 0
+            }
+          ]
+        ],
+        [
+          "define",
+          "win",
+          [
+            ".call",
+            "priorProc",
+            "slice",
+            [
+              "number/subtract",
+              0,
+              "DEFAULT_PROC_EVAL_WINDOW_SIZE"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "sumBps",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "w",
+          "win",
+          [
+            "set!",
+            "sumBps",
+            [
+              "number/add",
+              "sumBps",
+              [
+                ".",
+                "w",
+                "procPassBps"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rollingBaselineBps",
+          [
+            "computeRollingBaselineBps",
+            "sumBps",
+            [
+              ".",
+              "win",
+              "length"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prevFailedCount",
+          [
+            "inferEntryFailedCount",
+            [
+              ".",
+              "prevProc",
+              "procTaskCount"
+            ],
+            [
+              ".",
+              "prevProc",
+              "procPassBps"
+            ],
+            [
+              ".",
+              "prevProc",
+              "procFailedCount"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "newFailures",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              "currFailedCount",
+              "prevFailedCount"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prevDrops",
+          [
+            "??",
+            [
+              ".",
+              "prevProc",
+              "procConsecutiveDrops"
+            ],
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "procTaskCount",
+              [
+                ".",
+                "prevProc",
+                "procTaskCount"
+              ]
+            ],
+            [
+              "=",
+              "newFailures",
+              0
+            ]
+          ],
+          [
+            "return",
+            {
+              "consecutiveDrops": "prevDrops",
+              "currFailedCount": "currFailedCount",
+              "newFailures": 0,
+              "rollingBaselineBps": "rollingBaselineBps"
+            }
+          ]
+        ],
+        [
+          "define",
+          "droppedNow",
+          [
+            "detectEvalRegression",
+            "rollingBaselineBps",
+            "procPassBps",
+            "toleranceBps"
+          ]
+        ],
+        [
+          "define",
+          "consecutiveDrops",
+          [
+            "if",
+            "droppedNow",
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "newFailures",
+                0
+              ],
+              [
+                "number/add",
+                "prevDrops",
+                1
+              ],
+              "prevDrops"
+            ],
+            0
+          ]
+        ],
+        [
+          "return",
+          {
+            "consecutiveDrops": "consecutiveDrops",
+            "currFailedCount": "currFailedCount",
+            "newFailures": "newFailures",
+            "rollingBaselineBps": "rollingBaselineBps"
+          }
+        ]
+      ]
+    },
+    {
       "name": "recordAndCheckOpsSelfEval",
       "export": true,
       "async": true,
-      "doc": "Records one self-eval measurement, checks basis-point regressions via detectEvalRegression against the previous run, and auto-enqueues a deduplicated fix-eval-regression-<shortSha> task on regression.",
+      "doc": "Records one self-eval measurement, checks single-run Pareto quality regressions via detectEvalRegression and rolling-window/multi-failure proc-eval regressions via detectProcEvalRegression, and auto-enqueues a deduplicated fix-eval-regression-<shortSha> task on regression.",
       "params": [
         [
           "repoRoot",
@@ -1361,6 +1959,13 @@
           "enqueueFix",
           "boolean",
           true
+        ],
+        [
+          "procFailedCount",
+          "number | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "Promise<OpsSelfEvalEntry>",
@@ -1478,39 +2083,14 @@
         ],
         [
           "define",
-          "prevProcBps",
+          "procWindow",
           [
-            "if",
-            [
-              "and",
-              [
-                "!=",
-                "prev",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "prev",
-                  "procTaskCount"
-                ],
-                0
-              ],
-              [
-                "number/greaterThan",
-                "procTaskCount",
-                0
-              ]
-            ],
-            [
-              ".",
-              "prev",
-              "procPassBps"
-            ],
-            0
+            "summarizeProcEvalWindow",
+            "entries",
+            "procTaskCount",
+            "procPassBps",
+            "toleranceBps",
+            "procFailedCount"
           ]
         ],
         [
@@ -1534,10 +2114,26 @@
               0
             ],
             [
-              "detectEvalRegression",
-              "prevProcBps",
+              "detectProcEvalRegression",
+              [
+                ".",
+                "procWindow",
+                "rollingBaselineBps"
+              ],
               "procPassBps",
-              "toleranceBps"
+              "toleranceBps",
+              [
+                ".",
+                "procWindow",
+                "newFailures"
+              ],
+              "DEFAULT_PROC_EVAL_MIN_NEW_FAILURES",
+              [
+                ".",
+                "procWindow",
+                "consecutiveDrops"
+              ],
+              "DEFAULT_PROC_EVAL_MIN_CONSECUTIVE_DROPS"
             ]
           ]
         ],
@@ -1628,20 +2224,13 @@
               [
                 ".call",
                 [
-                  "if",
-                  [
-                    "!=",
-                    "prev",
-                    [
-                      "undefined"
-                    ]
-                  ],
+                  "number/divide",
                   [
                     ".",
-                    "prev",
-                    "procPassPct"
+                    "procWindow",
+                    "rollingBaselineBps"
                   ],
-                  0
+                  100
                 ],
                 "toFixed",
                 1
@@ -1658,7 +2247,25 @@
               ],
               [
                 "quote",
-                "%"
+                "% (+"
+              ],
+              [
+                ".",
+                "procWindow",
+                "newFailures"
+              ],
+              [
+                "quote",
+                " failures, streak="
+              ],
+              [
+                ".",
+                "procWindow",
+                "consecutiveDrops"
+              ],
+              [
+                "quote",
+                ")"
               ]
             ]
           ]
@@ -1898,8 +2505,28 @@
             "headSha": "headSha",
             "healthBps": "healthBps",
             "healthPct": "healthPct",
+            "procConsecutiveDrops": [
+              ".",
+              "procWindow",
+              "consecutiveDrops"
+            ],
+            "procFailedCount": [
+              ".",
+              "procWindow",
+              "currFailedCount"
+            ],
+            "procNewFailures": [
+              ".",
+              "procWindow",
+              "newFailures"
+            ],
             "procPassBps": "procPassBps",
             "procPassPct": "procPassPct",
+            "procRollingBaselineBps": [
+              ".",
+              "procWindow",
+              "rollingBaselineBps"
+            ],
             "procTaskCount": "procTaskCount",
             "regressionDetected": "regressionDetected",
             "regressionSummary": "regressionSummary"
@@ -2763,6 +3390,101 @@
         ],
         [
           "define",
+          "rawTasks",
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                "peSum",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  "index",
+                  "peSum",
+                  [
+                    "quote",
+                    "tasks"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "as",
+              [
+                "index",
+                "peSum",
+                [
+                  "quote",
+                  "tasks"
+                ]
+              ],
+              "readonly Record<string, unknown>[]"
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "procFailedCount",
+          [
+            "if",
+            [
+              "!=",
+              "rawTasks",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".",
+              [
+                ".call",
+                "rawTasks",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    [
+                      "t",
+                      "Record<string, unknown>"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    [
+                      "index",
+                      "t",
+                      [
+                        "quote",
+                        "passed"
+                      ]
+                    ],
+                    true
+                  ]
+                ]
+              ],
+              "length"
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
           "entry",
           [
             "ts/await",
@@ -2775,7 +3497,8 @@
               "procPassPct",
               "procTaskCount",
               "toleranceBps",
-              true
+              true,
+              "procFailedCount"
             ]
           ]
         ],

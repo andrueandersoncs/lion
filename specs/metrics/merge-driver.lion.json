@@ -2390,6 +2390,15 @@
       ]
     },
     {
+      "from": "./ops-proof-merge.ts",
+      "names": [
+        "isOpsProofProgramPath",
+        "mergeOpsProofProgramJson",
+        "OPS_FORMAL_SPEC_PATH",
+        "OPS_TLA_MODEL_PATH"
+      ]
+    },
+    {
       "from": "./semantic-merge-engines.ts",
       "names": [
         "formatCompactLionJson as formatCompactLionJsonImpl",
@@ -2418,6 +2427,15 @@
     }
   ],
   "reExports": [
+    {
+      "from": "./ops-proof-merge.ts",
+      "names": [
+        "isOpsProofProgramPath",
+        "mergeOpsProofProgramJson",
+        "OPS_FORMAL_SPEC_PATH",
+        "OPS_TLA_MODEL_PATH"
+      ]
+    },
     {
       "from": "./semantic-merge-engines.ts",
       "typeNames": [
@@ -2956,6 +2974,34 @@
           "name": [
             "quote",
             "package-json-exports"
+          ]
+        },
+        {
+          "gitattributesPatterns": [
+            "array/make",
+            "OPS_FORMAL_SPEC_PATH",
+            "OPS_TLA_MODEL_PATH"
+          ],
+          "match": "isOpsProofProgramPath",
+          "merge": [
+            "lambda",
+            [
+              "base",
+              "ours",
+              "theirs",
+              "opts"
+            ],
+            [
+              "mergeOpsProofProgramJson",
+              "base",
+              "ours",
+              "theirs",
+              "opts"
+            ]
+          ],
+          "name": [
+            "quote",
+            "ops-proof-programs"
           ]
         },
         {

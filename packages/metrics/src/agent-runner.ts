@@ -16,6 +16,7 @@ import { formatHeadlessAgentJsonOutput, runHeadlessAgent } from "@lionlang/agent
 import type { AgentModelProvider } from "@lionlang/agent/models";
 import type { ModelAdapter } from "@lionlang/agent/runtime";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
+import { classifyCommandFailureMode } from "./worker-procedure-kernel.ts";
 import { cleanGitEnv } from "./git-env.ts";
 
 export { runLionAgentWorktreeTask } from "@lionlang/agent/dogfood-runner";
@@ -207,23 +208,26 @@ export const extractAtifBounceTelemetry = (atif: AtifTrajectoryExport, rolloutId
               const passed = resOk && (exitCode === 0);
               commands.push({ passed, "rollout": rolloutId, "scope": "command", "step": step.seq, "text": (cmdLine.length > 0 ? cmdLine : "shell-exec") });
               if (!(passed)) {
-                if (cmdLine.includes("bun run check") || cmdLine.includes("ultracite") || cmdLine.includes("biome")) {
-                  {
-                    lintBounces += 1;
-                    events.push({ "mode": "lint-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+                {
+                  const failMode = classifyCommandFailureMode(cmdLine, step.content);
+                  if (failMode === "lint-bounce") {
+                    {
+                      lintBounces += 1;
+                      events.push({ "mode": "lint-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+                    }
+                  } else if (failMode === "policy-bounce") {
+                    {
+                      policyBounces += 1;
+                      events.push({ "mode": "policy-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+                    }
+                  } else if (failMode === "extract-bounce") {
+                    {
+                      extractBounces += 1;
+                      events.push({ "mode": "extract-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+                    }
+                  } else {
+                    retries += 1;
                   }
-                } else if (cmdLine.includes("bun run policy")) {
-                  {
-                    policyBounces += 1;
-                    events.push({ "mode": "policy-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
-                  }
-                } else if (cmdLine.includes("bun run extract")) {
-                  {
-                    extractBounces += 1;
-                    events.push({ "mode": "extract-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
-                  }
-                } else {
-                  retries += 1;
                 }
               }
             }
@@ -428,22 +432,13 @@ export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0", mode
                 commands.push({ "passed": passedCmd, "rollout": rolloutId, "scope": "command", "step": stepIndex, "text": cmdLine });
                 if (!(passedCmd)) {
                   {
-                    let failMode: string = "command-retry";
-                    if (cmdLine.includes("bun run check") || cmdLine.includes("ultracite") || cmdLine.includes("biome")) {
-                      {
-                        lintBounces += 1;
-                        failMode = "lint-bounce";
-                      }
-                    } else if (cmdLine.includes("bun run policy")) {
-                      {
-                        policyBounces += 1;
-                        failMode = "policy-bounce";
-                      }
-                    } else if (cmdLine.includes("bun run extract")) {
-                      {
-                        extractBounces += 1;
-                        failMode = "extract-bounce";
-                      }
+                    const failMode = classifyCommandFailureMode(cmdLine, output);
+                    if (failMode === "lint-bounce") {
+                      lintBounces += 1;
+                    } else if (failMode === "policy-bounce") {
+                      policyBounces += 1;
+                    } else if (failMode === "extract-bounce") {
+                      extractBounces += 1;
                     } else {
                       retries += 1;
                     }
