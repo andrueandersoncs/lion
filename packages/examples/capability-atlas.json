@@ -1719,7 +1719,7 @@
       "pkg_row",
       "@lionlang/ui",
       2,
-      36,
+      37,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -5238,9 +5238,9 @@
           [
             "number/add",
             134,
-            457
+            458
           ],
-          591
+          592
         ],
         [
           "=",
@@ -6111,7 +6111,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "591 Specs · 729 Theorems",
+                    "label": "592 Specs · 729 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6124,7 +6124,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 591 SPECS · 729 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 592 SPECS · 729 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6154,7 +6154,7 @@
             [
               "ui/metric",
               {
-                "caption": "134 verified-kernel · 457 compiled-module",
+                "caption": "134 verified-kernel · 458 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6944,7 +6944,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "591 declarative Lion specs (134 verified-kernel + 457 compiled-module) carrying 729 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "592 declarative Lion specs (134 verified-kernel + 458 compiled-module) carrying 729 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7850,7 +7850,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (134 + 457 = 591 specs, 161 + 10 = 171 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (134 + 458 = 592 specs, 161 + 10 = 171 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

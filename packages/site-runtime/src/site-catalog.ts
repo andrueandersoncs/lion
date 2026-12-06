@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { makeUiBindings } from "@lionlang/ui";
+import { makeUiBindings } from "@lionlang/ui/bindings";
 import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/html";
 
 export interface ArtifactSpec {

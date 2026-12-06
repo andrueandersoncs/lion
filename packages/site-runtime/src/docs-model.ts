@@ -12,7 +12,7 @@ import { LogicDatabase } from "@lionlang/core/logic/database";
 import { FORM_OPTION_NAMES } from "@lionlang/core/logic/query-options";
 import { stdlib } from "@lionlang/core/modules";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
-import { makeUiBindings } from "@lionlang/ui";
+import { makeUiBindings } from "@lionlang/ui/bindings";
 import { isUiNode, type UiNode } from "@lionlang/ui/types";
 import { Effect } from "effect";
 import { type BlogPost, loadBlogPosts } from "./render-blog.ts";
