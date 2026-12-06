@@ -261,7 +261,7 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
   if (((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) {
     return;
   }
-  if ((h === ".") || (h === "?.") || (h === ".call") || (h === "ts/opt-mcall")) {
+  if ((h === ".") || (h === "?.") || (h === ".call") || (h === "ts/opt-mcall") || (h === "ts/call-t")) {
     {
       visit(node[1]);
       for (let i = 3; i < node.length; i += 1) {
@@ -294,6 +294,12 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
   if ((h === "define") || (h === "let") || (h === "set!")) {
     {
       visit(node[2]);
+      return;
+    }
+  }
+  if ((h === "define-destr") || (h === "let-destr")) {
+    {
+      visit(node[3]);
       return;
     }
   }

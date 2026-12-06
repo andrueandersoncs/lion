@@ -2135,6 +2135,14 @@
                       "quote",
                       "ts/opt-mcall"
                     ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "ts/call-t"
+                    ]
                   ]
                 ],
                 [
@@ -2311,6 +2319,42 @@
                       "index",
                       "node",
                       2
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "define-destr"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "let-destr"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "visit",
+                    [
+                      "index",
+                      "node",
+                      3
                     ]
                   ],
                   [
