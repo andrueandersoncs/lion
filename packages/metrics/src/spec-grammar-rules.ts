@@ -725,7 +725,41 @@ export const buildSpecJsonSchema = (): Readonly<Record<string, unknown>> => {
   return { "$defs": defs, "$id": "https://lionlang.dev/schemas/lion-module-spec.schema.json", "$ref": "#/$defs/module", "$schema": "https://json-schema.org/draft/2020-12/schema", "description": "Single-source JSON Schema generated directly from specs/metrics/spec-grammar-rules.lion.json and extract-ts-core.ts.", "required": ["module", "target", "description"], "title": "LionModuleSpec", "x-statement-only-forms": (Array.from(STATEMENT_ONLY_FORMS)).sort(), "x-supported-operators": SUPPORTED_SPEC_OPERATORS };
 };
 
-/** Validates a LionModuleSpec's schema keys and all function/constant/class AST expressions against canonical grammar, operator, empty-generic, const-reassignment, dotted-local, bare-nullish, and call-arity rules before compiling TypeScript. */
+const walkTopLevelStatements = (stmts: readonly unknown[], immutableModuleConsts: ReadonlySet<string>, declaredNames: ReadonlySet<string>, arities: ReadonlyMap<string, ArityRange>, errors: string[]): void => {
+  let stmtShadowed: ReadonlySet<string> = new Set<string>();
+  const stmtConsts = new Set<string>(immutableModuleConsts);
+  for (let i = 0; i < stmts.length; i += 1) {
+    const stmt = stmts[i];
+    const where = `statements[${i}]`;
+    walkSpecExpr(stmt, stmtShadowed, { arities, declaredNames, errors, "inConst": false, where }, true);
+    for (const ce of findConstReassignments(stmt, where, stmtConsts)) {
+      errors.push(ce);
+    }
+    stmtShadowed = withBindings(stmtShadowed, bindingsFromDecl(stmt));
+    if (Array.isArray(stmt)) {
+      {
+        const sh = stmt[0];
+        if ((sh === "define") || (sh === "define-destr")) {
+          for (const bn of bindingsFromDecl(stmt)) {
+            stmtConsts.add(bn);
+          }
+        } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
+          {
+            const mutNames = sh === "let-decl" ? extractBoundNames(stmt[1]) : bindingsFromDecl(stmt);
+            if (sh === "let-decl") {
+              stmtShadowed = withBindings(stmtShadowed, mutNames);
+            }
+            for (const bn of mutNames) {
+              stmtConsts.delete(bn);
+            }
+          }
+        }
+      }
+    }
+  }
+};
+
+/** Validates a LionModuleSpec's schema keys and all function/constant/class/statement AST expressions against canonical grammar, operator, empty-generic, const-reassignment, dotted-local, bare-nullish, and call-arity rules before compiling TypeScript. */
 export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<string, ArityRange>): readonly string[] => {
   const errors = [...(validateSpecSchema(spec))] as string[];
   const declaredNames = collectDeclaredNames(spec);
@@ -776,6 +810,7 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
       }
     }
   }
+  walkTopLevelStatements((spec.statements ?? []), immutableModuleConsts, declaredNames, arities, errors);
   for (const unused of findUnusedSpecSymbols(spec)) {
     errors.push(formatUnusedSpecSymbolDiagnostic(unused));
   }
