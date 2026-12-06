@@ -11,26 +11,12 @@
       ]
     },
     {
-      "from": "@lionlang/ui/html",
-      "names": [
-        "escapeHtml",
-        "vnodeToHtml"
-      ]
-    },
-    {
-      "from": "@lionlang/ui/lower-ui",
-      "names": [
-        "lowerUiToVNode"
-      ]
-    },
-    {
       "from": "@lionlang/ui/ssr",
       "names": [
-        "buildStaticPageHtml"
-      ]
-    },
-    {
-      "from": "@lionlang/ui/types",
+        "buildStaticPageHtml",
+        "escapeHtml",
+        "renderUiToHtml"
+      ],
       "typeNames": [
         "UiNode"
       ]
@@ -63,14 +49,11 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "vnodeToHtml",
-        [
-          "lowerUiToVNode",
-          "node",
-          {
-            "unstyled": true
-          }
-        ]
+        "renderUiToHtml",
+        "node",
+        {
+          "unstyled": true
+        }
       ]
     },
     {

@@ -12,8 +12,7 @@ import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { escapeHtml, escapeHtmlAttr, slugifyHeading, vnodeToHtml } from "@lionlang/ui/html";
-import { lowerUiToVNode } from "@lionlang/ui/lower-ui";
-import { buildStaticPageHtml, parseInlineProse } from "@lionlang/ui/ssr";
+import { buildStaticPageHtml, parseInlineProse, renderUiToHtml } from "@lionlang/ui/ssr";
 import { GITHUB_REPO_URL, renderSiteFooter, renderSiteNav } from "./site-catalog.ts";
 
 export interface BlogMetricItem {
@@ -107,7 +106,7 @@ export const renderBlogBlockHtml = (block: BlogBlock): string => {
   }
   if (block.kind === "prose") {
     const paragraphs = Array.isArray(block.text) ? block.text : [(block.text as string)];
-    return vnodeToHtml(lowerUiToVNode({ "$ui": "prose", "children": [], "props": { "inline": true, "text": paragraphs } }, { "unstyled": true }));
+    return renderUiToHtml({ "$ui": "prose", "children": [], "props": { "inline": true, "text": paragraphs } }, { "unstyled": true });
   }
   if (block.kind === "metrics") {
     const cards = (block.items.map(((item) => {
