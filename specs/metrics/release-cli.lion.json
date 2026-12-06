@@ -25,7 +25,7 @@
       "names": ["cleanGitEnv"]
     },
     {
-      "from": "./policy/lockfile-workspace-version-sync.ts",
+      "from": "./lockfile-workspace-versions.ts",
       "names": [
         "auditLockfileWorkspaceVersions",
         "collectDeclaredWorkspaceVersions",

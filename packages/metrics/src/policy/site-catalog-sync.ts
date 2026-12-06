@@ -7,7 +7,10 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readTextOrEmpty } from "../repo-helpers.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+
+export { readTextOrEmpty } from "../repo-helpers.ts";
 
 export interface CatalogEntrySummary {
   readonly exampleFile: string;
@@ -64,9 +67,6 @@ export const readSiteCatalogEntries = (repoRoot: string): readonly CatalogEntryS
   }
   return out;
 };
-
-export const readTextOrEmpty = (absPath: string): string =>
-  existsSync(absPath) ? readFileSync(absPath, "utf8") : "";
 
 /** Collects Datalog facts comparing ARTIFACT_SPECS against packages/examples/, docs/artifacts/, docs/playground.html, docs/index.html, and docs/docs.html. */
 export const collectSiteCatalogSyncAtoms = (repoRoot: string): readonly unknown[] => {

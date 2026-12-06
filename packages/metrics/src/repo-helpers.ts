@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** True when a repository-relative path reference is non-empty, not absolute, and contains no parent-directory traversal segment. */
@@ -36,3 +36,7 @@ export const quoteFactRows = (relation: string, rows: readonly (readonly unknown
 export const isCliSubcommandName = (name: string): boolean => {
   return (name !== "") && (name !== "lion") && (name !== "export") && (name !== "import");
 };
+
+/** Reads a UTF-8 text file if it exists on disk, returning an empty string otherwise. */
+export const readTextOrEmpty = (absPath: string): string =>
+  existsSync(absPath) ? readFileSync(absPath, "utf8") : "";

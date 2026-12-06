@@ -18110,7 +18110,7 @@
       ]
     },
     {
-      "from": "./policy/extensions.ts",
+      "from": "./policy-extensions.ts",
       "names": [
         "POLICY_EXTENSIONS"
       ]
@@ -18129,7 +18129,8 @@
       "from": "./repo-helpers.ts",
       "names": [
         "isCliSubcommandName",
-        "isFrictionGateVerified as isGateVerified"
+        "isFrictionGateVerified as isGateVerified",
+        "readTextOrEmpty as readIfExists"
       ]
     },
     {
@@ -18168,12 +18169,6 @@
       "typeNames": [
         "ExportDeclaration",
         "ImportClause"
-      ]
-    },
-    {
-      "from": "./policy/site-catalog-sync.ts",
-      "names": [
-        "readTextOrEmpty as readIfExists"
       ]
     }
   ],

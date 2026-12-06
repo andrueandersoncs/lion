@@ -1,30 +1,8 @@
 // Generated from specs/metrics/policy-types.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Leaf type definitions for modular PolicyExtension collectors.
+ * Downward-delegating type facade re-exporting leaf PolicyExtension collector types from ../policy-types.ts.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-export interface PolicyViolationHintInput {
-  readonly detail: string;
-  readonly kind: string;
-  readonly subject: string;
-}
-
-export interface WorkspacePackageLike {
-  readonly dir: string;
-  readonly isPublic: boolean;
-  readonly name: string;
-  readonly version: string;
-}
-
-export interface PolicyExtensionSpec {
-  readonly collectAtoms: (
-    repoRoot: string,
-    workspacePkgs: readonly WorkspacePackageLike[]
-  ) => readonly unknown[];
-  readonly formatHint?: (
-    violation: PolicyViolationHintInput
-  ) => string | undefined;
-  readonly name: string;
-}
+export type { PolicyExtensionSpec, PolicyViolationHintInput, WorkspacePackageLike } from "../policy-types.ts";
