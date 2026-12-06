@@ -630,4 +630,143 @@ describe("modular policy extension: spec-unused-imports-constants", () => {
     },
     { arbitrary: { runs: 12 } }
   );
+
+  it.prop(
+    "skips destr parameter tuples in collectParamListRefs across functions, class methods, and lambdas while preserving regular param type and default refs",
+    {
+      a: identArb,
+      b: identArb,
+      destrStyle: Arbitrary.schema(
+        Schema.Literals(["array", "object", "two-elem"])
+      ),
+      dynamicTypes: Schema.Boolean,
+      site: Arbitrary.schema(
+        Schema.Literals([
+          "function",
+          "method",
+          "lambda",
+          "ts/async-lambda",
+          "ts/fn",
+          "ts/gen",
+        ])
+      ),
+    },
+    ({ a, b, destrStyle, dynamicTypes, site }) => {
+      const deadType = `DeadType_${a}`;
+      const deadImport = `deadImp_${b}`;
+      const deadBindingImport = `deadBindImp_${b}`;
+      const deadConst = `DEAD_CONST_${a}`;
+      const liveType = `LiveType_${a}`;
+      const liveConst = `LIVE_CONST_${b}`;
+
+      let destrParam: readonly unknown[];
+      if (destrStyle === "two-elem") {
+        destrParam = ["destr", `{ ${deadType}, ${deadImport} }`];
+      } else if (destrStyle === "array") {
+        destrParam = [
+          "destr",
+          `[${deadType}, ${deadImport}]`,
+          [deadConst, deadBindingImport],
+        ];
+      } else {
+        destrParam = [
+          "destr",
+          `{ ${deadType}, ${deadImport} }`,
+          [deadConst, deadBindingImport],
+        ];
+      }
+
+      const regularParam = ["regularArg", liveType, liveConst];
+      const paramList = [destrParam, regularParam];
+
+      const functions: Record<string, unknown>[] = [];
+      const classes: Record<string, unknown>[] = [];
+
+      if (site === "function") {
+        functions.push({
+          body: ["return", "regularArg"],
+          export: true,
+          name: "entryFn",
+          params: paramList,
+          returns: "unknown",
+          runtimeOnly: true,
+        });
+      } else if (site === "method") {
+        classes.push({
+          export: true,
+          methods: [
+            {
+              body: ["return", "regularArg"],
+              name: "run",
+              params: paramList,
+              returns: "unknown",
+            },
+          ],
+          name: "EntryClass",
+        });
+      } else {
+        functions.push({
+          body: ["return", [site, paramList, ["return", "regularArg"]]],
+          export: true,
+          name: "makeCallable",
+          params: [],
+          returns: "unknown",
+          runtimeOnly: true,
+        });
+      }
+
+      const spec: Record<string, unknown> = {
+        ...(classes.length > 0 ? { classes } : {}),
+        constants: [
+          {
+            export: false,
+            name: deadConst,
+            runtimeOnly: true,
+            value: 0,
+          },
+          {
+            export: false,
+            name: liveConst,
+            runtimeOnly: true,
+            value: 1,
+          },
+        ],
+        description:
+          "property test spec for destr param tuples in unused imports/constants analysis",
+        dynamicTypes,
+        functions,
+        imports: [
+          {
+            from: "./dep.ts",
+            names: [deadImport, deadBindingImport],
+            typeNames: [deadType, liveType],
+          },
+        ],
+        module: "test-destr-param-unused-imports-constants",
+        target:
+          "packages/metrics/src/tmp-destr-param-unused-imports-constants.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+
+      const findings = findUnusedSpecImportsAndConstants(spec);
+      const flaggedImports = new Set(
+        findings.filter((f) => f.kind === "import").map((f) => f.name)
+      );
+      const flaggedConsts = new Set(
+        findings.filter((f) => f.kind === "private-constant").map((f) => f.name)
+      );
+
+      // Symbols appearing only in destr pattern (p[1]) or binding list (p[2]) must still be flagged as unused.
+      expect(flaggedImports.has(deadType)).toBe(true);
+      expect(flaggedImports.has(deadImport)).toBe(true);
+      expect(flaggedImports.has(deadBindingImport)).toBe(true);
+      expect(flaggedConsts.has(deadConst)).toBe(true);
+
+      // Regular non-destr parameter type annotation (p[1]) and default expression (p[2]) remain live.
+      expect(flaggedImports.has(liveType)).toBe(false);
+      expect(flaggedConsts.has(liveConst)).toBe(false);
+    },
+    { arbitrary: { runs: 24 } }
+  );
 });

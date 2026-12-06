@@ -242,21 +242,7 @@ const collectFromExpr = (node: unknown, out: Set<string>, dynamicTypes: boolean)
       }
       if ((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen")) {
         {
-          const params = node[1];
-          if (Array.isArray(params)) {
-            for (const p of params) {
-              if (Array.isArray(p)) {
-                {
-                  if (p.length >= 2) {
-                    collectIdentsFromText(p[1], out);
-                  }
-                  if (p.length >= 3) {
-                    collectFromExpr(p[2], out, dynamicTypes);
-                  }
-                }
-              }
-            }
-          }
+          collectParamListRefs(node[1], out, dynamicTypes);
           collectFromExpr(node[2], out, dynamicTypes);
           if (node.length >= 4) {
             collectIdentsFromText(node[3], out);
@@ -307,7 +293,7 @@ const collectParamListRefs = (params: unknown, out: Set<string>, dynamicTypes: b
     return;
   }
   for (const p of params) {
-    if (Array.isArray(p)) {
+    if (Array.isArray(p) && (p[0] !== "destr")) {
       {
         if (p.length >= 2) {
           collectIdentsFromText(p[1], out);
