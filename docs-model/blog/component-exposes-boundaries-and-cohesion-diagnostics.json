@@ -1,0 +1,100 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "component-exposes-boundaries-and-cohesion-diagnostics",
+      "2026-12-05",
+      "Component-Level Exposes Boundaries, Intra-Package Cycle Detection, and CNM Cohesion Diagnostics in Lion Datalog",
+      "Zero file-level import cycles still hid 2 intra-package component SCC cycles and 30 non-index gravity wells in Lion. We added declarative file_exposed surfaces, a shrink-only set-inclusion component cycle baseline, and advisory gravity-well (>= 3) + Clauset-Newman-Moore split-cluster (Q >= 0.30) diagnostics with 6 kernel theorems, a TLA+ model, and 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["architecture", "datalog", "cohesion", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "When our `PostHog/coherence` research audit scanned Lion's 580 non-test workspace TypeScript files (`1,742` runtime import edges), it overturned a comforting assumption: even with **`0` file-level circular imports** enforced by `CYCLIC_IMPORT_FILE_CEILING = 0`, two intra-package component strongly-connected components (`core/{errors,evaluation,logic,modules,schemas}` and `metrics/{(root),policy}`) still formed hidden split-file component cycles, and `30` non-index files accumulated `>= 3` external caller components.",
+              "We closed this gap strictly outside `@lionlang/core` (`0` core LOC) by adding executable component-level Datalog rules directly in `.lion/model.json`, a formally verified kernel (`specs/metrics/component-boundaries-kernel.lion.json`, `6/6` theorems proved with `proof/valid? = true`), a standalone TLA+ behavioral model (`packages/metrics/src/component-boundaries-tla.lion.json`), a modular policy gate (`policy/invariants/component-boundaries.json`), and deterministic Clauset-Newman-Moore (CNM) greedy modularity + gravity-well diagnostics wired into `bun run quality`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "@lionlang/core Delta",
+                "note": "100% outer-package specs in @lionlang/metrics + .lion/model.json",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "specs/metrics/component-boundaries-kernel.lion.json (proof/valid? = true)",
+                "value": "6/6 proved"
+              },
+              {
+                "label": "Bounded Components",
+                "note": "20 declared file_exposed public facades across 8 components (0 reach-ins)",
+                "value": "8 enforced"
+              },
+              {
+                "label": "Advisory Split Clusters",
+                "note": "CNM Q >= 0.30 candidates led by site-runtime (0.574) & metrics (0.5385)",
+                "value": "8 diagnosed"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Closed file_exposed Surfaces and Set-Inclusion Cycle Baselines in Lion Datalog"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`.lion/model.json` now declares component-level relations (`file_comp`, `file_exposed`, `file_imports`, `comp_imports`, `comp_reaches`, `comp_in_cycle`, `comp_cycle_baseline`, `new_comp_cycle`, `surface_violation`, `ext_caller_comp`, `gravity_well`) alongside Lion's existing package-level Reflexion model. Because they are plain Lion Datalog rules, every violation composes natively with `query`, `find`, `why`, `proof/valid?`, `proof/sensitivity`, and counterfactual `assuming`.",
+              "We declared `20` intentional `file_exposed` facades across `8` bounded components (`core/analysis`, `core/errors`, `core/numbers`, `core/schemas`, `core/services`, `repl/editor`, `rex/(root)`, and `typesafe-ai/(root)`). Any cross-component reach-in to a non-exposed file inside a bounded component derives `surface_violation` and fails `bun run policy` (`component-surface-violation`). Simultaneously, Lion's `2` pre-existing brownfield SCC cycles (`7` components) are frozen under a **set-inclusion** `comp_cycle_baseline` — never a cardinality-only count — so any new component entering a cycle immediately fails `bun run policy` (`component-new-cycle`)."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"relation\", \"file_comp\", [\"file\", \"comp\"]],\n  [\"relation\", \"file_exposed\", [\"comp\", \"file\"]],\n  [\"relation\", \"file_imports\", [\"src\", \"tgt\"]],\n  [\"relation\", \"surface_violation\", [\"src\", \"tgt\", \"comp\"]],\n  [\"fact\",\n    [\"file_comp\", \"core/errors/evaluation.ts\", \"core/errors\"],\n    [\"file_comp\", \"core/errors/internal.ts\", \"core/errors\"],\n    [\"file_comp\", \"cli/index.ts\", \"cli/(root)\"],\n    [\"file_exposed\", \"core/errors\", \"core/errors/evaluation.ts\"],\n    [\"file_imports\", \"cli/index.ts\", \"core/errors/internal.ts\"]],\n  [\"rule\", [\"surface_violation\", \"?f1\", \"?f2\", \"?c2\"],\n    [\"file_imports\", \"?f1\", \"?f2\"], [\"file_comp\", \"?f1\", \"?c1\"],\n    [\"file_comp\", \"?f2\", \"?c2\"], [\"not\", [\"=\", \"?c1\", \"?c2\"]],\n    [\"file_exposed\", \"?c2\", \"?_\"], [\"not\", [\"file_exposed\", \"?c2\", \"?f2\"]]],\n  {\"violations\": [\"query\", [\"surface_violation\", \"?s\", \"?t\", \"?c\"]],\n   \"afterExposing\": [\"assuming\", [\"fact\", [\"file_exposed\", \"core/errors\", \"core/errors/internal.ts\"]],\n     [\"array/length\", [\"query\", [\"surface_violation\", \"?s\", \"?t\", \"?c\"]]]]}\n]",
+            "kind": "code",
+            "label": "Executable component exposes boundary check with counterfactual assuming",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Advisory Gravity Wells and Deterministic Clauset-Newman-Moore Split Clusters"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Structural cohesion metrics have inherent resolution limits, so our research gate strictly requires keeping cohesion diagnostics **advisory** (reported by `bun run quality` and `analyzeComponentCohesion`, never failing CI). `specs/metrics/component-cohesion.lion.json` implements both diagnostics deterministically with exact Newman-Girvan verification:",
+              "- **Gravity wells (`fan-in >= 3` external components):** Declaring Lion's `20` intentional facades in `.lion/model.json` immediately dropped advisory non-exposed gravity wells from `30` to `21`, focusing attention on genuinely unexposed hubs like `packages/core/src/evaluation/evaluate.ts` (`12` external callers), `packages/core/src/logic/database.ts` (`10`), `packages/core/src/logic/terms.ts` (`8`), and `packages/metrics/src/dist-freshness.ts` (`3`).",
+              "- **Clauset-Newman-Moore (CNM) split clusters (`>= 12` files, `Q >= 0.30`, `>= 2` clusters of size `>= 3`):** Across Lion's `12` large components, CNM identified `8` modular split candidates led by `site-runtime/(root)` (`Q = 0.5740`, `5+4+3`), `metrics/(root)` (`Q = 0.5385`, `31+21+18+14+13+13+8`), `cli/(root)` (`Q = 0.5113`), `ui/(root)` (`Q = 0.4327`), `repl/editor` (`Q = 0.4022`), `core/modules` (`Q = 0.3813`), `core/logic` (`Q = 0.3588`), and `history/(root)` (`Q = 0.3014`), while leaving cohesive components like `rex/(root)` (`Q = 0.1686`) and `core/evaluation` (`Q = 0.1967`) cleanly unflagged."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Formal Proofs, TLA+ Model, and Caveats"
+          },
+          {
+            "items": [
+              "**Kernel & TLA+ verification:** `specs/metrics/component-boundaries-kernel.lion.json` proves `6/6` universal theorems (`proof/valid? = true`), and `packages/metrics/src/component-boundaries-tla.lion.json` certifies `proof/prove` (including a solver counterexample `{?retained: 0, ?removed: 1, ?added_outside: 1}` refuting cardinality-only cycle swaps), `proof/bounds`, unbounded `proof/invariant` debt conservation, `proof/bmc` catching an injected cycle-swap bug, `proof/liveness` (`wf` remediation termination vs `no_wf` lasso counterexample), and `proof/refines` proving advisory diagnostics always map to `pass`.",
+              "**Modularity resolution limit (`inherent_limit`):** CNM greedy modularity (`Q >= 0.30`) and fan-in `>= 3` remain structural heuristics; they are permanently advisory and never block `bun run policy`.",
+              "**Brownfield cycle freeze (`gateable_tradeoff`):** Existing SCC cycles (`core/{errors,evaluation,logic,modules,schemas}` and `metrics/{(root),policy}`) are frozen via set inclusion in `.lion/model.json` rather than retroactively breaking CI; shrinking the baseline as cycles are refactored is safe, while adding any unbaselined cyclic component fails closed.",
+              "**Live roadmap impact:** Both `posthog-coherence` component-boundary capability probes (`cap-poco-component-exposes-cycles` and `cap-poco-gravity-wells-split-clusters`) now evaluate to `true`."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

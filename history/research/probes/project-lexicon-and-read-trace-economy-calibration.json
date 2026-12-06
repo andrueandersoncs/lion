@@ -1,0 +1,104 @@
+[
+  {
+    "area": "record",
+    "case": "lexicon-verified-kernel-and-budgeted-injection",
+    "program": [
+      "begin",
+      ["define", "m_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "has_vk", ["array/includes?", "m_files", ["quote", "packages/metrics/src/vocabulary-kernel.ts"]]],
+      [
+        "cond",
+        [
+          "has_vk",
+          [
+            "begin",
+            ["define", "vk_exps", ["repo/exports", ["quote", "packages/metrics/src/vocabulary-kernel.ts"]]],
+            ["define", "v_exps", ["repo/exports", ["quote", "packages/metrics/src/vocabulary.ts"]]],
+            ["define", "v_txt", ["repo/read", ["quote", "packages/metrics/src/vocabulary.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "vk_exps", ["quote", "LEXICON_MAX_TOKENS"]],
+                  ["array/includes?", "vk_exps", ["quote", "estimateLexiconTokens"]],
+                  ["array/includes?", "vk_exps", ["quote", "canLiftLexiconRejection"]],
+                  ["array/includes?", "vk_exps", ["quote", "shouldSilenceToolDefault"]],
+                  ["array/includes?", "v_exps", ["quote", "mergeProjectLexicon"]],
+                  ["array/includes?", "v_exps", ["quote", "checkRejectedNames"]],
+                  ["array/includes?", "v_exps", ["quote", "renderCompactWithin"]],
+                  ["repo/includes-tokens?", "v_txt", ["quote", ["rejected", "renderCompactWithin"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "unreached-mass-and-read-trace-calibration",
+    "program": [
+      "begin",
+      ["define", "rk_exps", ["repo/exports", ["quote", "packages/metrics/src/reach-health-kernel.ts"]]],
+      ["define", "rh_exps", ["repo/exports", ["quote", "packages/metrics/src/reach-health.ts"]]],
+      ["define", "rh_txt", ["repo/read", ["quote", "packages/metrics/src/reach-health.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "rk_exps", ["quote", "classifyReadTraceOutcome"]],
+            ["array/includes?", "rk_exps", ["quote", "isStrictlyAfterSnapshot"]],
+            ["array/includes?", "rk_exps", ["quote", "computeReadTraceCoveragePercent"]],
+            ["array/includes?", "rh_exps", ["quote", "computeUnreachedMass"]],
+            ["array/includes?", "rh_exps", ["quote", "predictReadTraceClosure"]],
+            ["array/includes?", "rh_exps", ["quote", "calibrateReadTrace"]],
+            ["array/includes?", "rh_exps", ["quote", "calibrateReadTraces"]],
+            ["array/includes?", "rh_exps", ["quote", "readTraceCachePath"]],
+            ["repo/includes-tokens?", "rh_txt", ["quote", ["unreachedMass", "readTrace"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "lexicon-read-trace-tla-and-hook-integration",
+    "program": [
+      "begin",
+      ["define", "m_pkg", ["repo/files", ["quote", "packages/metrics"]]],
+      ["define", "has_tla", ["array/includes?", "m_pkg", ["quote", "packages/metrics/lexicon-and-read-trace-tla.lion.json"]]],
+      [
+        "cond",
+        [
+          "has_tla",
+          [
+            "begin",
+            ["define", "tla", ["repo/read", ["quote", "packages/metrics/lexicon-and-read-trace-tla.lion.json"]]],
+            ["define", "hr", ["repo/read", ["quote", "packages/cli/src/hook-runner.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "tla", ["quote", ["proof/prove", "proof/smt", "proof/bounds", "proof/invariant", "proof/bmc", "proof/liveness", "proof/refines", "proof/valid?"]]],
+                  ["repo/includes-tokens?", "hr", ["quote", ["lexicon.json", "traces"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

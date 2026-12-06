@@ -801,6 +801,13 @@
         "CORE",
         "REPOSITORY"
       ]
+    },
+    {
+      "from": "./src/ratchet-retire-cli.ts",
+      "names": [
+        "retireFloorEntryWithDecision",
+        "writeOrAppendRatchetSnapshots"
+      ]
     }
   ],
   "interfaces": {
@@ -832,7 +839,10 @@
               2
             ],
             [
-              "array/make"
+              "array/make",
+              ["quote", "retire-floor"],
+              ["quote", "reason"],
+              ["quote", "topic"]
             ]
           ]
         ],
@@ -852,7 +862,70 @@
             [
               "quote",
               "json"
+            ],
+            [
+              "quote",
+              "ratchet-snapshot"
+            ],
+            [
+              "quote",
+              "retire-floor"
+            ],
+            [
+              "quote",
+              "reason"
+            ],
+            [
+              "quote",
+              "topic"
             ]
+          ]
+        ],
+        [
+          "define",
+          "retireFloorId",
+          [".call", "args", "option", ["quote", "retire-floor"]]
+        ],
+        [
+          "if",
+          ["!=", "retireFloorId", ["undefined"]],
+          [
+            "begin",
+            ["define", "reason", ["??", [".call", "args", "option", ["quote", "reason"]], ["quote", ""]]],
+            [
+              "if",
+              ["=", [".", [".call", "reason", "trim"], "length"], 0],
+              [
+                "begin",
+                [".call", ["global", "console"], "error", ["quote", "Usage: bun run policy --retire-floor <id> --reason \"<why>\" [--topic <slug>]"]],
+                ["set-prop!", ["global", "process"], "exitCode", 1],
+                ["return"]
+              ]
+            ],
+            ["define", "res", ["retireFloorEntryWithDecision", "REPOSITORY", "retireFloorId", "reason", [".call", "args", "option", ["quote", "topic"]], ["undefined"]]],
+            [".call", ["global", "console"], "log", ["string/concat", ["quote", "Created decision note "], [".", "res", "notePath"], ["quote", " and appended SHA-256 override "], [".", "res", "snapshotId"], ["quote", " to "], [".", "res", "floorPath"]]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".call", "args", "flag", ["quote", "ratchet-snapshot"]],
+          [
+            "begin",
+            ["define", "snapRes", ["writeOrAppendRatchetSnapshots", "REPOSITORY", ["undefined"]]],
+            [
+              "if",
+              ["not", [".", "snapRes", "ok"]],
+              [
+                "begin",
+                [".call", ["global", "console"], "error", ["quote", "Ratchet snapshot REFUSED (widening or tampering detected):"]],
+                ["for-of", "msg", [".", "snapRes", "violations"], [".call", ["global", "console"], "error", ["string/concat", ["quote", "  "], "msg"]]],
+                ["set-prop!", ["global", "process"], "exitCode", 1],
+                ["return"]
+              ]
+            ],
+            [".call", ["global", "console"], "log", ["string/concat", ["quote", "Updated SHA-256 ledgers "], [".", "snapRes", "baselinePath"], ["quote", " & "], [".", "snapRes", "floorPath"], ["quote", " ("], ["ts/call", ["global", "String"], [".", "snapRes", "ceilingCount"]], ["quote", " ceilings/floors, "], ["ts/call", ["global", "String"], [".", "snapRes", "policyRuleCount"]], ["quote", " verified policy rules)"]]],
+            ["return"]
           ]
         ],
         [
