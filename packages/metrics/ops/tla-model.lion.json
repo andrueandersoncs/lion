@@ -19211,6 +19211,328 @@
   ],
   [
     "define",
+    "lion_cli_context_preservation_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "activeTask"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "summaryHasTask"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "summaryRendered"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "taskVisible"
+              ],
+              1
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "summaryRendered"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "taskVisible"
+              ],
+              1
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "activeTask"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "activeTask"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "summaryHasTask"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "summaryHasTask"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "summaryRendered"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "taskVisible"
+                ],
+                1
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "activeTask"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "summaryHasTask"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "summaryRendered"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "taskVisible"
+                ],
+                1
+              ]
+            ]
+          ]
+        ],
+        "vars": {
+          "activeTask": "value/integer?",
+          "summaryHasTask": "value/integer?",
+          "summaryRendered": "value/integer?",
+          "taskVisible": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "lion_cli_compaction_amnesia_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "tokens"
+              ],
+              1000
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "taskVisible"
+              ],
+              1
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "number/lessThan",
+                [
+                  "object/get",
+                  "s",
+                  "tokens"
+                ],
+                4000
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "tokens"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "tokens"
+                  ],
+                  3500
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "taskVisible"
+                ],
+                1
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "object/get",
+                  "s",
+                  "tokens"
+                ],
+                4000
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "tokens"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "taskVisible"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "taskVisible"
+            ],
+            1
+          ]
+        ],
+        "vars": {
+          "taskVisible": "value/integer?",
+          "tokens": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
     "fair_share_scheduler_starvation_freedom",
     [
       "proof/invariant",
@@ -22980,6 +23302,83 @@
       "valid": [
         "proof/valid?",
         "scheduler_anti_starvation_refines"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Overflow-only dogfood compaction plus summary-rendering CLI adapter preserves taskVisible = 1 across heavy tool turns and explicit overflow compaction"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "lion_cli_context_preservation_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "lion_cli_context_preservation_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "lion_cli_context_preservation_safety"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches legacy 4000-token threshold compaction + dropped compactionSummary amnesia bug where taskVisible drops to 0 after Turn 1 tool output"
+      ],
+      "holds": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            "lion_cli_compaction_amnesia_bug_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "lion_cli_compaction_amnesia_bug_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "lion_cli_compaction_amnesia_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "lion_cli_compaction_amnesia_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
       ]
     },
     {

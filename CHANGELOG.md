@@ -183,6 +183,8 @@
 - ops-kernel.ts proves shouldAutoCompactSharedDb, queue-cli.ts wraps SQLite VACUUM under the shared write lock, ops-conductor.ts monitors dbHealth and schedules threshold-gated compaction, and Mission Control exposes live DB size/object count with a one-click compact-db action. (`conductor-sqlite-auto-compaction-and-db-health` is `supported`)
 - ops-kernel.ts proves computeWorkTaskRank and shouldAcceptFollowupEnqueue, work-queue.ts ranks claimable tasks with urgent-first and fair-share roadmap anti-starvation without breaking WAL arity, and worker-followups.ts caps FOLLOWUP chain depth and deduplicates near-identical open tasks. (`fair-share-task-scheduler-and-followup-dedup` is `supported`)
 - ops-kernel.ts proves shouldBroadcastTabUpdate, ops-ui.ts computes tab-scoped fingerprints via computeOpsTabFingerprint, ops-server.ts memoizes rendered UiNodes per tab and skips unchanged SSE tab broadcasts, and formal-spec.lion.json removes the legacy HITL wording. (`tab-scoped-sse-fingerprinting-and-ui-memoization` is `supported`)
+- Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-ready` is `supported`)
+- Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix. (`lion-agent-dogfood-formal-and-tla-verified` is `supported`)
 
 ### Documentation
 
@@ -286,6 +288,7 @@
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (`wal-relation-arity-evolution-guard-design`: `verified-wal-arity-guard-and-policy-invariant` over `name-only-strip-and-manual-discipline`, `destructive-wal-reset`)
 - Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post. (`worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler` over `lexicographical-unbounded-followup-chains`, `static-priority-without-aging`)
 - Add a formally verified fair-share work-queue scheduler with FOLLOWUP chain depth capping and token-overlap deduplication, Conductor-scheduled SQLite auto-compaction + VACUUM with DB health UI, tab-scoped SSE fingerprinting and memoized tab UI rendering, and charter-guarded auto-harvest research refill plus proactive file-ceiling headroom self-eval tasks. (`autonomous-fleet-scheduler-compaction-and-sse-design`: `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard` over `lexicographic-task-id-sorting`, `unscheduled-cli-only-compaction`, `global-snapshot-full-app-sse-rerender`, `manual-scout-refill-and-reactive-ceiling-bounces`)
+- Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`)
 
 ### Rules
 
@@ -401,6 +404,7 @@
 - ops-kernel.ts proves shouldAutoCompactSharedDb, queue-cli.ts wraps SQLite VACUUM under the shared write lock, ops-conductor.ts monitors dbHealth and schedules threshold-gated compaction, and Mission Control exposes live DB size/object count with a one-click compact-db action. (rule `conductor-sqlite-auto-compaction-and-db-health-rule`)
 - ops-kernel.ts proves computeWorkTaskRank and shouldAcceptFollowupEnqueue, work-queue.ts ranks claimable tasks with urgent-first and fair-share roadmap anti-starvation without breaking WAL arity, and worker-followups.ts caps FOLLOWUP chain depth and deduplicates near-identical open tasks. (rule `fair-share-task-scheduler-and-followup-dedup-rule`)
 - ops-kernel.ts proves shouldBroadcastTabUpdate, ops-ui.ts computes tab-scoped fingerprints via computeOpsTabFingerprint, ops-server.ts memoizes rendered UiNodes per tab and skips unchanged SSE tab broadcasts, and formal-spec.lion.json removes the legacy HITL wording. (rule `tab-scoped-sse-fingerprinting-and-ui-memoization-rule`)
+- Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks. (rule `lion-agent-cli-context-and-step-preservation-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
