@@ -239,6 +239,24 @@
         [["number/lessThanOrEqualTo", "batchLength", 1], ["quote", "reject_single"]],
         ["else", ["quote", "bisect_batch"]]
       ]
+    },
+    {
+      "name": "isProdProjectDbWriteBlocked",
+      "doc": "Fail-closed guard preventing test runners (VITEST/BUN_TEST/NODE_ENV=test) from mutating the live repository's shared lion-project.sqlite unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is explicitly set.",
+      "params": [
+        ["inTestRunner", "boolean"],
+        ["readOnly", "boolean"],
+        ["allowOverride", "boolean"],
+        ["targetMatchesProd", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "inTestRunner",
+        ["not", "readOnly"],
+        ["not", "allowOverride"],
+        "targetMatchesProd"
+      ]
     }
   ],
   "theorems": [
@@ -539,6 +557,35 @@
               ["number/greaterThanOrEqualTo", "?n", 2],
               ["number/lessThanOrEqualTo", "?n", 10],
               ["!=", ["classifyMergeCommitFailure", "?n"], ["quote", "bisect_batch"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isProdProjectDbWriteBlocked fails closed on writable test-runner writes to the live repo DB and never blocks read-only, isolated, override, or non-test callers",
+      "goal": [
+        "and",
+        ["=", ["isProdProjectDbWriteBlocked", true, false, false, true], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?inTest", "?ro", "?allow", "?match"],
+            [
+              "and",
+              ["schema/fits?", "?inTest", "value/boolean?"],
+              ["schema/fits?", "?ro", "value/boolean?"],
+              ["schema/fits?", "?allow", "value/boolean?"],
+              ["schema/fits?", "?match", "value/boolean?"],
+              ["=", ["isProdProjectDbWriteBlocked", "?inTest", "?ro", "?allow", "?match"], true],
+              [
+                "or",
+                ["=", "?inTest", false],
+                ["=", "?ro", true],
+                ["=", "?allow", true],
+                ["=", "?match", false]
+              ]
             ]
           ]
         ]

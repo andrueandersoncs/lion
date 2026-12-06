@@ -656,6 +656,135 @@
     { "assert": "none" }
   ],
   [
+    "relation",
+    "work/qa_gate",
+    [
+      "task_id",
+      "epoch",
+      "commit_sha",
+      "surface",
+      "touched_summary",
+      "mode",
+      "landed_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Selective post-merge QA gate record: UI, user-facing, and CLI merges enter manual_qa (awaiting_qa) while internal merges record auto_done",
+      "key": ["task_id", "epoch"]
+    }
+  ],
+  [
+    "relation",
+    "work/qa_review",
+    [
+      "task_id",
+      "epoch",
+      "verdict",
+      "mismatch_kind",
+      "note",
+      "reviewed_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Human-only (conductor ACL) live QA verdict on a merged UI/user-facing/CLI task (verdict: aligned|misaligned; mismatch_kind: none|wrong_intent|mental_model_gap|defect_regression|overengineered_scope)",
+      "key": ["task_id", "epoch"]
+    }
+  ],
+  [
+    "relation",
+    "work/qa_pending",
+    [
+      "task_id",
+      "epoch",
+      "commit_sha",
+      "surface",
+      "touched_summary",
+      "landed_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Derived merged UI/user-facing/CLI tasks in awaiting_qa status with no human work/qa_review verdict for that epoch yet"
+    }
+  ],
+  [
+    "rule",
+    ["work/qa_pending", "?tid", "?ep", "?sha", "?surf", "?touched", "?ts"],
+    ["work/task", "?tid", "?_title", "?_mag", ["quote", "awaiting_qa"], "?_created"],
+    ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", ["quote", "manual_qa"], "?ts"],
+    ["not", ["work/qa_review", "?tid", "?ep", "?_v", "?_mk", "?_note", "?_rts"]]
+  ],
+  [
+    "relation",
+    "work/user_principle",
+    [
+      "principle_id",
+      "title",
+      "statement",
+      "active",
+      "updated_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Human-only (conductor ACL) living user understanding and intention principle injected into autonomous worker prompts",
+      "key": ["principle_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/intent_signal",
+    [
+      "signal_id",
+      "task_id",
+      "kind",
+      "aligned",
+      "note",
+      "recorded_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Human-only (conductor ACL) direct intent/understanding alignment observation (aligned: 1 or 0) recorded from Mission Control or CLI",
+      "key": ["signal_id"]
+    }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/qa_gate", "?_tid", "?_ep", "?_sha", "?_surf", "?_touched", "?mode", "?_ts"],
+      ["not", ["=", "?mode", ["quote", "manual_qa"]]],
+      ["not", ["=", "?mode", ["quote", "auto_done"]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/qa_review", "?_tid", "?_ep", "?v", "?_mk", "?_note", "?_ts"],
+      ["not", ["=", "?v", ["quote", "aligned"]]],
+      ["not", ["=", "?v", ["quote", "misaligned"]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/qa_review", "?_tid", "?_ep", ["quote", "aligned"], "?mk", "?_note", "?_ts"],
+      ["not", ["=", "?mk", ["quote", "none"]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/qa_review", "?_tid", "?_ep", ["quote", "misaligned"], "?mk", "?_note", "?_ts"],
+      ["or", ["=", "?mk", ["quote", "none"]], ["=", "?mk", ["quote", ""]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
     "fact",
     ["work/clock", ["quote", "now"], 0],
     ["work/stall_threshold", ["quote", "default"], 900000]

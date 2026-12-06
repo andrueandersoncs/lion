@@ -1,0 +1,83 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "test-db-isolation-and-merge-hygiene",
+      "2026-12-06",
+      "Fail-Closed Test Isolation for Lion's Shared SQLite Project DB and Automatic Orphan Merge-Rejection Pruning",
+      "Eliminating test-to-production SQLite pollution at the runtime boundary with a kernel-verified guard across all writable DB/fleet entrypoints, plus automatic orphan work/merge_rejection pruning — 123/123 formal proofs & TLA+ checks and 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["testing", "sqlite", "merge-queue", "ops", "tla-plus", "formal-verification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "When an entire multi-agent monorepo shares a single cross-worktree SQLite WAL (`<git-common-dir>/lion-project.sqlite`), a single test that forgets to pass an isolated `storePath` can pollute production queues with synthetic branches (`worker/resolve-ok-*-e1`). Separately, when a rejected merge item is later resolved via a sibling reconcile branch or dismissed, an orphaned `work/merge_rejection` diagnostic row can outlive its parent `work/merge_item`.",
+              "We eliminated both failure classes permanently at the root — in pure Lion specs with **`0` `@lionlang/core` LOC** and **`123/123` verified Mission Control formal proofs & TLA+ checks**:"
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Prod DB Test Guard",
+                "note": "Kernel-verified isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath across 5 writable entrypoints",
+                "value": "Fail-Closed"
+              },
+              {
+                "label": "Orphan Rejection Sweep",
+                "note": "pruneOrphanMergeRejections wired into recoverStaleMergeQueueItems & reconcileMergedBranchesInDb",
+                "value": "0 Orphans"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "specs/metrics/merge-queue-lock-kernel.lion.json (proof/valid? = true)",
+                "value": "11/11"
+              },
+              {
+                "label": "Mission Control Proofs",
+                "note": "46 formal proofs + 77 TLA+ invariants, negative BMCs, liveness & refinement checks",
+                "value": "123/123"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Kernel-Verified Fail-Closed Guard Against Test-to-Prod DB Writes"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Relying on test authors to remember an isolated `storePath` fails whenever a new test suite calls `openSharedQueueSession`, `withSharedQueueRetry`, `compactSharedQueue`, `openRepoBrain`, `proc-eval`, or `recordLiveFleetWaveSnapshot` against `REPOSITORY`.",
+              "We added a kernel-verified predicate `isProdProjectDbWriteBlocked(inTestRunner, readOnly, allowOverride, targetMatchesProd)` in `specs/metrics/merge-queue-lock-kernel.lion.json` and wired `assertSafeProjectDbWritePath` (`specs/metrics/project-db-collectors.lion.json`) before every writable SQLite open, `.write.lock` acquisition, and live `fleet-state.json` write. Inside `VITEST`, `BUN_TEST`, or `NODE_ENV=test`, writable calls targeting the canonical `<git-common-dir>/lion-project.sqlite` fail closed immediately, while `{ readOnly: true }` inspection, isolated temp `storePath` stores, and explicit `LION_ALLOW_PROD_DB_IN_TESTS=1` opt-in stay untouched."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Automatic Orphan work/merge_rejection Pruning"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`pruneOrphanMergeRejections` (`specs/metrics/work-queue.lion.json`) atomically retracts every `work/merge_rejection` row whose `branch` no longer has an active `rejected` `work/merge_item`, while preserving diagnostics for genuinely rejected branches. Wiring it into `recoverStaleMergeQueueItems` and `reconcileMergedBranchesInDb` (`specs/metrics/merge-queue-recovery.lion.json`) keeps the read-only zero-write fast path when clean and guarantees zero orphaned diagnostics after every reconciliation."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"prod_db_guard\",\n    [\"proof/prove\",\n      [\"not\", [\"exists\", [\"?in_test\", \"?ro\", \"?allow\", \"?prod\"],\n        [\"and\",\n          [\"schema/fits?\", \"?in_test\", \"value/integer?\"],\n          [\"schema/fits?\", \"?ro\", \"value/integer?\"],\n          [\"schema/fits?\", \"?allow\", \"value/integer?\"],\n          [\"schema/fits?\", \"?prod\", \"value/integer?\"],\n          [\"number/greaterThanOrEqualTo\", \"?in_test\", 0], [\"number/lessThanOrEqualTo\", \"?in_test\", 1],\n          [\"number/greaterThanOrEqualTo\", \"?ro\", 0], [\"number/lessThanOrEqualTo\", \"?ro\", 1],\n          [\"number/greaterThanOrEqualTo\", \"?allow\", 0], [\"number/lessThanOrEqualTo\", \"?allow\", 1],\n          [\"number/greaterThanOrEqualTo\", \"?prod\", 0], [\"number/lessThanOrEqualTo\", \"?prod\", 1],\n          [\"=\", \"?in_test\", 1], [\"=\", \"?ro\", 0], [\"=\", \"?allow\", 0], [\"=\", \"?prod\", 1],\n          [\"not\", [\"=\", [\"cond\", [[\"and\", [\"=\", \"?in_test\", 1], [\"=\", \"?ro\", 0], [\"=\", \"?allow\", 0], [\"=\", \"?prod\", 1]], 1], [\"else\", 0]], 1]]]]]]],\n  {\"proved\": [\"object/get\", \"prod_db_guard\", \"proved\"], \"valid\": [\"proof/valid?\", \"prod_db_guard\"]}\n]",
+            "kind": "code",
+            "label": "Runnable Lion proof: writable test-runner access to live lion-project.sqlite always fails closed",
+            "lang": "json"
+          }
+        ]
+      ]
+    ]
+  ]
+]

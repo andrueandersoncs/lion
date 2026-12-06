@@ -5,71 +5,35 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { countActiveLabeledComputeSlots, resolveComputeSlotDir } from "./compute-slots.ts";
-import { cleanGitEnv, healAccidentalBareWorktreeConfig } from "./git-env.ts";
+import { healAccidentalBareWorktreeConfig } from "./git-env.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
-import { consumeMergedGeneratedPaths, findSemanticMergeRule, mergeFrictionJson, resolveGitDir } from "./merge-driver.ts";
+import { findSemanticMergeRule, mergeFrictionJson } from "./merge-driver.ts";
 import { classifyStrandedTestingItem, decideMergeLockAction, MERGE_QUEUE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
-import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueueCandidate, type ReconcileStuckMergeResult, reconcileStuckMergeStates, runSpeculativeMergeCycle } from "./merge-queue.ts";
+import { type MergeCycleResult, type MergeQueueCandidate, type ReconcileStuckMergeResult, reconcileStuckMergeStates, runSpeculativeMergeCycle } from "./merge-queue.ts";
 import { advanceTargetRefCas, loadExistingMergeItemsByBranch, normalizeBranchSlug, reconcileMergedBranchesInDb, recoverStaleMergeQueueItems, tryAutoPushTargetBranch } from "./merge-queue-recovery.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { isProcessAlive, openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
-import { classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
+import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
+import { settleMergedItemWithSelectiveQa } from "./ops-alignment.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
-import { dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, recordMergeRejection, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
-import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
-import { canEnqueueReconcile, shouldRunCasConflictResolve, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
+import { dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, recordMergeRejection, settleMergeItemAndTaskAtomic, type WorkVerificationGateRow } from "./work-queue.ts";
+import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
+import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
-import type { WorkVerificationGateRow } from "./work-queue.ts";
+import { batchKey, cleanupDetachedWorktree, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
 export { advanceTargetRefCas, findCheckedOutBranchWorktree } from "./merge-queue-recovery.ts";
 export { extractFailureDiagnostic, formatRegenFailedReason, isCapabilityAtlasTriggerPath, shouldRunBatchRegen } from "./regen.ts";
-
-export interface ConflictResolveContext {
-  readonly branch: string;
-  readonly conflictedFiles: readonly string[];
-  readonly targetBranch: string;
-  readonly worktreeDir: string;
-}
-
-export interface GitMergeCycleOptions {
-  readonly autoEnqueueReconcile?: boolean | undefined;
-  readonly autoPush?: boolean | undefined;
-  readonly autoResolveConflicts?: boolean | undefined;
-  readonly branches?: readonly string[] | undefined;
-  readonly conflictEffort?: string | undefined;
-  readonly conflictModel?: string | undefined;
-  readonly conflictRunner?: AgentRunnerKind | undefined;
-  readonly drainAll?: boolean | undefined;
-  readonly dryRun?: boolean | undefined;
-  readonly maxAttempts?: number | undefined;
-  readonly maxConflictResolves?: number | undefined;
-  readonly maxSlots?: number | undefined;
-  readonly maxWindow?: number | undefined;
-  readonly minEpoch?: number | undefined;
-  readonly noDefaultValidate?: boolean | undefined;
-  readonly refreshProbes?: boolean | undefined;
-  readonly regenCmd?: string | undefined;
-  readonly repoRoot?: string | undefined;
-  readonly requireVerificationGate?: boolean | undefined;
-  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;
-  readonly slotDir?: string | undefined;
-  readonly storePath?: string | undefined;
-  readonly targetBranch?: string | undefined;
-  readonly useDb?: boolean | undefined;
-  readonly validateCmd?: string | undefined;
-  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;
-  readonly window?: number | undefined;
-}
+export { type ConflictResolveContext, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, resolveHandwrittenMergeConflicts } from "./merge-queue-cli-helpers.ts";
 
 export interface GitMergeCycleReport {
   readonly closedReconciles?: readonly string[] | undefined;
@@ -125,15 +89,6 @@ export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun
 
 const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-push                 Push target branch to origin automatically after successful landings\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n";
 
-/** Resolves a git ref to its full commit SHA using cleanGitEnv. */
-export const resolveGitSha = (repoRoot: string, ref: string): string => {
-  const res = gitExec(repoRoot, ["rev-parse", ref]);
-  if (!(res.ok)) {
-    throw new Error(`git rev-parse ${ref} failed: ${res.stderr}`);
-  }
-  return res.stdout;
-};
-
 /** Returns the relative repository paths modified by branch relative to targetBranch. */
 export const listBranchTouchedPaths = (repoRoot: string, targetBranch: string, branch: string): readonly string[] => {
   const res = gitExec(repoRoot, ["diff", "--name-only", `${targetBranch}...${branch}`]);
@@ -147,34 +102,9 @@ export const listBranchTouchedPaths = (repoRoot: string, targetBranch: string, b
   return semanticPaths.length > 0 ? semanticPaths : allPaths;
 };
 
-const batchKey = (batch: readonly MergeQueueCandidate[]): string =>
-  (batch.map(((b) => b.id))).join(",");
-
-const runShellInDir = (cwd: string, cmd: string): { readonly ok: boolean; readonly output: string } => {
-  const res = spawnSync("sh", ["-c", cmd], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
-  return { "ok": (res.status === 0), "output": (`${res.stdout ?? ""}\n${res.stderr ?? ""}`).trim() };
-};
-
-const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void => {
-  gitExec(repoRoot, ["worktree", "remove", "--force", wtDir]);
-  rmSync(wtDir, { "force": true, "recursive": true });
-  return;
-};
-
 /** Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter. */
 export const buildReconcileSlug = (branch: string): string =>
   normalizeBranchSlug(branch);
-
-const ensureWorktreeDepsInstalled = (wtDir: string): void => {
-  if (!(existsSync(join(wtDir, "bun.lock")))) {
-    return;
-  }
-  const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-  if (inst.status !== 0) {
-    spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-  }
-  return;
-};
 
 /** Auto-resolves merge conflicts in a detached merge-queue worktree when every conflicted path is a Lion generated artifact, deferring regeneration to single-batch extract/docs/history regen. */
 export const resolveGeneratedMergeConflicts = (wtDir: string, branch: string, mergeStderr: string = ""): { readonly error?: string | undefined; readonly handwritten?: readonly string[] | undefined; readonly ok: boolean; readonly resolvedGenerated: number } => {
@@ -215,290 +145,6 @@ export const resolveGeneratedMergeConflicts = (wtDir: string, branch: string, me
     }
   }
   return { "ok": true, "resolvedGenerated": classified.generated.length };
-};
-
-/** Merges targetBranch into an isolated detached worktree of a conflicting worker branch, auto-resolves generated/semantic paths, delegates remaining handwritten conflicts to an injectable resolver or headless agy turn, verifies zero conflict markers, and CAS-updates refs/heads/<branch>. */
-export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch: string, targetBranch: string, baseSha: string, options: GitMergeCycleOptions, semanticError: string | undefined = undefined): Promise<{ readonly error?: string | undefined; readonly newBranchSha?: string | undefined; readonly ok: boolean }> => {
-  const oldBranchSha = resolveGitSha(repoRoot, branch);
-  const resWt = mkdtempSync(join(tmpdir(), "lion-mq-resolve-"));
-  try {
-    const addRes = gitExec(repoRoot, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", resWt, oldBranchSha]);
-    if (!(addRes.ok)) {
-      return { "error": `resolve-worktree-add-failed:${addRes.stderr}`, "ok": false };
-    }
-    const mRes = gitExec(resWt, ["merge", "--no-ff", "--no-edit", baseSha]);
-    if (!(mRes.ok)) {
-      {
-        const uRes = gitExec(resWt, ["diff", "--name-only", "--diff-filter=U"]);
-        const conflicted = uRes.ok && (uRes.stdout.length > 0) ? ((uRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0)) : ([] as string[]);
-        const sem = resolveFrictionConflictsInRepo(resWt, conflicted, mergeFrictionJson);
-        const wtGenSet = new Set<string>(generatedPathsOf(resWt));
-        wtGenSet.add("packages/examples/capability-atlas.json");
-        const classified = classifyConflicts(sem.remaining, wtGenSet);
-        for (const genPath of classified.generated) {
-          {
-            const coRes = gitExec(resWt, ["checkout", "--theirs", "--", genPath]);
-            if (coRes.ok) {
-              gitExec(resWt, ["add", "--", genPath]);
-            } else {
-              gitExec(resWt, ["rm", "-f", "--", genPath]);
-            }
-          }
-        }
-        const handwritten = [...(classified.handwritten), ...(sem.failed.map(((f: { readonly path: string }) => f.path)))];
-        if (handwritten.length > 0) {
-          {
-            if ((options.resolveConflictBranch === undefined) && existsSync(join(resWt, "bun.lock"))) {
-              {
-                const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": resWt, "encoding": "utf8", "env": cleanGitEnv() });
-                if (inst.status !== 0) {
-                  spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": resWt, "encoding": "utf8", "env": cleanGitEnv() });
-                }
-              }
-            }
-            if (options.resolveConflictBranch !== undefined) {
-              {
-                const customRes = await options.resolveConflictBranch({ branch, "conflictedFiles": handwritten, targetBranch, "worktreeDir": resWt });
-                if (!(customRes.ok)) {
-                  return { "error": (customRes.error ?? `conflict-resolver-failed:${branch}`), "ok": false };
-                }
-              }
-            } else {
-              {
-                const prompt = `You are resolving git merge conflicts for verified Lion worker branch ${branch} merging latest ${targetBranch}.\nConflicted handwritten files:\n- ${handwritten.join("\n- ")}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Resolve every conflict marker in the listed handwritten files only (NEVER hand-edit generated .ts or docs/* files).\n3. After resolving all conflict markers, run: git diff --check && bun run extract --changed && bun run typecheck && bun run check && bun run policy\n4. Stage resolved files (git add -A) but do NOT switch branches or push.\n`;
-                process.stderr.write(`[merge-queue] auto-resolving ${handwritten.length} handwritten conflict(s) on ${branch} (model=${options.conflictModel ?? DEFAULT_WORKER_MODEL})...\n`);
-                const agRes = await runAgentPromptAsync({ "cwd": resWt, "effort": (options.conflictEffort ?? "high"), "model": (options.conflictModel ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[merge-resolve] ${line}\n`)), "printTimeout": "0s", prompt, "runner": (options.conflictRunner ?? "agy") });
-                if (agRes.exitCode !== 0) {
-                  return { "error": `conflict-resolver-agent-exit:${agRes.exitCode}`, "ok": false };
-                }
-              }
-            }
-          }
-        }
-        const chkRes = gitExec(resWt, ["diff", "--check"]);
-        if (!(chkRes.ok)) {
-          return { "error": `conflict-markers-remain:${branch}`, "ok": false };
-        }
-        gitExec(resWt, ["add", "-A"]);
-        const stillU = gitExec(resWt, ["diff", "--name-only", "--diff-filter=U"]);
-        if (stillU.stdout.length > 0) {
-          return { "error": `unresolved-conflicts-remain:${branch}`, "ok": false };
-        }
-        const cmRes = gitExec(resWt, ["commit", "--no-verify", "-m", `chore(merge-queue): resolve conflicts with ${targetBranch}`]);
-        if (!(cmRes.ok)) {
-          return { "error": `conflict-resolve-commit-failed:${cmRes.stderr}`, "ok": false };
-        }
-      }
-    } else if (semanticError !== undefined) {
-      {
-        const semMsg = semanticError.length > 0 ? semanticError : "regeneration/validation command exited non-zero";
-        if (options.resolveConflictBranch === undefined) {
-          ensureWorktreeDepsInstalled(resWt);
-        }
-        if (options.resolveConflictBranch !== undefined) {
-          {
-            const customRes = await options.resolveConflictBranch({ branch, "conflictedFiles": ["<semantic-merge-failure>"], targetBranch, "worktreeDir": resWt });
-            if (!(customRes.ok)) {
-              return { "error": (customRes.error ?? `conflict-resolver-failed:${branch}`), "ok": false };
-            }
-          }
-        } else {
-          {
-            const semPrompt = `You are resolving a semantic merge incompatibility for verified Lion worker branch ${branch} after cleanly merging latest ${targetBranch}.\nRegeneration/validation failed with:\n${extractFailureDiagnostic(semMsg, 1500)}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Fix the root cause in declarative specs/*.lion.json or source files (NEVER hand-edit generated .ts or docs/* files).\n3. Run: bun run extract --changed && bun run build && bun run check && bun run policy\n4. Stage resolved files (git add -A) without switching branches or pushing.\n`;
-            process.stderr.write(`[merge-queue] auto-resolving semantic merge failure on ${branch} (model=${options.conflictModel ?? DEFAULT_WORKER_MODEL})...\n`);
-            const agRes = await runAgentPromptAsync({ "cwd": resWt, "effort": (options.conflictEffort ?? "high"), "model": (options.conflictModel ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[merge-resolve] ${line}\n`)), "printTimeout": "0s", "prompt": semPrompt, "runner": (options.conflictRunner ?? "agy") });
-            if (agRes.exitCode !== 0) {
-              return { "error": `conflict-resolver-agent-exit:${agRes.exitCode}`, "ok": false };
-            }
-          }
-        }
-        const chkRes = gitExec(resWt, ["diff", "--check"]);
-        if (!(chkRes.ok)) {
-          return { "error": `conflict-markers-remain:${branch}`, "ok": false };
-        }
-        const semDirty = gitExec(resWt, ["status", "--porcelain"]);
-        if (semDirty.stdout.length > 0) {
-          {
-            gitExec(resWt, ["add", "-A"]);
-            const cmSem = gitExec(resWt, ["commit", "--no-verify", "-m", `chore(merge-queue): resolve semantic conflict with ${targetBranch}`]);
-            if (!(cmSem.ok)) {
-              return { "error": `conflict-resolve-commit-failed:${cmSem.stderr}`, "ok": false };
-            }
-          }
-        }
-      }
-    }
-    const newSha = resolveGitSha(resWt, "HEAD");
-    if (newSha !== oldBranchSha) {
-      {
-        const upd = gitExec(repoRoot, ["update-ref", `refs/heads/${branch}`, newSha, oldBranchSha]);
-        if (!(upd.ok)) {
-          return { "error": `conflict-resolve-cas-failed:${upd.stderr}`, "ok": false };
-        }
-      }
-    }
-    return { "newBranchSha": newSha, "ok": true };
-  } catch (resErr) {
-    return { "error": `conflict-resolve-error:${String(resErr)}`, "ok": false };
-  } finally {
-    cleanupDetachedWorktree(repoRoot, resWt);
-  }
-};
-
-/** Best-effort post-merge refresh of research/model.json capability probes when one or more research-backed (res-*) branches land on the target branch. */
-export const refreshResearchProbesAfterMerge = (repoRoot: string, mergedItems: readonly MergeQueueCandidate[]): boolean => {
-  const hasResearch = mergedItems.some(((it: MergeQueueCandidate) => it.branch.startsWith("research/auto/") || it.branch.includes("res-") || it.id.includes("res-")));
-  if (!(hasResearch)) {
-    return false;
-  }
-  const researchDir = join(repoRoot, "research");
-  const replayScript = join(repoRoot, "skills/lion-research/scripts/replay.mjs");
-  if (!(existsSync(researchDir)) || !(existsSync(replayScript))) {
-    return false;
-  }
-  const res = spawnSync("node", [replayScript], { "cwd": researchDir, "encoding": "utf8", "env": cleanGitEnv() });
-  return res.status === 0;
-};
-
-const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>, resolveStats: { count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }, casTry = 0): Promise<MergeBatchValidationResult> => {
-  const addRes = gitExec(repoRoot, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", wtDir, baseSha]);
-  if (!(addRes.ok)) {
-    return { "error": `worktree-add-failed:${addRes.stderr}`, "ok": false };
-  }
-  let depsInstalled: boolean = false;
-  let needsGeneratedRegen: boolean = false;
-  for (const item of batch) {
-    {
-      const mRes = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
-      if (!(mRes.ok)) {
-        {
-          const genRes = resolveGeneratedMergeConflicts(wtDir, item.branch, mRes.stderr);
-          if (!(genRes.ok)) {
-            {
-              const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
-              const prevAtt = resolveStats.attemptsByBranch.get(item.branch) ?? 0;
-              const hasHw = (genRes.handwritten !== undefined) && (genRes.handwritten.length > 0);
-              if (hasHw) {
-                resolveStats.conflictedFilesByBranch.set(item.branch, (genRes.handwritten ?? []));
-              }
-              const canAutoResolve = casTry > 0 ? shouldRunCasConflictResolve(hasHw, (batch.length === 1), prevAtt, maxRes, casTry, 3) : ((batch.length === 1) && shouldRunConflictResolve(hasHw, prevAtt, maxRes));
-              if ((options.autoResolveConflicts === true) && (options.dryRun !== true) && canAutoResolve) {
-                {
-                  resolveStats.attemptsByBranch.set(item.branch, (prevAtt + 1));
-                  const rRes = await resolveHandwrittenMergeConflicts(repoRoot, item.branch, (options.targetBranch ?? "main"), baseSha, options, undefined);
-                  if (!(rRes.ok)) {
-                    return { "error": (rRes.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
-                  }
-                  resolveStats.count = resolveStats.count + 1;
-                  needsGeneratedRegen = true;
-                  const retryMerge = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
-                  if (!(retryMerge.ok)) {
-                    {
-                      const retryGen = resolveGeneratedMergeConflicts(wtDir, item.branch, retryMerge.stderr);
-                      if ((retryGen.handwritten !== undefined) && (retryGen.handwritten.length > 0)) {
-                        resolveStats.conflictedFilesByBranch.set(item.branch, retryGen.handwritten);
-                      }
-                      if (!(retryGen.ok)) {
-                        return { "error": (retryGen.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
-                      }
-                    }
-                  }
-                }
-              } else {
-                return { "error": (genRes.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
-              }
-            }
-          }
-          if (genRes.resolvedGenerated > 0) {
-            needsGeneratedRegen = true;
-          }
-        }
-      }
-    }
-  }
-  const wtGitDir = resolveGitDir(wtDir);
-  if ((wtGitDir !== undefined) && ((consumeMergedGeneratedPaths(wtGitDir)).length > 0)) {
-    needsGeneratedRegen = true;
-  }
-  const isLionRepo = existsSync(join(wtDir, "policy"));
-  const diffRes = isLionRepo ? gitExec(wtDir, ["diff", "--name-only", baseSha, "HEAD"]) : { "ok": false, "stderr": "", "stdout": "" };
-  const mergedChangedPaths = diffRes.ok && (diffRes.stdout.length > 0) ? ((diffRes.stdout.split("\n")).map((function (l: string) {
-  return l.trim();
-}))).filter((function (l: string) {
-  return l.length > 0;
-})) : ([] as string[]);
-  const effectiveRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (shouldRunBatchRegen(isLionRepo, needsGeneratedRegen, batch.length, mergedChangedPaths) ? DEFAULT_MERGE_REGEN_CMD : undefined);
-  const effectiveValidateCmd = options.validateCmd !== undefined ? options.validateCmd : ((options.validateWorktree === undefined) && (options.noDefaultValidate !== true) && isLionRepo ? DEFAULT_MERGE_VALIDATE_CMD : undefined);
-  if (!(depsInstalled) && ((effectiveValidateCmd !== undefined) || (effectiveRegenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
-    {
-      ensureWorktreeDepsInstalled(wtDir);
-      depsInstalled = true;
-    }
-  }
-  if (effectiveRegenCmd !== undefined) {
-    {
-      const rRes = runShellInDir(wtDir, effectiveRegenCmd);
-      if (!(rRes.ok)) {
-        {
-          const singleItem = batch.length === 1 ? batch[0] : undefined;
-          const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
-          const prevAtt = singleItem !== undefined ? (resolveStats.attemptsByBranch.get(singleItem.branch) ?? 0) : 99;
-          const canSemResolve = casTry > 0 ? shouldRunCasConflictResolve(true, (singleItem !== undefined), prevAtt, maxRes, casTry, 3) : ((singleItem !== undefined) && shouldRunConflictResolve(true, prevAtt, maxRes));
-          if ((singleItem !== undefined) && (options.autoResolveConflicts === true) && (options.dryRun !== true) && canSemResolve) {
-            {
-              resolveStats.attemptsByBranch.set(singleItem.branch, (prevAtt + 1));
-              const srRes = await resolveHandwrittenMergeConflicts(repoRoot, singleItem.branch, (options.targetBranch ?? "main"), baseSha, options, rRes.output);
-              if (!(srRes.ok)) {
-                return { "error": (srRes.error ?? formatRegenFailedReason(rRes.output)), "ok": false };
-              }
-              resolveStats.count = resolveStats.count + 1;
-              gitExec(wtDir, ["reset", "--hard", baseSha]);
-              const reMerge = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", singleItem.branch]);
-              if (!(reMerge.ok)) {
-                {
-                  const reGen = resolveGeneratedMergeConflicts(wtDir, singleItem.branch, reMerge.stderr);
-                  if (!(reGen.ok)) {
-                    return { "error": (reGen.error ?? `git-merge-conflict:${singleItem.branch}`), "ok": false };
-                  }
-                }
-              }
-              const rRes2 = runShellInDir(wtDir, effectiveRegenCmd);
-              if (!(rRes2.ok)) {
-                return { "error": formatRegenFailedReason(rRes2.output), "ok": false };
-              }
-            }
-          } else {
-            return { "error": formatRegenFailedReason(rRes.output), "ok": false };
-          }
-        }
-      }
-      const dirty = gitExec(wtDir, ["status", "--porcelain"]);
-      if (dirty.stdout.length > 0) {
-        {
-          gitExec(wtDir, ["add", "-A"]);
-          gitExec(wtDir, ["commit", "--no-verify", "-m", "chore: single-batch merge-queue regen"]);
-        }
-      }
-    }
-  }
-  if (options.validateWorktree !== undefined) {
-    {
-      const vRes = await options.validateWorktree(wtDir, batch);
-      if (!(vRes.ok)) {
-        return vRes;
-      }
-    }
-  } else if (effectiveValidateCmd !== undefined) {
-    {
-      const shRes = runShellInDir(wtDir, effectiveValidateCmd);
-      if (!(shRes.ok)) {
-        return { "error": `validate-failed:${extractFailureDiagnostic(shRes.output)}`, "ok": false };
-      }
-    }
-  }
-  const mergedSha = resolveGitSha(wtDir, "HEAD");
-  validatedShas.set(batchKey(batch), { "expectedBase": baseSha, mergedSha });
-  return { "ok": true };
 };
 
 const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_LOCK_STALE_MS): boolean => {
@@ -572,7 +218,7 @@ const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: strin
       }
     } else if (decision === "mark_merged") {
       {
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await settleMergeItemAndTaskAtomic(h.session, { baseSha, branch, epoch, "headSha": rawHeadSha, id, "outcome": "merged" })));
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await settleMergedItemWithSelectiveQa(h.session, repoRoot, { baseSha, branch, epoch, "headSha": rawHeadSha, id })));
         recovered.push(`${id}:merged`);
       }
     } else {
@@ -682,7 +328,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   const wtDir = mkdtempSync(join(tmpdir(), "lion-mq-wt-"));
   const baseSha = currentTargetSha;
   try {
-    const res = await validateBatchInWorktree(repoRoot, wtDir, baseSha, batch, options, validatedShas, resolveStats);
+    const res = await validateBatchInWorktree(resolveGeneratedMergeConflicts, DEFAULT_MERGE_REGEN_CMD, DEFAULT_MERGE_VALIDATE_CMD, repoRoot, wtDir, baseSha, batch, options, validatedShas, resolveStats);
     cleanupDetachedWorktree(repoRoot, wtDir);
     return res;
   } catch (err) {
@@ -722,7 +368,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
           casTries += 1;
           const retryWt = mkdtempSync(join(tmpdir(), "lion-mq-cas-"));
           try {
-            const retryRes = await validateBatchInWorktree(repoRoot, retryWt, resolveGitSha(repoRoot, targetBranch), batch, options, validatedShas, resolveStats, casTries);
+            const retryRes = await validateBatchInWorktree(resolveGeneratedMergeConflicts, DEFAULT_MERGE_REGEN_CMD, DEFAULT_MERGE_VALIDATE_CMD, repoRoot, retryWt, resolveGitSha(repoRoot, targetBranch), batch, options, validatedShas, resolveStats, casTries);
             cleanupDetachedWorktree(repoRoot, retryWt);
             if (!(retryRes.ok)) {
               throw new Error(`CAS-race re-validation failed for ${targetBranch}: ${retryRes.error ?? "unknown"}`);
@@ -748,7 +394,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (useDb) {
     await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => {
   for (const mergedItem of batch) {
-    await settleMergeItemAndTaskAtomic(h.session, { "agentId": "merge-queue", "baseSha": mergedItem.baseSha, "branch": mergedItem.branch, "epoch": mergedItem.epoch, "headSha": mergedItem.headSha, "id": mergedItem.id, maxAttempts, "outcome": "merged" });
+    await settleMergedItemWithSelectiveQa(h.session, repoRoot, { "agentId": "merge-queue", "baseSha": mergedItem.baseSha, "branch": mergedItem.branch, "epoch": mergedItem.epoch, "headSha": mergedItem.headSha, "id": mergedItem.id, maxAttempts });
   }
 }));
   }

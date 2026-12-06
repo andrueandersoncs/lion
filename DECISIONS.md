@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 630 questions have been decided, 386 records explain them, and of what the records assert, 1989 hold when Lion is run, 0 are broken, 805 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 637 questions have been decided, 393 records explain them, and of what the records assert, 2031 hold when Lion is run, 0 are broken, 812 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -635,6 +635,13 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-private-types-and-classes-design`](#spec-unused-private-types-and-classes-design) | `unified-private-const-function-class-type-liveness-fixpoint` | [Enforce no unused non-exported classes or private: types/interfaces across Lion specs](#spec-unused-private-types-and-classes) |
 | 2026-12-06 | [`spec-unused-private-types-design`](#spec-unused-private-types-design) | `modular-policy-spec-unused-private-types` | [Enforce no unused private: type aliases and interfaces across Lion specs](#spec-unused-private-types) |
 | 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
+| 2026-12-06 | [`worker-anti-starvation-and-followup-depth-design`](#worker-anti-starvation-and-followup-depth-design) | `depth-1-followups-and-fifo-aging-scheduler` | [Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler](#worker-anti-starvation-and-followup-depth) |
+| 2026-12-06 | [`autonomous-fleet-scheduler-compaction-and-sse-design`](#autonomous-fleet-scheduler-compaction-and-sse-design) | `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard` | [Fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE caching, and auto-scout ceiling guard](#autonomous-fleet-scheduler-compaction-and-sse) |
+| 2026-12-06 | [`prod-db-test-guard-and-merge-hygiene-design`](#prod-db-test-guard-and-merge-hygiene-design) | `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` | [Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning](#prod-db-test-guard-and-merge-hygiene) |
+| 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
+| 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
+| 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
+| 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`agent-cross-session-coordination-design`](#agent-cross-session-coordination-design) | `hook-enforced-cross-agent-coordination` | [Automatic hook-enforced cross-agent coordination, presence, and edit locks](#agent-cross-session-coordination) |
 
 <a id="program-representation"></a>
@@ -16096,6 +16103,253 @@ Recorded 2026-12-06 in `history/notes/wal-relation-arity-evolution-guard.json`.
 - Holds when Lion is run: `wal-schema-evolution-guard-in-mcp-repo` is `supported`. "integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches"
 - Holds when Lion is run: `policy-wal-relation-arity-evolution-enforced` is `supported`. "add modular policy invariant policy/invariants/wal-relation-arity-evolution.json and spec-extracted collector packages/metrics/src/policy/wal-relation-arity-evolution.ts enforcing locked WAL relation arities, cross-file arity consistency, internal rule/fact arity checks, and mcp-repo guard presence"
 - Holds when Lion is run: `wal-schema-evolution-tla-and-docs-verified` is `supported`. "ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety"
+
+<a id="worker-anti-starvation-and-followup-depth-design"></a>
+
+## worker-anti-starvation-and-followup-depth-design
+
+Now: `depth-1-followups-and-fifo-aging-scheduler`.
+
+- 2026-12-06 `worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler` over `lexicographical-unbounded-followup-chains`, `static-priority-without-aging`: "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post." (`worker-anti-starvation-and-followup-depth.json`)
+
+<a id="worker-anti-starvation-and-followup-depth"></a>
+
+### Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler
+
+Recorded 2026-12-06 in `history/notes/worker-anti-starvation-and-followup-depth.json`.
+
+**Context.** An overnight autonomous fleet run landed 89 tasks with 104/105 merges and 0 rejections, but exposed a structural scheduling failure class: pure lexicographical claiming in queryClaimableWork combined with unrestricted recursive FOLLOWUP auto-enqueuing caused followup-* tasks to spawn near-duplicate followup-* tasks that sorted before res-* and starved all 12 open res-df-* dogfooding tasks and 47 roadmap tasks for 14+ hours.
+
+**Decision.** Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post.
+
+**Consequences.** Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Keep pure lexicographical taskId ordering in queryClaimableWork and allow followup-* tasks to spawn more followup-* tasks. Confirmed overnight in production: recursive followup-* chains sorted before res-* alphabetically and starved 12 res-df-* dogfooding tasks and 47 roadmap tasks for 14+ hours while generating near-duplicate follow-ups.
+- Ban all FOLLOWUP auto-enqueuing completely or put followup-* permanently below primary tasks without aging. Depth-1 follow-ups from primary feature tasks catch genuine out-of-scope bugs, and monotonic aging (effectiveSchedulePriority) guarantees follow-ups themselves are never permanently starved once they age past the aging window.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler`. "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post."
+- Holds when Lion is run: rule `worker-anti-starvation-and-followup-depth-invariant` holds. "Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs."
+- Holds when Lion is run: `worker-anti-starvation-and-followup-depth-kernel` is `supported`. "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json"
+- Holds when Lion is run: `worker-anti-starvation-and-followup-depth-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="autonomous-fleet-scheduler-compaction-and-sse-design"></a>
+
+## autonomous-fleet-scheduler-compaction-and-sse-design
+
+Now: `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard`.
+
+- 2026-12-06 `autonomous-fleet-scheduler-compaction-and-sse-design`: `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard` over `lexicographic-task-id-sorting`, `unscheduled-cli-only-compaction`, `global-snapshot-full-app-sse-rerender`, `manual-scout-refill-and-reactive-ceiling-bounces`: "Add a formally verified fair-share work-queue scheduler with FOLLOWUP chain depth capping and token-overlap deduplication, Conductor-scheduled SQLite auto-compaction + VACUUM with DB health UI, tab-scoped SSE fingerprinting and memoized tab UI rendering, and charter-guarded auto-harvest research refill plus proactive file-ceiling headroom self-eval tasks." (`autonomous-fleet-scheduler-compaction-and-sse.json`)
+
+<a id="autonomous-fleet-scheduler-compaction-and-sse"></a>
+
+### Fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE caching, and auto-scout ceiling guard
+
+Recorded 2026-12-06 in `history/notes/autonomous-fleet-scheduler-compaction-and-sse.json`.
+
+**Context.** 16 hours of real 24/7 autonomous operation (211 commits and 104 merged branches on main) exposed four structural scaling bottlenecks: (1) lexicographic sorting in queryClaimableWork let self-replicating followup-* micro-tasks starve all 59 res-* roadmap tasks and accumulate near-duplicates; (2) short-lived CLI writers grew lion-project.sqlite to 234 MB (40,322 lion_objects rows) with zero scheduled Conductor compaction; (3) global snapFingerprint changes from streaming worker logs caused full app.lion.json re-renders on #proofs and #merge at 64%-117% CPU; and (4) scheduled research stalled once the inbox emptied while 5 tooling/test files reached 98.7%-99.5% of their policy ceilings.
+
+**Decision.** Add a formally verified fair-share work-queue scheduler with FOLLOWUP chain depth capping and token-overlap deduplication, Conductor-scheduled SQLite auto-compaction + VACUUM with DB health UI, tab-scoped SSE fingerprinting and memoized tab UI rendering, and charter-guarded auto-harvest research refill plus proactive file-ceiling headroom self-eval tasks. ops-kernel.ts proves computeWorkTaskRank and shouldAcceptFollowupEnqueue, work-queue.ts ranks claimable tasks with urgent-first and fair-share roadmap anti-starvation without breaking WAL arity, and worker-followups.ts caps FOLLOWUP chain depth and deduplicates near-identical open tasks. ops-kernel.ts proves shouldAutoCompactSharedDb, queue-cli.ts wraps SQLite VACUUM under the shared write lock, ops-conductor.ts monitors dbHealth and schedules threshold-gated compaction, and Mission Control exposes live DB size/object count with a one-click compact-db action. ops-kernel.ts proves shouldBroadcastTabUpdate, ops-ui.ts computes tab-scoped fingerprints via computeOpsTabFingerprint, ops-server.ts memoizes rendered UiNodes per tab and skips unchanged SSE tab broadcasts, and formal-spec.lion.json removes the legacy HITL wording. ops-kernel.ts proves shouldAutoHarvestResearchInbox and shouldEnqueueCeilingSplitTask, ops-server.ts auto-harvests uncovered frontier leads when the inbox drains within charter spend caps, and ops-conductor.ts checks policy --budget during self-eval to enqueue deduplicated fix-ceiling-* modularization tasks. packages/metrics/ops/formal-spec.lion.json and packages/metrics/ops/tla-model.lion.json formally prove fair-share roadmap anti-starvation, followup depth/dedup gating, lock-safe SQLite auto-compaction, tab-scoped SSE broadcast skipping, auto-scout budget gating, and ceiling-split deduplication with negative BMC counterexamples and liveness checks.
+
+**Consequences.** Eliminates followup-* starvation of high-value res-* roadmap tasks and near-duplicate micro-task sprawl, keeps shared lion-project.sqlite compact automatically under write-lock coordination, slashes active-SSE CPU overhead when viewing Mission Control tabs alongside busy workers, and keeps both autonomous research scouting and file-ceiling headroom self-healing 24/7.
+
+**Alternatives considered.**
+
+- Keep lexicographic taskId sorting in queryClaimableWork and unbounded FOLLOWUP: recursion. Because 'followup-' sorts before 'res-' and completed followups spawn up to 3 more followups, 16 hours of 24/7 operation produced 20+ consecutive followup commits while starving all 59 res-* roadmap tasks and enqueuing near-duplicate micro-tasks.
+- Rely on per-session compactEvery: 20 inside short-lived CLI workers to keep lion-project.sqlite small. Short-lived worker and merge-queue CLIs commit 1-3 times and exit, so compactEvery: 20 never fires; overnight lion-project.sqlite grew to 234 MB (40,322 lion_objects rows) without scheduled Conductor compaction + VACUUM.
+- Re-evaluate the entire Lion Mission Control app.lion.json UI on every 2.5s tick whenever any snapshot field changes. Even with branch-scan TTL caching, streaming worker logs changed global snapFingerprint every 2.5s and spiked active-SSE CPU to 64%-117% while viewing #proofs or #merge.
+- Require manual research-scout harvest runs when the inbox empties and wait for workers to bounce on 1000-line file ceilings. Leaves the autonomous research loop idle once the inbox drains and causes avoidable worker bounces on files sitting at 98.7%-99.5% of their policy ceiling.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-fleet-scheduler-compaction-and-sse-design`: `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard`. "Add a formally verified fair-share work-queue scheduler with FOLLOWUP chain depth capping and token-overlap deduplication, Conductor-scheduled SQLite auto-compaction + VACUUM with DB health UI, tab-scoped SSE fingerprinting and memoized tab UI rendering, and charter-guarded auto-harvest research refill plus proactive file-ceiling headroom self-eval tasks."
+- Holds when Lion is run: rule `autonomous-fleet-scheduler-compaction-and-sse-formal-proofs-rule` holds. "packages/metrics/ops/formal-spec.lion.json and packages/metrics/ops/tla-model.lion.json formally prove fair-share roadmap anti-starvation, followup depth/dedup gating, lock-safe SQLite auto-compaction, tab-scoped SSE broadcast skipping, auto-scout budget gating, and ceiling-split deduplication with negative BMC counterexamples and liveness checks."
+- Holds when Lion is run: `autonomous-fleet-scheduler-compaction-and-sse-formal-proofs` is `supported`. "packages/metrics/ops/formal-spec.lion.json and packages/metrics/ops/tla-model.lion.json formally prove fair-share roadmap anti-starvation, followup depth/dedup gating, lock-safe SQLite auto-compaction, tab-scoped SSE broadcast skipping, auto-scout budget gating, and ceiling-split deduplication with negative BMC counterexamples and liveness checks."
+- Holds when Lion is run: rule `fair-share-task-scheduler-and-followup-dedup-rule` holds. "ops-kernel.ts proves computeWorkTaskRank and shouldAcceptFollowupEnqueue, work-queue.ts ranks claimable tasks with urgent-first and fair-share roadmap anti-starvation without breaking WAL arity, and worker-followups.ts caps FOLLOWUP chain depth and deduplicates near-identical open tasks."
+- Holds when Lion is run: `fair-share-task-scheduler-and-followup-dedup` is `supported`. "ops-kernel.ts proves computeWorkTaskRank and shouldAcceptFollowupEnqueue, work-queue.ts ranks claimable tasks with urgent-first and fair-share roadmap anti-starvation without breaking WAL arity, and worker-followups.ts caps FOLLOWUP chain depth and deduplicates near-identical open tasks."
+- Holds when Lion is run: rule `conductor-sqlite-auto-compaction-and-db-health-rule` holds. "ops-kernel.ts proves shouldAutoCompactSharedDb, queue-cli.ts wraps SQLite VACUUM under the shared write lock, ops-conductor.ts monitors dbHealth and schedules threshold-gated compaction, and Mission Control exposes live DB size/object count with a one-click compact-db action."
+- Holds when Lion is run: `conductor-sqlite-auto-compaction-and-db-health` is `supported`. "ops-kernel.ts proves shouldAutoCompactSharedDb, queue-cli.ts wraps SQLite VACUUM under the shared write lock, ops-conductor.ts monitors dbHealth and schedules threshold-gated compaction, and Mission Control exposes live DB size/object count with a one-click compact-db action."
+- Holds when Lion is run: rule `tab-scoped-sse-fingerprinting-and-ui-memoization-rule` holds. "ops-kernel.ts proves shouldBroadcastTabUpdate, ops-ui.ts computes tab-scoped fingerprints via computeOpsTabFingerprint, ops-server.ts memoizes rendered UiNodes per tab and skips unchanged SSE tab broadcasts, and formal-spec.lion.json removes the legacy HITL wording."
+- Holds when Lion is run: `tab-scoped-sse-fingerprinting-and-ui-memoization` is `supported`. "ops-kernel.ts proves shouldBroadcastTabUpdate, ops-ui.ts computes tab-scoped fingerprints via computeOpsTabFingerprint, ops-server.ts memoizes rendered UiNodes per tab and skips unchanged SSE tab broadcasts, and formal-spec.lion.json removes the legacy HITL wording."
+- Holds when Lion is run: rule `auto-scout-inbox-refill-and-ceiling-headroom-guard-rule` holds. "ops-kernel.ts proves shouldAutoHarvestResearchInbox and shouldEnqueueCeilingSplitTask, ops-server.ts auto-harvests uncovered frontier leads when the inbox drains within charter spend caps, and ops-conductor.ts checks policy --budget during self-eval to enqueue deduplicated fix-ceiling-* modularization tasks."
+- Holds when Lion is run: `auto-scout-inbox-refill-and-ceiling-headroom-guard` is `supported`. "ops-kernel.ts proves shouldAutoHarvestResearchInbox and shouldEnqueueCeilingSplitTask, ops-server.ts auto-harvests uncovered frontier leads when the inbox drains within charter spend caps, and ops-conductor.ts checks policy --budget during self-eval to enqueue deduplicated fix-ceiling-* modularization tasks."
+
+<a id="prod-db-test-guard-and-merge-hygiene-design"></a>
+
+## prod-db-test-guard-and-merge-hygiene-design
+
+Now: `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning`.
+
+- 2026-12-06 `prod-db-test-guard-and-merge-hygiene-design`: `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` over `manual-test-storepath-discipline`, `block-all-readonly-test-access`: "We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation." (`prod-db-test-guard-and-merge-hygiene.json`)
+
+<a id="prod-db-test-guard-and-merge-hygiene"></a>
+
+### Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning
+
+Recorded 2026-12-06 in `history/notes/prod-db-test-guard-and-merge-hygiene.json`.
+
+**Context.** Synthetic vitest branches (worker/resolve-ok-*-e1) previously leaked into <git-common-dir>/lion-project.sqlite whenever a test called shared queue or merge-queue APIs without an isolated storePath, and an orphaned work/merge_rejection row remained in SQLite after its merge item was cleared.
+
+**Decision.** We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation. Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows.
+
+**Consequences.** Eliminates test-to-production SQLite pollution at the runtime boundary with 11/11 verified theorems in merge-queue-lock-kernel, 123/123 Mission Control formal proofs & TLA+ checks, property-based tests in prod-db-test-guard.test.ts, and zero @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Rely on individual tests remembering to pass an isolated storePath and manually dismissing leaked rows from lion-project.sqlite. Any single test omitting storePath silently corrupts the live shared SQLite WAL and leaks synthetic work/merge_item rows into Mission Control.
+- Block all access (including read-only) to lion-project.sqlite under VITEST. Breaks legitimate read-only snapshot, policy, and queue-inspection tests that never acquire a writer epoch or mutate WAL state.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `prod-db-test-guard-and-merge-hygiene-design`: `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning`. "We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation."
+- Holds when Lion is run: rule `prod-db-test-guard-and-merge-hygiene-invariant` holds. "Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows."
+- Holds when Lion is run: `prod-db-test-guard-and-merge-hygiene-ready` is `supported`. "Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows."
+
+<a id="auto-integrate-research-branches-design"></a>
+
+## auto-integrate-research-branches-design
+
+Now: `automatic-research-branch-integration-and-cleanup`.
+
+- 2026-12-06 `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup` over `manual-staged-hitl-merge-and-manual-branch-cleanup`, `direct-execution-on-main`: "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control" (`auto-integrate-research-branches.json`)
+
+<a id="auto-integrate-research-branches"></a>
+
+### Automatically integrate, merge, and clean up verified research branches
+
+Recorded 2026-12-06 in `history/notes/auto-integrate-research-branches.json`.
+
+**Context.** Even with allowAutoMergeToMain=true in research/charter.json, verified research/auto/* branches still appeared as 'Staged Research Branches' in Mission Control and lingered unmerged or undeleted due to five coupled gaps: (1) executeAutonomousResearchLead only enqueued a merge item without running merge-queue and hardcoded phase='staged', (2) isResearchRunCoveredOnTarget checked only target:research/runs/<slug>/report.md existence and falsely marked follow-up runs on the same slug as merged without merging them, (3) pruneSupersededWorkerBranches ignored refs/heads/research/auto/* so already-merged branches were never deleted, (4) ops-snapshot listed 0-ahead merged research branches as pending and ops-server never auto-enqueued stranded verified research branches, and (5) Mission Control UI still presented 'Staged Research Branches' / '4. Staged' as the normal end-state.
+
+**Decision.** Upgrade the entire research landing lifecycle across research-runner-kernel, merge-queue-recovery, research-execute, research-runner, ops-snapshot, ops-server, and Mission Control UI so 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control—backed by Lion formal proofs, TLA+ models, and property-based tests.
+
+**Consequences.** Eliminates the entire problem class of lingering staged research/auto/* branches and silent follow-up slug drops while keeping failing runs strictly isolated off main and adding 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Leave verified research/auto/* branches staged until a human clicks Enqueue Merge and manually deletes local branches. Leaves already-merged research/auto/* branches cluttering git and Mission Control as 'Staged Research Branches', strands CLI-executed 12/12 runs unmerged, and lets follow-up runs on the same slug get silently marked merged by the naive report.md existence check.
+- Run research agents directly on main without isolated worktrees. Violates assertBranchIsolatedSafety: failing or partial research runs could pollute main before passing all 12 quality gates and kernel comprehensiveness proofs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup`. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Holds when Lion is run: rule `auto-integrate-research-branches-invariant` holds. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Holds when Lion is run: `research-runner-kernel-auto-land-cleanup` is `supported`. "research-runner-kernel"
+- Holds when Lion is run: `merge-queue-research-coverage-and-prune` is `supported`. "merge-queue-recovery"
+- Holds when Lion is run: `research-execute-auto-land-and-cleanup` is `supported`. "research-execute, research-runner"
+- Holds when Lion is run: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
+- Holds when Lion is run: `ops-auto-integrate-formal-and-tla-proofs` is `supported`. "Lion formal proofs, TLA+ models, and property-based tests"
+
+<a id="lion-agent-cli-context-and-step-preservation-design"></a>
+
+## lion-agent-cli-context-and-step-preservation-design
+
+Now: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds`.
+
+- 2026-12-06 `lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`: "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds" (`lion-agent-cli-context-and-step-preservation.json`)
+
+<a id="lion-agent-cli-context-and-step-preservation"></a>
+
+### Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits
+
+Recorded 2026-12-06 in `history/notes/lion-agent-cli-context-and-step-preservation.json`.
+
+**Context.** During live dogfooding of bun run worker --runner lion on res-df-profiler-query-stats-and-autofix-dogfooding, Turn 1 tool outputs crossed harness.json 4,000-token compact_threshold. Because runLionAgentWorktreeTask omitted autoCompactMode, compactThreshold, contextLimit, and submitUserMessage maxSteps, harness.json auto-compacted Turn 1 through buildCliBackedModelAdapter dummy summarize stub while buildCliBackedModelAdapter.generate dropped compactionSummary, toolCalls, toolName/toolCallId, l0Entries/notes/decisions, and tailWarnings, leaving Turn 2 with an empty CONVERSATION.
+
+**Decision.** Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (clampDogfoodMaxTurns, clampDogfoodBudgetCents, computeDogfoodReconcileMaxSteps), lossless formatCliModelPromptBody and buildFallbackCompactionSummary plus semantic CLI summarize in specs/agent/models.lion.json, and self-repair logging/board forwarding in specs/metrics/worker-cli.lion.json. Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks.
+
+**Consequences.** Eliminates the entire CLI-adapter context-amnesia and step-truncation failure class across bun run worker --runner lion, lion-agent -p, and self-repair passes. We also scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB so parallel 5-6 tool waves per turn never hit the old 100-tool-call discovery ceiling. Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix.
+
+**Alternatives considered.**
+
+- Only bump compact_threshold globally in harness.json. Changing harness.json default compact_threshold would break existing unit-tested threshold compaction contracts and leave buildCliBackedModelAdapter dropping compactionSummary, toolCalls, memory/L0, and stubbing summarize, as well as leaving dogfood-runner capped at 16 reconciliation steps.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds`. "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds"
+- Holds when Lion is run: rule `lion-agent-cli-context-and-step-preservation-invariant` holds. "Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks."
+- Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds"
+- Holds when Lion is run: `lion-agent-dogfood-formal-and-tla-verified` is `supported`. "Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix."
+- Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB"
+
+<a id="unified-queue-selective-qa-and-intent-alignment-design"></a>
+
+## unified-queue-selective-qa-and-intent-alignment-design
+
+Now: `unified-single-queue-selective-qa-and-measurable-intent-alignment`.
+
+- 2026-12-06 `unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment` over `separate-user-facing-merge-tab-without-qa-or-alignment`, `manual-qa-on-all-internal-tasks`: "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs." (`unified-queue-selective-qa-and-intent-alignment.json`)
+
+<a id="unified-queue-selective-qa-and-intent-alignment"></a>
+
+### Unified single-queue lifecycle, selective live QA, and measurable intent alignment
+
+Recorded 2026-12-06 in `history/notes/unified-queue-selective-qa-and-intent-alignment.json`.
+
+**Context.** Exposing serialized branch landing as a separate user-facing Speculative Merge Queue tab split each task across two state machines (work/task and work/merge_item) while marking merged tasks done before live manual QA. Operators want minimal human intervention (only UI, user-facing, and CLI tasks pausing for live QA) combined with maximal, objectively measurable alignment with their understanding and intention.
+
+**Decision.** Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs. Specifically: ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal. ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics. Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness.
+
+**Consequences.** Operators manage one unified Work Queue across 6 Mission Control tabs instead of juggling separate Queue and Merge tabs. Internal core/policy/compiler/research tasks complete autonomously on merge with zero human intervention, while UI, user-facing, and CLI tasks land on main and pause in awaiting_qa for 1-click live QA signoff or structured misalignment feedback (wrong_intent, mental_model_gap, defect_regression, overengineered_scope). Intent Alignment %, First-Pass Live QA %, Mental-Model Clarity %, Autonomy Rate %, and Interventions per Landed Task are computed honestly from conductor-only Project DB facts, while living User Principles feed directly back into autonomous worker prompts. Zero LOC changes in @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep a separate user-facing Speculative Merge Queue tab and mark all merged tasks done without live QA. Splits every work item across two state machines (work/task and work/merge_item), leaks internal merge mechanics into the UI, and marks UI/CLI changes done before live manual QA.
+- Require manual QA signoff on every queued task regardless of surface. Maximizes human bottleneck on internal core, compiler, policy, test, and research tasks, violating minimal human intervention.
+- Use an ungrounded LLM vibe score for alignment without human ground truth. Gameable and opaque; alignment with human understanding and intention must be derived honestly from ground-truth QA verdicts, decision concordance, mental-model clarity, and recorded intent signals, reporting unmeasured when n=0.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment`. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
+- Holds when Lion is run: `ops-selective-qa-and-alignment-kernel` is `supported`. "ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal."
+- Holds when Lion is run: `ops-alignment-module-and-selective-landing` is `supported`. "ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics."
+- Holds when Lion is run: `ops-single-queue-ui-no-merge-tab` is `supported`. "Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab."
+- Holds when Lion is run: `ops-selective-qa-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness."
+- Holds when Lion is run: rule `unified-queue-selective-qa-and-intent-alignment-invariant` holds. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
+
+<a id="agent-trace-memory-stage7-design"></a>
+
+## agent-trace-memory-stage7-design
+
+Now: `stage7-persistent-agy-stream-json-and-cleanup`.
+
+- 2026-12-06 `agent-trace-memory-stage7-design`: `stage7-persistent-agy-stream-json-and-cleanup` over `keep-stateless-per-turn-agy-spawns`, `defer-near-ceiling-loc-splits-and-claude-runner-cleanup`: "Implement Stage 7 (Option C) upgrading @lionlang/agent to persistent bidirectional Agy stream-json + --json-schema + --resume sessions, wiring jaz-eval --stage-proposals into Mission Control, retiring remaining --runner claude paths, and trimming four near-ceiling metrics modules below 850 LOC strictly outside @lionlang/core" (`agent-trace-memory-stage7.json`)
+
+<a id="agent-trace-memory-stage7"></a>
+
+### Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom
+
+Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage7.json`.
+
+**Context.** Stage 6 upgraded @lionlang/agent to stream-json output, atomic confined multi-edit, and the kernel-verified metaOptimize -> Mission Control proposal builder, then benchmarked --runner lion vs --runner agy live on gemini-4-neon-low. While --runner lion already finished in fewer turns (4 vs 5), stateless per-turn subprocess spawning caused 0% prompt-cache reuse and 1.52x slower wall-clock time (37.0s vs 24.3s), jaz-eval did not yet expose --stage-proposals to commit winning metaOptimize proposals directly into the shared Project DB, four metrics files sat within 13-26 lines of the 1000-LOC ceiling, and legacy --runner claude branches still remained in agent-runner.ts, worker-cli.ts, and headless-tla-model.lion.json.
+
+**Decision.** Implement Stage 7 (Option C) upgrading @lionlang/agent to persistent bidirectional Agy stream-json + --json-schema + --resume sessions, wiring jaz-eval --stage-proposals into Mission Control, retiring remaining --runner claude paths, and trimming four near-ceiling metrics modules below 850 LOC strictly outside @lionlang/core. Specifically: specs/agent/agy-session-kernel.lion.json proves computeAgyUsageDelta and selectAgySessionAction in Lion, specs/agent/models.lion.json upgrades createAgyModelAdapter to persistent bidirectional --input-format stream-json --output-format stream-json with --json-schema, --resume recovery, and zero claude-call- fallback IDs, and specs/agent/dogfood-runner.lion.json closes the model adapter cleanly in finally. specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control. specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each. specs/agent/agy-session-kernel.lion.json and packages/agent/src/headless-tla-model.lion.json ship kernel-verified Lion proofs and TLA+ invariant/refinement models. specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection.
+
+**Consequences.** Zero changes to @lionlang/core, package.json, or bun.lock. Eliminates per-turn Agy subprocess startup overhead and 0% cache hit penalty in @lionlang/agent, enforces turn-1 structured tool/answer JSON via --json-schema, closes the live jaz-eval -> Mission Control proposal staging loop, removes remaining --runner claude branches across metrics and TLA+ specs, and restores >=150 lines of LOC headroom on four near-1000-LOC metrics modules.
+
+**Alternatives considered.**
+
+- Keep spawning a fresh stateless agy subprocess per turn in createAgyModelAdapter and accept 0% prompt cache reuse and 1.52x slower latency than raw agy. Empirical probing of local /Applications/Gemini.app/Contents/Helpers/agy confirmed native --input-format stream-json --output-format stream-json bidirectional NDJSON turns, --resume <conversation_id> recovery, and --json-schema grammar-constrained output, cutting turn-2 latency nearly in half with 8,084+ cache_read_tokens while staying strictly confined in os.tmpdir().
+- Leave spec-lift.ts (987 LOC), merge-queue-cli.ts (987 LOC), research-execute.ts (978 LOC), and quality-analysis.ts (974 LOC) near the 1000-LOC policy ceiling and keep legacy --runner claude branches. Four metrics modules sit 13-26 lines from breaking bun run policy on the next edit, and the user explicitly standardized Lion exclusively on Antigravity (agy) and Gemini 4 Neon with zero Claude CLI runners.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-trace-memory-stage7-design`: `stage7-persistent-agy-stream-json-and-cleanup`. "Implement Stage 7 (Option C) upgrading @lionlang/agent to persistent bidirectional Agy stream-json + --json-schema + --resume sessions, wiring jaz-eval --stage-proposals into Mission Control, retiring remaining --runner claude paths, and trimming four near-ceiling metrics modules below 850 LOC strictly outside @lionlang/core"
+- Holds when Lion is run: rule `agent-headless-tla-and-session-formal-verification-rule` holds. "specs/agent/agy-session-kernel.lion.json and packages/agent/src/headless-tla-model.lion.json ship kernel-verified Lion proofs and TLA+ invariant/refinement models."
+- Holds when Lion is run: `agent-headless-tla-and-session-formal-verification` is `supported`. "specs/agent/agy-session-kernel.lion.json and packages/agent/src/headless-tla-model.lion.json ship kernel-verified Lion proofs and TLA+ invariant/refinement models."
+- Holds when Lion is run: rule `metrics-stage7-mutation-anchors-rule` holds. "specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection."
+- Holds when Lion is run: `metrics-stage7-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection."
+- Holds when Lion is run: rule `agent-agy-persistent-stream-json-and-schema-rule` holds. "specs/agent/agy-session-kernel.lion.json proves computeAgyUsageDelta and selectAgySessionAction in Lion, specs/agent/models.lion.json upgrades createAgyModelAdapter to persistent bidirectional --input-format stream-json --output-format stream-json with --json-schema, --resume recovery, and zero claude-call- fallback IDs, and specs/agent/dogfood-runner.lion.json closes the model adapter cleanly in finally."
+- Holds when Lion is run: `agent-agy-persistent-stream-json-and-schema-kernel` is `supported`. "specs/agent/agy-session-kernel.lion.json proves computeAgyUsageDelta and selectAgySessionAction in Lion, specs/agent/models.lion.json upgrades createAgyModelAdapter to persistent bidirectional --input-format stream-json --output-format stream-json with --json-schema, --resume recovery, and zero claude-call- fallback IDs, and specs/agent/dogfood-runner.lion.json closes the model adapter cleanly in finally."
+- Holds when Lion is run: rule `metrics-jaz-eval-stage-proposals-rule` holds. "specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control."
+- Holds when Lion is run: `metrics-jaz-eval-stage-proposals-to-ops-db` is `supported`. "specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control."
+- Holds when Lion is run: rule `metrics-zero-claude-runner-paths-rule` holds. "specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches."
+- Holds when Lion is run: `metrics-zero-claude-runner-paths` is `supported`. "specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches."
+- Holds when Lion is run: rule `metrics-four-near-ceiling-files-under-850-rule` holds. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
+- Holds when Lion is run: `metrics-four-near-ceiling-files-trimmed-below-850` is `supported`. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
 
 <a id="agent-cross-session-coordination-design"></a>
 

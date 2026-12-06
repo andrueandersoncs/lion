@@ -192,6 +192,84 @@
       "?id",
       [
         "quote",
+        "awaiting QA"
+      ],
+      [
+        "quote",
+        "warn"
+      ]
+    ],
+    [
+      "ops/task",
+      "?id",
+      [
+        "quote",
+        "awaiting_qa"
+      ],
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "ops/task_display",
+      "?id",
+      [
+        "quote",
+        "landing"
+      ],
+      [
+        "quote",
+        "accent"
+      ]
+    ],
+    [
+      "ops/task",
+      "?id",
+      [
+        "quote",
+        "merging"
+      ],
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "ops/task_display",
+      "?id",
+      [
+        "quote",
+        "quarantined"
+      ],
+      [
+        "quote",
+        "error"
+      ]
+    ],
+    [
+      "ops/task",
+      "?id",
+      [
+        "quote",
+        "quarantined"
+      ],
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "ops/task_display",
+      "?id",
+      [
+        "quote",
         "blocked"
       ],
       [
@@ -215,6 +293,17 @@
         [
           "quote",
           "done"
+        ]
+      ]
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?st",
+        [
+          "quote",
+          "awaiting_qa"
         ]
       ]
     ]
@@ -3049,11 +3138,30 @@
             ],
             [
               [
-                "=",
-                "srr_phase",
+                "or",
                 [
-                  "quote",
-                  "staged"
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "queued"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "staged"
+                  ]
                 ]
               ],
               [
@@ -3077,16 +3185,41 @@
             "cond",
             [
               [
-                "=",
-                "srr_phase",
+                "or",
                 [
-                  "quote",
-                  "staged"
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "staged"
+                  ]
                 ]
               ],
               [
                 "quote",
                 "ok"
+              ]
+            ],
+            [
+              [
+                "=",
+                "srr_phase",
+                [
+                  "quote",
+                  "queued"
+                ]
+              ],
+              [
+                "quote",
+                "accent"
               ]
             ],
             [
@@ -3252,8 +3385,42 @@
                     "ops-rr-pass-alert"
                   ],
                   "title": [
-                    "quote",
-                    "All 12 Quality Gates Passed (Auto-Land Ready)"
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "srr_phase",
+                        [
+                          "quote",
+                          "merged"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "All 12 Quality Gates Passed — Merged onto main"
+                      ]
+                    ],
+                    [
+                      [
+                        "=",
+                        "srr_phase",
+                        [
+                          "quote",
+                          "queued"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "All 12 Quality Gates Passed — Auto-Merging onto main"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "All 12 Quality Gates Passed (Auto-Land Ready)"
+                      ]
+                    ]
                   ],
                   "tone": [
                     "quote",
@@ -3496,10 +3663,38 @@
                   ]
                 ],
                 [
+                  [
+                    "=",
+                    "srr_phase",
+                    [
+                      "quote",
+                      "merged"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "4. Merged"
+                  ]
+                ],
+                [
+                  [
+                    "=",
+                    "srr_phase",
+                    [
+                      "quote",
+                      "queued"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "4. Merging"
+                  ]
+                ],
+                [
                   "else",
                   [
                     "quote",
-                    "4. Staged"
+                    "4. Ready"
                   ]
                 ]
               ]
@@ -3621,6 +3816,33 @@
             [
               "cond",
               [
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ],
+                [
+                  "ui/badge",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-rr-merged-badge"
+                    ],
+                    "tone": [
+                      "quote",
+                      "ok"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "Merged onto main"
+                  ]
+                ]
+              ],
+              [
                 "srr_ok",
                 [
                   "ui/button",
@@ -3638,7 +3860,7 @@
                     ],
                     "label": [
                       "quote",
-                      "Enqueue Branch for Merge"
+                      "Merge Now"
                     ],
                     "tone": [
                       "quote",
@@ -3657,32 +3879,49 @@
               ]
             ],
             [
-              "ui/button",
-              {
-                "action": {
-                  "branchName": "srr_br",
-                  "type": [
+              "cond",
+              [
+                [
+                  "=",
+                  "srr_phase",
+                  [
                     "quote",
-                    "discard-research-branch"
+                    "merged"
                   ]
-                },
-                "id": [
-                  "quote",
-                  "ops-rr-discard"
                 ],
-                "label": [
-                  "quote",
-                  "Discard Branch"
-                ],
-                "tone": [
-                  "quote",
-                  "error"
-                ],
-                "variant": [
-                  "quote",
-                  "ghost"
+                null
+              ],
+              [
+                "else",
+                [
+                  "ui/button",
+                  {
+                    "action": {
+                      "branchName": "srr_br",
+                      "type": [
+                        "quote",
+                        "discard-research-branch"
+                      ]
+                    },
+                    "id": [
+                      "quote",
+                      "ops-rr-discard"
+                    ],
+                    "label": [
+                      "quote",
+                      "Discard Branch"
+                    ],
+                    "tone": [
+                      "quote",
+                      "error"
+                    ],
+                    "variant": [
+                      "quote",
+                      "ghost"
+                    ]
+                  }
                 ]
-              }
+              ]
             ],
             [
               "cond",
@@ -4188,11 +4427,413 @@
   ],
   [
     "define",
+    "fmt_pct_or",
+    [
+      "lambda",
+      ["v", "fallback"],
+      [
+        "cond",
+        [["=", "v", null], "fallback"],
+        ["else", ["string/concat", ["number/toString", "v"], ["quote", "%"]]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_alignment_section",
+    [
+      "lambda",
+      ["snap", "state"],
+      [
+        "begin",
+        ["define", "al", ["object/get", "snap", ["quote", "alignment"], null]],
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
+        ["define", "align_pct", ["cond", [["=", "al", null], null], ["else", ["object/get", "al", ["quote", "intentAlignmentPct"], null]]]],
+        ["define", "auto_pct", ["cond", [["=", "al", null], null], ["else", ["object/get", "al", ["quote", "autonomyRatePct"], null]]]],
+        ["define", "fp_qa_pct", ["cond", [["=", "al", null], null], ["else", ["object/get", "al", ["quote", "firstPassQaPct"], null]]]],
+        ["define", "clarity_pct", ["cond", [["=", "al", null], null], ["else", ["object/get", "al", ["quote", "mentalModelClarityPct"], null]]]],
+        ["define", "rated", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "ratedDecisions"], 0]]]],
+        ["define", "aligned_cnt", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "alignedCount"], 0]]]],
+        ["define", "conf", ["cond", [["=", "al", null], ["quote", "unmeasured"]], ["else", ["object/get", "al", ["quote", "confidence"], ["quote", "unmeasured"]]]]],
+        ["define", "auto_done", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "autoDoneCount"], 0]]]],
+        ["define", "total_landed", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "totalLandedCount"], 0]]]],
+        ["define", "touches", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "interventionsPerLandedTask"], 0]]]],
+        ["define", "man_done", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "manualQaDoneCount"], 0]]]],
+        ["define", "pend_qa", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "pendingQaCount"], 0]]]],
+        ["define", "mb", ["cond", [["=", "al", null], null], ["else", ["object/get", "al", ["quote", "mismatchBreakdown"], null]]]],
+        ["define", "wi_cnt", ["cond", [["=", "mb", null], 0], ["else", ["object/get", "mb", ["quote", "wrongIntent"], 0]]]],
+        ["define", "mm_cnt", ["cond", [["=", "mb", null], 0], ["else", ["object/get", "mb", ["quote", "mentalModelGap"], 0]]]],
+        ["define", "df_cnt", ["cond", [["=", "mb", null], 0], ["else", ["object/get", "mb", ["quote", "defectRegression"], 0]]]],
+        ["define", "os_cnt", ["cond", [["=", "mb", null], 0], ["else", ["object/get", "mb", ["quote", "overengineeredScope"], 0]]]],
+        ["define", "principles", ["cond", [["=", "al", null], ["array/make"]], ["else", ["object/get", "al", ["quote", "principles"], ["array/make"]]]]],
+        [
+          "define",
+          "align_tone",
+          [
+            "cond",
+            [["=", "align_pct", null], ["quote", "muted"]],
+            [["number/greaterThanOrEqualTo", "align_pct", 85], ["quote", "ok"]],
+            [["number/greaterThanOrEqualTo", "align_pct", 65], ["quote", "warn"]],
+            ["else", ["quote", "error"]]
+          ]
+        ],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-alignment-stack"] },
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-alignment-card"],
+              "subtitle": ["quote", "Measures alignment with your understanding and intention alongside zero-touch autonomy (computed strictly from human-only Project DB verdicts, never self-reported by workers)."],
+              "title": ["quote", "Intent Alignment & Autonomy"]
+            },
+            [
+              "ui/grid",
+              { "columns": 4, "gap": ["quote", "sm"], "id": ["quote", "ops-alignment-metrics"] },
+              [
+                "ui/metric",
+                {
+                  "caption": ["cond", [["=", "rated", 0], ["quote", "0 human verdicts yet"]], ["else", ["string/concat", ["number/toString", "aligned_cnt"], ["quote", "/"], ["number/toString", "rated"], ["quote", " aligned · "], "conf"]]],
+                  "id": ["quote", "ops-m-intent-align"],
+                  "label": ["quote", "Intent Alignment"],
+                  "tone": "align_tone",
+                  "value": ["fmt_pct_or", "align_pct", ["quote", "Unmeasured"]]
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "caption": ["string/concat", ["number/toString", "auto_done"], ["quote", "/"], ["number/toString", "total_landed"], ["quote", " zero-touch · "], ["number/toString", "touches"], ["quote", " touches/task"]],
+                  "id": ["quote", "ops-m-autonomy"],
+                  "label": ["quote", "Autonomy Rate"],
+                  "tone": ["cond", [["=", "auto_pct", null], ["quote", "muted"]], [["number/greaterThanOrEqualTo", "auto_pct", 70], ["quote", "ok"]], ["else", ["quote", "accent"]]],
+                  "value": ["fmt_pct_or", "auto_pct", ["quote", "—"]]
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "caption": ["string/concat", ["number/toString", "man_done"], ["quote", " verified · "], ["number/toString", "pend_qa"], ["quote", " awaiting QA"]],
+                  "id": ["quote", "ops-m-fp-qa"],
+                  "label": ["quote", "First-Pass Live QA"],
+                  "tone": ["cond", [["number/greaterThan", "pend_qa", 0], ["quote", "warn"]], [["=", "fp_qa_pct", null], ["quote", "muted"]], ["else", ["quote", "ok"]]],
+                  "value": ["fmt_pct_or", "fp_qa_pct", ["quote", "Unmeasured"]]
+                }
+              ],
+              [
+                "ui/metric",
+                {
+                  "caption": ["string/concat", ["number/toString", "wi_cnt"], ["quote", " intent · "], ["number/toString", "mm_cnt"], ["quote", " clarity · "], ["number/toString", "df_cnt"], ["quote", " defect · "], ["number/toString", "os_cnt"], ["quote", " scope"]],
+                  "id": ["quote", "ops-m-clarity"],
+                  "label": ["quote", "Mental-Model Clarity"],
+                  "tone": ["cond", [["=", "clarity_pct", null], ["quote", "muted"]], [["number/greaterThanOrEqualTo", "clarity_pct", 85], ["quote", "ok"]], ["else", ["quote", "warn"]]],
+                  "value": ["fmt_pct_or", "clarity_pct", ["quote", "Unmeasured"]]
+                }
+              ]
+            ],
+            [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-signal-form"] },
+              [
+                "ui/input",
+                {
+                  "id": ["quote", "ops-signal-note"],
+                  "label": ["quote", "Alignment / Understanding Observation"],
+                  "onChange": { "debounce": true, "field": ["quote", "signalNote"], "type": ["quote", "update-draft"] },
+                  "placeholder": ["quote", "Optional note: what matched or surprised your mental model?"],
+                  "value": ["object/get", "d", ["quote", "signalNote"], ["quote", ""]]
+                }
+              ],
+              [
+                "ui/select",
+                {
+                  "id": ["quote", "ops-signal-kind"],
+                  "label": ["quote", "Misalignment Category (if flagging)"],
+                  "onChange": { "field": ["quote", "qaMismatchKind"], "type": ["quote", "update-draft"] },
+                  "options": ["array/make", ["quote", "wrong_intent"], ["quote", "mental_model_gap"], ["quote", "defect_regression"], ["quote", "overengineered_scope"]],
+                  "value": ["object/get", "d", ["quote", "qaMismatchKind"], ["quote", "wrong_intent"]]
+                }
+              ]
+            ],
+            [
+              "ui/row",
+              { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-signal-actions"] },
+              [
+                "ui/button",
+                {
+                  "action": { "aligned": true, "type": ["quote", "record-intent-signal"] },
+                  "id": ["quote", "ops-signal-aligned-btn"],
+                  "label": ["quote", "Log Aligned"],
+                  "tone": ["quote", "ok"],
+                  "variant": ["quote", "secondary"]
+                }
+              ],
+              [
+                "ui/button",
+                {
+                  "action": { "aligned": false, "type": ["quote", "record-intent-signal"] },
+                  "id": ["quote", "ops-signal-misaligned-btn"],
+                  "label": ["quote", "Flag Misalignment"],
+                  "tone": ["quote", "warn"],
+                  "variant": ["quote", "ghost"]
+                }
+              ],
+              [
+                "cond",
+                [
+                  ["number/greaterThan", "pend_qa", 0],
+                  [
+                    "ui/button",
+                    {
+                      "action": { "tab": ["quote", "queue"], "type": ["quote", "set-tab"] },
+                      "id": ["quote", "ops-go-pending-qa-btn"],
+                      "label": ["string/concat", ["quote", "Review Pending QA ("], ["number/toString", "pend_qa"], ["quote", ")"]],
+                      "tone": ["quote", "warn"],
+                      "variant": ["quote", "secondary"]
+                    }
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ui/badge",
+                    { "id": ["quote", "ops-zero-qa-badge"], "tone": ["quote", "ok"] },
+                    ["quote", "0 UI/CLI items waiting on you"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-principles-card"],
+              "subtitle": ["quote", "Active principles are injected automatically into every autonomous worker prompt so execution stays aligned with your intent."],
+              "title": ["string/concat", ["quote", "User Principles ("], ["number/toString", ["array/length", "principles"]], ["quote", ")"]]
+            },
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "array/make",
+                  { "key": ["quote", "title"], "label": ["quote", "Principle"] },
+                  { "key": ["quote", "statement"], "label": ["quote", "Expectation"] },
+                  { "key": ["quote", "status"], "label": ["quote", "Status"] },
+                  { "key": ["quote", "ctrl"], "label": ["quote", "Action"] }
+                ],
+                "id": ["quote", "ops-principles-table"],
+                "rowKey": ["quote", "id"],
+                "rows": [
+                  "array/map",
+                  "principles",
+                  [
+                    "lambda",
+                    ["pr"],
+                    [
+                      "begin",
+                      ["define", "pid", ["object/get", "pr", ["quote", "principleId"]]],
+                      ["define", "act", ["=", ["object/get", "pr", ["quote", "active"], true], true]],
+                      {
+                        "ctrl": [
+                          "ui/button",
+                          {
+                            "action": { "active": ["not", "act"], "principleId": "pid", "type": ["quote", "toggle-user-principle"] },
+                            "id": ["string/concat", ["quote", "ops-pr-tog-"], "pid"],
+                            "label": ["cond", ["act", ["quote", "Pause"]], ["else", ["quote", "Activate"]]],
+                            "variant": ["quote", "ghost"]
+                          }
+                        ],
+                        "id": "pid",
+                        "statement": ["object/get", "pr", ["quote", "statement"]],
+                        "status": [
+                          "ui/badge",
+                          { "id": ["string/concat", ["quote", "ops-pr-st-"], "pid"], "tone": ["cond", ["act", ["quote", "ok"]], ["else", ["quote", "muted"]]] },
+                          ["cond", ["act", ["quote", "active"]], ["else", ["quote", "paused"]]]
+                        ],
+                        "title": ["object/get", "pr", ["quote", "title"]]
+                      }
+                    ]
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-add-principle-grid"] },
+              [
+                "ui/input",
+                {
+                  "id": ["quote", "ops-in-pr-title"],
+                  "label": ["quote", "New Principle Title"],
+                  "onChange": { "debounce": true, "field": ["quote", "principleTitle"], "type": ["quote", "update-draft"] },
+                  "placeholder": ["quote", "e.g. Prefer single unified views"],
+                  "value": ["object/get", "d", ["quote", "principleTitle"], ["quote", ""]]
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "id": ["quote", "ops-in-pr-stmt"],
+                  "label": ["quote", "Intent / Understanding Rule"],
+                  "onChange": { "debounce": true, "field": ["quote", "principleStatement"], "type": ["quote", "update-draft"] },
+                  "placeholder": ["quote", "Plain statement workers should follow..."],
+                  "value": ["object/get", "d", ["quote", "principleStatement"], ["quote", ""]]
+                }
+              ]
+            ],
+            [
+              "ui/row",
+              { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-add-principle-row"] },
+              [
+                "ui/button",
+                {
+                  "action": { "type": ["quote", "add-user-principle"] },
+                  "id": ["quote", "ops-add-principle-btn"],
+                  "label": ["quote", "Add Principle"],
+                  "variant": ["quote", "secondary"]
+                }
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_qa_pending_card",
+    [
+      "lambda",
+      ["snap", "state"],
+      [
+        "begin",
+        ["define", "al", ["object/get", "snap", ["quote", "alignment"], null]],
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
+        ["define", "items", ["cond", [["=", "al", null], ["array/make"]], ["else", ["object/get", "al", ["quote", "pendingQaItems"], ["array/make"]]]]],
+        ["define", "auto_done", ["cond", [["=", "al", null], 0], ["else", ["object/get", "al", ["quote", "autoDoneCount"], 0]]]],
+        [
+          "ui/card",
+          {
+            "id": ["quote", "ops-qa-pending-card"],
+            "subtitle": ["string/concat", ["quote", "Only UI, user-facing, and CLI changes pause here after landing on main. Internal tasks auto-complete to done ("], ["number/toString", "auto_done"], ["quote", " zero-touch)."]],
+            "title": ["string/concat", ["quote", "Awaiting Live Manual QA ("], ["number/toString", ["array/length", "items"]], ["quote", ")"]]
+          },
+          [
+            "cond",
+            [
+              ["=", ["array/length", "items"], 0],
+              [
+                "ui/text",
+                { "id": ["quote", "ops-qa-pending-empty"], "tone": ["quote", "ok"] },
+                ["quote", "All landed UI, user-facing, and CLI tasks are QA-verified — zero manual intervention needed right now."]
+              ]
+            ],
+            [
+              "else",
+              [
+                "ui/stack",
+                { "gap": ["quote", "sm"], "id": ["quote", "ops-qa-pending-body"] },
+                [
+                  "ui/grid",
+                  { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-qa-feedback-grid"] },
+                  [
+                    "ui/select",
+                    {
+                      "id": ["quote", "ops-qa-mismatch-kind"],
+                      "label": ["quote", "If failing QA: Mismatch Reason"],
+                      "onChange": { "field": ["quote", "qaMismatchKind"], "type": ["quote", "update-draft"] },
+                      "options": ["array/make", ["quote", "wrong_intent"], ["quote", "mental_model_gap"], ["quote", "defect_regression"], ["quote", "overengineered_scope"]],
+                      "value": ["object/get", "d", ["quote", "qaMismatchKind"], ["quote", "wrong_intent"]]
+                    }
+                  ],
+                  [
+                    "ui/input",
+                    {
+                      "id": ["quote", "ops-qa-note"],
+                      "label": ["quote", "QA Note (optional for Approve, recommended for Fail)"],
+                      "onChange": { "debounce": true, "field": ["quote", "qaNote"], "type": ["quote", "update-draft"] },
+                      "placeholder": ["quote", "What needs fixing or what surprised you?"],
+                      "value": ["object/get", "d", ["quote", "qaNote"], ["quote", ""]]
+                    }
+                  ]
+                ],
+                [
+                  "ui/table",
+                  {
+                    "columns": [
+                      "array/make",
+                      { "key": ["quote", "task"], "label": ["quote", "Task"] },
+                      { "key": ["quote", "surface"], "label": ["quote", "Surface"] },
+                      { "key": ["quote", "commit"], "label": ["quote", "Main Commit & Files"] },
+                      { "key": ["quote", "ctrl"], "label": ["quote", "Live QA Decision"] }
+                    ],
+                    "id": ["quote", "ops-qa-pending-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      "items",
+                      [
+                        "lambda",
+                        ["qa"],
+                        [
+                          "begin",
+                          ["define", "qid", ["object/get", "qa", ["quote", "taskId"]]],
+                          ["define", "qsha", ["short_text", ["object/get", "qa", ["quote", "commitSha"], ["quote", ""]], 10]],
+                          ["define", "qsurf", ["object/get", "qa", ["quote", "surface"], ["quote", "ui"]]],
+                          {
+                            "commit": ["string/concat", "qsha", ["quote", " · "], ["short_text", ["object/get", "qa", ["quote", "touchedSummary"], ["quote", ""]], 70]],
+                            "ctrl": [
+                              "ui/row",
+                              { "gap": ["quote", "xs"], "id": ["string/concat", ["quote", "ops-qa-act-"], "qid"] },
+                              [
+                                "ui/button",
+                                {
+                                  "action": { "taskId": "qid", "type": ["quote", "approve-qa"] },
+                                  "id": ["string/concat", ["quote", "ops-qa-pass-"], "qid"],
+                                  "label": ["quote", "Approve QA"],
+                                  "tone": ["quote", "ok"],
+                                  "variant": ["quote", "secondary"]
+                                }
+                              ],
+                              [
+                                "ui/button",
+                                {
+                                  "action": { "taskId": "qid", "type": ["quote", "fail-qa"] },
+                                  "id": ["string/concat", ["quote", "ops-qa-fail-"], "qid"],
+                                  "label": ["quote", "Fail QA"],
+                                  "tone": ["quote", "warn"],
+                                  "variant": ["quote", "ghost"]
+                                }
+                              ]
+                            ],
+                            "id": "qid",
+                            "surface": [
+                              "ui/badge",
+                              { "id": ["string/concat", ["quote", "ops-qa-surf-"], "qid"], "tone": ["quote", "warn"] },
+                              "qsurf"
+                            ],
+                            "task": ["string/concat", "qid", ["quote", " — "], ["short_text", ["object/get", "qa", ["quote", "title"], "qid"], 72]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "build_overview_tab",
     [
       "lambda",
       [
-        "snap"
+        "snap",
+        "state"
       ],
       [
         "begin",
@@ -4454,6 +5095,11 @@
               "ops-tab-overview"
             ]
           },
+          [
+            "build_alignment_section",
+            "snap",
+            "state"
+          ],
           [
             "ui/grid",
             {
@@ -5859,14 +6505,117 @@
       ],
       [
         "begin",
-        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
-        ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
-        ["define", "locks", ["object/get", "snap", ["quote", "scopeLocks"]]],
-        ["define", "board_posts", ["object/get", "snap", ["quote", "boardPosts"], ["array/make"]]],
-        ["define", "stalled", ["object/get", "snap", ["quote", "stalledTasks"], ["array/make"]]],
-        ["define", "briefs", ["object/get", "snap", ["quote", "workBriefs"], ["array/make"]]],
-        ["define", "pending_approvals", ["object/get", "snap", ["quote", "pendingChildApprovals"], ["array/make"]]],
-        ["define", "approval_decisions", ["object/get", "snap", ["quote", "childApprovalDecisions"], ["array/make"]]],
+        [
+          "define",
+          "d",
+          [
+            "object/get",
+            "state",
+            [
+              "quote",
+              "drafts"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tasks",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "tasks"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "locks",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "scopeLocks"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "board_posts",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "boardPosts"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stalled",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "stalledTasks"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "briefs",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "workBriefs"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pending_approvals",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "pendingChildApprovals"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "approval_decisions",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "childApprovalDecisions"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
         [
           "ui/stack",
           {
@@ -5879,6 +6628,11 @@
               "ops-tab-queue"
             ]
           },
+          [
+            "build_qa_pending_card",
+            "snap",
+            "state"
+          ],
           [
             "build_dag",
             "tasks"
@@ -6191,6 +6945,16 @@
                   {
                     "key": [
                       "quote",
+                      "qaGate"
+                    ],
+                    "label": [
+                      "quote",
+                      "QA Gate"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
                       "owner"
                     ],
                     "label": [
@@ -6299,6 +7063,48 @@
                       {
                         "ctrl": [
                           "cond",
+                          [
+                            [
+                              "=",
+                              "tst",
+                              [
+                                "quote",
+                                "awaiting_qa"
+                              ]
+                            ],
+                            [
+                              "ui/button",
+                              {
+                                "action": {
+                                  "taskId": "tid",
+                                  "type": [
+                                    "quote",
+                                    "approve-qa"
+                                  ]
+                                },
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-q-qa-"
+                                  ],
+                                  "tid"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Approve QA"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "ok"
+                                ],
+                                "variant": [
+                                  "quote",
+                                  "secondary"
+                                ]
+                              }
+                            ]
+                          ],
                           [
                             [
                               "and",
@@ -6419,6 +7225,96 @@
                           [
                             "quote",
                             "magnitude"
+                          ]
+                        ],
+                        "qaGate": [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "string/concat",
+                              [
+                                "quote",
+                                "q-qa-"
+                              ],
+                              "tid"
+                            ],
+                            "tone": [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  [
+                                    "object/get",
+                                    "t",
+                                    [
+                                      "quote",
+                                      "requiresManualQa"
+                                    ],
+                                    false
+                                  ],
+                                  true
+                                ],
+                                [
+                                  "quote",
+                                  "warn"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "muted"
+                                ]
+                              ]
+                            ]
+                          },
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [
+                                  "object/get",
+                                  "t",
+                                  [
+                                    "quote",
+                                    "requiresManualQa"
+                                  ],
+                                  false
+                                ],
+                                true
+                              ],
+                              [
+                                "string/concat",
+                                [
+                                  "quote",
+                                  "Manual ("
+                                ],
+                                [
+                                  "object/get",
+                                  "t",
+                                  [
+                                    "quote",
+                                    "qaSurface"
+                                  ],
+                                  [
+                                    "quote",
+                                    "ui"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  ")"
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                "Auto-Done"
+                              ]
+                            ]
                           ]
                         ],
                         "owner": [
@@ -6595,41 +7491,282 @@
           [
             "ui/card",
             {
-              "id": ["quote", "ops-child-approvals-card"],
-              "subtitle": ["string/concat", ["number/toString", ["array/length", "pending_approvals"]], ["quote", " pending bubbled subagent request(s) · "], ["number/toString", ["array/length", "approval_decisions"]], ["quote", " resolved (non-delegable operator ACL)"]],
-              "title": ["quote", "Pending Child Approvals"]
+              "id": [
+                "quote",
+                "ops-child-approvals-card"
+              ],
+              "subtitle": [
+                "string/concat",
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "pending_approvals"
+                  ]
+                ],
+                [
+                  "quote",
+                  " pending bubbled subagent request(s) · "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "approval_decisions"
+                  ]
+                ],
+                [
+                  "quote",
+                  " resolved (non-delegable operator ACL)"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Pending Child Approvals"
+              ]
             },
             [
               "cond",
               [
-                ["number/greaterThan", ["array/length", "pending_approvals"], 0],
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "pending_approvals"
+                  ],
+                  0
+                ],
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "childRunId"], "label": ["quote", "Child Run"] }, { "key": ["quote", "taskId"], "label": ["quote", "Task"] }, { "key": ["quote", "toolName"], "label": ["quote", "Tool"] }, { "key": ["quote", "argsJson"], "label": ["quote", "Arguments"] }, { "key": ["quote", "action"], "label": ["quote", "Decision"] }],
-                    "id": ["quote", "ops-child-approvals-table"],
-                    "rowKey": ["quote", "requestId"],
+                    "columns": [
+                      "array/make",
+                      {
+                        "key": [
+                          "quote",
+                          "childRunId"
+                        ],
+                        "label": [
+                          "quote",
+                          "Child Run"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "taskId"
+                        ],
+                        "label": [
+                          "quote",
+                          "Task"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "toolName"
+                        ],
+                        "label": [
+                          "quote",
+                          "Tool"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "argsJson"
+                        ],
+                        "label": [
+                          "quote",
+                          "Arguments"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "action"
+                        ],
+                        "label": [
+                          "quote",
+                          "Decision"
+                        ]
+                      }
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-child-approvals-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "requestId"
+                    ],
                     "rows": [
                       "array/map",
-                      ["array/slice", "pending_approvals", 0, 12],
+                      [
+                        "array/slice",
+                        "pending_approvals",
+                        0,
+                        12
+                      ],
                       [
                         "lambda",
-                        ["pa"],
+                        [
+                          "pa"
+                        ],
                         [
                           "begin",
-                          ["define", "rid", ["object/get", "pa", ["quote", "requestId"]]],
+                          [
+                            "define",
+                            "rid",
+                            [
+                              "object/get",
+                              "pa",
+                              [
+                                "quote",
+                                "requestId"
+                              ]
+                            ]
+                          ],
                           {
                             "action": [
                               "ui/row",
-                              { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ops-ca-act-"], "rid"] },
-                              ["ui/button", { "action": { "requestId": "rid", "type": ["quote", "approve-child"] }, "id": ["string/concat", ["quote", "ops-ca-ok-"], "rid"], "label": ["quote", "Approve"], "tone": ["quote", "ok"], "variant": ["quote", "ghost"] }],
-                              ["ui/button", { "action": { "requestId": "rid", "type": ["quote", "deny-child"] }, "id": ["string/concat", ["quote", "ops-ca-no-"], "rid"], "label": ["quote", "Deny"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                              {
+                                "gap": [
+                                  "quote",
+                                  "sm"
+                                ],
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-ca-act-"
+                                  ],
+                                  "rid"
+                                ]
+                              },
+                              [
+                                "ui/button",
+                                {
+                                  "action": {
+                                    "requestId": "rid",
+                                    "type": [
+                                      "quote",
+                                      "approve-child"
+                                    ]
+                                  },
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "ops-ca-ok-"
+                                    ],
+                                    "rid"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Approve"
+                                  ],
+                                  "tone": [
+                                    "quote",
+                                    "ok"
+                                  ],
+                                  "variant": [
+                                    "quote",
+                                    "ghost"
+                                  ]
+                                }
+                              ],
+                              [
+                                "ui/button",
+                                {
+                                  "action": {
+                                    "requestId": "rid",
+                                    "type": [
+                                      "quote",
+                                      "deny-child"
+                                    ]
+                                  },
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "ops-ca-no-"
+                                    ],
+                                    "rid"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Deny"
+                                  ],
+                                  "tone": [
+                                    "quote",
+                                    "error"
+                                  ],
+                                  "variant": [
+                                    "quote",
+                                    "ghost"
+                                  ]
+                                }
+                              ]
                             ],
-                            "argsJson": ["short_text", ["object/get", "pa", ["quote", "argsJson"], ["quote", "{}"]], 80],
-                            "childRunId": ["object/get", "pa", ["quote", "childRunId"]],
+                            "argsJson": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "pa",
+                                [
+                                  "quote",
+                                  "argsJson"
+                                ],
+                                [
+                                  "quote",
+                                  "{}"
+                                ]
+                              ],
+                              80
+                            ],
+                            "childRunId": [
+                              "object/get",
+                              "pa",
+                              [
+                                "quote",
+                                "childRunId"
+                              ]
+                            ],
                             "requestId": "rid",
-                            "taskId": ["object/get", "pa", ["quote", "taskId"]],
-                            "toolName": ["ui/badge", { "id": ["string/concat", ["quote", "ops-ca-tool-"], "rid"], "tone": ["quote", "warn"] }, ["object/get", "pa", ["quote", "toolName"]]]
+                            "taskId": [
+                              "object/get",
+                              "pa",
+                              [
+                                "quote",
+                                "taskId"
+                              ]
+                            ],
+                            "toolName": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-ca-tool-"
+                                  ],
+                                  "rid"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "warn"
+                                ]
+                              },
+                              [
+                                "object/get",
+                                "pa",
+                                [
+                                  "quote",
+                                  "toolName"
+                                ]
+                              ]
+                            ]
                           }
                         ]
                       ]
@@ -6637,32 +7774,194 @@
                   }
                 ]
               ],
-              ["else", ["ui/text", { "id": ["quote", "ops-child-approvals-empty"], "tone": ["quote", "muted"] }, ["quote", "No pending bubbled child approvals."]]]
+              [
+                "else",
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-child-approvals-empty"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "No pending bubbled child approvals."
+                  ]
+                ]
+              ]
             ],
             [
               "cond",
               [
-                ["number/greaterThan", ["array/length", "approval_decisions"], 0],
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "approval_decisions"
+                  ],
+                  0
+                ],
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "requestId"], "label": ["quote", "Request"] }, { "key": ["quote", "decision"], "label": ["quote", "Outcome"] }, { "key": ["quote", "decidedBy"], "label": ["quote", "Operator"] }, { "key": ["quote", "note"], "label": ["quote", "Note"] }],
-                    "id": ["quote", "ops-child-decisions-table"],
-                    "rowKey": ["quote", "requestId"],
+                    "columns": [
+                      "array/make",
+                      {
+                        "key": [
+                          "quote",
+                          "requestId"
+                        ],
+                        "label": [
+                          "quote",
+                          "Request"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "decision"
+                        ],
+                        "label": [
+                          "quote",
+                          "Outcome"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "decidedBy"
+                        ],
+                        "label": [
+                          "quote",
+                          "Operator"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "note"
+                        ],
+                        "label": [
+                          "quote",
+                          "Note"
+                        ]
+                      }
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-child-decisions-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "requestId"
+                    ],
                     "rows": [
                       "array/map",
-                      ["array/slice", "approval_decisions", 0, 8],
+                      [
+                        "array/slice",
+                        "approval_decisions",
+                        0,
+                        8
+                      ],
                       [
                         "lambda",
-                        ["ad"],
+                        [
+                          "ad"
+                        ],
                         [
                           "begin",
-                          ["define", "drid", ["object/get", "ad", ["quote", "requestId"]]],
-                          ["define", "dval", ["object/get", "ad", ["quote", "decision"]]],
+                          [
+                            "define",
+                            "drid",
+                            [
+                              "object/get",
+                              "ad",
+                              [
+                                "quote",
+                                "requestId"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "dval",
+                            [
+                              "object/get",
+                              "ad",
+                              [
+                                "quote",
+                                "decision"
+                              ]
+                            ]
+                          ],
                           {
-                            "decidedBy": ["object/get", "ad", ["quote", "decidedBy"]],
-                            "decision": ["ui/badge", { "id": ["string/concat", ["quote", "ops-cad-"], "drid"], "tone": ["cond", [["=", "dval", ["quote", "approve"]], ["quote", "ok"]], ["else", ["quote", "error"]]] }, "dval"],
-                            "note": ["short_text", ["object/get", "ad", ["quote", "note"], ["quote", "—"]], 80],
+                            "decidedBy": [
+                              "object/get",
+                              "ad",
+                              [
+                                "quote",
+                                "decidedBy"
+                              ]
+                            ],
+                            "decision": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-cad-"
+                                  ],
+                                  "drid"
+                                ],
+                                "tone": [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      "dval",
+                                      [
+                                        "quote",
+                                        "approve"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "ok"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "quote",
+                                      "error"
+                                    ]
+                                  ]
+                                ]
+                              },
+                              "dval"
+                            ],
+                            "note": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "ad",
+                                [
+                                  "quote",
+                                  "note"
+                                ],
+                                [
+                                  "quote",
+                                  "—"
+                                ]
+                              ],
+                              80
+                            ],
                             "requestId": "drid"
                           }
                         ]
@@ -6671,15 +7970,48 @@
                   }
                 ]
               ],
-              ["else", null]
+              [
+                "else",
+                null
+              ]
             ]
           ],
           [
             "ui/card",
             {
-              "id": ["quote", "ops-board-watchdog-card"],
-              "subtitle": ["string/concat", ["number/toString", ["array/length", "stalled"]], ["quote", " stalled task(s) (0-token Datalog watchdog) · "], ["number/toString", ["array/length", "board_posts"]], ["quote", " board post(s)"]],
-              "title": ["quote", "Coordination Board & Stall Watchdog"]
+              "id": [
+                "quote",
+                "ops-board-watchdog-card"
+              ],
+              "subtitle": [
+                "string/concat",
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "stalled"
+                  ]
+                ],
+                [
+                  "quote",
+                  " stalled task(s) (0-token Datalog watchdog) · "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "board_posts"
+                  ]
+                ],
+                [
+                  "quote",
+                  " board post(s)"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Coordination Board & Stall Watchdog"
+              ]
             },
             [
               "cond",
@@ -7499,6 +8831,11 @@
               "else",
               null
             ]
+          ],
+          [
+            "build_landing_automation_section",
+            "snap",
+            "state"
           ]
         ]
       ]
@@ -12517,11 +13854,22 @@
                               "cond",
                               [
                                 [
-                                  "=",
-                                  "it_st",
+                                  "or",
                                   [
-                                    "quote",
-                                    "staged"
+                                    "=",
+                                    "it_st",
+                                    [
+                                      "quote",
+                                      "merged"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    "it_st",
+                                    [
+                                      "quote",
+                                      "staged"
+                                    ]
                                   ]
                                 ],
                                 [
@@ -14566,7 +15914,7 @@
   ],
   [
     "define",
-    "build_merge_tab",
+    "build_landing_automation_section",
     [
       "lambda",
       [
@@ -15386,6 +16734,60 @@
           ]
         ],
         [
+          "define",
+          "m_items_exceptions",
+          [
+            "array/filter",
+            "m_items_ordered",
+            [
+              "lambda",
+              [
+                "x"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "object/get",
+                    [
+                      "object/get",
+                      "x",
+                      [
+                        "quote",
+                        "mi"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "m_landed_cnt",
+          [
+            "number/subtract",
+            [
+              "array/length",
+              "m_items_ordered"
+            ],
+            [
+              "array/length",
+              "m_items_exceptions"
+            ]
+          ]
+        ],
+        [
           "ui/stack",
           {
             "gap": [
@@ -15394,7 +16796,7 @@
             ],
             "id": [
               "quote",
-              "ops-tab-merge"
+              "ops-landing-automation"
             ]
           },
           [
@@ -15409,15 +16811,26 @@
                 [
                   "auto_land",
                   [
-                    "quote",
-                    "Automatic branch landing ON — completed worker & 12/12-verified research branches auto-resolve conflicts, recover crashed runs, and land on main immediately. Auto-Resolve & Merge appears only for live branches with unmerged commits."
+                    "string/concat",
+                    [
+                      "quote",
+                      "Internal serialized landing to main ON ("
+                    ],
+                    [
+                      "number/toString",
+                      "m_landed_cnt"
+                    ],
+                    [
+                      "quote",
+                      " landed). UI/CLI branches move to Awaiting Live QA; internal tasks auto-complete to done. Auto-Resolve & Merge appears only for live branches with unmerged commits."
+                    ]
                   ]
                 ],
                 [
                   "else",
                   [
                     "quote",
-                    "Automatic branch landing paused — use Drain Queue or re-enable Auto-land queued branches."
+                    "Internal background landing paused — re-enable Auto-land queued branches or trigger Drain Queue."
                   ]
                 ]
               ],
@@ -15425,18 +16838,18 @@
                 "string/concat",
                 [
                   "quote",
-                  "Speculative Merge Queue ("
+                  "Background Landing Automation ("
                 ],
                 [
                   "number/toString",
                   [
                     "array/length",
-                    "m_items"
+                    "m_items_exceptions"
                   ]
                 ],
                 [
                   "quote",
-                  ")"
+                  " active/exception)"
                 ]
               ]
             },
@@ -15579,7 +16992,7 @@
                   ],
                   "variant": [
                     "quote",
-                    "primary"
+                    "secondary"
                   ]
                 }
               ],
@@ -15673,7 +17086,14 @@
             [
               "cond",
               [
-                "mq_empty",
+                [
+                  "=",
+                  [
+                    "array/length",
+                    "m_items_exceptions"
+                  ],
+                  0
+                ],
                 [
                   "ui/text",
                   {
@@ -15683,12 +17103,23 @@
                     ],
                     "tone": [
                       "quote",
-                      "muted"
+                      "ok"
                     ]
                   },
                   [
-                    "quote",
-                    "Merge queue is empty."
+                    "string/concat",
+                    [
+                      "quote",
+                      "All branches landed cleanly on main ("
+                    ],
+                    [
+                      "number/toString",
+                      "m_landed_cnt"
+                    ],
+                    [
+                      "quote",
+                      " landed, 0 conflicts)."
+                    ]
                   ]
                 ]
               ],
@@ -15770,7 +17201,7 @@
                     ],
                     "rows": [
                       "array/map",
-                      "m_items_ordered",
+                      "m_items_exceptions",
                       [
                         "lambda",
                         [
@@ -16621,48 +18052,59 @@
             ]
           ],
           [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-res-branches"
-              ],
-              "subtitle": [
-                "quote",
-                "12-gate verified research/auto/* branches auto-enqueue into the speculative merge queue, land on main, and auto-promote examined Stage-1 candidates into work/task (allowAutoMergeToMain = true)."
-              ],
-              "title": [
-                "string/concat",
-                [
-                  "quote",
-                  "Staged Research Branches ("
-                ],
-                [
-                  "number/toString",
-                  [
-                    "array/length",
-                    "res_br"
-                  ]
-                ],
-                [
-                  "quote",
-                  ")"
-                ]
-              ]
-            },
+            "cond",
             [
-              "cond",
               [
+                "number/greaterThan",
                 [
-                  "=",
-                  [
-                    "array/length",
-                    "res_br"
-                  ],
-                  0
+                  "array/length",
+                  "res_br"
                 ],
+                0
+              ],
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-res-branches"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "12-gate verified research/auto/* branches automatically merge onto main, delete their temporary branch, and promote Stage-1 candidates into work/task (allowAutoMergeToMain = true). Only in-flight, queued, or unverified branches appear here."
+                  ],
+                  "title": [
+                    "string/concat",
+                    [
+                      "quote",
+                      "Pending Research Branches ("
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "array/length",
+                        "res_br"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ")"
+                    ]
+                  ]
+                },
                 [
-                  "ui/text",
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        "array/length",
+                        "res_br"
+                      ],
+                      0
+                    ],
+                    [
+                      "ui/text",
                   {
                     "id": [
                       "quote",
@@ -16675,7 +18117,7 @@
                   },
                   [
                     "quote",
-                    "No staged research/auto/* branches waiting."
+                    "All verified research runs are integrated onto main — no pending research/auto/* branches."
                   ]
                 ]
               ],
@@ -17057,6 +18499,12 @@
                 ]
               ]
             ]
+          ]
+            ],
+            [
+              "else",
+              null
+            ]
           ],
           [
             "cond",
@@ -17426,48 +18874,59 @@
             ]
           ],
           [
-            "ui/card",
-            {
-              "id": [
-                "quote",
-                "ops-vg-card"
-              ],
-              "subtitle": [
-                "quote",
-                "Independent post-implementation verification gates (verifier != worker, screenCheating flags, SHA-256 evidence digest)."
-              ],
-              "title": [
-                "string/concat",
-                [
-                  "quote",
-                  "Verification Gates ("
-                ],
-                [
-                  "number/toString",
-                  [
-                    "array/length",
-                    "v_gates"
-                  ]
-                ],
-                [
-                  "quote",
-                  ")"
-                ]
-              ]
-            },
+            "cond",
             [
-              "cond",
               [
+                "number/greaterThan",
                 [
-                  "number/greaterThan",
-                  [
-                    "array/length",
-                    "v_gates"
-                  ],
-                  0
+                  "array/length",
+                  "v_gates"
                 ],
+                0
+              ],
+              [
+                "ui/card",
+                {
+                  "id": [
+                    "quote",
+                    "ops-vg-card"
+                  ],
+                  "subtitle": [
+                    "quote",
+                    "Independent post-implementation verification gates (verifier != worker, screenCheating flags, SHA-256 evidence digest)."
+                  ],
+                  "title": [
+                    "string/concat",
+                    [
+                      "quote",
+                      "Verification Gates ("
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "array/length",
+                        "v_gates"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ")"
+                    ]
+                  ]
+                },
                 [
-                  "ui/table",
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        "array/length",
+                        "v_gates"
+                      ],
+                      0
+                    ],
+                    [
+                      "ui/table",
                   {
                     "columns": [
                       "array/make",
@@ -17725,6 +19184,12 @@
                   ]
                 ]
               ]
+            ]
+          ]
+            ],
+            [
+              "else",
+              null
             ]
           ]
         ]
@@ -20864,6 +22329,258 @@
           ]
         ],
         [
+          "define",
+          "dbh",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "dbHealth"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "db_bytes",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "dbBytes"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "wal_bytes",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "walBytes"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_uncomp",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "uncompactedRevisions"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_needs",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              false
+            ],
+            [
+              "else",
+              [
+                "=",
+                [
+                  "object/get",
+                  "dbh",
+                  [
+                    "quote",
+                    "needsCompact"
+                  ],
+                  false
+                ],
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_saved",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "lastSavedBytes"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_summary",
+          [
+            "string/concat",
+            [
+              "quote",
+              "SQLite: "
+            ],
+            [
+              "number/toString",
+              [
+                "number/divide",
+                [
+                  "number/round",
+                  [
+                    "number/multiply",
+                    [
+                      "number/divide",
+                      "db_bytes",
+                      1048576
+                    ],
+                    10
+                  ]
+                ],
+                10
+              ]
+            ],
+            [
+              "quote",
+              " MB · WAL: "
+            ],
+            [
+              "number/toString",
+              [
+                "number/round",
+                [
+                  "number/divide",
+                  "wal_bytes",
+                  1024
+                ]
+              ]
+            ],
+            [
+              "quote",
+              " KB · Uncompacted revs: "
+            ],
+            [
+              "number/toString",
+              "db_uncomp"
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  "db_saved",
+                  0
+                ],
+                [
+                  "string/concat",
+                  [
+                    "quote",
+                    " · Last saved: "
+                  ],
+                  [
+                    "number/toString",
+                    [
+                      "number/divide",
+                      [
+                        "number/round",
+                        [
+                          "number/multiply",
+                          [
+                            "number/divide",
+                            "db_saved",
+                            1048576
+                          ],
+                          10
+                        ]
+                      ],
+                      10
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " MB"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "ui/stack",
           {
             "gap": [
@@ -21003,6 +22720,121 @@
                   "label": [
                     "quote",
                     "Run Self-Eval Now"
+                  ],
+                  "variant": [
+                    "quote",
+                    "secondary"
+                  ]
+                }
+              ]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": [
+                "quote",
+                "ops-db-health-card"
+              ],
+              "subtitle": [
+                "quote",
+                "Lock-coordinated Prolly checkpoint, GC & SQLite VACUUM (auto-triggers >= 64 MB or >= 200 uncompacted revs while idle)"
+              ],
+              "title": [
+                "quote",
+                "Shared DB Health & Auto-Compaction"
+              ]
+            },
+            [
+              "ui/row",
+              {
+                "align": [
+                  "quote",
+                  "center"
+                ],
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
+                "id": [
+                  "quote",
+                  "ops-db-health-row"
+                ],
+                "wrap": true
+              },
+              [
+                "ui/badge",
+                {
+                  "id": [
+                    "quote",
+                    "ops-db-health-badge"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      "db_needs",
+                      [
+                        "quote",
+                        "warn"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ]
+                  ]
+                },
+                [
+                  "cond",
+                  [
+                    "db_needs",
+                    [
+                      "quote",
+                      "Compact Ready"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "Compact"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "ui/text",
+                {
+                  "id": [
+                    "quote",
+                    "ops-db-health-summary"
+                  ],
+                  "tone": [
+                    "quote",
+                    "muted"
+                  ]
+                },
+                "db_summary"
+              ],
+              [
+                "ui/button",
+                {
+                  "action": {
+                    "type": [
+                      "quote",
+                      "compact-db"
+                    ]
+                  },
+                  "id": [
+                    "quote",
+                    "ops-compact-db-btn"
+                  ],
+                  "label": [
+                    "quote",
+                    "Compact DB"
                   ],
                   "variant": [
                     "quote",
@@ -21628,7 +23460,7 @@
         ],
         [
           "define",
-          "tab",
+          "raw_tab",
           [
             "object/get",
             "state",
@@ -21639,6 +23471,71 @@
             [
               "quote",
               "overview"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tab",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "raw_tab",
+                [
+                  "quote",
+                  "merge"
+                ]
+              ],
+              [
+                "quote",
+                "queue"
+              ]
+            ],
+            [
+              "else",
+              "raw_tab"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "al_root",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "alignment"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "pending_qa_cnt",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "al_root",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "al_root",
+                [
+                  "quote",
+                  "pendingQaCount"
+                ],
+                0
+              ]
             ]
           ]
         ],
@@ -21726,21 +23623,6 @@
                 "tab",
                 [
                   "quote",
-                  "merge"
-                ]
-              ],
-              [
-                "build_merge_tab",
-                "snap",
-                "state"
-              ]
-            ],
-            [
-              [
-                "=",
-                "tab",
-                [
-                  "quote",
                   "proofs"
                 ]
               ],
@@ -21754,7 +23636,8 @@
               "else",
               [
                 "build_overview_tab",
-                "snap"
+                "snap",
+                "state"
               ]
             ]
           ]
@@ -22316,10 +24199,45 @@
                 },
                 {
                   "badge": [
-                    "number/toString",
+                    "cond",
                     [
-                      "array/length",
-                      "tasks"
+                      [
+                        "number/greaterThan",
+                        "pending_qa_cnt",
+                        0
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "tasks"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " · "
+                        ],
+                        [
+                          "number/toString",
+                          "pending_qa_cnt"
+                        ],
+                        [
+                          "quote",
+                          " QA"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "number/toString",
+                        [
+                          "array/length",
+                          "tasks"
+                        ]
+                      ]
                     ]
                   ],
                   "id": [
@@ -22396,27 +24314,6 @@
                   "label": [
                     "quote",
                     "Board"
-                  ]
-                },
-                {
-                  "badge": [
-                    "number/toString",
-                    [
-                      "number/add",
-                      [
-                        "array/length",
-                        "m_items"
-                      ],
-                      "res_br_cnt"
-                    ]
-                  ],
-                  "id": [
-                    "quote",
-                    "merge"
-                  ],
-                  "label": [
-                    "quote",
-                    "Merge"
                   ]
                 },
                 {

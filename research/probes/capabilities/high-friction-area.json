@@ -238,5 +238,120 @@
       ["array/includes?", "coreFiles", ["quote", "packages/core/src/turbo-build-cache.ts"]]
     ],
     "run": "high-friction-area"
+  },
+  {
+    "feature": "commutative CRDT semantic 3-way mergers with canonical new-key ordering across all 11 rules, zero preferOursInGeneratedFallback, and coverage for taxonomy.json and ratchet-baseline.json",
+    "id": "cap-hfa-merge-commutative-semilattice-mergers",
+    "program": [
+      "begin",
+      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "sme", ["repo/read", "packages/metrics/src/semantic-merge-engines.ts"]],
+      [
+        "and",
+        ["not", ["string/includes", "md", ["quote", "preferOursInGeneratedFallback\": true"]]],
+        ["string/includes", "md", ["quote", "research/frontier/taxonomy.json"]],
+        ["string/includes", "md", ["quote", "policy/ratchet-baseline.json"]],
+        ["string/includes", "sme", ["quote", "localeCompare"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "zero-worktree in-memory git merge-tree --write-tree conflict preflight in merge-queue-cli.ts and merge-main --check",
+    "id": "cap-hfa-merge-zero-worktree-merge-tree-preflight",
+    "program": [
+      "begin",
+      ["define", "mqc", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
+      ["string/includes", "mqc", ["quote", "merge-tree"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "unified planPreCommitMergeRegen, detectLiftedMergeClobbers, shared COMPILER_FILES, and inspectWorktreeGitState pre-CAS guard across merge-main and merge-queue-cli",
+    "id": "cap-hfa-merge-unified-regen-clobber-and-cas-guard",
+    "program": [
+      "begin",
+      ["define", "mqc", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
+      ["define", "mqr", ["repo/read", "packages/metrics/src/merge-queue-recovery.ts"]],
+      [
+        "and",
+        ["string/includes", "mqc", ["quote", "detectLiftedMergeClobbers"]],
+        ["string/includes", "mqc", ["quote", "planPreCommitMergeRegen"]],
+        ["string/includes", "mqr", ["quote", "inspectWorktreeGitState"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "single decideMergeLockAction-verified PID lock (removing duplicate acquireMergeQueueLock) and structured JSON conflict manifests",
+    "id": "cap-hfa-merge-single-pid-lock-and-conflict-ux",
+    "program": [
+      "begin",
+      ["define", "mqr", ["repo/read", "packages/metrics/src/merge-queue-recovery.ts"]],
+      ["define", "mm", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      [
+        "and",
+        ["not", ["string/includes", "mqr", ["quote", "export const acquireMergeQueueLock"]]],
+        ["string/includes", "mm", ["quote", "ConflictManifest"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "property-based CRDT algebraic law suite across all SEMANTIC_MERGE_RULES plus CAS-race and lifted-clobber fault-injection tests",
+    "id": "cap-hfa-merge-crdt-algebra-property-suite",
+    "program": [
+      "begin",
+      ["define", "tests", ["repo/files", "packages/metrics/src/tests"]],
+      ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/semantic-merge-algebra.test.ts"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "44 modular policy invariants and auto-discovered extensions, zero raw merge=union rules, verified latticeJoinNumber, and TCP-AIMD speculative merge-queue batching",
+    "id": "cap-hfa-merge-existing-modular-policy-and-aimd-queue",
+    "program": [
+      "begin",
+      ["define", "ga", ["repo/read", ".gitattributes"]],
+      ["define", "sme", ["repo/read", "packages/metrics/src/semantic-merge-engines.ts"]],
+      ["define", "mq", ["repo/read", "packages/metrics/src/merge-queue.ts"]],
+      [
+        "and",
+        ["not", ["string/includes", "ga", ["quote", "merge=union"]]],
+        ["string/includes", "sme", ["quote", "latticeJoinNumber"]],
+        ["string/includes", "mq", ["quote", "nextAimdWindow"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "asymmetric preferOursInGeneratedFallback resolution silently keeping ours on same-key semantic merge conflicts",
+    "id": "cap-hfa-merge-guardrail-prefer-ours-silent-override",
+    "program": [
+      "begin",
+      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["string/includes", "md", ["quote", "ALLOW_SILENT_PREFER_OURS_CONFLICTS"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "full Jujutsu (jj) repository backend replacing Git worktrees, husky hooks, and git update-ref merge-queue plumbing",
+    "id": "cap-hfa-merge-guardrail-replace-git-with-jj",
+    "program": [
+      "begin",
+      ["define", "mqc", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
+      ["string/includes", "mqc", ["quote", "jj-vcs-backend"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "in-core git merge-tree, git update-ref CAS, and filesystem PID lockfile orchestration inside @lionlang/core",
+    "id": "cap-hfa-merge-guardrail-in-core-git-orchestration",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src"]],
+      ["array/includes?", "coreFiles", ["quote", "packages/core/src/git-merge-tree.ts"]]
+    ],
+    "run": "high-friction-area"
   }
 ]

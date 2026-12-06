@@ -1,0 +1,94 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep a separate user-facing Speculative Merge Queue tab and mark all merged tasks done without live QA",
+      "rejected": "Splits every work item across two state machines (work/task and work/merge_item), leaks internal merge mechanics into the UI, and marks UI/CLI changes done before live manual QA."
+    },
+    {
+      "option": "Require manual QA signoff on every queued task regardless of surface",
+      "rejected": "Maximizes human bottleneck on internal core, compiler, policy, test, and research tasks, violating minimal human intervention."
+    },
+    {
+      "option": "Use an ungrounded LLM vibe score for alignment without human ground truth",
+      "rejected": "Gameable and opaque; alignment with human understanding and intention must be derived honestly from ground-truth QA verdicts, decision concordance, mental-model clarity, and recorded intent signals, reporting unmeasured when n=0."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs.",
+      "says": {
+        "area": "metrics",
+        "because": "Serialized branch landing is an internal concurrency mechanism rather than a second user-facing queue; Definition of Done is merged-to-main (plus live manual QA strictly for UI/user-facing/CLI surfaces) to minimize human intervention while maximizing measurable alignment with user understanding and intention.",
+        "chose": "unified-single-queue-selective-qa-and-measurable-intent-alignment",
+        "decision": "unified-queue-selective-qa-and-intent-alignment-design",
+        "over": [
+          "separate-user-facing-merge-tab-without-qa-or-alignment",
+          "manual-qa-on-all-internal-tasks"
+        ]
+      }
+    },
+    {
+      "quote": "ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-selective-qa-and-alignment-kernel",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-alignment-module-and-selective-landing",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-single-queue-ui-no-merge-tab",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-selective-qa-formal-tla-and-docs",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-selective-qa-and-alignment-kernel",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-alignment-module-and-selective-landing",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-single-queue-ui-no-merge-tab",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-selective-qa-formal-tla-and-docs",
+            "is": "supported"
+          }
+        ],
+        "rule": "unified-queue-selective-qa-and-intent-alignment-invariant",
+        "statement": "Mission Control uses one unified Work Queue without a separate top-level Merge tab, gates awaiting_qa strictly on UI/user-facing/CLI tasks while auto-completing internal merges, measures intent alignment and autonomy honestly from human-only ACL facts, injects active user principles into workers, and proves these invariants in Lion formal specs and TLA+."
+      }
+    }
+  ],
+  "consequences": "Operators manage one unified Work Queue across 6 Mission Control tabs instead of juggling separate Queue and Merge tabs. Internal core/policy/compiler/research tasks complete autonomously on merge with zero human intervention, while UI, user-facing, and CLI tasks land on main and pause in awaiting_qa for 1-click live QA signoff or structured misalignment feedback (wrong_intent, mental_model_gap, defect_regression, overengineered_scope). Intent Alignment %, First-Pass Live QA %, Mental-Model Clarity %, Autonomy Rate %, and Interventions per Landed Task are computed honestly from conductor-only Project DB facts, while living User Principles feed directly back into autonomous worker prompts. Zero LOC changes in @lionlang/core.",
+  "context": "Exposing serialized branch landing as a separate user-facing Speculative Merge Queue tab split each task across two state machines (work/task and work/merge_item) while marking merged tasks done before live manual QA. Operators want minimal human intervention (only UI, user-facing, and CLI tasks pausing for live QA) combined with maximal, objectively measurable alignment with their understanding and intention.",
+  "decision": "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs. Specifically: ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal. ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics. Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness.",
+  "title": "Unified single-queue lifecycle, selective live QA, and measurable intent alignment"
+}

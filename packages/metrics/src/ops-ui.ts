@@ -25,6 +25,7 @@ import { type OpsInboxItem, type OpsSnapshot, readResearchExplorerHtml } from ".
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
+import { shouldBroadcastTabUpdate } from "./ops-kernel.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainWorkers: boolean;
@@ -66,10 +67,16 @@ export interface OpsDraftState {
   readonly inboxTitle: string;
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
+  readonly principleStatement?: string | undefined;
+  readonly principleTitle?: string | undefined;
+  readonly qaMismatchKind?: string | undefined;
+  readonly qaNote?: string | undefined;
+  readonly queueFilter?: string | undefined;
   readonly researchModel: string;
   readonly researchRunner: "agy" | "lion";
   readonly researchScheduleMin: string;
   readonly roadmapRunFilter: string;
+  readonly signalNote?: string | undefined;
   readonly taskBlockedBy: string;
   readonly taskId: string;
   readonly taskMagnitude: "XS" | "S" | "M" | "L" | "P-N";
@@ -142,7 +149,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -498,7 +505,10 @@ export const normalizeOpsTabValue = (raw: unknown): OpsUiState["activeTab"] | un
     return undefined;
   }
   const s = (raw.trim()).toLowerCase();
-  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
+  if (s === "merge") {
+    return "queue";
+  }
+  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "proofs") || (s === "board")) {
     return s as OpsUiState["activeTab"];
   }
   return undefined;
@@ -757,10 +767,36 @@ export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileNam
   return true;
 };
 
+/** Computes a deterministic tab-scoped fingerprint covering only the header counters and snapshot slices rendered by the given tab so unrelated worker log churn never re-evaluates app.lion.json on unchanged tabs. */
+export const computeOpsTabFingerprint = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[], tab: OpsUiState["activeTab"]): string => {
+  const cond = snap.conductor;
+  const dbH = snap.dbHealth;
+  const header = { "activeTab": tab, "autonomy": { "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchIntervalMin": state.autonomy.researchIntervalMin }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "dailyCap": snap.budget.dailyCapCents, "inboxQueued": (snap.inboxItems.filter(((i) => i.status === "queued"))).length, "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": (proofChecks.filter(((p) => p.holds && p.valid))).length, "proofTotal": proofChecks.length, "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "totalTasks": snap.tasks.length };
+  if (tab === "proofs") {
+    return JSON.stringify({ "dbHealth": (dbH === undefined ? undefined : { "dbBytes": dbH.dbBytes, "lastCompactedAt": dbH.lastCompactedAt, "lastSavedBytes": dbH.lastSavedBytes, "needsCompact": dbH.needsCompact, "uncompactedRevisions": dbH.uncompactedRevisions, "walBytes": dbH.walBytes }), header, "proofSig": (proofChecks.map(((p) => `${p.name}:${p.holds}:${p.valid}`))).join("|"), "selfEval": snap.selfEval });
+  }
+  if (tab === "merge") {
+    return JSON.stringify({ "branches": snap.branches, header, "mergeItems": snap.mergeItems, "verificationGates": snap.verificationGates });
+  }
+  if (tab === "overview") {
+    return JSON.stringify({ "alignment": snap.alignment, "budget": snap.budget, "drafts": state.drafts, "dbHealth": dbH, "frontier": { "covered": snap.frontier.coveredNiches, "total": snap.frontier.totalNiches }, header, "liveSummary": ((snap.liveWorkers ?? [])).map(((w) => `${w.taskId}:${w.phase}:${w.alive}`)), "pendingApprovals": ((snap.pendingChildApprovals ?? [])).length, "procsSummary": snap.processes.map(((p) => `${p.id}:${p.status}:${p.exitCode ?? 0}`)), "selfEval": snap.selfEval, "tasksSummary": snap.tasks.map(((t) => `${t.id}:${t.status}:${t.hasExpiredLease}`)) });
+  }
+  if (tab === "queue") {
+    return JSON.stringify({ "alignment": snap.alignment, "branches": snap.branches, "drafts": state.drafts, header, "mergeItems": snap.mergeItems, "scopeLocks": snap.scopeLocks, "stalledTasks": snap.stalledTasks, "tasks": snap.tasks, "verificationGates": snap.verificationGates });
+  }
+  if (tab === "researchers") {
+    return JSON.stringify({ "budget": snap.budget, "drafts": state.drafts, "frontier": snap.frontier, header, "inboxItems": snap.inboxItems, "researchRuns": snap.researchRuns, "roadmap": snap.roadmap, "roadmapLoaded": snap.roadmapLoaded, "roadmapLoading": state.roadmapLoading, "scoutLeads": snap.scoutLeads, "selectedResearchRunId": state.selectedResearchRunId });
+  }
+  if (tab === "board") {
+    return JSON.stringify({ "board": snap.board, "boardPosts": snap.boardPosts, "childApprovalDecisions": snap.childApprovalDecisions, "drafts": state.drafts, header, "milestones": snap.milestones, "pendingChildApprovals": snap.pendingChildApprovals, "workBriefs": snap.workBriefs, "boardEvalResult": state.boardEvalResult });
+  }
+  return JSON.stringify({ "drafts": state.drafts, "frictionEvents": snap.frictionEvents, header, "liveWorkers": snap.liveWorkers, "processes": snap.processes, "selectedLiveWorkerId": state.selectedLiveWorkerId, "selectedProcessId": state.selectedProcessId, "selectedRunId": state.selectedRunId, "telemetry": snap.telemetry, "traceMemory": snap.traceMemory, "workerRuns": snap.workerRuns });
+};
+
 /** Renders deduplicated per-tab UI frames for connected SSE clients, writes each frame while pruning disconnected sockets, and returns the rendered UiNode for targetTab. */
-export const broadcastOpsSseClients = (sseClients: Map<ServerResponse, OpsUiState["activeTab"]>, rev: number, targetTab: OpsUiState["activeTab"], renderForTab: (tab: OpsUiState["activeTab"]) => UiNode): UiNode => {
-  const treesByTab = new Map<OpsUiState["activeTab"], UiNode>();
-  const framesByTab = new Map<OpsUiState["activeTab"], string>();
+export const broadcastOpsSseClients = (sseClients: Map<ServerResponse, OpsUiState["activeTab"]>, rev: number, targetTab: OpsUiState["activeTab"], renderForTab: (tab: OpsUiState["activeTab"]) => UiNode, tabFilter: ReadonlySet<OpsUiState["activeTab"]> | undefined = undefined): UiNode => {
+  const treesByTab = new Map() as Map<OpsUiState["activeTab"], UiNode>;
+  const framesByTab = new Map() as Map<OpsUiState["activeTab"], string>;
   const getTreeForTab = (tab: OpsUiState["activeTab"]) => {
   const existing = treesByTab.get(tab);
   if (existing !== undefined) {
@@ -775,6 +811,9 @@ export const broadcastOpsSseClients = (sseClients: Map<ServerResponse, OpsUiStat
     {
       const client = entry[0];
       const clientTab = entry[1];
+      if ((tabFilter !== undefined) && !(tabFilter.has(clientTab))) {
+        continue;
+      }
       getTreeForTab(clientTab);
       const frame = framesByTab.get(clientTab) ?? "";
       try {
@@ -785,4 +824,55 @@ export const broadcastOpsSseClients = (sseClients: Map<ServerResponse, OpsUiStat
     }
   }
   return getTreeForTab(targetTab);
+};
+
+/** Computes the subset of connected SSE client tabs whose tab-scoped fingerprint changed (or all connected tabs when forceAll is true), updating lastTabKeys in place. */
+export const computeDirtyOpsSseTabs = (sseClients: Map<ServerResponse, OpsUiState["activeTab"]>, lastTabKeys: Map<OpsUiState["activeTab"], string>, snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[], forceAll: boolean): Set<OpsUiState["activeTab"]> => {
+  const dirtyTabs = new Set() as Set<OpsUiState["activeTab"]>;
+  const countsByTab = new Map() as Map<OpsUiState["activeTab"], number>;
+  for (const t of sseClients.values()) {
+    countsByTab.set(t, ((countsByTab.get(t) ?? 0) + 1));
+  }
+  for (const pair of countsByTab.entries()) {
+    {
+      const ctab = pair[0];
+      const cnt = pair[1];
+      const nextK = computeOpsTabFingerprint(snap, state, proofChecks, ctab);
+      const changed = nextK !== lastTabKeys.get(ctab);
+      if (shouldBroadcastTabUpdate(changed, forceAll, cnt)) {
+        lastTabKeys.set(ctab, nextK);
+        dirtyTabs.add(ctab);
+      }
+    }
+  }
+  return dirtyTabs;
+};
+
+/** Builds managed subprocess spawn arguments and operator message for Mission Control research/scout/digest actions. */
+export const buildOpsResearchSpawnSpec = (type: string, drafts: OpsUiState["drafts"], action: Record<string, unknown>, storePath: string | undefined): { readonly args: readonly string[]; readonly kind: "digest" | "research" | "scout"; readonly label: string; readonly openWorkersTab: boolean } | undefined => {
+  if (type === "run-research-cycle") {
+    const rcArgs = ["run", "research-runner", "execute", "--runner", drafts.researchRunner, "--model", drafts.researchModel];
+    if (storePath !== undefined) {
+      rcArgs.push("--store", storePath);
+    }
+    return { "args": rcArgs, "kind": "research", "label": `autonomous deep research with ${drafts.researchRunner} / ${drafts.researchModel}`, "openWorkersTab": true };
+  }
+  if (type === "run-inbox-research") {
+    const lid = String((action["leadId"] ?? ""));
+    const execArgs = ["run", "research-runner", "execute", "--runner", drafts.researchRunner, "--model", drafts.researchModel];
+    if (lid.length > 0) {
+      execArgs.push("--lead-id", lid);
+    }
+    if (storePath !== undefined) {
+      execArgs.push("--store", storePath);
+    }
+    return { "args": execArgs, "kind": "research", "label": `autonomous deep research for ${lid}`, "openWorkersTab": true };
+  }
+  if (type === "run-scout-harvest") {
+    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout", "label": "research scout harvest", "openWorkersTab": false };
+  }
+  if (type === "run-research-digest") {
+    return { "args": ["run", "research-runner", "digest", "--cadence", "daily"], "kind": "digest", "label": "daily research digest", "openWorkersTab": false };
+  }
+  return undefined;
 };

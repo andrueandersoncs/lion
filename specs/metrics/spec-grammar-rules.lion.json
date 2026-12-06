@@ -2114,6 +2114,7 @@
         "for-of": "walkForOfForm",
         "for-range": "walkForRangeForm",
         "if": "walkIfForm",
+        "instanceof": "walkExprTypeSlotForm",
         "lambda": "walkLambdaForm",
         "let": "walkBindingValueForm",
         "let-decl": [
@@ -2124,6 +2125,8 @@
           ]
         ],
         "let-destr": "walkBindingValueForm",
+        "map/from": "walkExprTypeSlotForm",
+        "map/new": "walkCollectionNewForm",
         "new": "walkNewForm",
         "object/spread": [
           "lambda",
@@ -2147,6 +2150,8 @@
         "return": "walkReturnForm",
         "set!": "walkBindingValueForm",
         "set-prop!": "walkSetPropForm",
+        "set/from": "walkExprTypeSlotForm",
+        "set/new": "walkCollectionNewForm",
         "switch": "walkSwitchForm",
         "try": "walkTryForm",
         "try-finally": [
@@ -2189,6 +2194,7 @@
         "ts/inst": "walkTypeArgForm",
         "ts/opt-mcall": "walkDotForm",
         "ts/satisfies": "walkAsForm",
+        "weakmap/new": "walkCollectionNewForm",
         "while": "walkWhileForm",
         "for-await": "walkForOfForm"
       }
@@ -7434,80 +7440,6 @@
           [
             "and",
             [
-              "or",
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "map/new"
-                ]
-              ],
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "weakmap/new"
-                ]
-              ]
-            ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "expr",
-                "length"
-              ],
-              2
-            ]
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "ctx",
-              "errors"
-            ],
-            "push",
-            [
-              "template",
-              [
-                ".",
-                "ctx",
-                "where"
-              ],
-              [
-                "quote",
-                ": \""
-              ],
-              "head",
-              [
-                "quote",
-                "\" takes at most 1 comma-separated type-args string (use [\""
-              ],
-              "head",
-              [
-                "quote",
-                "\", \"K, V\"]), got "
-              ],
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "expr",
-                  "length"
-                ],
-                1
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
               "value/equals?",
               "head",
               [
@@ -8701,6 +8633,330 @@
             "walkSlice",
             "expr",
             3,
+            "shadowed",
+            "ctx",
+            false
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkCollectionNewForm",
+      "export": false,
+      "params": [
+        [
+          "expr",
+          "readonly unknown[]"
+        ],
+        [
+          "_shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "head",
+          [
+            "as",
+            [
+              "index",
+              "expr",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            2
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "desc",
+              [
+                "if",
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "set/new"
+                  ]
+                ],
+                [
+                  "quote",
+                  "type-arg string (use [\"set/new\", \"T\"])"
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "comma-separated type-args string (use [\""
+                  ],
+                  "head",
+                  [
+                    "quote",
+                    "\", \"K, V\"])"
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "ctx",
+                "errors"
+              ],
+              "push",
+              [
+                "template",
+                [
+                  ".",
+                  "ctx",
+                  "where"
+                ],
+                [
+                  "quote",
+                  ": \""
+                ],
+                "head",
+                [
+                  "quote",
+                  "\" takes at most 1 "
+                ],
+                "desc",
+                [
+                  "quote",
+                  ", got "
+                ],
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "expr",
+                    "length"
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkExprTypeSlotForm",
+      "export": false,
+      "params": [
+        [
+          "expr",
+          "readonly unknown[]"
+        ],
+        [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "head",
+          [
+            "as",
+            [
+              "index",
+              "expr",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "instanceof"
+            ]
+          ],
+          [
+            "if",
+            [
+              "!=",
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              3
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "ctx",
+                "errors"
+              ],
+              "push",
+              [
+                "template",
+                [
+                  ".",
+                  "ctx",
+                  "where"
+                ],
+                [
+                  "quote",
+                  ": \"instanceof\" takes exactly 2 arguments (value, Constructor), got "
+                ],
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "expr",
+                    "length"
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                2
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                3
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "desc",
+                [
+                  "if",
+                  [
+                    "value/equals?",
+                    "head",
+                    [
+                      "quote",
+                      "set/from"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "iterable and optional type-arg string, e.g. [\"set/from\", items, \"T\"]"
+                  ],
+                  [
+                    "quote",
+                    "entries and optional comma-separated type-args string, e.g. [\"map/from\", entries, \"K, V\"]"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "ctx",
+                  "errors"
+                ],
+                "push",
+                [
+                  "template",
+                  [
+                    ".",
+                    "ctx",
+                    "where"
+                  ],
+                  [
+                    "quote",
+                    ": \""
+                  ],
+                  "head",
+                  [
+                    "quote",
+                    "\" takes 1..2 arguments ("
+                  ],
+                  "desc",
+                  [
+                    "quote",
+                    "), got "
+                  ],
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "expr",
+                      "length"
+                    ],
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            1
+          ],
+          [
+            "walkSpecExpr",
+            [
+              "index",
+              "expr",
+              1
+            ],
             "shadowed",
             "ctx",
             false

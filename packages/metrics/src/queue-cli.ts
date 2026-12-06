@@ -15,7 +15,7 @@ import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { acquireSharedWriteLock, isTransientWalFenceError, openRepoBrain, releasePidLockFile } from "./mcp-repo.ts";
 import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
-import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, matchesWorkTaskFilter, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput, type WorkTaskFilter } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
@@ -154,6 +154,7 @@ export const parseScopeSpecs = (rawSpecs: readonly string[]): readonly WorkScope
 export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined, options: SharedQueueSessionOptions = {  }): Promise<SharedQueueSessionHandle> => {
   const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   const readOnly = options.readOnly === true;
+  assertSafeProjectDbWritePath(storePath, readOnly, repoRoot);
   mkdirSync(dirname(storePath), { "recursive": true });
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
   try {
@@ -192,6 +193,7 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
 /** Executes a writable shared-SQLite queue action serialized across processes via a short-TTL PID-stamped .write.lock and bounded retry on transient writer-epoch fencing or CAS contention. */
 export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePath: string | undefined, fn: (handle: SharedQueueSessionHandle) => Promise<T>, maxAttempts: number = SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS): Promise<T> => {
   const storeKey = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
+  assertSafeProjectDbWritePath(storeKey, false, repoRoot);
   const writeLockPath = `${storeKey}.write.lock`;
   const prev = SHARED_STORE_CHAINS.get(storeKey) ?? Promise.resolve();
   let release: () => void = () => undefined;
@@ -241,6 +243,7 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
 /** Compacts the shared SQLite WAL into a single Prolly checkpoint, garbage-collects superseded WAL and manifest objects, and runs SQLite checkpoint+VACUUM to reclaim disk space. */
 export const compactSharedQueue = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<{ readonly afterBytes: number; readonly beforeBytes: number; readonly checkpointRevision: number; readonly deletedBlocks: number; readonly deletedManifests: number; readonly deletedWalObjects: number; readonly storePath: string }> => {
   const targetPath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
+  assertSafeProjectDbWritePath(targetPath, false, repoRoot);
   const beforeBytes = existsSync(targetPath) ? (statSync(targetPath)).size : 0;
   const res = await withSharedQueueRetry(repoRoot, overrideStorePath, (async (handle) => {
   const j = handle.session.journal;
@@ -255,18 +258,25 @@ export const compactSharedQueue = async (repoRoot: string = REPOSITORY, override
   const gcRes = await Effect.runPromise(osj.gc({ "graceMs": 0 }));
   return { "checkpointRevision": cp.revision, "deletedBlocks": gcRes.deletedBlocks, "deletedManifests": gcRes.deletedManifests, "deletedWalObjects": gcRes.deletedWalObjects, "storePath": handle.storePath };
 }));
-  try {
-    {
-      const vacStore = await Effect.runPromise(SqliteObjectStore.open(res.storePath));
-      try {
-        vacStore.vacuum();
-      } catch (_vErr) {
-        undefined;
+  {
+    const vacLockPath = `${res.storePath}.write.lock`;
+    const heldVacLock = await acquireSharedWriteLock(vacLockPath, 15_000);
+    try {
+      {
+        const vacStore = await Effect.runPromise(SqliteObjectStore.open(res.storePath));
+        try {
+          vacStore.vacuum();
+        } catch (_vErr) {
+          undefined;
+        }
+        vacStore.close();
       }
-      vacStore.close();
+    } catch (_openErr) {
+      undefined;
     }
-  } catch (_openErr) {
-    undefined;
+    if (heldVacLock) {
+      releasePidLockFile(vacLockPath);
+    }
   }
   const afterBytes = existsSync(res.storePath) ? (statSync(res.storePath)).size : 0;
   return { afterBytes, beforeBytes, "checkpointRevision": res.checkpointRevision, "deletedBlocks": res.deletedBlocks, "deletedManifests": res.deletedManifests, "deletedWalObjects": res.deletedWalObjects, "storePath": res.storePath };
@@ -277,7 +287,7 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
   const attempts = clampOccRetries((req.maxRetries ?? 4));
   const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const allClaimable = await queryClaimableWork(session);
+    const allClaimable = await queryClaimableWork(session, req.nowMs);
     const claimable = allClaimable.filter(((c) => matchesWorkTaskFilter(c, req.filter)));
     if (claimable.length === 0) {
       return undefined;
