@@ -41,7 +41,7 @@
     "case": "loopback-http-all-four-servers-hardened",
     "program": [
       "begin",
-      ["define", "o", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      ["define", "o", ["string/concat", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]], ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]]],
       ["define", "s", ["repo/read", ["quote", "packages/cli/src/server.ts"]]],
       ["define", "b", ["repo/read", ["quote", "packages/rex/src/bridge.ts"]]],
       ["define", "u", ["repo/read", ["quote", "packages/cli/src/ui-commands.ts"]]],
