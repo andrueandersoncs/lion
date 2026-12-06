@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { readCoordSnapshot } from "../../cli/src/agent-coord-sqlite.ts";
 import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
@@ -19,13 +20,14 @@ import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { resolveSharedResearchRunsDir } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
-import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import { compareClaimableTasksFifo, dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlignmentSummary } from "./ops-alignment.ts";
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readFrontierMatrix, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
+import { classifyWorkTaskLane, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
@@ -42,6 +44,8 @@ export interface OpsTaskItem {
   readonly magnitude: string;
   readonly qaSurface?: string | undefined;
   readonly requiresManualQa?: boolean | undefined;
+  readonly scheduleLane?: OpsTaskLane | undefined;
+  readonly scheduleOrder?: number | undefined;
   readonly status: string;
   readonly title: string;
 }
@@ -700,8 +704,14 @@ export const collectOpsSnapshot = async (options: {
         blockedSet.add(String((b["id"] ?? "")));
       }
       const claimableSet = new Set<string>();
+      const claimableOrderById = new Map<string, number>();
+      let claimableRankIdx = 0;
       for (const c of qSnap.claimable) {
-        claimableSet.add(c.taskId);
+        {
+          claimableRankIdx += 1;
+          claimableSet.add(c.taskId);
+          claimableOrderById.set(c.taskId, claimableRankIdx);
+        }
       }
       claimableCount = qSnap.claimable.length;
       const leaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
@@ -723,10 +733,26 @@ export const collectOpsSnapshot = async (options: {
           const st = String((t["status"] ?? "open"));
           const liveLease = leaseByTask.get(tid);
           const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "title": String((t["title"] ?? tid)) });
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
         }
       }
-      tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
+      tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => {
+  const ga = opsQueueDisplayGroup(a.status, a.isClaimable, a.hasExpiredLease);
+  const gb = opsQueueDisplayGroup(b.status, b.isClaimable, b.hasExpiredLease);
+  if (ga !== gb) {
+    return ga - gb;
+  }
+  if (ga === 1) {
+    {
+      const oa = a.scheduleOrder ?? 1_000_000;
+      const ob = b.scheduleOrder ?? 1_000_000;
+      if (oa !== ob) {
+        return oa - ob;
+      }
+    }
+  }
+  return compareClaimableTasksFifo(a.createdAt, a.id, b.createdAt, b.id);
+}));
       try {
         alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions);
       } catch (alErr) {
@@ -734,6 +760,18 @@ export const collectOpsSnapshot = async (options: {
       }
       for (const sl of qSnap.scopeLocks) {
         scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
+      }
+      try {
+        const coordSnap = readCoordSnapshot(resolvedStore);
+        for (const cl of coordSnap.locks) {
+          if (!(scopeLocks.some(((ex) => (ex.agentId === cl.agentId) && (ex.pathPrefix === cl.path))))) {
+            scopeLocks.push({ "agentId": cl.agentId, "mode": cl.mode, "pathPrefix": cl.path, "taskId": (cl.taskId.length > 0 ? cl.taskId : `session:${cl.branch}`) });
+          }
+        }
+      } catch (_coordLockErr) {
+        {
+
+        }
       }
       const rejByBranch = new Map<string, { readonly conflictedFiles: readonly string[]; readonly reason: string }>();
       if (handle.session.database.relations.has("work/merge_rejection")) {

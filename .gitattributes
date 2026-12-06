@@ -54,6 +54,18 @@ packages/*/package.json merge=lion-generated
 packages/metrics/ops/formal-spec.lion.json merge=lion-generated
 packages/metrics/ops/tla-model.lion.json merge=lion-generated
 
+# Universal structural 3-way AST semantic merge for all Lion specs, formal/TLA+
+# models, modular proof shards, and handwritten JSON registries (commutative
+# disjoint additions; fail-closed on divergent same-key edits; deterministic
+# generated JSON artifacts stay on the sentinel regen path and JSONC tsconfigs
+# keep standard 3-way text merge).
+*.lion.json merge=lion-generated
+*.json merge=lion-generated
+tsconfig.json !merge
+**/tsconfig.json !merge
+tsconfig.*.json !merge
+**/tsconfig.*.json !merge
+
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
@@ -88,6 +100,8 @@ packages/agent/src/trace-memory.ts merge=lion-generated
 packages/agent/src/workflow-compiler-kernel.ts merge=lion-generated
 packages/agent/src/workflow-compiler.ts merge=lion-generated
 packages/cli/src/admission-kernel.ts merge=lion-generated
+packages/cli/src/agent-coord-kernel.ts merge=lion-generated
+packages/cli/src/agent-coord-sqlite.ts merge=lion-generated
 packages/cli/src/arch-commands.ts merge=lion-generated
 packages/cli/src/arch-diff-kernel.ts merge=lion-generated
 packages/cli/src/arch-diff.ts merge=lion-generated
@@ -424,6 +438,7 @@ packages/metrics/src/policy-extensions-loader.ts merge=lion-generated
 packages/metrics/src/policy-extensions.ts merge=lion-generated
 packages/metrics/src/policy-types.ts merge=lion-generated
 packages/metrics/src/policy.ts merge=lion-generated
+packages/metrics/src/policy/agent-hook-schema.ts merge=lion-generated
 packages/metrics/src/policy/bundled-asset-paths.ts merge=lion-generated
 packages/metrics/src/policy/cli-docs-parity.ts merge=lion-generated
 packages/metrics/src/policy/component-boundaries.ts merge=lion-generated
@@ -523,8 +538,10 @@ packages/metrics/src/salesworlds-kernel.ts merge=lion-generated
 packages/metrics/src/salesworlds.ts merge=lion-generated
 packages/metrics/src/scenario-qa.ts merge=lion-generated
 packages/metrics/src/semantic-merge-engines.ts merge=lion-generated
+packages/metrics/src/shared-merge-lock.ts merge=lion-generated
 packages/metrics/src/skill-eval.ts merge=lion-generated
 packages/metrics/src/spec-dsl-hints.ts merge=lion-generated
+packages/metrics/src/spec-expr-refs.ts merge=lion-generated
 packages/metrics/src/spec-grammar-helpers.ts merge=lion-generated
 packages/metrics/src/spec-grammar-rules.ts merge=lion-generated
 packages/metrics/src/spec-lift-helpers.ts merge=lion-generated
@@ -537,6 +554,8 @@ packages/metrics/src/telemetry.ts merge=lion-generated
 packages/metrics/src/timeout.ts merge=lion-generated
 packages/metrics/src/tsdown-asset-exports-kernel.ts merge=lion-generated
 packages/metrics/src/turbo-test-deps-kernel.ts merge=lion-generated
+packages/metrics/src/universal-json-merge-kernel.ts merge=lion-generated
+packages/metrics/src/universal-json-merge.ts merge=lion-generated
 packages/metrics/src/variants.ts merge=lion-generated
 packages/metrics/src/vitest-failures.ts merge=lion-generated
 packages/metrics/src/vocabulary-kernel.ts merge=lion-generated

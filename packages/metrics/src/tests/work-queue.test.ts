@@ -6,10 +6,12 @@ import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
 import { projectDbPermissionsForRole } from "../mcp-repo.ts";
+import { claimNextClaimableWork } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 import {
   advanceWorkClock,
   claimWorkTask,
+  compareClaimableTasksFifo,
   completeWorkTask,
   computeLeaseExpiry,
   enqueueWorkTask,
@@ -25,6 +27,7 @@ import {
   recordWorkTelemetry,
   releaseWorkLease,
   renewWorkLease,
+  reopenWorkTaskForRetry,
   scopeModesConflict,
   scopesConflict,
 } from "../work-queue.ts";
@@ -96,7 +99,121 @@ describe("CALM fenced work-queue primitives and invariants", () => {
           [{ mode: "read", pathPrefix: child }]
         )
       ).toBe(true);
+
+      // Strict oldest-first FIFO comparator axioms: older createdAt always beats lexicographically earlier taskId
+      const tOld = nowMs;
+      const tNew = nowMs + 1 + Math.abs(epoch);
+      expect(
+        compareClaimableTasksFifo(
+          tOld,
+          `res-z-${dirA}`,
+          tNew,
+          `followup-a-${dirB}`
+        )
+      ).toBe(-1);
+      expect(
+        compareClaimableTasksFifo(
+          tNew,
+          `followup-a-${dirB}`,
+          tOld,
+          `res-z-${dirA}`
+        )
+      ).toBe(1);
+      expect(
+        compareClaimableTasksFifo(tOld, `a-${dirA}`, tOld, `b-${dirA}`)
+      ).toBe(-1);
+      expect(
+        compareClaimableTasksFifo(tOld, `b-${dirA}`, tOld, `a-${dirA}`)
+      ).toBe(1);
+      expect(
+        compareClaimableTasksFifo(tOld, `a-${dirA}`, tOld, `a-${dirA}`)
+      ).toBe(0);
     }
+  );
+
+  it.effect.prop(
+    "queryClaimableWork and claimNextClaimableWork drain strictly oldest-first FIFO (preventing newer followup-* from starving older res-*), and reopenWorkTaskForRetry preserves FIFO position and monotonic epoch",
+    {
+      gapMs: intBetween(1, 50_000),
+      seed: segArb,
+      tBase: intBetween(1000, 500_000),
+    },
+    ({ gapMs, seed, tBase }) =>
+      Effect.promise(async () => {
+        const session = await Effect.runPromise(LionRuntimeSession.create({}));
+        await Effect.runPromise(
+          session.commit(["begin", PROJECT_DB_ONTOLOGY, WORK_QUEUE_ONTOLOGY])
+        );
+
+        const oldestId = `res-z-oldest-${seed}`;
+        const tieAId = `res-a-tie-${seed}`;
+        const tieBId = `res-m-tie-${seed}`;
+        const newestFollowupId = `followup-a-newest-${seed}`;
+
+        // Enqueue in scrambled order: newest followup-* first, oldest res-z-* last
+        await enqueueWorkTask(session, {
+          createdAtMs: tBase + gapMs * 2,
+          id: newestFollowupId,
+          magnitude: "S",
+          title: "Brand-new followup created later",
+        });
+        await enqueueWorkTask(session, {
+          createdAtMs: tBase + gapMs,
+          id: tieBId,
+          magnitude: "S",
+          title: "Mid timestamp tie B",
+        });
+        await enqueueWorkTask(session, {
+          createdAtMs: tBase + gapMs,
+          id: tieAId,
+          magnitude: "S",
+          title: "Mid timestamp tie A",
+        });
+        await enqueueWorkTask(session, {
+          createdAtMs: tBase,
+          id: oldestId,
+          magnitude: "M",
+          title: "Oldest task that must never starve",
+        });
+
+        const claimable = await queryClaimableWork(session);
+        expect(claimable.map((c) => c.taskId)).toEqual([
+          oldestId,
+          tieAId,
+          tieBId,
+          newestFollowupId,
+        ]);
+        expect(claimable.map((c) => c.createdAt)).toEqual([
+          tBase,
+          tBase + gapMs,
+          tBase + gapMs,
+          tBase + gapMs * 2,
+        ]);
+
+        // Generic FIFO worker claim must pull oldestId first despite followup-a-* sorting earlier alphabetically
+        const firstClaim = await claimNextClaimableWork(session, {
+          agentId: `w1-${seed}`,
+          nowMs: tBase + gapMs * 3,
+          ttlMs: 60_000,
+        });
+        expect(firstClaim?.taskId).toBe(oldestId);
+        expect(firstClaim?.epoch).toBe(1);
+
+        // Reopening oldestId for retry preserves original created_at (FIFO front) and monotonic epoch
+        await reopenWorkTaskForRetry(session, oldestId);
+        const afterReopen = await queryClaimableWork(session);
+        expect(afterReopen[0]?.taskId).toBe(oldestId);
+        expect(afterReopen[0]?.createdAt).toBe(tBase);
+
+        const reclaimed = await claimNextClaimableWork(session, {
+          agentId: `w2-${seed}`,
+          nowMs: tBase + gapMs * 3 + 10,
+          ttlMs: 60_000,
+        });
+        expect(reclaimed?.taskId).toBe(oldestId);
+        expect(reclaimed?.epoch).toBe(2);
+      }),
+    { arbitrary: { runs: 10 } }
   );
 
   it.effect.prop(

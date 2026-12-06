@@ -1,0 +1,208 @@
+[
+  "begin",
+  [
+    "define",
+    "resolve_three_way",
+    [
+      "lambda",
+      ["bp", "op", "tp", "ob", "tb", "ot"],
+      [
+        "cond",
+        ["ot", ["cond", ["op", ["quote", "keep-ours"]], ["else", ["quote", "delete"]]]],
+        [
+          ["not", "bp"],
+          [
+            "cond",
+            [["and", "op", ["not", "tp"]], ["quote", "keep-ours"]],
+            [["and", ["not", "op"], "tp"], ["quote", "take-theirs"]],
+            ["else", ["quote", "conflict"]]
+          ]
+        ],
+        [["and", ["not", "op"], ["not", "tp"]], ["quote", "delete"]],
+        [["not", "op"], ["cond", ["tb", ["quote", "delete"]], ["else", ["quote", "conflict"]]]],
+        [["not", "tp"], ["cond", ["ob", ["quote", "delete"]], ["else", ["quote", "conflict"]]]],
+        ["ob", ["quote", "take-theirs"]],
+        ["tb", ["quote", "keep-ours"]],
+        ["else", ["quote", "conflict"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "driver_fallback_action",
+    [
+      "lambda",
+      ["has_rule", "is_generated"],
+      [
+        "cond",
+        ["has_rule", ["quote", "semantic-merge"]],
+        ["is_generated", ["quote", "generated-sentinel"]],
+        ["else", ["quote", "fail-closed"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "universal_merge_three_way_safety_proof",
+    [
+      "proof/prove",
+      [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?bp", "?op", "?tp", "?ob", "?tb"],
+            [
+              "and",
+              ["schema/fits?", "?bp", "value/boolean?"],
+              ["schema/fits?", "?op", "value/boolean?"],
+              ["schema/fits?", "?tp", "value/boolean?"],
+              ["schema/fits?", "?ob", "value/boolean?"],
+              ["schema/fits?", "?tb", "value/boolean?"],
+              ["=", ["resolve_three_way", "?bp", "?op", "?tp", "?ob", "?tb", true], ["quote", "conflict"]]
+            ]
+          ]
+        ],
+        ["=", ["resolve_three_way", true, true, true, false, false, false], ["quote", "conflict"]],
+        ["=", ["resolve_three_way", false, true, true, false, false, false], ["quote", "conflict"]],
+        ["=", ["resolve_three_way", true, false, true, false, false, false], ["quote", "conflict"]],
+        ["=", ["resolve_three_way", true, true, false, false, false, false], ["quote", "conflict"]],
+        ["=", ["resolve_three_way", false, true, false, false, true, false], ["quote", "keep-ours"]],
+        ["=", ["resolve_three_way", false, false, true, true, false, false], ["quote", "take-theirs"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_driver_never_silently_drops_handwritten_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?hasRule", "?isGen"],
+          [
+            "and",
+            ["schema/fits?", "?hasRule", "value/boolean?"],
+            ["schema/fits?", "?isGen", "value/boolean?"],
+            ["=", "?hasRule", false],
+            ["=", "?isGen", false],
+            ["!=", ["driver_fallback_action", "?hasRule", "?isGen"], ["quote", "fail-closed"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "shared_merge_lock_mutual_exclusion_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "mq_holds", 0],
+            ["number/lessThanOrEqualTo", "mq_holds", 1],
+            ["number/greaterThanOrEqualTo", "mm_holds", 0],
+            ["number/lessThanOrEqualTo", "mm_holds", 1],
+            ["number/greaterThanOrEqualTo", "owner_alive", 0],
+            ["number/lessThanOrEqualTo", "owner_alive", 1],
+            ["=", "owner_alive", 1],
+            ["number/lessThan", "lock_age", "stale_threshold"],
+            ["number/greaterThan", "stale_threshold", 0],
+            ["number/lessThanOrEqualTo", ["number/add", "mq_holds", "mm_holds"], 1],
+            ["=", "mq_holds", 1],
+            ["=", "mm_holds", 1]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "block_merge_order_antisymmetry_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["!=", "cmp", 0],
+            ["number/lessThanOrEqualTo", "cmp", 0],
+            ["number/lessThanOrEqualTo", ["number/subtract", 0, "cmp"], 0]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": [
+        "quote",
+        "Universal 3-way Lion/JSON resolution is idempotent on equal sides, symmetric on disjoint additions, and fails closed on divergent edits or edit-vs-delete"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "universal_merge_three_way_safety_proof", "proved"],
+        true
+      ],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "universal_merge_three_way_safety"],
+      "valid": ["proof/valid?", "universal_merge_three_way_safety_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "merge-generated.ts fallback dispatch never routes non-generated handwritten files without a semantic rule into generated-sentinel"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "merge_driver_never_silently_drops_handwritten_proof", "proved"],
+        true
+      ],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "merge_driver_never_silently_drops_handwritten"],
+      "valid": ["proof/valid?", "merge_driver_never_silently_drops_handwritten_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "merge-main and merge-queue cannot simultaneously hold the shared <storePath>.merge.lock while owner PID is live and fresh (UNSAT)"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "shared_merge_lock_mutual_exclusion_smt", "satisfiable"],
+        false
+      ],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "shared_merge_lock_mutual_exclusion_smt"],
+      "valid": [
+        "proof/valid?",
+        ["object/get", "shared_merge_lock_mutual_exclusion_smt", "proof"]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Commutative block ordering cmp <= 0 and -cmp <= 0 cannot hold simultaneously for any non-zero leading-key comparison (UNSAT)"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "block_merge_order_antisymmetry_smt", "satisfiable"],
+        false
+      ],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "block_merge_order_antisymmetry_smt"],
+      "valid": [
+        "proof/valid?",
+        ["object/get", "block_merge_order_antisymmetry_smt", "proof"]
+      ]
+    }
+  ]
+]

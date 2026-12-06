@@ -36,6 +36,7 @@ import {
   OPS_TLA_MODEL_PATH,
 } from "../ops-proof-merge.ts";
 import {
+  discoverOpsProofPaths,
   runOpsFormalVerification,
   runOpsFormalVerificationAsync,
 } from "../ops-ui.ts";
@@ -649,15 +650,18 @@ describe("ops proof content-hash cache & AST-union merge driver", () => {
       expect(names.has(req), `expected proof ${req}`).toBe(true);
     }
 
-    // Clear in-process memory cache to verify deterministic cross-worker disk cache hits for both files.
+    // Clear in-process memory cache to verify deterministic cross-worker disk cache hits for all discovered proof files (root + shards).
     clearOpsProofMemoryCache();
-    const fBytes = readFileSync(join(REPOSITORY, OPS_FORMAL_SPEC_PATH), "utf8");
-    const tBytes = readFileSync(join(REPOSITORY, OPS_TLA_MODEL_PATH), "utf8");
-    const fHit = readCachedOpsProofProgram(fBytes, REPOSITORY);
-    const tHit = readCachedOpsProofProgram(tBytes, REPOSITORY);
-    expect(fHit.hit).toBe(true);
-    expect(tHit.hit).toBe(true);
-    expect((fHit.results ?? []).concat(tHit.results ?? [])).toEqual(first);
+    const discoveredPaths = discoverOpsProofPaths(REPOSITORY);
+    expect(discoveredPaths.length).toBeGreaterThanOrEqual(2);
+    const cachedAll: OpsProofCheckEntry[] = [];
+    for (const proofPath of discoveredPaths) {
+      const bytes = readFileSync(proofPath, "utf8");
+      const hit = readCachedOpsProofProgram(bytes, REPOSITORY);
+      expect(hit.hit, `expected disk cache hit for ${proofPath}`).toBe(true);
+      cachedAll.push(...(hit.results ?? []));
+    }
+    expect(cachedAll).toEqual(first);
 
     clearOpsProofMemoryCache();
     const warmDisk = runOpsFormalVerification(REPOSITORY);

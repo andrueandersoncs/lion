@@ -9,7 +9,7 @@ import {
 } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 import {
-  DEFAULT_FOLLOWUP_AGING_MS,
+  compareClaimableTasksFifo,
   enqueueWorkTask,
   queryClaimableWork,
 } from "../work-queue.ts";
@@ -19,32 +19,25 @@ import {
   extractFollowupTasks,
   isNearDuplicateFollowup,
 } from "../worker-followups.ts";
-import {
-  effectiveFollowupLimit,
-  effectiveSchedulePriority,
-  taskSchedulePriorityBucket,
-} from "../worker-procedure-kernel.ts";
+import { effectiveFollowupLimit } from "../worker-procedure-kernel.ts";
 
 const slugArb = Schema.String.check(Schema.isPattern(/^[a-z]{3,8}$/));
 
-describe("Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation scheduler", () => {
+describe("Depth-1 follow-up cap, semantic dedup, and pure oldest-first FIFO scheduler", () => {
   it.prop(
-    "effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority enforce exact depth-1 and monotonic aging bounds",
+    "effectiveFollowupLimit enforces depth-1 follow-up cap and compareClaimableTasksFifo strictly orders oldest createdAt first",
     {
-      ageMs: Schema.Int.check(
-        Schema.isBetween({ maximum: 50_000, minimum: -500 })
-      ),
-      baseBucket: Schema.Int.check(
-        Schema.isBetween({ maximum: 4, minimum: -1 })
-      ),
       isFollowup: Schema.Boolean,
       isReconcile: Schema.Boolean,
       limit: Schema.Int.check(Schema.isBetween({ maximum: 10, minimum: -5 })),
-      thresholdMs: Schema.Int.check(
-        Schema.isBetween({ maximum: 25_000, minimum: -100 })
+      olderTs: Schema.Int.check(
+        Schema.isBetween({ maximum: 10_000, minimum: 1 })
+      ),
+      deltaTs: Schema.Int.check(
+        Schema.isBetween({ maximum: 10_000, minimum: 1 })
       ),
     },
-    ({ ageMs, baseBucket, isFollowup, isReconcile, limit, thresholdMs }) => {
+    ({ deltaTs, isFollowup, isReconcile, limit, olderTs }) => {
       const cap = effectiveFollowupLimit(isFollowup, isReconcile, limit);
       if (isFollowup || isReconcile) {
         expect(cap).toBe(0);
@@ -53,27 +46,19 @@ describe("Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation schedu
         expect(cap).toBeLessThanOrEqual(3);
       }
 
-      const bucket = taskSchedulePriorityBucket(isReconcile, isFollowup);
-      if (isReconcile) {
-        expect(bucket).toBe(0);
-      } else if (isFollowup) {
-        expect(bucket).toBe(2);
-      } else {
-        expect(bucket).toBe(1);
-      }
-
-      const eff = effectiveSchedulePriority(baseBucket, ageMs, thresholdMs);
-      expect(eff).toBeGreaterThanOrEqual(0);
-      expect(eff).toBeLessThanOrEqual(2);
-      if (baseBucket <= 0) {
-        expect(eff).toBe(0);
-      } else if (baseBucket === 1) {
-        expect(eff).toBe(1);
-      } else if (thresholdMs >= 0 && ageMs >= thresholdMs) {
-        expect(eff).toBe(1);
-      } else {
-        expect(eff).toBe(2);
-      }
+      const newerTs = olderTs + deltaTs;
+      expect(
+        compareClaimableTasksFifo(olderTs, "res-zzz", newerTs, "followup-aaa")
+      ).toBe(-1);
+      expect(
+        compareClaimableTasksFifo(newerTs, "followup-aaa", olderTs, "res-zzz")
+      ).toBe(1);
+      expect(compareClaimableTasksFifo(olderTs, "alpha", olderTs, "beta")).toBe(
+        -1
+      );
+      expect(
+        compareClaimableTasksFifo(olderTs, "alpha", olderTs, "alpha")
+      ).toBe(0);
     },
     { arbitrary: { runs: 80 } }
   );
@@ -128,7 +113,7 @@ describe("Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation schedu
   );
 
   it.effect.prop(
-    "queryClaimableWork and claimNextClaimableWork schedule reconcile -> oldest primary/dogfooding FIFO -> fresh follow-ups, promote aged follow-ups, and block near-duplicate or recursive follow-ups on live SQLite WAL",
+    "queryClaimableWork and claimNextClaimableWork schedule strictly oldest-first FIFO across all task classes and block near-duplicate or recursive follow-ups on live SQLite WAL",
     {
       slug: slugArb,
     },
@@ -171,37 +156,30 @@ describe("Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation schedu
               title: `Reconcile branch ${slug}`,
             });
             await enqueueWorkTask(h.session, {
-              createdAtMs: baseTs - DEFAULT_FOLLOWUP_AGING_MS - 10_000,
+              createdAtMs: baseTs - 10_000,
               id: fuAged,
               magnitude: "S",
               title: `Aged followup ${slug}`,
             });
 
-            // At nowMs = baseTs + 10_000:
-            // - recTask has bucket 0 (first despite zzz name & newest timestamp)
-            // - fuAged aged >= DEFAULT_FOLLOWUP_AGING_MS -> promoted to bucket 1 with oldest createdAtMs (second)
-            // - dfOld has bucket 1, createdAtMs = baseTs + 1000 (third, BEFORE alphabetically earlier fuFresh!)
-            // - resNewer has bucket 1, createdAtMs = baseTs + 2000 (fourth)
-            // - fuFresh stays bucket 2 (last despite aaa prefix!)
-            const ordered = await queryClaimableWork(
-              h.session,
-              baseTs + 10_000
-            );
+            // Strict single-tier oldest-first FIFO ordering regardless of prefix:
+            // fuAged (baseTs - 10_000) -> dfOld (+1000) -> resNewer (+2000) -> fuFresh (+5000) -> recTask (+6000)
+            const ordered = await queryClaimableWork(h.session);
             expect(ordered.map((c) => c.taskId)).toEqual([
-              recTask,
               fuAged,
               dfOld,
               resNewer,
               fuFresh,
+              recTask,
             ]);
 
-            // claimNextClaimableWork honors the exact anti-starvation order
+            // claimNextClaimableWork pulls strictly from the top of the FIFO queue
             const firstClaim = await claimNextClaimableWork(h.session, {
               agentId: "w-1",
               nowMs: baseTs + 10_000,
               ttlMs: 60_000,
             });
-            expect(firstClaim?.taskId).toBe(recTask);
+            expect(firstClaim?.taskId).toBe(fuAged);
 
             // Recursive follow-up from followup-* parent enqueues nothing
             const recursiveEnq = await enqueueDiscoveredFollowups(

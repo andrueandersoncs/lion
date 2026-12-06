@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -12,14 +12,15 @@ import {
   runOpsScheduledCompaction,
 } from "../ops-conductor.ts";
 import {
-  classifyWorkTaskLane,
-  computeWorkTaskRank,
   isAllowedOpsAction,
+  opsQueueDisplayGroup,
   shouldAcceptFollowupEnqueue,
   shouldAutoCompactSharedDb,
   shouldAutoHarvestResearchInbox,
   shouldBroadcastTabUpdate,
   shouldEnqueueCeilingSplitTask,
+  workTaskLaneLabel,
+  workTaskLaneTone,
 } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
@@ -33,10 +34,10 @@ import { openSharedQueueSession } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 import {
   claimWorkTask,
+  compareClaimableTasksFifo,
   completeWorkTask,
   enqueueWorkTask,
   queryClaimableWork,
-  rankClaimableWorkTasks,
 } from "../work-queue.ts";
 import {
   computeTaskTokenOverlapPct,
@@ -47,45 +48,28 @@ import {
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ maximum, minimum })));
 
-describe("fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE caching, and auto-scout ceiling guard", () => {
+describe("FIFO task scheduler, SQLite auto-compaction, tab-scoped SSE caching, and auto-scout ceiling guard", () => {
   it.prop(
-    "computeWorkTaskRank prioritizes urgent first and guarantees mutual anti-starvation between roadmap and followup lanes",
-    [intBetween(0, 10), intBetween(1, 6), intBetween(0, 10), intBetween(1, 5)],
-    ([roadmapStreak, roadmapQuota, followupStreak, maxFollowups]) => {
-      const urg = computeWorkTaskRank(
-        0,
-        roadmapStreak,
-        roadmapQuota,
-        followupStreak,
-        maxFollowups
+    "compareClaimableTasksFifo strictly orders older createdAt first regardless of task prefix and tie-breaks deterministically",
+    [intBetween(1, 10_000), intBetween(1, 10_000)],
+    ([olderTs, deltaTs]) => {
+      const newerTs = olderTs + deltaTs;
+      expect(
+        compareClaimableTasksFifo(olderTs, "res-zzz", newerTs, "followup-aaa")
+      ).toBe(-1);
+      expect(
+        compareClaimableTasksFifo(newerTs, "followup-aaa", olderTs, "res-zzz")
+      ).toBe(1);
+      expect(compareClaimableTasksFifo(olderTs, "alpha", olderTs, "beta")).toBe(
+        -1
       );
-      const rm = computeWorkTaskRank(
-        1,
-        roadmapStreak,
-        roadmapQuota,
-        followupStreak,
-        maxFollowups
-      );
-      const fu = computeWorkTaskRank(
-        2,
-        roadmapStreak,
-        roadmapQuota,
-        followupStreak,
-        maxFollowups
-      );
-      expect(urg).toBeLessThan(rm);
-      expect(urg).toBeLessThan(fu);
-      if (followupStreak >= maxFollowups) {
-        expect(rm).toBeLessThan(fu);
-      } else if (roadmapStreak >= roadmapQuota) {
-        expect(fu).toBeLessThan(rm);
-      } else {
-        expect(rm).toBeLessThan(fu);
-      }
+      expect(
+        compareClaimableTasksFifo(olderTs, "alpha", olderTs, "alpha")
+      ).toBe(0);
     }
   );
 
-  it("ranks res-* roadmap tasks ahead of followup-* tasks in SQLite work-queue without starving maintenance or breaking urgent priority", async () => {
+  it("orders SQLite work-queue claimable tasks strictly oldest-first FIFO regardless of task prefix", async () => {
     const dir = mkdtempSync(join(tmpdir(), "lion-fair-sched-"));
     const storePath = join(dir, "queue.sqlite");
     try {
@@ -108,53 +92,37 @@ describe("fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE cach
         magnitude: "M",
         title: "Urgent eval regression fix",
       });
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 400,
+        id: "followup-aaa-brand-new",
+        magnitude: "S",
+        title: "Newer followup must stay behind older roadmap task",
+      });
 
       const ordered = await queryClaimableWork(h.session);
       expect(ordered.map((t) => t.taskId)).toEqual([
-        "fix-eval-regression-abc1234",
-        "res-duckdb-csv-sniffer",
         "followup-alpha-micro",
+        "res-duckdb-csv-sniffer",
+        "fix-eval-regression-abc1234",
+        "followup-aaa-brand-new",
       ]);
 
-      await enqueueWorkTask(h.session, {
-        createdAtMs: 210,
-        id: "res-roadmap-two",
-        magnitude: "M",
-        title: "Second roadmap task",
+      const lease = await claimWorkTask(h.session, {
+        agentId: "w-1",
+        nowMs: 1000,
+        taskId: "followup-alpha-micro",
       });
-      await enqueueWorkTask(h.session, {
-        createdAtMs: 220,
-        id: "res-roadmap-three",
-        magnitude: "M",
-        title: "Third roadmap task",
+      await completeWorkTask(h.session, {
+        agentId: "w-1",
+        epoch: lease.epoch,
+        taskId: "followup-alpha-micro",
       });
-      for (const tid of ["res-duckdb-csv-sniffer", "res-roadmap-two"]) {
-        const lease = await claimWorkTask(h.session, {
-          agentId: "w-1",
-          nowMs: 1000,
-          taskId: tid,
-        });
-        await completeWorkTask(h.session, {
-          agentId: "w-1",
-          epoch: lease.epoch,
-          taskId: tid,
-        });
-      }
-      const afterTwoRoadmap = await queryClaimableWork(h.session);
-      expect(afterTwoRoadmap[0]?.taskId).toBe("fix-eval-regression-abc1234");
-      expect(afterTwoRoadmap[1]?.taskId).toBe("followup-alpha-micro");
-      expect(afterTwoRoadmap[2]?.taskId).toBe("res-roadmap-three");
-
-      expect(classifyWorkTaskLane("fix-ceiling-ops-test")).toBe(0);
-      const ranked = rankClaimableWorkTasks(
-        [
-          { createdAtMs: 10, magnitude: "S", taskId: "followup-a", title: "A" },
-          { createdAtMs: 20, magnitude: "M", taskId: "res-z", title: "Z" },
-        ],
-        0,
-        1
-      );
-      expect(ranked[0]?.taskId).toBe("res-z");
+      const remaining = await queryClaimableWork(h.session);
+      expect(remaining.map((t) => t.taskId)).toEqual([
+        "res-duckdb-csv-sniffer",
+        "fix-eval-regression-abc1234",
+        "followup-aaa-brand-new",
+      ]);
       h.close();
     } finally {
       rmSync(dir, { force: true, recursive: true });
@@ -570,23 +538,276 @@ describe("fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE cach
     expect(failed).toEqual([]);
     const names = new Set(checks.map((c) => c.name));
     for (const required of [
-      "fair_share_roadmap_never_starved",
+      "fifo_oldest_first_beats_lexical_id",
       "followup_depth_and_overlap_guard",
       "db_auto_compact_idle_threshold_guard",
       "tab_sse_skip_unchanged_sound",
       "auto_scout_budget_and_empty_inbox_guard",
       "ceiling_split_dedup_threshold_sound",
-      "fair_share_scheduler_starvation_freedom",
+      "fifo_queue_fairness_invariant",
+      "fifo_oldest_task_liveness",
       "lexicographic_starvation_bug_caught",
       "db_auto_compaction_write_safety",
       "db_compact_during_write_bug_caught",
       "db_compaction_bound_liveness",
       "auto_scout_budget_safety",
+      "queue_fair_share_display_order_sound",
     ]) {
       expect(names.has(required)).toBe(true);
     }
     expect(checks.some((c) => c.detail.includes("HITL Enqueue Merge"))).toBe(
       false
     );
+  });
+
+  it.prop(
+    "workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes and strictly prioritize active and claimable open rows",
+    [
+      intBetween(-2, 5),
+      Schema.Literals([
+        "open",
+        "claimed",
+        "merging",
+        "awaiting_qa",
+        "quarantined",
+        "done",
+      ]),
+      Schema.Boolean,
+      Schema.Boolean,
+    ],
+    ([lane, status, isClaimable, hasExpiredLease]) => {
+      const label = workTaskLaneLabel(lane);
+      const tone = workTaskLaneTone(lane);
+      if (lane <= 0) {
+        expect(label).toBe("urgent");
+        expect(tone).toBe("error");
+      } else if (lane === 1) {
+        expect(label).toBe("roadmap");
+        expect(tone).toBe("accent");
+      } else {
+        expect(label).toBe("followup");
+        expect(tone).toBe("muted");
+      }
+      const group = opsQueueDisplayGroup(status, isClaimable, hasExpiredLease);
+      expect(group).toBeGreaterThanOrEqual(0);
+      expect(group).toBeLessThanOrEqual(4);
+      if (status === "open" && isClaimable) {
+        expect(group).toBe(1);
+      } else if (status === "open" && !isClaimable) {
+        expect(group).toBe(2);
+      } else if (status === "done" && !isClaimable) {
+        expect(group).toBe(4);
+      }
+    }
+  );
+
+  it("sorts Mission Control #queue open rows by live oldest-first FIFO order with verified lane badges", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lion-ops-queue-order-"));
+    const storePath = join(dir, "queue.sqlite");
+    const findNodeById = (
+      node: unknown,
+      targetId: string
+    ): Record<string, unknown> | undefined => {
+      if (node === null || typeof node !== "object") {
+        return undefined;
+      }
+      const rec = node as Record<string, unknown>;
+      const props = rec.props as Record<string, unknown> | undefined;
+      if (props?.id === targetId || rec.id === targetId) {
+        return rec;
+      }
+      if (Array.isArray(rec.children)) {
+        for (const ch of rec.children) {
+          const hit = findNodeById(ch, targetId);
+          if (hit !== undefined) {
+            return hit;
+          }
+        }
+      }
+      return undefined;
+    };
+    try {
+      const h = await openSharedQueueSession(dir, storePath);
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 50,
+        id: "a-done-early",
+        magnitude: "S",
+        title: "Already completed alphabetically-first task",
+      });
+      const doneLease = await claimWorkTask(h.session, {
+        agentId: "w-0",
+        nowMs: 60,
+        taskId: "a-done-early",
+      });
+      await completeWorkTask(h.session, {
+        agentId: "w-0",
+        epoch: doneLease.epoch,
+        taskId: "a-done-early",
+      });
+
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 70,
+        id: "z-claimed-active",
+        magnitude: "S",
+        title: "Actively running claimed task",
+      });
+      await claimWorkTask(h.session, {
+        agentId: "w-live",
+        nowMs: Date.now(),
+        taskId: "z-claimed-active",
+        ttlMs: 300_000,
+      });
+
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 100,
+        id: "followup-alpha-micro",
+        magnitude: "S",
+        title: "Followup maintenance task",
+      });
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 200,
+        id: "res-zebra-roadmap",
+        magnitude: "M",
+        title: "Roadmap feature task",
+      });
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 250,
+        id: "res-blocked-child",
+        magnitude: "M",
+        title: "Blocked roadmap child",
+        blockedBy: ["res-zebra-roadmap"],
+      });
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 300,
+        id: "fix-ceiling-z-file",
+        magnitude: "S",
+        title: "Urgent ceiling headroom repair",
+      });
+
+      const snap = await collectOpsSnapshot({
+        handle: h,
+        repoRoot: dir,
+        storePath,
+      });
+      expect(snap.tasks.map((t) => t.id)).toEqual([
+        "z-claimed-active",
+        "followup-alpha-micro",
+        "res-zebra-roadmap",
+        "fix-ceiling-z-file",
+        "res-blocked-child",
+        "a-done-early",
+      ]);
+      expect(
+        snap.tasks
+          .filter((t) => t.isClaimable)
+          .map((t) => ({
+            id: t.id,
+            lane: t.scheduleLane,
+            order: t.scheduleOrder,
+          }))
+      ).toEqual([
+        { id: "followup-alpha-micro", lane: "followup", order: 1 },
+        { id: "res-zebra-roadmap", lane: "roadmap", order: 2 },
+        { id: "fix-ceiling-z-file", lane: "urgent", order: 3 },
+      ]);
+
+      const uiState = createDefaultOpsUiState();
+      const queueTree = buildOpsDashboardUi(
+        snap,
+        { ...uiState, activeTab: "queue" },
+        [],
+        REPOSITORY
+      );
+      const report = await Effect.runPromise(verifyUiTree(queueTree));
+      expect(report.violations).toEqual([]);
+
+      const table = findNodeById(queueTree, "ops-tasks-table");
+      expect(table).toBeDefined();
+      const tableProps = (table?.props ?? {}) as {
+        readonly rows?: readonly Record<string, unknown>[];
+      };
+      const rowIds = (tableProps.rows ?? []).map((r) => String(r.id));
+      expect(rowIds).toEqual([
+        "z-claimed-active",
+        "followup-alpha-micro",
+        "res-zebra-roadmap",
+        "fix-ceiling-z-file",
+        "res-blocked-child",
+        "a-done-early",
+      ]);
+      const serialized = JSON.stringify(queueTree);
+      expect(serialized).toContain("Follow-up #1");
+      expect(serialized).toContain("Roadmap #2");
+      expect(serialized).toContain("Urgent #3");
+      expect(serialized).toContain("q-ln-fix-ceiling-z-file");
+      expect(serialized).toContain("q-ln-res-zebra-roadmap");
+      expect(serialized).toContain("q-ln-followup-alpha-micro");
+
+      // Completing older tasks advances the next oldest task to #1 in strict FIFO order
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 210,
+        id: "res-roadmap-two",
+        magnitude: "M",
+        title: "Second roadmap task",
+      });
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 220,
+        id: "res-roadmap-three",
+        magnitude: "M",
+        title: "Third roadmap task",
+      });
+      for (const tid of ["followup-alpha-micro", "res-zebra-roadmap"]) {
+        const lease = await claimWorkTask(h.session, {
+          agentId: "w-1",
+          nowMs: Date.now(),
+          taskId: tid,
+        });
+        await completeWorkTask(h.session, {
+          agentId: "w-1",
+          epoch: lease.epoch,
+          taskId: tid,
+        });
+      }
+      const afterSnap = await collectOpsSnapshot({
+        handle: h,
+        repoRoot: dir,
+        storePath,
+      });
+      const claimableAfter = afterSnap.tasks
+        .filter((t) => t.isClaimable)
+        .map((t) => t.id);
+      expect(claimableAfter.slice(0, 4)).toEqual([
+        "res-roadmap-two",
+        "res-roadmap-three",
+        "res-blocked-child",
+        "fix-ceiling-z-file",
+      ]);
+      h.close();
+    } finally {
+      rmSync(dir, { force: true, recursive: true });
+    }
+  });
+
+  it("keeps backend friction lessons tagged agent and clarifies the human friction rule in AGENTS.md", () => {
+    const frictionRaw = JSON.parse(
+      readFileSync(
+        join(
+          REPOSITORY,
+          "policy/friction/autonomous-fleet-scheduler-compaction-and-sse.json"
+        ),
+        "utf8"
+      )
+    ) as unknown[];
+    const factForm = frictionRaw[1] as unknown[];
+    const lessons = factForm.slice(1) as readonly (readonly string[])[];
+    expect(lessons.length).toBe(4);
+    for (const lesson of lessons) {
+      expect(lesson[0]).toBe("friction_lesson");
+      expect(lesson[2]).toBe("agent");
+    }
+
+    const agentsMd = readFileSync(join(REPOSITORY, "AGENTS.md"), "utf8");
+    expect(agentsMd).toContain("never tag backend/agent bugs as `human`");
+    expect(agentsMd).toContain("manual review or live QA");
   });
 });

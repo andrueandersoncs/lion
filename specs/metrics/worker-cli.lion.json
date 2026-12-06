@@ -30,6 +30,7 @@
     {
       "from": "node:path",
       "names": [
+        "basename",
         "join"
       ]
     },
@@ -50,6 +51,14 @@
       "from": "effect",
       "names": [
         "Effect"
+      ]
+    },
+    {
+      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "names": [
+        "releaseCoordSessionLocks",
+        "upsertCoordSession"
       ]
     },
     {
@@ -152,7 +161,6 @@
       "from": "./work-queue.ts",
       "names": [
         "advanceWorkClock",
-        "claimWorkTask",
         "completeWorkTask",
         "DEFAULT_LEASE_TTL_MS",
         "enqueueMergeItem",
@@ -266,9 +274,9 @@
   },
   "interfaces": {
     "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly blogUrls?: readonly string[] | undefined;\n  readonly branch: string;\n  readonly costUsd?: number | undefined;\n  readonly enqueuedFollowups?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly missingDeliverables?: readonly string[] | undefined;\n  readonly ok: boolean;\n  readonly reportPath?: string | undefined;\n  readonly resumedFromBranch?: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n  readonly verificationGate?: WorkerVerificationGateResult | undefined;\n  readonly wipSaved?: boolean | undefined;\n}",
-    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json?: boolean | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly matchPattern?: string | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexClient?: RexClient | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly runFilter?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly verifyTask?: WorkerVerifierExecutor | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
+    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json?: boolean | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexClient?: RexClient | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly verifyTask?: WorkerVerifierExecutor | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
     "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly hotReloadRequested?: boolean | undefined;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
-    "WorkerCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly effort?: string | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly help: boolean;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json: boolean;\n  readonly matchPattern?: string | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model: string;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noHotReload?: boolean | undefined;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly runFilter?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
+    "WorkerCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly effort?: string | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly help: boolean;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model: string;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noHotReload?: boolean | undefined;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -298,7 +306,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|cmd|lion|lion-agent> Headless agent runner (default: agy; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
+        "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|cmd|lion|lion-agent> Headless agent runner (default: agy; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     }
   ],
@@ -567,6 +575,206 @@
         ],
         [
           "return"
+        ]
+      ]
+    },
+    {
+      "name": "buildWorkerSelfRepairPrompt",
+      "export": true,
+      "doc": "Builds a self-repair continuation prompt preserving a bounded excerpt of the prior attempt's finalText handoff and tailoring guidance for empty-diff vs already-modified worktrees.",
+      "params": [
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "taskTitle",
+          "string | undefined"
+        ],
+        [
+          "passNum",
+          "number"
+        ],
+        [
+          "maxRepairs",
+          "number"
+        ],
+        [
+          "repairDiag",
+          "string"
+        ],
+        [
+          "priorFinalText",
+          "string"
+        ],
+        [
+          "changedFiles",
+          "readonly string[]"
+        ],
+        [
+          "validateCmd",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "trimmedHandoff",
+          [
+            ".call",
+            "priorFinalText",
+            "trim"
+          ]
+        ],
+        [
+          "define",
+          "handoffSection",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "trimmedHandoff",
+                "length"
+              ],
+              0
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "\nPrior attempt summary / handoff (reuse these findings directly instead of re-reading the codebase from scratch):\n"
+              ],
+              [
+                ".call",
+                "trimmedHandoff",
+                "slice",
+                0,
+                3000
+              ],
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "actionGuidance",
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "changedFiles",
+                "length"
+              ],
+              0
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "No files have been modified yet in this worktree. Do NOT repeat broad codebase discovery; use the prior findings above to start implementing the required spec/code edits immediately (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `bun run fix && bun run extract --changed && "
+              ],
+              "validateCmd",
+              [
+                "quote",
+                "`, and leave clean changes without running `git commit`.\n"
+              ]
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "Modified files currently in this worktree ("
+              ],
+              [
+                ".",
+                "changedFiles",
+                "length"
+              ],
+              [
+                "quote",
+                "): "
+              ],
+              [
+                ".call",
+                [
+                  ".call",
+                  "changedFiles",
+                  "slice",
+                  0,
+                  20
+                ],
+                "join",
+                [
+                  "quote",
+                  ", "
+                ]
+              ],
+              [
+                "quote",
+                ". Inspect those files, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `bun run fix && bun run extract --changed && "
+              ],
+              "validateCmd",
+              [
+                "quote",
+                "`, and leave clean changes without running `git commit`.\n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              "quote",
+              "Self-repair continuation pass "
+            ],
+            "passNum",
+            [
+              "quote",
+              "/"
+            ],
+            "maxRepairs",
+            [
+              "quote",
+              " for queued task `"
+            ],
+            "taskId",
+            [
+              "quote",
+              "` ("
+            ],
+            [
+              "??",
+              "taskTitle",
+              "taskId"
+            ],
+            [
+              "quote",
+              ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"
+            ],
+            "repairDiag",
+            "handoffSection",
+            [
+              "quote",
+              "\n"
+            ],
+            "actionGuidance"
+          ]
         ]
       ]
     },
@@ -960,6 +1168,56 @@
           ]
         ],
         [
+          "try",
+          [
+            "upsertCoordSession",
+            "storePath",
+            {
+              "agentId": [
+                "template",
+                [
+                  "quote",
+                  "worker:"
+                ],
+                "agentId"
+              ],
+              "branch": "branch",
+              "host": [
+                "quote",
+                "worker"
+              ],
+              "intent": [
+                "??",
+                "taskTitle",
+                [
+                  ".",
+                  "receipt",
+                  "taskId"
+                ]
+              ],
+              "pid": "workerPid",
+              "status": [
+                "quote",
+                "active"
+              ],
+              "taskId": [
+                ".",
+                "receipt",
+                "taskId"
+              ],
+              "ttlMs": "ttlMs",
+              "worktree": [
+                "basename",
+                "wtDir"
+              ]
+            }
+          ],
+          "_coordInitErr",
+          [
+            "begin"
+          ]
+        ],
+        [
           "define",
           "hbTimer",
           [
@@ -1065,6 +1323,57 @@
                                   ],
                                   "updatedAtMs": "hbNow"
                                 }
+                              ]
+                            ],
+                            [
+                              "try",
+                              [
+                                "upsertCoordSession",
+                                "storePath",
+                                {
+                                  "agentId": [
+                                    "template",
+                                    [
+                                      "quote",
+                                      "worker:"
+                                    ],
+                                    "agentId"
+                                  ],
+                                  "branch": "branch",
+                                  "host": [
+                                    "quote",
+                                    "worker"
+                                  ],
+                                  "intent": [
+                                    "??",
+                                    "taskTitle",
+                                    [
+                                      ".",
+                                      "receipt",
+                                      "taskId"
+                                    ]
+                                  ],
+                                  "nowMs": "hbNow",
+                                  "pid": "workerPid",
+                                  "status": [
+                                    "quote",
+                                    "active"
+                                  ],
+                                  "taskId": [
+                                    ".",
+                                    "receipt",
+                                    "taskId"
+                                  ],
+                                  "ttlMs": "ttlMs",
+                                  "worktree": [
+                                    "basename",
+                                    "wtDir"
+                                  ]
+                                }
+                              ],
+                              "_coordHbErr",
+                              [
+                                "begin"
                               ]
                             ]
                           ]
@@ -1732,9 +2041,34 @@
                 "define",
                 "files",
                 [
-                  "collectChangedRepoPaths",
-                  "wtDir",
-                  "baseSha"
+                  ".call",
+                  [
+                    "collectChangedRepoPaths",
+                    "wtDir",
+                    "baseSha"
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "p",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "boolean/not",
+                      [
+                        ".call",
+                        "p",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".building.json"
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
@@ -3915,53 +4249,19 @@
                     "define",
                     "repairPrompt",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "Self-repair continuation pass "
-                      ],
-                      "selfRepairs",
-                      [
-                        "quote",
-                        "/"
-                      ],
-                      "maxRepairs",
-                      [
-                        "quote",
-                        " for queued task `"
-                      ],
+                      "buildWorkerSelfRepairPrompt",
                       [
                         ".",
                         "receipt",
                         "taskId"
                       ],
-                      [
-                        "quote",
-                        "` ("
-                      ],
-                      [
-                        "??",
-                        "taskTitle",
-                        [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"
-                      ],
+                      "taskTitle",
+                      "selfRepairs",
+                      "maxRepairs",
                       "repairDiag",
-                      [
-                        "quote",
-                        "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `"
-                      ],
-                      "DEFAULT_WORKER_VALIDATE_CMD",
-                      [
-                        "quote",
-                        "`, and leave clean changes without running `git commit`.\n"
-                      ]
+                      "finalText",
+                      "changedFiles",
+                      "DEFAULT_WORKER_VALIDATE_CMD"
                     ]
                   ],
                   [
@@ -4537,9 +4837,34 @@
                 "set!",
                 "changedFiles",
                 [
-                  "collectChangedRepoPaths",
-                  "wtDir",
-                  "baseSha"
+                  ".call",
+                  [
+                    "collectChangedRepoPaths",
+                    "wtDir",
+                    "baseSha"
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "p",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "boolean/not",
+                      [
+                        ".call",
+                        "p",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".building.json"
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -4886,6 +5211,29 @@
           "stopHbErr",
           [
             "undefined"
+          ]
+        ],
+        [
+          "try",
+          [
+            "releaseCoordSessionLocks",
+            "storePath",
+            [
+              "template",
+              [
+                "quote",
+                "worker:"
+              ],
+              "agentId"
+            ],
+            [
+              "quote",
+              "offline"
+            ]
+          ],
+          "_coordStopErr",
+          [
+            "begin"
           ]
         ],
         [
@@ -6524,27 +6872,6 @@
           ]
         ],
         [
-          "define",
-          "taskFilter",
-          {
-            "matchPattern": [
-              ".",
-              "options",
-              "matchPattern"
-            ],
-            "runFilter": [
-              ".",
-              "options",
-              "runFilter"
-            ],
-            "taskIds": [
-              ".",
-              "options",
-              "taskIds"
-            ]
-          }
-        ],
-        [
           "if",
           [
             "not",
@@ -7463,213 +7790,19 @@
                                   "begin",
                                   [
                                     "define",
-                                    "rawTarget",
-                                    [
-                                      "??",
-                                      [
-                                        ".",
-                                        "options",
-                                        "taskFilter"
-                                      ],
-                                      [
-                                        ".",
-                                        "options",
-                                        "taskId"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "define",
-                                    "targetTaskId",
-                                    [
-                                      "if",
-                                      [
-                                        "and",
-                                        [
-                                          "!=",
-                                          "rawTarget",
-                                          [
-                                            "undefined"
-                                          ]
-                                        ],
-                                        [
-                                          "number/greaterThan",
-                                          [
-                                            ".",
-                                            [
-                                              ".call",
-                                              "rawTarget",
-                                              "trim"
-                                            ],
-                                            "length"
-                                          ],
-                                          0
-                                        ]
-                                      ],
-                                      [
-                                        ".call",
-                                        "rawTarget",
-                                        "trim"
-                                      ],
-                                      [
-                                        "undefined"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "if",
-                                    [
-                                      "and",
-                                      [
-                                        "!=",
-                                        "targetTaskId",
-                                        [
-                                          "undefined"
-                                        ]
-                                      ],
-                                      [
-                                        "or",
-                                        [
-                                          "!=",
-                                          "slot",
-                                          1
-                                        ],
-                                        [
-                                          "number/greaterThan",
-                                          "handled",
-                                          0
-                                        ]
-                                      ]
-                                    ],
-                                    [
-                                      "return",
-                                      [
-                                        "undefined"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "let",
                                     "rec",
                                     [
-                                      "undefined"
-                                    ],
-                                    "WorkLeaseReceipt | undefined"
-                                  ],
-                                  [
-                                    "if",
-                                    [
-                                      "!=",
-                                      "targetTaskId",
+                                      "ts/await",
                                       [
-                                        "undefined"
-                                      ]
-                                    ],
-                                    [
-                                      "try",
-                                      [
-                                        "block",
-                                        [
-                                          "define",
-                                          "tMeta",
-                                          [
-                                            "ts/await",
-                                            [
-                                              "lookupWorkTaskMeta",
-                                              "s",
-                                              "targetTaskId"
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "define",
-                                          "tLocks",
-                                          [
-                                            "array/make",
-                                            [
-                                              "spread",
-                                              "cliScopeLocks"
-                                            ],
-                                            [
-                                              "spread",
-                                              [
-                                                "parseScopeSpecs",
-                                                [
-                                                  "extractTaskScopeSpecs",
-                                                  [
-                                                    "??",
-                                                    [
-                                                      ".",
-                                                      "tMeta",
-                                                      "title"
-                                                    ],
-                                                    [
-                                                      "quote",
-                                                      ""
-                                                    ]
-                                                  ]
-                                                ]
-                                              ]
-                                            ]
-                                          ]
-                                        ],
-                                        [
-                                          "set!",
-                                          "rec",
-                                          [
-                                            "ts/await",
-                                            [
-                                              "claimWorkTask",
-                                              "s",
-                                              {
-                                                "agentId": "agentId",
-                                                "nowMs": "nowMs",
-                                                "scopeLocks": "tLocks",
-                                                "taskId": "targetTaskId",
-                                                "ttlMs": "ttlMs"
-                                              }
-                                            ]
-                                          ]
-                                        ]
-                                      ],
-                                      "claimTargetErr",
-                                      [
-                                        "set!",
-                                        "rec",
-                                        [
-                                          "ts/await",
-                                          [
-                                            "claimNextClaimableWork",
-                                            "s",
-                                            {
-                                              "agentId": "agentId",
-                                              "maxRetries": 8,
-                                              "nowMs": "nowMs",
-                                              "scopeLocks": "cliScopeLocks",
-                                              "taskFilter": "targetTaskId",
-                                              "ttlMs": "ttlMs"
-                                            }
-                                          ]
-                                        ]
-                                      ]
-                                    ],
-                                    [
-                                      "set!",
-                                      "rec",
-                                      [
-                                        "ts/await",
-                                        [
-                                          "claimNextClaimableWork",
-                                          "s",
-                                          {
-                                            "agentId": "agentId",
-                                            "filter": "taskFilter",
-                                            "maxRetries": 8,
-                                            "nowMs": "nowMs",
-                                            "scopeLocks": "cliScopeLocks",
-                                            "ttlMs": "ttlMs"
-                                          }
-                                        ]
+                                        "claimNextClaimableWork",
+                                        "s",
+                                        {
+                                          "agentId": "agentId",
+                                          "maxRetries": 8,
+                                          "nowMs": "nowMs",
+                                          "scopeLocks": "cliScopeLocks",
+                                          "ttlMs": "ttlMs"
+                                        }
                                       ]
                                     ]
                                   ],
@@ -8534,11 +8667,6 @@
                   "args",
                   "json"
                 ],
-                "matchPattern": [
-                  ".",
-                  "args",
-                  "matchPattern"
-                ],
                 "maxAttempts": [
                   ".",
                   "args",
@@ -8609,11 +8737,6 @@
                   "args",
                   "rex"
                 ],
-                "runFilter": [
-                  ".",
-                  "args",
-                  "runFilter"
-                ],
                 "runner": [
                   ".",
                   "args",
@@ -8643,21 +8766,6 @@
                   ".",
                   "args",
                   "targetBranch"
-                ],
-                "taskFilter": [
-                  ".",
-                  "args",
-                  "taskFilter"
-                ],
-                "taskId": [
-                  ".",
-                  "args",
-                  "taskId"
-                ],
-                "taskIds": [
-                  ".",
-                  "args",
-                  "taskIds"
                 ],
                 "ttlMs": [
                   ".",

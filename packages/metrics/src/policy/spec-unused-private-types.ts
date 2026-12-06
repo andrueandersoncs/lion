@@ -7,6 +7,7 @@
 
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
+import { collectSpecExprRefs, collectSpecParamListRefs, collectTypeStringIdents } from "../spec-expr-refs.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import { extractExportNameLocalBinding, extractPrivateDeclHeaderSuffix, extractPrivateDeclName, isPrivateTypeDeclKey, shouldFlagUnusedPrivateTypeDecl } from "../spec-unused-private-types-kernel.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
@@ -36,330 +37,27 @@ interface PrivateValueDeps {
   readonly valDeps: Set<string>;
 }
 
-const IDENT_TOKEN_RE: RegExp = /[A-Za-z_$][A-Za-z0-9_$]*/g;
-
-const collectTypeIdents = (raw: unknown, out: Set<string>): void => {
-  if ((typeof raw) === "string") {
-    {
-      const matches = ((raw as string)).match(IDENT_TOKEN_RE);
-      if (matches !== null) {
-        for (const tok of matches) {
-          out.add(tok);
-        }
-      }
-      return;
-    }
-  }
-  if (Array.isArray(raw)) {
-    for (const item of raw) {
-      collectTypeIdents(item, out);
-    }
-  }
-};
-
-const collectValueIdent = (raw: string, out: Set<string>): void => {
-  out.add(raw);
-  const dotIdx = raw.indexOf(".");
-  if (dotIdx > 0) {
-    out.add(raw.slice(0, dotIdx));
-  }
-};
-
-const collectParamListRefs = (params: unknown, valOut: Set<string>, typeOut: Set<string>): void => {
-  if (!(Array.isArray(params))) {
-    return;
-  }
-  for (const entry of params) {
-    if (Array.isArray(entry) && (entry[0] !== "destr")) {
-      {
-        if (entry.length >= 2) {
-          collectTypeIdents(entry[1], typeOut);
-        }
-        if (entry.length >= 3) {
-          collectExprRefs(entry[2], valOut, typeOut);
-        }
-      }
-    }
-  }
-};
-
-const collectObjectSpreadEntries = (entries: readonly unknown[], valOut: Set<string>, typeOut: Set<string>): void => {
-  for (const entry of entries) {
-    if (Array.isArray(entry) && (entry.length >= 2) && ((typeof entry[0]) === "string")) {
-      {
-        const tag = entry[0] as string;
-        if ((tag === "kv") || (tag === "prop") || (tag === "getter")) {
-          {
-            if (entry.length >= 3) {
-              collectExprRefs(entry[2], valOut, typeOut);
-            }
-            continue;
-          }
-        }
-        if ((tag === "when") || (tag === "unless")) {
-          {
-            collectExprRefs(entry[1], valOut, typeOut);
-            if (entry.length >= 4) {
-              collectExprRefs(entry[3], valOut, typeOut);
-            }
-            continue;
-          }
-        }
-        if (tag === "computed") {
-          {
-            collectExprRefs(entry[1], valOut, typeOut);
-            if (entry.length >= 3) {
-              collectExprRefs(entry[2], valOut, typeOut);
-            }
-            continue;
-          }
-        }
-        if (tag === "...") {
-          {
-            collectExprRefs(entry[1], valOut, typeOut);
-            continue;
-          }
-        }
-        collectExprRefs(entry, valOut, typeOut);
-      }
-    } else {
-      collectExprRefs(entry, valOut, typeOut);
-    }
-  }
-};
-
-const collectExprRefs = (node: unknown, valOut: Set<string>, typeOut: Set<string>): void => {
-  if ((typeof node) === "string") {
-    {
-      collectValueIdent((node as string), valOut);
-      return;
-    }
-  }
-  if (Array.isArray(node)) {
-    {
-      if (node.length === 0) {
-        return;
-      }
-      const head = node[0];
-      if ((head === "quote") || (head === "regex")) {
-        return;
-      }
-      if ((typeof head) === "string") {
-        {
-          const headStr = head as string;
-          if (headStr.indexOf("<") > 0) {
-            {
-              collectTypeIdents(headStr, typeOut);
-              collectTypeIdents(headStr, valOut);
-            }
-          } else {
-            collectValueIdent(headStr, valOut);
-          }
-          if ((headStr === "ts/raw") || (headStr === "ts/type") || (headStr === "ts/expr") || (headStr === "ts/stmt")) {
-            {
-              for (let i = 1; i < node.length; i += 1) {
-                if ((typeof node[i]) === "string") {
-                  {
-                    collectTypeIdents(node[i], typeOut);
-                    collectTypeIdents(node[i], valOut);
-                  }
-                } else {
-                  collectExprRefs(node[i], valOut, typeOut);
-                }
-              }
-              return;
-            }
-          }
-          if ((headStr === "as") || (headStr === "ts/satisfies")) {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              collectTypeIdents(node[2], typeOut);
-              return;
-            }
-          }
-          if ((headStr === "ts/call-t") || (headStr === "ts/inst")) {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              collectTypeIdents(node[2], typeOut);
-              for (let i = 3; i < node.length; i += 1) {
-                collectExprRefs(node[i], valOut, typeOut);
-              }
-              return;
-            }
-          }
-          if ((headStr === "ts/call") || (headStr === "ts/opt-call")) {
-            const calleeNode = node[1];
-            if (typeof (calleeNode) === "string") {
-              const calleeStr = calleeNode as string;
-              const ltIdx = (calleeStr).indexOf("<");
-              if (ltIdx >= 0) {
-                const calleePrefix = ((calleeStr).slice(0, ltIdx)).trim();
-                if (calleePrefix.length > 0) {
-                  collectValueIdent(calleePrefix, valOut);
-                }
-                collectTypeIdents((calleeStr).slice(ltIdx), typeOut);
-              } else {
-                collectValueIdent(calleeStr, valOut);
-              }
-            } else {
-              collectExprRefs(calleeNode, valOut, typeOut);
-            }
-            for (let i = 2; i < node.length; i += 1) {
-              collectExprRefs(node[i], valOut, typeOut);
-            }
-            return;
-          }
-          if ((headStr === "new") || (headStr === "global") || (headStr === "map/new") || (headStr === "set/new") || (headStr === "weakmap/new")) {
-            {
-              collectTypeIdents(node[1], typeOut);
-              collectTypeIdents(node[1], valOut);
-              for (let i = 2; i < node.length; i += 1) {
-                collectExprRefs(node[i], valOut, typeOut);
-              }
-              return;
-            }
-          }
-          if ((headStr === "map/from") || (headStr === "set/from")) {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              if (node.length >= 3) {
-                collectTypeIdents(node[2], typeOut);
-              }
-              return;
-            }
-          }
-          if (headStr === "instanceof") {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              collectTypeIdents(node[2], valOut);
-              return;
-            }
-          }
-          if ((headStr === ".") || (headStr === "?.")) {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              return;
-            }
-          }
-          if ((headStr === ".call") || (headStr === "ts/opt-mcall")) {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              if (((typeof node[2]) === "string") && ((node[2] as string)).includes("<")) {
-                collectTypeIdents(node[2], typeOut);
-              }
-              for (let i = 3; i < node.length; i += 1) {
-                collectExprRefs(node[i], valOut, typeOut);
-              }
-              return;
-            }
-          }
-          if (headStr === "set-prop!") {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              collectExprRefs(node[3], valOut, typeOut);
-              return;
-            }
-          }
-          if (headStr === "object/spread") {
-            {
-              collectObjectSpreadEntries(node.slice(1), valOut, typeOut);
-              return;
-            }
-          }
-          if (headStr === "let-decl") {
-            {
-              collectTypeIdents(node[2], typeOut);
-              return;
-            }
-          }
-          if ((headStr === "define") || (headStr === "let")) {
-            {
-              collectExprRefs(node[2], valOut, typeOut);
-              if (node.length >= 4) {
-                collectTypeIdents(node[3], typeOut);
-              }
-              return;
-            }
-          }
-          if ((headStr === "define-destr") || (headStr === "let-destr")) {
-            {
-              collectExprRefs(node[3], valOut, typeOut);
-              if (node.length >= 5) {
-                collectTypeIdents(node[4], typeOut);
-              }
-              return;
-            }
-          }
-          if ((headStr === "lambda") || (headStr === "ts/async-lambda") || (headStr === "ts/fn") || (headStr === "ts/gen")) {
-            {
-              collectParamListRefs(node[1], valOut, typeOut);
-              collectExprRefs(node[2], valOut, typeOut);
-              if (node.length >= 4) {
-                collectTypeIdents(node[3], typeOut);
-              }
-              if (node.length >= 6) {
-                collectTypeIdents(node[5], typeOut);
-              }
-              return;
-            }
-          }
-          if ((headStr === "for-of") || (headStr === "for-await") || (headStr === "for-range")) {
-            {
-              for (let i = 2; i < node.length; i += 1) {
-                collectExprRefs(node[i], valOut, typeOut);
-              }
-              return;
-            }
-          }
-          if (headStr === "try") {
-            {
-              collectExprRefs(node[1], valOut, typeOut);
-              for (let i = 3; i < node.length; i += 1) {
-                collectExprRefs(node[i], valOut, typeOut);
-              }
-              return;
-            }
-          }
-          for (let i = 1; i < node.length; i += 1) {
-            collectExprRefs(node[i], valOut, typeOut);
-          }
-          return;
-        }
-      }
-      for (let i = 0; i < node.length; i += 1) {
-        collectExprRefs(node[i], valOut, typeOut);
-      }
-      return;
-    }
-  }
-  if (typeof (node) === "object" && (node) !== null && !Array.isArray(node)) {
-    for (const val of Object.values((node as Record<string, unknown>))) {
-      collectExprRefs(val, valOut, typeOut);
-    }
-  }
-};
-
 const collectFunctionRefs = (fnRec: Record<string, unknown>, valOut: Set<string>, typeOut: Set<string>): void => {
-  collectTypeIdents(fnRec.typeParams, typeOut);
-  collectTypeIdents(fnRec.returns, typeOut);
-  collectParamListRefs(fnRec.params, valOut, typeOut);
-  collectExprRefs(fnRec.body, valOut, typeOut);
+  collectTypeStringIdents(fnRec.typeParams, typeOut);
+  collectTypeStringIdents(fnRec.returns, typeOut);
+  collectSpecParamListRefs(fnRec.params, valOut, typeOut);
+  collectSpecExprRefs(fnRec.body, valOut, typeOut);
 };
 
 const collectClassRefs = (clsRec: Record<string, unknown>, valOut: Set<string>, typeOut: Set<string>): void => {
-  collectTypeIdents(clsRec.typeParams, typeOut);
-  collectTypeIdents(clsRec.extends, typeOut);
-  collectTypeIdents(clsRec.extends, valOut);
-  collectTypeIdents(clsRec.implements, typeOut);
+  collectTypeStringIdents(clsRec.typeParams, typeOut);
+  collectTypeStringIdents(clsRec.extends, typeOut);
+  collectTypeStringIdents(clsRec.extends, valOut);
+  collectTypeStringIdents(clsRec.implements, typeOut);
   const fields = clsRec.fields;
   if (Array.isArray(fields)) {
     for (const fld of fields) {
       if (typeof (fld) === "object" && (fld) !== null && !Array.isArray(fld)) {
         {
           const fldRec = fld as Record<string, unknown>;
-          collectTypeIdents(fldRec.type, typeOut);
+          collectTypeStringIdents(fldRec.type, typeOut);
           if (Object.hasOwn(fldRec, "init")) {
-            collectExprRefs(fldRec.init, valOut, typeOut);
+            collectSpecExprRefs(fldRec.init, valOut, typeOut);
           }
         }
       }
@@ -407,15 +105,15 @@ const registerTypeMapSection = (raw: unknown, kind: "private-interface" | "priva
           const declName = extractPrivateDeclName(rawKey);
           const headerSuffix = extractPrivateDeclHeaderSuffix(rawKey);
           const typeDeps = new Set<string>();
-          collectTypeIdents(headerSuffix, typeDeps);
-          collectTypeIdents(rawBody, typeDeps);
+          collectTypeStringIdents(headerSuffix, typeDeps);
+          collectTypeStringIdents(rawBody, typeDeps);
           typeDeps.delete(declName);
           (privTypes).push({ "key": rawKey, kind, "name": declName, typeDeps });
         }
       } else {
         {
-          collectTypeIdents(rawKey, liveTypes);
-          collectTypeIdents(rawBody, liveTypes);
+          collectTypeStringIdents(rawKey, liveTypes);
+          collectTypeStringIdents(rawBody, liveTypes);
         }
       }
     }
@@ -475,7 +173,7 @@ export const findUnusedPrivateSpecTypes = (spec: unknown): readonly SpecUnusedPr
       if (Array.isArray(regs)) {
         for (const reg of regs) {
           if (typeof (reg) === "object" && (reg) !== null && !Array.isArray(reg)) {
-            collectTypeIdents(((reg as Record<string, unknown>)).type, liveTypes);
+            collectTypeStringIdents(((reg as Record<string, unknown>)).type, liveTypes);
           }
         }
       }
@@ -491,9 +189,9 @@ export const findUnusedPrivateSpecTypes = (spec: unknown): readonly SpecUnusedPr
           const isRoot = (cRec.export !== false) || cName.startsWith("_");
           const valDeps = new Set<string>();
           const typeDeps = new Set<string>();
-          collectTypeIdents(cRec.type, typeDeps);
+          collectTypeStringIdents(cRec.type, typeDeps);
           if (Object.hasOwn(cRec, "value")) {
-            collectExprRefs(cRec.value, valDeps, typeDeps);
+            collectSpecExprRefs(cRec.value, valDeps, typeDeps);
           }
           valDeps.delete(cName);
           if (isRoot) {
@@ -569,7 +267,7 @@ export const findUnusedPrivateSpecTypes = (spec: unknown): readonly SpecUnusedPr
   const stmts = rec.statements;
   if (Array.isArray(stmts)) {
     for (const st of stmts) {
-      collectExprRefs(st, liveVals, liveTypes);
+      collectSpecExprRefs(st, liveVals, liveTypes);
     }
   }
   const theorems = rec.theorems;
@@ -578,8 +276,8 @@ export const findUnusedPrivateSpecTypes = (spec: unknown): readonly SpecUnusedPr
       if (typeof (thm) === "object" && (thm) !== null && !Array.isArray(thm)) {
         {
           const thmRec = thm as Record<string, unknown>;
-          collectExprRefs(thmRec.goal, liveVals, liveTypes);
-          collectExprRefs(thmRec.spec, liveVals, liveTypes);
+          collectSpecExprRefs(thmRec.goal, liveVals, liveTypes);
+          collectSpecExprRefs(thmRec.spec, liveVals, liveTypes);
         }
       }
     }

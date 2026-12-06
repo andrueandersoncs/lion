@@ -7,7 +7,7 @@
 
 import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, parseCookieValue } from "../../cli/src/admission.ts";
@@ -42,7 +42,6 @@ export interface OpsAutonomyState {
   readonly mergeSweepIntervalMin: number;
   readonly researchIntervalMin: number;
   readonly selfEvalIntervalMin?: number | undefined;
-  readonly workerRunFilter: string;
 }
 
 export interface OpsDraftState {
@@ -89,7 +88,6 @@ export interface OpsDraftState {
   readonly workerOnce: boolean;
   readonly workerRunner: "agy" | "lion";
   readonly workerStrictProcedure: boolean;
-  readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
   readonly workerVerifyGate: boolean;
   readonly workerWatch: boolean;
@@ -148,33 +146,63 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
-/** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion, deduplicated across Vitest workers via SHA-256 content-hash + @lionlang/core source-hash single-flight cache unless force=true. */
-export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
-  const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
-  const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const fBytes = readFileSync(fPath, "utf8");
-  const tBytes = readFileSync(tPath, "utf8");
-  const coreHash = computeCoreVerifierFingerprint(repoRoot);
-  const formalRes = runCachedOpsProofProgram(fBytes, (() => Effect.runSync(run(JSON.parse(fBytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
-  const tlaRes = runCachedOpsProofProgram(tBytes, (() => Effect.runSync(run(JSON.parse(tBytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
-  return formalRes.concat(tlaRes);
+/** Discovers Mission Control's root formal-spec.lion.json, tla-model.lion.json, and all modular proof shards under packages/metrics/ops/proofs/*.lion.json in deterministic sorted order so new proofs avoid append-only monolith contention. */
+export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly string[] => {
+  const paths = [resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json"), resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json")];
+  const proofsDir = resolveLionProgramPath(repoRoot, "packages/metrics/ops/proofs");
+  if (existsSync(proofsDir)) {
+    const shards = ((readdirSync(proofsDir)).filter(((entry: string) => entry.endsWith(".lion.json")))).sort();
+    for (const shard of shards) {
+      paths.push(join(proofsDir, shard));
+    }
+  }
+  return paths;
 };
 
-/** Non-blocking async variant of runOpsFormalVerification checking the cross-worker SHA-256 content-hash cache first (0ms hit with no subprocess) and otherwise running formal-spec.lion.json and tla-model.lion.json in a background bun worker process deduplicated per content-hash cacheKey. */
-export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
-  const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
-  const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const fBytes = readFileSync(fPath, "utf8");
-  const tBytes = readFileSync(tPath, "utf8");
+/** Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion, deduplicated across Vitest workers via SHA-256 content-hash + @lionlang/core source-hash single-flight cache unless force=true. */
+export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
+  const proofPaths = discoverOpsProofPaths(repoRoot);
   const coreHash = computeCoreVerifierFingerprint(repoRoot);
-  const fLookup = readCachedOpsProofProgram(fBytes, repoRoot, { coreHash, force });
-  const tLookup = readCachedOpsProofProgram(tBytes, repoRoot, { coreHash, force });
-  if (!(force) && fLookup.hit && tLookup.hit && (fLookup.results !== undefined) && (tLookup.results !== undefined)) {
-    return fLookup.results.concat(tLookup.results);
+  const combined = [] as OpsProofCheckResult[];
+  for (const proofPath of proofPaths) {
+    {
+      const bytes = readFileSync(proofPath, "utf8");
+      const res = runCachedOpsProofProgram(bytes, (() => Effect.runSync(run(JSON.parse(bytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
+      for (const item of res) {
+        combined.push(item);
+      }
+    }
   }
-  const cacheKey = `${fLookup.cacheKey}|${tLookup.cacheKey}`;
+  return combined;
+};
+
+/** Non-blocking async variant of runOpsFormalVerification checking the cross-worker SHA-256 content-hash cache first across root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards (0ms hit with no subprocess) and otherwise running in a background bun worker process deduplicated per content-hash cacheKey. */
+export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
+  const proofPaths = discoverOpsProofPaths(repoRoot);
+  const coreHash = computeCoreVerifierFingerprint(repoRoot);
+  const cacheKeys = [] as string[];
+  const cachedCombined = [] as OpsProofCheckResult[];
+  let allHit: boolean = !(force);
+  for (const proofPath of proofPaths) {
+    {
+      const bytes = readFileSync(proofPath, "utf8");
+      const lookup = readCachedOpsProofProgram(bytes, repoRoot, { coreHash, force });
+      cacheKeys.push(lookup.cacheKey);
+      if (allHit && lookup.hit && (lookup.results !== undefined)) {
+        for (const item of lookup.results) {
+          cachedCombined.push(item);
+        }
+      } else {
+        allHit = false;
+      }
+    }
+  }
+  if (allHit) {
+    return cachedCombined;
+  }
+  const cacheKey = cacheKeys.join("|");
   const inFlight = INFLIGHT_PROOF_RUNS.get(cacheKey);
   if (!(force) && (inFlight !== undefined)) {
     return await inFlight;
@@ -581,14 +609,11 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
   return { responseTab, showToast };
 };
 
-/** Builds CLI arguments for spawning a managed Mission Control worker subprocess. */
-export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, conc: string, storePath: string | undefined, isRunTask: boolean): string[] => {
+/** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
+export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
   const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
-  }
-  if (explicitTask.length > 0) {
-    cmdArgs.push("--task", explicitTask);
   }
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");
@@ -596,25 +621,10 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, co
   if (d.workerVerifyGate === false) {
     cmdArgs.push("--no-default-validate");
   }
-  if (d.workerWatch && !(isRunTask)) {
+  if (d.workerWatch) {
     cmdArgs.push("--watch");
-  } else if (d.workerOnce || isRunTask) {
+  } else if (d.workerOnce) {
     cmdArgs.push("--once");
-  }
-  if (d.workerDrainMerge === false) {
-    cmdArgs.push("--no-drain-merge-queue");
-  }
-  return cmdArgs;
-};
-
-/** Builds CLI arguments for spawning a single-task retry worker subprocess. */
-export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-  if (storePath !== undefined) {
-    cmdArgs.push("--store", storePath);
-  }
-  if (d.workerStrictProcedure) {
-    cmdArgs.push("--strict-procedure");
   }
   if (d.workerDrainMerge === false) {
     cmdArgs.push("--no-drain-merge-queue");
@@ -690,19 +700,11 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
   return { corsHeaderOrigin, isDocRoot, verdict };
 };
 
-/** Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop. */
-export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined, workerRunFilter: string = ""): string[] => {
-  const explicitTask = ((d.workerTaskFilter ?? "")).trim();
-  const rf = workerRunFilter.trim();
+/** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
   const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
-  }
-  if (rf.length > 0) {
-    cmdArgs.push("--run", rf);
-  }
-  if (explicitTask.length > 0) {
-    cmdArgs.push("--task", explicitTask);
   }
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");

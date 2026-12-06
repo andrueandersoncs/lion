@@ -24,7 +24,6 @@
  * - [prove] shouldRunScheduledSelfEval never triggers when disabled, overlapping, unchanged since last eval, or before interval elapses (proved: true, proof/valid?: true)
  * - [prove] detectEvalRegression never flags flat or improved scores and never fires without a positive baseline (proved: true, proof/valid?: true)
  * - [prove] classifyWorkTaskLane maps urgent fixes to 0, roadmap tasks to 1, and followup tasks to 2 (proved: true, proof/valid?: true)
- * - [prove] computeWorkTaskRank prioritizes urgent first and guarantees mutual anti-starvation between roadmap and followup lanes (proved: true, proof/valid?: true)
  * - [prove] shouldAcceptFollowupEnqueue rejects chains at/above maxDepth or near-duplicates at/above maxOverlapPct (proved: true, proof/valid?: true)
  * - [prove] shouldAutoCompactSharedDb never compacts during active writes, inside cooldown, or below both thresholds (proved: true, proof/valid?: true)
  * - [prove] shouldBroadcastTabUpdate never broadcasts with zero clients or when neither tab fingerprint nor UI state changed (proved: true, proof/valid?: true)
@@ -33,6 +32,10 @@
  * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
  * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
  * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
+ * - [prove] workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked, quarantined, and done rows (proved: true, proof/valid?: true)
+ * - [prove] computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows (proved: true, proof/valid?: true)
+ * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
+ * - [prove] detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -43,7 +46,9 @@ export type OpsQaMismatchKind = "none" | "wrong_intent" | "mental_model_gap" | "
 
 export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle"];
+export type OpsTaskLane = "urgent" | "roadmap" | "followup";
+
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -197,7 +202,7 @@ export const shouldRunScheduledSelfEval = (intervalMin: number, runningEvalCount
 export const detectEvalRegression = (prevScoreBps: number, currScoreBps: number, toleranceBps: number): boolean =>
   (prevScoreBps > 0) && (toleranceBps >= 0) && ((currScoreBps + toleranceBps) < prevScoreBps);
 
-/** Classifies a work/task ID into scheduling lanes: 0 = urgent repair (fix-eval-regression-*, fix-ceiling-*, reconcile-*), 1 = roadmap feature work (res-* and general tasks), 2 = maintenance followup (followup-*). */
+/** Classifies a work/task ID into UI display badge categories: 0 = urgent repair (fix-eval-regression-*, fix-ceiling-*, reconcile-*), 1 = roadmap feature work (res-* and general tasks), 2 = maintenance followup (followup-*). Used for Mission Control badges only; queue execution order is strictly oldest-first FIFO. */
 export const classifyWorkTaskLane = (taskId: string): number => {
   if ((taskId).startsWith("fix-eval-regression-") || (taskId).startsWith("fix-ceiling-") || (taskId).startsWith("reconcile-")) {
     return 0;
@@ -206,26 +211,6 @@ export const classifyWorkTaskLane = (taskId: string): number => {
     return 2;
   }
   return 1;
-};
-
-/** Computes weighted fair-share scheduling rank (lower runs first): urgent repairs (lane 0) always rank 0, roadmap work (lane 1) strictly beats followup maintenance (lane 2) whenever followup streak >= maxConsecutiveFollowups or roadmap quota not yet met, and maintenance gets a bounded turn after roadmapQuota consecutive roadmap completions. */
-export const computeWorkTaskRank = (lane: number, recentRoadmapDone: number, roadmapQuota: number, recentFollowupDone: number, maxConsecutiveFollowups: number): number => {
-  if (lane <= 0) {
-    return 0;
-  }
-  if ((lane === 1) && ((recentFollowupDone >= maxConsecutiveFollowups) || (recentRoadmapDone < roadmapQuota))) {
-    return 1;
-  }
-  if (lane === 1) {
-    return 2;
-  }
-  if (recentFollowupDone >= maxConsecutiveFollowups) {
-    return 3;
-  }
-  if (recentRoadmapDone >= roadmapQuota) {
-    return 1;
-  }
-  return 2;
 };
 
 /** Fail-closed guard for FOLLOWUP: task enqueueing: rejects recursive chains at/above maxDepth and near-duplicate open tasks at/above maxOverlapPct. */
@@ -320,3 +305,50 @@ export const computeAutonomyRatePct = (autoDoneCount: number, totalLandedCount: 
   const clamped = autoDoneCount < 0 ? 0 : (autoDoneCount > totalLandedCount ? totalLandedCount : autoDoneCount);
   return Math.floor(((clamped * 100) / totalLandedCount));
 };
+
+/** Maps a numeric scheduling lane (0 = urgent, 1 = roadmap, 2 = followup) to its canonical Mission Control lane badge label. */
+export const workTaskLaneLabel = (lane: number): OpsTaskLane => {
+  if (lane <= 0) {
+    return "urgent";
+  }
+  if (lane === 1) {
+    return "roadmap";
+  }
+  return "followup";
+};
+
+/** Maps a numeric scheduling lane (0 = urgent, 1 = roadmap, 2 = followup) to its deterministic @lionlang/ui semantic badge tone. */
+export const workTaskLaneTone = (lane: number): OpsTone => {
+  if (lane <= 0) {
+    return "error";
+  }
+  if (lane === 1) {
+    return "accent";
+  }
+  return "muted";
+};
+
+/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = quarantined, 4 = done/other. */
+export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasExpiredLease: boolean): number => {
+  if ((status === "awaiting_qa") || (status === "merging") || ((status === "claimed") && !(isClaimable) && !(hasExpiredLease))) {
+    return 0;
+  }
+  if (isClaimable) {
+    return 1;
+  }
+  if (status === "open") {
+    return 2;
+  }
+  if (status === "quarantined") {
+    return 3;
+  }
+  return 4;
+};
+
+/** Computes a deterministic integer half-up rounded rolling-window mean in basis points (0..10000); returns 0 when sumBps <= 0 or count <= 0. */
+export const computeRollingBaselineBps = (sumBps: number, count: number): number =>
+  (count <= 0) || (sumBps <= 0) ? 0 : Math.floor(((sumBps + Math.floor((count / 2))) / count));
+
+/** Noise-resistant proc-eval regression detector: requires a basis-point drop below rollingBaselineBps beyond toleranceBps, positive thresholds, at least one new failure (preventing stagnant repeat alarms), AND either a multi-failure burst (newFailures >= minNewFailures) or a sustained rolling-window drop (consecutiveDrops >= minConsecutiveDrops). */
+export const detectProcEvalRegression = (rollingBaselineBps: number, currPassBps: number, toleranceBps: number, newFailures: number, minNewFailures: number, consecutiveDrops: number, minConsecutiveDrops: number): boolean =>
+  detectEvalRegression(rollingBaselineBps, currPassBps, toleranceBps) && (minNewFailures > 0) && (minConsecutiveDrops > 0) && (newFailures > 0) && ((newFailures >= minNewFailures) || (consecutiveDrops >= minConsecutiveDrops));

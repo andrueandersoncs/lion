@@ -121,6 +121,14 @@
       "target": "packages/cli/src/admission-kernel.ts"
     },
     {
+      "spec": "specs/cli/agent-coord-kernel.lion.json",
+      "target": "packages/cli/src/agent-coord-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/agent-coord-sqlite.lion.json",
+      "target": "packages/cli/src/agent-coord-sqlite.ts"
+    },
+    {
       "spec": "specs/cli/arch-commands.lion.json",
       "target": "packages/cli/src/arch-commands.ts"
     },
@@ -1465,6 +1473,10 @@
       "target": "packages/metrics/src/policy.ts"
     },
     {
+      "spec": "specs/metrics/policy-agent-hook-schema.lion.json",
+      "target": "packages/metrics/src/policy/agent-hook-schema.ts"
+    },
+    {
       "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
       "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
     },
@@ -1861,12 +1873,20 @@
       "target": "packages/metrics/src/semantic-merge-engines.ts"
     },
     {
+      "spec": "specs/metrics/shared-merge-lock.lion.json",
+      "target": "packages/metrics/src/shared-merge-lock.ts"
+    },
+    {
       "spec": "specs/metrics/skill-eval.lion.json",
       "target": "packages/metrics/src/skill-eval.ts"
     },
     {
       "spec": "specs/metrics/spec-dsl-hints.lion.json",
       "target": "packages/metrics/src/spec-dsl-hints.ts"
+    },
+    {
+      "spec": "specs/metrics/spec-expr-refs.lion.json",
+      "target": "packages/metrics/src/spec-expr-refs.ts"
     },
     {
       "spec": "specs/metrics/spec-grammar-helpers.lion.json",
@@ -1915,6 +1935,14 @@
     {
       "spec": "specs/metrics/turbo-test-deps-kernel.lion.json",
       "target": "packages/metrics/src/turbo-test-deps-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/universal-json-merge-kernel.lion.json",
+      "target": "packages/metrics/src/universal-json-merge-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/universal-json-merge.lion.json",
+      "target": "packages/metrics/src/universal-json-merge.ts"
     },
     {
       "spec": "specs/metrics/variants.lion.json",
@@ -2460,6 +2488,8 @@
     "packages/agent/src/workflow-compiler-kernel.ts",
     "packages/agent/src/workflow-compiler.ts",
     "packages/cli/src/admission-kernel.ts",
+    "packages/cli/src/agent-coord-kernel.ts",
+    "packages/cli/src/agent-coord-sqlite.ts",
     "packages/cli/src/arch-commands.ts",
     "packages/cli/src/arch-diff-kernel.ts",
     "packages/cli/src/arch-diff.ts",
@@ -2796,6 +2826,7 @@
     "packages/metrics/src/policy-extensions.ts",
     "packages/metrics/src/policy-types.ts",
     "packages/metrics/src/policy.ts",
+    "packages/metrics/src/policy/agent-hook-schema.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/component-boundaries.ts",
@@ -2895,8 +2926,10 @@
     "packages/metrics/src/salesworlds.ts",
     "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
+    "packages/metrics/src/shared-merge-lock.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
+    "packages/metrics/src/spec-expr-refs.ts",
     "packages/metrics/src/spec-grammar-helpers.ts",
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift-helpers.ts",
@@ -2909,6 +2942,8 @@
     "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/turbo-test-deps-kernel.ts",
+    "packages/metrics/src/universal-json-merge-kernel.ts",
+    "packages/metrics/src/universal-json-merge.ts",
     "packages/metrics/src/variants.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/vocabulary-kernel.ts",

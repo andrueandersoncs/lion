@@ -161,6 +161,13 @@
           <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">merge-queue</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/automatic-cross-agent-coordination.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Hook-Enforced Cross-Agent Coordination: Automatic Presence, Live Peer Briefings, and Sub-10ms Edit Locks</h2>
+          <p class="blog-card-summary">How Lion replaced voluntary AGENTS.md coordination rules with formally verified lifecycle hooks over a fast ACID SQLite index inside lion-project.sqlite — unifying Antigravity, Claude Code, Codex, autonomous workers, and Mission Control with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">hooks</span><span class="blog-tag">coordination</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/columnar-prolly-spine-compression.html">
           <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">27.8x Smaller Prolly &amp; LsmSpine Blocks with Version-Tagged Columnar Compression</h2>
@@ -168,11 +175,46 @@
           <div class="blog-tags"><span class="blog-tag">storage</span><span class="blog-tag">prolly</span><span class="blog-tag">lsm-spine</span><span class="blog-tag">compression</span><span class="blog-tag">duckdb</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/dogfood-agent-resilience-and-self-repair.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Fixing Three Dogfood Worker Failure Classes Behind Lion&#39;s Self-Eval Regressions</h2>
+          <p class="blog-card-summary">Kernel-verified Agy format-repair context preservation, 8x parallel-wave max_tool_steps scaling with proactive 75% warnings, and handoff-preserving worker self-repair resolve both 15f91642 and 0a4f09e0 proc-eval regressions with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">dogfooding</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">evals</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/fifo-generic-work-queue.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Eliminating Alphabetical Starvation: Oldest-First FIFO Queues &amp; Purely Generic Workers</h2>
+          <p class="blog-card-summary">Replaced lexical taskId queue sorting with a formally proved oldest-first FIFO comparator (created_at ASC, taskId tie-break) and removed over 1,300 spec/UI lines of task- and run-specific worker filter plumbing across @lionlang/metrics and Mission Control, backed by Lion SMT proofs, TLA+ fairness/liveness/negative-BMC checks, and permanent policy guards.</p>
+          <div class="blog-tags"><span class="blog-tag">work-queue</span><span class="blog-tag">fifo</span><span class="blog-tag">tla+</span><span class="blog-tag">formal-verification</span><span class="blog-tag">mission-control</span><span class="blog-tag">simplification</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/gradual-enrichment-dynamic-documents.html">
           <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Gradual Enrichment Dynamic Documents: Turning Freeform Notes into Verified Lion Facts</h2>
           <p class="blog-card-summary">Potluck-inspired gradual enrichment in @lionlang/ui and @lionlang/repl: live pattern searches extract editable structured fact suggestions with a formally verified ambiguity gate (0 @lionlang/core LOC), live inline computed annotations, and exact deterministic Lion JSON compilation.</p>
           <div class="blog-tags"><span class="blog-tag">ui</span><span class="blog-tag">repl</span><span class="blog-tag">moldable-ux</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/lion-agent-cli-context-and-step-preservation.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Dogfooding @lionlang/agent Live: Eliminating CLI Compaction Amnesia and Landing Real PRs via --runner lion</h2>
+          <p class="blog-card-summary">Live dogfooding of `bun run worker --runner lion` exposed Turn-2 compaction amnesia (4,000-token threshold compaction + dropped compactionSummary/toolCalls/memory + stub summarize) and a 100-tool-call parallel-wave ceiling. Fixing the full failure class with frontier overflow-only compaction, lossless CLI prompt rendering, 3 kernel-proved bounds, and TLA+ safety/negative-BMC checks took `--runner lion` from 2-turn amnesia to landing a verified 3-file commit (`8a848dba`) onto `main` in 33 turns for $0.49.</p>
+          <div class="blog-tags"><span class="blog-tag">agent</span><span class="blog-tag">dogfooding</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/ops-control-plane-ceiling-split.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Restoring Tooling-File Ceiling Headroom Across Mission Control Tests, Merge Queue, and Spec Lift</h2>
+          <p class="blog-card-summary">Splitting packages/metrics/src/tests/ops-control-plane.test.ts (994 -&gt; 284 LOC) into cohesive fixture, kernel/UI, and live-server test suites restores &gt;480 LOC of headroom below the 1,000-line tooling ceiling while verifying packages/metrics/src/merge-queue-cli.ts (640 LOC) and packages/metrics/src/spec-lift.ts (726 LOC) stay well below 850 LOC with zero @lionlang/core or host-LOC growth.</p>
+          <div class="blog-tags"><span class="blog-tag">metrics</span><span class="blog-tag">testing</span><span class="blog-tag">policy</span><span class="blog-tag">mission-control</span><span class="blog-tag">modularity</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/ops-eval-window-and-m-friction.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Noise-Resistant Rolling-Window Self-Eval Regression Detection and Eliminating Top M-Task Worker Bounces</h2>
+          <p class="blog-card-summary">Live Mission Control dogfooding eliminated single-failure proc-eval false alarms via formally proved rolling-window/multi-failure detectProcEvalRegression (preserving 50 bps single-run Pareto quality sensitivity) and fixed the top M-task bounce causes from work/friction_event: 40.6% compound-command misattribution, 49 Biome formatting bounces, and Spec DSL traps — with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">self-eval</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/ops-proof-cache-and-ast-union-merge.html">
@@ -236,6 +278,20 @@
           <h2 class="blog-card-title">One Unified Queue, Selective Live QA, and Measurable Intent Alignment in Lion Mission Control</h2>
           <p class="blog-card-summary">Lion Mission Control collapses the separate Merge tab into one unified Work Queue lifecycle (open -&gt; claimed -&gt; landing -&gt; awaiting_qa -&gt; done) where only UI, user-facing, and CLI changes pause for live QA while internal tasks auto-complete on merge — paired with formally verified, conductor-only Intent Alignment &amp; Autonomy metrics and living User Principles injected into every worker.</p>
           <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">alignment</span><span class="blog-tag">qa</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">autonomy</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/unified-spec-expr-ref-walker.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Deleting 520 Lines of Duplicated AST Walkers: One Kernel-Verified Spec Reference Collector</h2>
+          <p class="blog-card-summary">Consolidating three drifted Lion spec expression reference walkers onto a single shared spec helper (specs/metrics/spec-expr-refs.lion.json) closes five AST-drift follow-ups at once, cuts 520 net TS lines, and adds 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">specs</span><span class="blog-tag">policy</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">simplification</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/universal-lion-json-merge-and-lock-sync.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Universal Commutative Lion/JSON 3-Way AST Merge, Modular Proof Shards, and Shared Merge-Lock Coordination</h2>
+          <p class="blog-card-summary">Instead of adding per-filename merge rules one conflict at a time, Lion now ships one formally verified, commutative, fail-closed 3-way structural AST merger covering all *.lion.json and non-generated *.json files repo-wide, auto-discovers modular proof shards under packages/metrics/ops/proofs/, coordinates bun run merge-main with the shared &lt;storePath&gt;.merge.lock used by merge-queue, and codifies structural class-eliminating solutions in AGENTS.md.</p>
+          <div class="blog-tags"><span class="blog-tag">merge-driver</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">mission-control</span><span class="blog-tag">architecture</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/wal-relation-arity-evolution-guard.html">

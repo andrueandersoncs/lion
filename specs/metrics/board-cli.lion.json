@@ -140,6 +140,40 @@
         ],
         [
           "if",
+          ["number/greaterThan", [".", [".", "snap", "presence"], "length"], 0],
+          [
+            "block",
+            [".call", "lines", "push", ["quote", "  Active agents:"]],
+            [
+              "for-of",
+              "p",
+              [".call", [".", "snap", "presence"], "slice", 0, 12],
+              [
+                "block",
+                [
+                  ".call",
+                  "lines",
+                  "push",
+                  [
+                    "template",
+                    ["quote", "    "],
+                    [".", "p", "agentId"],
+                    ["quote", " ["],
+                    [".", "p", "role"],
+                    ["quote", " · "],
+                    [".", "p", "status"],
+                    ["quote", " · #"],
+                    [".", "p", "channel"],
+                    ["quote", "]"],
+                    ["cond", [["number/greaterThan", [".", [".", "p", "taskId"], "length"], 0], ["template", ["quote", ": "], [".", "p", "taskId"]]], ["else", ["quote", ""]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
           [
             ".call",
             [
@@ -1064,6 +1098,35 @@
               ]
             ],
             [
+              "try",
+              [
+                "begin",
+                ["define", "coord", ["readCoordSnapshot", "resolved"]],
+                ["define", "otherPeers", [".call", [".", "coord", "sessions"], "filter", ["lambda", ["p"], ["and", ["!=", [".", "p", "agentId"], "agentId"], ["!=", [".", "p", "agentId"], ["template", ["quote", "worker:"], "agentId"]]]]]],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "otherPeers", "length"], 0],
+                  [
+                    "begin",
+                    [".call", "lines", "push", ["template", ["quote", "Active peer sessions ("], [".", "otherPeers", "length"], ["quote", "):"]]],
+                    [
+                      "for-of",
+                      "p",
+                      [".call", "otherPeers", "slice", 0, 8],
+                      [
+                        "begin",
+                        ["define", "pLocks", [".call", [".call", [".", "coord", "locks"], "filter", ["lambda", ["l"], ["=", [".", "l", "agentId"], [".", "p", "agentId"]]]], "map", ["lambda", ["l"], [".", "l", "path"]]]],
+                        ["define", "lockTxt", ["cond", [["number/greaterThan", [".", "pLocks", "length"], 0], ["template", ["quote", " | locks: "], [".call", [".call", "pLocks", "slice", 0, 4], "join", ["quote", ", "]]]], ["else", ["quote", ""]]]],
+                        [".call", "lines", "push", ["template", ["quote", "- "], [".", "p", "agentId"], ["quote", " ["], [".", "p", "host"], ["quote", ", branch="], [".", "p", "branch"], ["quote", "]"], ["cond", [["number/greaterThan", [".", [".", "p", "intent"], "length"], 0], ["template", ["quote", ": "], [".", "p", "intent"]]], ["else", ["quote", ""]]], "lockTxt"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "_coordBriefErr",
+              ["begin"]
+            ],
+            [
               "return",
               [
                 "template",
@@ -1614,6 +1677,27 @@
                 ]
               ]
             ],
+            ["let", "statusSnap", "snap"],
+            [
+              "try",
+              [
+                "begin",
+                ["define", "coord", ["readCoordSnapshot", "resolvedStore"]],
+                ["define", "merged", ["mergeCoordSessionsIntoPresence", [".", "snap", "presence"], [".", "coord", "sessions"]]],
+                [
+                  "set!",
+                  "statusSnap",
+                  [
+                    "object/spread",
+                    ["...", "snap"],
+                    ["prop", "presence", [".", "merged", "presence"]],
+                    ["prop", "stats", ["object/spread", ["...", [".", "snap", "stats"]], ["prop", "activeAgents", [".", "merged", "activeAgents"]]]]
+                  ]
+                ]
+              ],
+              "_statusCoordErr",
+              ["begin"]
+            ],
             [
               "if",
               [
@@ -1643,7 +1727,7 @@
                         "JSON"
                       ],
                       "stringify",
-                      "snap",
+                      "statusSnap",
                       [
                         "null"
                       ],
@@ -1671,7 +1755,7 @@
                   "write",
                   [
                     "formatBoardStatusHuman",
-                    "snap"
+                    "statusSnap"
                   ]
                 ]
               ]
@@ -2520,6 +2604,29 @@
               ]
             ],
             [
+              "if",
+              [".", "res", "ok"],
+              [
+                "try",
+                [
+                  "recordCoordBoardFeedMessage",
+                  "resolvedStore",
+                  {
+                    "author": "author",
+                    "body": "body",
+                    "channel": ["??", [".", "options", "channel"], ["quote", "general"]],
+                    "kind": ["??", [".", "options", "kind"], ["quote", "note"]],
+                    "mentions": [".", "options", "mentions"],
+                    "msgId": ["??", [".", "res", "messageId"], ["template", ["quote", "msg-"], [".call", ["global", "Date"], "now"]]],
+                    "path": ["??", [".", "options", "path"], ["quote", ""]],
+                    "taskId": ["??", [".", "options", "taskId"], ["quote", ""]]
+                  }
+                ],
+                "_postFeedErr",
+                ["begin"]
+              ]
+            ],
+            [
               ".call",
               [
                 ".",
@@ -2748,6 +2855,11 @@
               ]
             ],
             [
+              "if",
+              [".", "res", "ok"],
+              ["try", ["ackCoordBoardFeedMessage", "resolvedStore", "msgId", "agentId"], "_ackFeedErr", ["begin"]]
+            ],
+            [
               ".call",
               [
                 ".",
@@ -2962,6 +3074,11 @@
                   ]
                 ]
               ]
+            ],
+            [
+              "if",
+              [".", "res", "ok"],
+              ["try", ["resolveCoordBoardFeedMessage", "resolvedStore", "msgId"], "_resFeedErr", ["begin"]]
             ],
             [
               ".call",
@@ -3670,6 +3787,17 @@
       "from": "../../agent/src/board-sqlite.ts",
       "names": [
         "createSqliteSharedBoard"
+      ]
+    },
+    {
+      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "names": [
+        "ackCoordBoardFeedMessage",
+        "mergeCoordSessionsIntoPresence",
+        "readCoordSnapshot",
+        "recordCoordBoardFeedMessage",
+        "resolveCoordBoardFeedMessage"
       ]
     },
     {

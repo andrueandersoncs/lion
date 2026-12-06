@@ -2417,6 +2417,13 @@
       "typeNames": [
         "SemanticMergeResult"
       ]
+    },
+    {
+      "from": "./universal-json-merge.ts",
+      "names": [
+        "isUniversalLionJsonPath as isUniversalLionJsonPathImpl",
+        "mergeUniversalLionJson as mergeUniversalLionJsonImpl"
+      ]
     }
   ],
   "reExports": [
@@ -2611,6 +2618,18 @@
       "name": "mergePackageJsonExports",
       "runtimeOnly": true,
       "value": "mergePackageJsonExportsImpl"
+    },
+    {
+      "export": true,
+      "name": "isUniversalLionJsonPath",
+      "runtimeOnly": true,
+      "value": "isUniversalLionJsonPathImpl"
+    },
+    {
+      "export": true,
+      "name": "mergeUniversalLionJson",
+      "runtimeOnly": true,
+      "value": "mergeUniversalLionJsonImpl"
     },
     {
       "export": true,
@@ -2983,6 +3002,38 @@
           "name": [
             "quote",
             "ops-proof-programs"
+          ]
+        },
+        {
+          "gitattributesPatterns": [
+            "array/make",
+            [
+              "quote",
+              "*.lion.json"
+            ],
+            [
+              "quote",
+              "*.json"
+            ]
+          ],
+          "match": "isUniversalLionJsonPath",
+          "merge": [
+            "lambda",
+            [
+              "base",
+              "ours",
+              "theirs"
+            ],
+            [
+              "mergeUniversalLionJson",
+              "base",
+              "ours",
+              "theirs"
+            ]
+          ],
+          "name": [
+            "quote",
+            "universal-lion-json"
           ]
         }
       ],

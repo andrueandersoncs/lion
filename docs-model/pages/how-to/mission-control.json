@@ -232,7 +232,7 @@
                   },
                   {
                     "boot": "Yes (change-gated)",
-                    "guard": "shouldRunScheduledSelfEval + detectEvalRegression (50 bps) · Proofs tab Run Self-Eval Now",
+                    "guard": "shouldRunScheduledSelfEval + detectEvalRegression (50 bps quality) + detectProcEvalRegression (3-run rolling window / >=2 failures) · Proofs tab Run Self-Eval Now",
                     "stage": "Self-improvement eval loop"
                   },
                   {

@@ -222,13 +222,14 @@ describe("autonomous conductor, git-ref auto-ff, worker auto-push & self-eval lo
     "parseWorkerArgs defaults autoPush=true for real drains and honors --no-auto-push opt-out",
     [slugArb, Schema.Boolean],
     ([runSlug, disablePush]) => {
-      const argv = ["--drain-merge-queue", "--run", runSlug];
+      const argv = ["--drain-merge-queue", "--prefix", runSlug];
       if (disablePush) {
         argv.push("--no-auto-push");
       }
       const parsed = parseWorkerArgs(argv);
       expect(parsed.drainMergeQueue).toBe(true);
       expect(parsed.autoPush).toBe(!disablePush);
+      expect(parsed.unknownFlags).toEqual([]);
     }
   );
 
