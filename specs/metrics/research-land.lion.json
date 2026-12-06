@@ -1,0 +1,180 @@
+{
+  "module": "metrics-research-land",
+  "target": "packages/metrics/src/research-land.ts",
+  "tier": "compiled-module",
+  "description": "Automatic speculative merge-queue landing and fail-closed post-merge branch cleanup for 12/12-verified research/auto/* branches.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./merge-queue-cli.ts",
+      "names": ["gitExec", "runGitSpeculativeMergeCycle"]
+    },
+    {
+      "from": "./merge-queue-recovery.ts",
+      "names": ["pruneMergedResearchBranches"]
+    },
+    {
+      "from": "./queue-cli.ts",
+      "names": ["withSharedQueueRetry"],
+      "typeNames": ["SharedQueueSessionHandle"]
+    },
+    {
+      "from": "./research-runner-kernel.ts",
+      "names": ["canAutoLandResearchBranch"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": ["enqueueMergeItem"]
+    }
+  ],
+  "types": {
+    "ResearchLandHook": "(ctx: { readonly branchName: string; readonly repoRoot: string; readonly storePath: string | undefined; readonly targetBranch: string }) => Promise<{ readonly branchDeleted?: boolean | undefined; readonly merged: boolean; readonly mergedSha?: string | undefined; readonly skippedBusy?: boolean | undefined }>"
+  },
+  "interfaces": {
+    "ResearchAutoLandOptions": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoLand?: boolean | undefined;\n  readonly baseSha: string;\n  readonly branchName: string;\n  readonly commitSha: string;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly ok: boolean;\n  readonly onQueued?: (() => void) | undefined;\n  readonly repoRoot: string;\n  readonly runId: string;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n}",
+    "ResearchAutoLandResult": "{\n  readonly branchDeleted: boolean;\n  readonly merged: boolean;\n  readonly mergedSha: string | undefined;\n  readonly mergeQueued: boolean;\n}",
+    "ResearchBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"merged\" | \"pending\" | \"queued-merge\";\n}"
+  },
+  "constants": [],
+  "functions": [
+    {
+      "name": "inspectResearchBranchDetail",
+      "export": true,
+      "doc": "Computes commits ahead of main and lifecycle status (merged, queued-merge, or pending) for one local research/auto/* branch.",
+      "params": [
+        ["repoRoot", "string"],
+        ["branch", "string"],
+        ["isQueued", "boolean"]
+      ],
+      "returns": "ResearchBranchDetail",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cntRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", ["quote", "main.."], "branch"]]]],
+        ["define", "parsed", ["if", [".", "cntRes", "ok"], [".call", ["global", "Number"], "parseInt", [".call", [".", "cntRes", "stdout"], "trim"], 10], 0]],
+        ["define", "ahead", ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsed"], ["number/greaterThan", "parsed", 0]], "parsed", 0]],
+        ["define", "status", ["as", ["if", ["=", "ahead", 0], ["quote", "merged"], ["if", "isQueued", ["quote", "queued-merge"], ["quote", "pending"]]], "\"merged\" | \"pending\" | \"queued-merge\""]],
+        ["return", { "ahead": "ahead", "branch": "branch", "status": "status" }]
+      ]
+    },
+    {
+      "name": "resolveResearchTargetBranch",
+      "export": true,
+      "doc": "Resolves the landing target branch for a research worktree (explicit override, main when refs/heads/main exists, else current branch).",
+      "params": [
+        ["repoRoot", "string"],
+        ["explicitTarget", "string | undefined"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["!=", "explicitTarget", ["undefined"]], ["return", "explicitTarget"]],
+        ["if", [".", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["quote", "refs/heads/main"]]], "ok"], ["return", ["quote", "main"]]],
+        ["define", "headRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--abbrev-ref"], ["quote", "HEAD"]]]],
+        ["define", "headName", ["if", [".", "headRes", "ok"], [".call", [".", "headRes", "stdout"], "trim"], ["quote", ""]]],
+        ["return", ["if", ["and", ["!=", "headName", ["quote", "HEAD"]], ["number/greaterThan", [".", "headName", "length"], 0]], "headName", ["quote", "main"]]]
+      ]
+    },
+    {
+      "name": "autoLandVerifiedResearchBranch",
+      "export": true,
+      "async": true,
+      "doc": "Enqueues a 12/12-verified research/auto/* branch into the speculative merge queue, runs runGitSpeculativeMergeCycle onto targetBranch, and prunes the temporary local branch upon verified merge.",
+      "params": [
+        ["options", "ResearchAutoLandOptions"]
+      ],
+      "returns": "Promise<ResearchAutoLandResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "mergeQueued", false, "boolean"],
+        ["let", "merged", false, "boolean"],
+        ["let", "mergedSha", ["undefined"], "string | undefined"],
+        ["let", "branchDeleted", false, "boolean"],
+        [
+          "if",
+          ["not", ["and", [".", "options", "ok"], ["!=", [".", "options", "autoLand"], false], ["number/greaterThan", [".", [".", "options", "commitSha"], "length"], 0], ["canAutoLandResearchBranch", [".", "options", "allowAutoMergeToMain"], [".", "options", "ok"], [".", "options", "branchName"]]]],
+          ["return", { "branchDeleted": false, "merged": false, "mergedSha": ["undefined"], "mergeQueued": false }]
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "mqId", ["template", ["quote", "mq-res-"], [".", "options", "runId"]]],
+            ["ts/await", ["withSharedQueueRetry", [".", "options", "repoRoot"], [".", "options", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": [".", "options", "baseSha"], "branch": [".", "options", "branchName"], "epoch": 1, "headSha": [".", "options", "commitSha"], "id": "mqId", "status": ["quote", "queued"] }]]]]],
+            ["set!", "mergeQueued", true],
+            ["if", ["!=", [".", "options", "onQueued"], ["undefined"]], [".call", "options", "onQueued"]],
+            [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] 12/12 gates passed — auto-enqueued "], [".", "options", "branchName"], ["quote", " into speculative merge queue ("], "mqId", ["quote", "); landing onto "], [".", "options", "targetBranch"], ["quote", "...\n"]]],
+            [
+              "if",
+              ["!=", [".", "options", "landResearchBranch"], ["undefined"]],
+              [
+                "block",
+                ["define", "customLand", ["ts/await", [".call", "options", "landResearchBranch", { "branchName": [".", "options", "branchName"], "repoRoot": [".", "options", "repoRoot"], "storePath": [".", "options", "storePath"], "targetBranch": [".", "options", "targetBranch"] }]]],
+                ["set!", "merged", ["=", [".", "customLand", "merged"], true]],
+                ["set!", "mergedSha", [".", "customLand", "mergedSha"]],
+                ["set!", "branchDeleted", ["=", [".", "customLand", "branchDeleted"], true]]
+              ],
+              [
+                "block",
+                ["define", "skipDefaultVal", ["if", ["!=", [".", "options", "noDefaultMergeValidate"], ["undefined"]], [".", "options", "noDefaultMergeValidate"], ["not", ["existsSync", ["join", [".", "options", "repoRoot"], ["quote", "specs"]]]]]],
+                [
+                  "define",
+                  "cycleRep",
+                  [
+                    "ts/await",
+                    [
+                      "runGitSpeculativeMergeCycle",
+                      {
+                        "autoResolveConflicts": true,
+                        "branches": ["array/make", [".", "options", "branchName"]],
+                        "drainAll": true,
+                        "noDefaultValidate": "skipDefaultVal",
+                        "repoRoot": [".", "options", "repoRoot"],
+                        "storePath": [".", "options", "storePath"],
+                        "targetBranch": [".", "options", "targetBranch"],
+                        "useDb": true,
+                        "validateCmd": [".", "options", "mergeValidateCmd"]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["and", ["not", ["=", [".", "cycleRep", "skippedBusy"], true]], [".call", [".", [".", "cycleRep", "cycle"], "merged"], "some", ["lambda", [["m", "typeof cycleRep.cycle.merged[number]"]], ["=", [".", "m", "branch"], [".", "options", "branchName"]]]]],
+                  [
+                    "block",
+                    ["set!", "merged", true],
+                    ["set!", "mergedSha", [".", "cycleRep", "finalTargetSha"]],
+                    ["define", "prunedNow", ["pruneMergedResearchBranches", [".", "options", "repoRoot"], [".", "options", "targetBranch"]]],
+                    ["define", "stillExists", [".", ["gitExec", [".", "options", "repoRoot"], ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], [".", "options", "branchName"]]]], "ok"]],
+                    ["set!", "branchDeleted", ["or", ["not", "stillExists"], [".call", "prunedNow", "includes", [".", "options", "branchName"]]]],
+                    [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] auto-merged "], [".", "options", "branchName"], ["quote", " onto "], [".", "options", "targetBranch"], ["quote", " at "], [".call", ["??", "mergedSha", ["quote", ""]], "slice", 0, 8], ["quote", " (branchDeleted="], "branchDeleted", ["quote", ")\n"]]]
+                  ],
+                  [
+                    "if",
+                    ["=", [".", "cycleRep", "skippedBusy"], true],
+                    [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] merge-queue lock busy; "], [".", "options", "branchName"], ["quote", " stays queued for automatic drain onto "], [".", "options", "targetBranch"], ["quote", "\n"]]],
+                    [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] auto-merge deferred for "], [".", "options", "branchName"], ["quote", " (remains queued in merge-queue for inspection/retry)\n"]]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "mqErr",
+          [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] merge-queue auto-land warning: "], ["ts/call", ["global", "String"], "mqErr"], ["quote", "\n"]]]
+        ],
+        ["return", { "branchDeleted": "branchDeleted", "merged": "merged", "mergedSha": "mergedSha", "mergeQueued": "mergeQueued" }]
+      ]
+    }
+  ],
+  "theorems": []
+}

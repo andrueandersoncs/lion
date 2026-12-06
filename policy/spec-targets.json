@@ -1757,6 +1757,10 @@
       "target": "packages/metrics/src/research-frontier-kernel.ts"
     },
     {
+      "spec": "specs/metrics/research-land.lion.json",
+      "target": "packages/metrics/src/research-land.ts"
+    },
+    {
       "spec": "specs/metrics/research-ledger-kernel.lion.json",
       "target": "packages/metrics/src/research-ledger-kernel.ts"
     },
@@ -2825,6 +2829,7 @@
     "packages/metrics/src/research-budget-kernel.ts",
     "packages/metrics/src/research-execute.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
+    "packages/metrics/src/research-land.ts",
     "packages/metrics/src/research-ledger-kernel.ts",
     "packages/metrics/src/research-ledger.ts",
     "packages/metrics/src/research-promote-kernel.ts",

@@ -37,7 +37,7 @@
               {
                 "label": "Formal & TLA+ Checks",
                 "note": "Added 6 new proofs including human-only QA SMT & skip-QA negative BMC",
-                "value": "150/150 ok"
+                "value": "156/156 ok"
               },
               {
                 "label": "Mission Control Tabs",

@@ -7,6 +7,9 @@
  * - [prove] formatAutoBranchName yields a safety-verified branch for valid date+slug and rejects invalid inputs (proved: true, proof/valid?: true)
  * - [prove] clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial (proved: true, proof/valid?: true)
  * - [prove] evaluateRunnerCycleAllowance enforces per-run, daily, weekly, and yield circuit-breaker pause gates (proved: true, proof/valid?: true)
+ * - [prove] isResearchBranchCoveredByTarget never marks follow-up runs with report at merge-base or unlanded files as covered (proved: true, proof/valid?: true)
+ * - [prove] shouldPruneMergedResearchBranch fails closed on unsafe branches, active worktrees, and unmerged research runs (proved: true, proof/valid?: true)
+ * - [prove] selectResearchLandingPhase never reports merged or queued for failing runs and distinguishes merged, queued, and opt-out staged (proved: true, proof/valid?: true)
  */
 
 /** Fail-closed branch-isolation invariant: returns true iff targetBranch is strictly under research/auto/ without traversal or protected branch names (never executing directly on main/master regardless of allowAutoMergeToMain). */
@@ -16,6 +19,28 @@ export const assertBranchIsolatedSafety = (targetBranch: string, allowAutoMergeT
 /** Fail-closed 12-gate research auto-landing guard: permits automatic enqueue/landing onto main iff charter allowAutoMergeToMain is true, all 12 quality gates passed, and targetBranch satisfies strict research/auto/* isolation. */
 export const canAutoLandResearchBranch = (allowAutoMergeToMain: boolean, passedAllGates: boolean, targetBranch: string): boolean =>
   (allowAutoMergeToMain === true) && (passedAllGates === true) && assertBranchIsolatedSafety(targetBranch, allowAutoMergeToMain);
+
+/** Fail-closed coverage guard: a research/auto/<date>-<slug> branch is already covered on targetBranch iff branch isolation holds, report.md exists on targetBranch, report.md did NOT already exist at merge-base (preventing silent drops of follow-up runs on the same slug), and every newly added research/ file on the branch exists on targetBranch. */
+export const isResearchBranchCoveredByTarget = (isSafeResearchBranch: boolean, reportOnTarget: boolean, reportAtMergeBase: boolean, allAddedResearchFilesOnTarget: boolean): boolean =>
+  (isSafeResearchBranch === true) && (reportOnTarget === true) && (reportAtMergeBase === false) && (allAddedResearchFilesOnTarget === true);
+
+/** Fail-closed research branch cleanup guard: deletes a local research/auto/* branch iff strict branch isolation holds, no active worktree checks it out, and it is verified merged into targetBranch (ancestor) or strictly covered on targetBranch. */
+export const shouldPruneMergedResearchBranch = (isSafeResearchBranch: boolean, hasActiveWorktree: boolean, isMergedIntoTarget: boolean, isCoveredOnTarget: boolean): boolean =>
+  (isSafeResearchBranch === true) && (hasActiveWorktree === false) && ((isMergedIntoTarget === true) || (isCoveredOnTarget === true));
+
+/** Deterministically classifies the terminal lifecycle phase of an autonomous research run: failing runs always yield failed, verified merged runs yield merged, queued runs awaiting merge-queue drain yield queued, and explicit opt-out runs yield staged. */
+export const selectResearchLandingPhase = (ok: boolean, merged: boolean, mergeQueued: boolean): "failed" | "merged" | "queued" | "staged" => {
+  if (!(ok)) {
+    return "failed";
+  }
+  if (merged) {
+    return "merged";
+  }
+  if (mergeQueued) {
+    return "queued";
+  }
+  return "staged";
+};
 
 /** Formats a strictly isolated research/auto/<YYYYMMDD>-<slug> branch name, returning empty string when dateCompact or slug is empty or unsafe. */
 export const formatAutoBranchName = (dateCompact: string, slug: string): string => {

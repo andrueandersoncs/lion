@@ -87,6 +87,21 @@ export interface OpsCeilingCheckResult {
   readonly warningCount: number;
 }
 
+export interface OpsFrontierMatrixRow {
+  readonly counts: Readonly<Record<string, number>>;
+  readonly domain: string;
+  readonly total: number;
+}
+
+export interface OpsFrontierSummary {
+  readonly coveredNiches: number;
+  readonly domains: readonly string[];
+  readonly levels: readonly string[];
+  readonly rows: readonly OpsFrontierMatrixRow[];
+  readonly totalNiches: number;
+  readonly uncoveredNiches: number;
+}
+
 export const DEFAULT_CONDUCTOR_TTL_MS: number = 30_000;
 
 export const DEFAULT_SELF_EVAL_TOLERANCE_BPS: number = 50;
@@ -523,4 +538,79 @@ export const decideOpsScheduledResearchSpawn = (queuedInbox: number, uncoveredNi
   } else {
     return { "args": ["run", "research-runner", "execute", "--runner", researchRunner, "--model", researchModel], "kind": "research" };
   }
+};
+
+/** Reads the 9x6 MAP-Elites research frontier taxonomy matrix from research/frontier/taxonomy.json. */
+export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
+  const taxPath = join(repoRoot, "research/frontier/taxonomy.json");
+  const domains = [] as string[];
+  const levels = [] as string[];
+  const countsMap = new Map<string, number>();
+  if (existsSync(taxPath)) {
+    try {
+      {
+        const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
+        for (const form of tax) {
+          {
+            if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+              continue;
+            }
+            for (const atom of form.slice(1)) {
+              {
+                if (!(Array.isArray(atom))) {
+                  continue;
+                }
+                const rel = atom[0];
+                if (rel === "research_domain") {
+                  {
+                    const d = String(atom[1]);
+                    if (!(domains.includes(d))) {
+                      domains.push(d);
+                    }
+                  }
+                }
+                if (rel === "abstraction_level") {
+                  {
+                    const lv = String(atom[1]);
+                    if (!(levels.includes(lv))) {
+                      levels.push(lv);
+                    }
+                  }
+                }
+                if (rel === "explored_run") {
+                  {
+                    const k = `${String(atom[2])}::${String(atom[3])}`;
+                    countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (taxErr) {
+      undefined;
+    }
+  }
+  const rows = [] as OpsFrontierMatrixRow[];
+  let coveredNiches: number = 0;
+  for (const d of domains) {
+    {
+      const counts = {  } as Record<string, number>;
+      let total: number = 0;
+      for (const lv of levels) {
+        {
+          const c = countsMap.get(`${d}::${lv}`) ?? 0;
+          counts[lv] = c;
+          total += c;
+          if (c > 0) {
+            coveredNiches += 1;
+          }
+        }
+      }
+      rows.push({ counts, "domain": d, total });
+    }
+  }
+  const totalNiches = domains.length * levels.length;
+  return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };
 };

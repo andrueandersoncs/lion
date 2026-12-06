@@ -495,6 +495,7 @@ packages/metrics/src/report.ts merge=lion-generated
 packages/metrics/src/research-budget-kernel.ts merge=lion-generated
 packages/metrics/src/research-execute.ts merge=lion-generated
 packages/metrics/src/research-frontier-kernel.ts merge=lion-generated
+packages/metrics/src/research-land.ts merge=lion-generated
 packages/metrics/src/research-ledger-kernel.ts merge=lion-generated
 packages/metrics/src/research-ledger.ts merge=lion-generated
 packages/metrics/src/research-promote-kernel.ts merge=lion-generated

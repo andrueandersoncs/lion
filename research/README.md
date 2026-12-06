@@ -14,7 +14,7 @@ research/
   probes/      the Lion programs whose output is a source, and run.mjs to run them
     capabilities/  live executable boolean capability probes (<run>.json) evaluated at HEAD during replay (`live_lion_has`)
   frontier/    MAP-Elites coverage archive (`taxonomy.json`, 9 domains × 6 levels) and non-academic UX catalog (`ux-catalog.json`)
-  charter.json declarative nonstop-research charter (budgets, daily caps, domain weights, isolated level pools, `allowAutoMergeToMain: false`)
+  charter.json declarative nonstop-research charter (budgets, daily caps, domain weights, isolated level pools, `allowAutoMergeToMain: true`)
   inbox.json   human-curated drop-box for links, ideas, and topics to evaluate next
   checks.json  the standing questions, asked after every batch
   runs/<run>/  each run's report.md and page.json; readers/ keeps what subagents returned
