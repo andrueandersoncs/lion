@@ -114,7 +114,71 @@ export const serializeYaml = (value: unknown, indent = 0): string => {
 };
 
 const parseYamlScalar = (raw: string): unknown => {
-  const trimmed = raw.trim();
+  const trimmed = (raw.trim()).replace(/\s+#[^"']*$/, "");
+  if (trimmed.startsWith("[") && trimmed.endsWith("]") && (trimmed.length > 2)) {
+    {
+      const inner = (trimmed.slice(1, -1)).trim();
+      const parts = [] as string[];
+      let cur: string = "";
+      let inD = false;
+      let inS = false;
+      let depth: number = 0;
+      let idx: number = 0;
+      while (idx < inner.length) {
+        {
+          const c = inner[idx];
+          if ((c === "\"") && !(inS)) {
+            inD = !(inD);
+          } else if ((c === "'") && !(inD)) {
+            inS = !(inS);
+          }
+          if (!(inD) && !(inS)) {
+            {
+              if ((c === "[") || (c === "{")) {
+                depth += 1;
+              }
+              if ((c === "]") || (c === "}")) {
+                depth -= 1;
+              }
+            }
+          }
+          if ((c === ",") && (depth === 0) && !(inD) && !(inS)) {
+            {
+              parts.push(cur);
+              cur = "";
+            }
+          } else {
+            cur = `${cur}${c}`;
+          }
+          idx += 1;
+        }
+      }
+      if ((cur.trim()).length > 0) {
+        parts.push(cur);
+      }
+      return parts.map(((p) => parseYamlScalar(p)));
+    }
+  }
+  if (trimmed.startsWith("{") && trimmed.endsWith("}") && (trimmed.length > 2)) {
+    try {
+      return JSON.parse(trimmed);
+    } catch (_jsonErr) {
+      {
+        const inner = (trimmed.slice(1, -1)).trim();
+        const outObj = {  } as Record<string, unknown>;
+        const parts = inner.split(",");
+        for (const part of parts) {
+          {
+            const kv = splitKeyValue(part.trim());
+            if (kv !== undefined) {
+              outObj[kv[0]] = kv[1] !== undefined ? parseYamlScalar(kv[1]) : null;
+            }
+          }
+        }
+        return outObj;
+      }
+    }
+  }
   if (((trimmed === "") || (trimmed === "null")) || (trimmed === "~")) {
     return null;
   }

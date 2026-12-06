@@ -1,0 +1,49 @@
+{
+  "alternatives": [
+    {
+      "option": "Rely on manual follow-up tasks to prune comp_cycle_baseline after a component cycle is broken",
+      "rejected": "Leaves stale comp_cycle_baseline entries in .lion/model.json indefinitely, silently allowing a broken intra-package component cycle to be re-introduced without tripping bun run policy."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs",
+      "says": {
+        "area": "record",
+        "because": "Automatic detection of stale comp_cycle_baseline entries prevents broken intra-package component cycles from lingering in the baseline and silently permitting regressions.",
+        "chose": "policy-enforced-stale-cycle-baseline-shrink",
+        "decision": "stale-comp-cycle-baseline-shrink-design",
+        "over": [
+          "manual-cycle-baseline-pruning"
+        ]
+      }
+    },
+    {
+      "quote": "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "stale-comp-cycle-baseline-shrink-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "stale-comp-cycle-baseline-shrink-invariant",
+        "statement": "Every comp_cycle_baseline entry in .lion/model.json that is no longer in comp_in_cycle derives stale_comp_cycle_baseline and fails bun run policy until removed, backed by kernel-proved isStaleCycleBaselineMember and TLA+ tightening proofs."
+      }
+    },
+    {
+      "quote": "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs",
+      "says": {
+        "area": "record",
+        "behavior": "stale-comp-cycle-baseline-shrink-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Adds 0 @lionlang/core LOC, 1 new kernel-verified theorem (7/7 total in component-boundaries-kernel), 2 new TLA+ checks (stale_cycle_baseline_tightening_invariant + stale_baseline_injected_bug_bmc) in component-boundaries-tla.lion.json, Datalog stale_comp_cycle_baseline in .lion/model.json, and component-stale-cycle-baseline enforcement in bun run policy; also fixes cap-poco-loopback-http-guard probe path drift to check ops-ui.ts alongside ops-server.ts.",
+  "context": "When metrics/(root) <-> metrics/policy was broken, its entries remained in .lion/model.json comp_cycle_baseline until a separate manual follow-up task removed them. Without an invariant flagging stale comp_cycle_baseline entries, broken cycles do not automatically lock in the shrink.",
+  "decision": "We will enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs so broken component cycles immediately require tightening the shrink-only baseline.",
+  "title": "Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy"
+}

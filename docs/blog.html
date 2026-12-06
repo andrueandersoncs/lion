@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=fd4c4cde77">
+    <link rel="stylesheet" href="styles.css?v=0d05baf78b">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -85,7 +85,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=fd4c4cde77"></script>
+    <script type="module" src="script.js?v=0d05baf78b"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -277,7 +277,7 @@
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/eventcatalog-stage1-outer-package-adoptions.html">
-          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Shipping All 4 EventCatalog v5 Stage-1 Adoptions in Lion with Zero Core LOC</h2>
           <p class="blog-card-summary">Following our 100/100 autonomous EventCatalog v5 study, Lion now ships declarative AsyncAPI/OpenAPI/Avro contract ingestion, directional BACKWARD/FORWARD/FULL ArchitectureDiff blast-radius analysis powered by schema/includes?, domain-scoped MCP db/filter endpoints with offline ui:// interactive views, and 3-level progressive zoom with owner swimlanes—strictly in @lionlang/cli and @lionlang/ui (0 @lionlang/core LOC, 15 kernel theorems, 10/10 formal &amp; TLA+ proofs).</p>
           <div class="blog-tags"><span class="blog-tag">architecture</span><span class="blog-tag">contracts</span><span class="blog-tag">mcp</span><span class="blog-tag">ui</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">eventcatalog</span></div>
@@ -302,6 +302,13 @@
           <h2 class="blog-card-title">Closing the Autonomous Merge Loop: Bounded Conflict Auto-Resolution, Schema-Evolution WAL Preservation, and Always-On Merge Sweeping</h2>
           <p class="blog-card-summary">Automated handwritten conflict resolution in bun run merge-queue (--auto-resolve-conflicts), schema-evolution relation preservation in the shared SQLite WAL Project DB, post-merge research probe replay, Mission Control's scheduled Merge Sweeper + one-click Auto-Resolve &amp; Merge, 6 new formal/TLA+ proofs, and an automated @lionlang/ui stylesheet/DOM oracle gate — with 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">ops</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/merge-queue-cas-conflict-resolver.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Eliminating CAS-Race Merge Stalls: Shared Conflict Budgets, Atomic Update-Ref Retries, and Safe Orphan Branch Pruning</h2>
+          <p class="blog-card-summary">Raises default merge-queue conflict resolution budget to the formally proved &lt;= 2 ceiling across initial merges and &lt;= 3 CAS retries, folds git update-ref compare-and-swap into the bounded retry loop, auto-closes stale reconcile tasks for done work, and prunes safe non-worktree worker/* branches with 6 new Lion formal and TLA+ proofs — 0 LOC in @lionlang/core.</p>
+          <div class="blog-tags"><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/merge-queue-lock-and-test-isolation.html">
@@ -330,6 +337,13 @@
           <h2 class="blog-card-title">Auto-Draining Workers &amp; Full Operator Docs in Lion Mission Control</h2>
           <p class="blog-card-summary">Lion Mission Control (bun run ops) now automatically drains open CALM work-queue tasks via formally verified bounded worker waves (11 ops-kernel theorems + 63 formal/TLA+ checks including negative-BMC storm prevention and WF liveness), respects live external CLI workers, adds 1-click pause/resume + --no-auto-drain, and ships permanent Diataxis + guideline documentation served offline right from Mission Control.</p>
           <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">documentation</span><span class="blog-tag">autonomy</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/mission-control-merge-rejection-ux.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Gated Auto-Resolve &amp; Root Merge-Queue Hygiene in Lion Mission Control</h2>
+          <p class="blog-card-summary">Lion Mission Control now classifies every rejected merge item through a verified Lion kernel (12 ops-kernel theorems, 75/75 formal &amp; TLA+ checks), rendering Auto-Resolve &amp; Merge strictly for live unmerged branches, surfacing exact rejection reasons, adding 1-click Prune Closed, and eliminating duplicate branch:&lt;name&gt; rows and obsolete reconcile tasks at the root.</p>
+          <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">merge-queue</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">ux</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/ninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.html">

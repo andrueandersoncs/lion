@@ -962,8 +962,103 @@
           "trimmed",
           [
             ".call",
-            "raw",
-            "trim"
+            [
+              ".call",
+              "raw",
+              "trim"
+            ],
+            "replace",
+            [
+              "regex",
+              "\\s+#[^\"']*$",
+              ""
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".call", "trimmed", "startsWith", ["quote", "["]],
+            [".call", "trimmed", "endsWith", ["quote", "]"]],
+            ["number/greaterThan", [".", "trimmed", "length"], 2]
+          ],
+          [
+            "block",
+            ["define", "inner", [".call", [".call", "trimmed", "slice", 1, -1], "trim"]],
+            ["define", "parts", ["as", ["array/make"], "string[]"]],
+            ["let", "cur", ["quote", ""], "string"],
+            ["let", "inD", false],
+            ["let", "inS", false],
+            ["let", "depth", 0, "number"],
+            ["let", "idx", 0, "number"],
+            [
+              "while",
+              ["number/lessThan", "idx", [".", "inner", "length"]],
+              [
+                "block",
+                ["define", "c", ["index", "inner", "idx"]],
+                [
+                  "if",
+                  ["and", ["=", "c", ["quote", "\""]], ["not", "inS"]],
+                  ["set!", "inD", ["not", "inD"]],
+                  ["if", ["and", ["=", "c", ["quote", "'"]], ["not", "inD"]], ["set!", "inS", ["not", "inS"]]]
+                ],
+                [
+                  "if",
+                  ["and", ["not", "inD"], ["not", "inS"]],
+                  [
+                    "block",
+                    ["if", ["or", ["=", "c", ["quote", "["]], ["=", "c", ["quote", "{"]]], ["set!", "depth", ["number/add", "depth", 1]]],
+                    ["if", ["or", ["=", "c", ["quote", "]"]], ["=", "c", ["quote", "}"]]], ["set!", "depth", ["number/subtract", "depth", 1]]]
+                  ]
+                ],
+                [
+                  "if",
+                  ["and", ["=", "c", ["quote", ","]], ["=", "depth", 0], ["not", "inD"], ["not", "inS"]],
+                  ["block", [".call", "parts", "push", "cur"], ["set!", "cur", ["quote", ""]]],
+                  ["set!", "cur", ["template", "cur", "c"]]
+                ],
+                ["set!", "idx", ["number/add", "idx", 1]]
+              ]
+            ],
+            ["if", ["number/greaterThan", [".", [".call", "cur", "trim"], "length"], 0], [".call", "parts", "push", "cur"]],
+            ["return", [".call", "parts", "map", ["lambda", ["p"], ["parseYamlScalar", "p"]]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".call", "trimmed", "startsWith", ["quote", "{"]],
+            [".call", "trimmed", "endsWith", ["quote", "}"]],
+            ["number/greaterThan", [".", "trimmed", "length"], 2]
+          ],
+          [
+            "try",
+            ["return", [".call", ["global", "JSON"], "parse", "trimmed"]],
+            "_jsonErr",
+            [
+              "block",
+              ["define", "inner", [".call", [".call", "trimmed", "slice", 1, -1], "trim"]],
+              ["define", "outObj", ["as", {}, "Record<string, unknown>"]],
+              ["define", "parts", [".call", "inner", "split", ["quote", ","]]],
+              [
+                "for-of",
+                "part",
+                "parts",
+                [
+                  "block",
+                  ["define", "kv", ["splitKeyValue", [".call", "part", "trim"]]],
+                  ["if", ["!=", "kv", ["undefined"]], ["set!", ["index", "outObj", ["index", "kv", 0]], ["cond", [["!=", ["index", "kv", 1], ["undefined"]], ["parseYamlScalar", ["index", "kv", 1]]], ["else", ["null"]]]]]
+                ]
+              ],
+              ["return", "outObj"]
+            ]
           ]
         ],
         [

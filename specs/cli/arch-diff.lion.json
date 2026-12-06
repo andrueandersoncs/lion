@@ -17,7 +17,8 @@
     {
       "from": "./contract-ingest.ts",
       "fromSpec": "specs/cli/contract-ingest.lion.json",
-      "names": ["convertAvroToLionSchema", "convertJsonSchemaToLionSchema"]
+      "names": ["convertAvroToLionSchema", "convertJsonSchemaToLionSchema"],
+      "typeNames": ["ContractIngestReport"]
     }
   ],
   "interfaces": {
@@ -289,6 +290,49 @@
           ]
         ],
         ["return", ["template", [".call", "lines", "join", ["quote", "\n"]], ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "contractReportToCatalogSnapshot",
+      "export": true,
+      "doc": "Projects a ContractIngestReport (AsyncAPI, OpenAPI, Avro, or JSON Schema) into an ArchCatalogSnapshot ready for computeArchitectureDiffBlastRadius.",
+      "params": [["report", "ContractIngestReport"]],
+      "returns": "ArchCatalogSnapshot",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "serviceOwners", ["as", {}, "Record<string, string>"]],
+        ["for-of", "s", [".", "report", "services"], ["set!", ["index", "serviceOwners", [".", "s", "id"]], [".", "s", "owner"]]],
+        ["define", "channelProducers", ["new", "Map<string, Set<string>>"]],
+        ["define", "channelConsumers", ["new", "Map<string, Set<string>>"]],
+        [
+          "for-of",
+          "e",
+          [".", "report", "edges"],
+          [
+            "block",
+            [
+              "if",
+              ["=", [".", "e", "role"], ["quote", "receive"]],
+              ["block", ["define", "cs", ["??", [".call", "channelConsumers", "get", [".", "e", "channel"]], ["new", "Set<string>"]]], [".call", "cs", "add", [".", "e", "to"]], [".call", "channelConsumers", "set", [".", "e", "channel"], "cs"]],
+              ["block", ["define", "ps", ["??", [".call", "channelProducers", "get", [".", "e", "channel"]], ["new", "Set<string>"]]], [".call", "ps", "add", [".", "e", "from"]], [".call", "channelProducers", "set", [".", "e", "channel"], "ps"]]
+            ]
+          ]
+        ],
+        ["define", "messages", ["as", ["array/make"], "ArchCatalogMessage[]"]],
+        [
+          "for-of",
+          "m",
+          [".", "report", "messages"],
+          [
+            "block",
+            ["define", "prods", ["new", "Set<string>", [".call", "channelProducers", "get", [".", "m", "channel"]]]],
+            [".call", "prods", "add", [".", "m", "serviceId"]],
+            ["define", "cons", ["new", "Set<string>", [".call", "channelConsumers", "get", [".", "m", "channel"]]]],
+            [".call", "messages", "push", { "consumers": [".call", ["ts/call", ["global", "Array.from"], "cons"], "sort"], "id": [".", "m", "id"], "producers": [".call", ["ts/call", ["global", "Array.from"], "prods"], "sort"], "rawSchema": [".", "m", "rawSchema"] }]
+          ]
+        ],
+        ["return", { "messages": "messages", "serviceOwners": "serviceOwners" }]
       ]
     }
   ],

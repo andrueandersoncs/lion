@@ -2,7 +2,7 @@
   "module": "metrics-ops-server-helpers",
   "target": "packages/metrics/src/ops-server-helpers.ts",
   "tier": "compiled-module",
-  "description": "Leaf helpers extracted from ops-server for branch-isolated safety actions, managed subprocess supervision, queue/inbox action dispatch, and Mission Control HTTP API routing.",
+  "description": "Leaf helpers extracted from ops-server for branch-isolated safety actions (prune-branch, prune-closed-merge-items, queue-branch, enqueue-research-merge, discard-research-branch), managed subprocess supervision, queue/inbox action dispatch, and Mission Control HTTP API routing.",
   "imports": [
     {
       "from": "node:child_process",
@@ -12,6 +12,10 @@
     {
       "from": "node:http",
       "typeNames": ["IncomingMessage", "ServerResponse"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
     },
     {
       "from": "../../ui/src/types.ts",
@@ -27,7 +31,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["validateInboxUrl"]
+      "names": ["classifyRejectedMergeItem", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -61,7 +65,7 @@
     },
     {
       "from": "./work-queue.ts",
-      "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
+      "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "queryRows", "releaseWorkLease"]
     }
   ],
   "interfaces": {
@@ -435,6 +439,105 @@
             ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], "br"]]],
             ["if", ["not", [".", "delRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "Failed to delete branch "], "br", ["quote", ": "], [".", "delRes", "stderr"]]]]],
             ["return", ["template", ["quote", "Discarded staged research branch "], "br"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "type", ["quote", "prune-closed-merge-items"]],
+          [
+            "block",
+            [
+              "define",
+              "prunedCount",
+              [
+                "ts/await",
+                [
+                  "withSharedQueueRetry",
+                  "repoRoot",
+                  "storePath",
+                  [
+                    "ts/async-lambda",
+                    [["h", "SharedQueueSessionHandle"]],
+                    [
+                      "begin",
+                      ["define", "baseRev", [".", [".", "h", "session"], "revision"]],
+                      ["define", "rows", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
+                      ["define", "mergedSet", ["new", "Set<string>"]],
+                      [
+                        "for-of",
+                        "r",
+                        "rows",
+                        ["if", ["=", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "status"]], ["quote", ""]]], ["quote", "merged"]], [".call", "mergedSet", "add", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "branch"]], ["quote", ""]]]]]
+                      ],
+                      ["define", "retracts", ["as", ["array/make"], "unknown[]"]],
+                      [
+                        "for-of",
+                        "r",
+                        "rows",
+                        [
+                          "block",
+                          ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "status"]], ["quote", ""]]]],
+                          ["if", ["!=", "st", ["quote", "rejected"]], ["continue"]],
+                          ["define", "br", ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "branch"]], ["quote", ""]]]],
+                          ["define", "isManaged", ["or", [".call", "br", "startsWith", ["quote", "worker/"]], [".call", "br", "startsWith", ["quote", "research/auto/"]]]],
+                          ["define", "bExists", ["and", ["number/greaterThan", [".", "br", "length"], 0], [".", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["template", ["quote", "refs/heads/"], "br"]]], "ok"]]],
+                          ["let", "cAhead", 0, "number"],
+                          [
+                            "if",
+                            "bExists",
+                            [
+                              "block",
+                              ["define", "cnt", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", ["quote", "main.."], "br"]]]],
+                              ["define", "parsed", ["if", [".", "cnt", "ok"], [".call", ["global", "Number"], "parseInt", [".call", [".", "cnt", "stdout"], "trim"], 10], 0]],
+                              ["set!", "cAhead", ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsed"], ["number/greaterThan", "parsed", 0]], "parsed", 0]]
+                            ]
+                          ],
+                          ["define", "disp", ["classifyRejectedMergeItem", "st", "isManaged", "bExists", "cAhead", [".call", "mergedSet", "has", "br"]]],
+                          [
+                            "if",
+                            ["or", ["=", "disp", ["quote", "closed_gone"]], ["=", "disp", ["quote", "already_landed"]], ["=", "disp", ["quote", "superseded_merged"]]],
+                            [
+                              ".call",
+                              "retracts",
+                              "push",
+                              [
+                                "array/make",
+                                ["quote", "retract"],
+                                [
+                                  "array/make",
+                                  ["quote", "work/merge_item"],
+                                  ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "id"]], ["quote", ""]]]],
+                                  ["array/make", ["quote", "quote"], "br"],
+                                  ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "base_sha"]], ["quote", ""]]]],
+                                  ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], ["??", ["index", "r", ["quote", "head_sha"]], ["quote", ""]]]],
+                                  ["ts/call", ["global", "Number"], ["??", ["index", "r", ["quote", "epoch"]], 1]],
+                                  ["array/make", ["quote", "quote"], "st"]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        ["number/greaterThan", [".", "retracts", "length"], 0],
+                        ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "h", "session"], "commit", ["array/make", ["quote", "begin"], ["spread", "retracts"]], { "expectedRevision": "baseRev" }]]]
+                      ],
+                      ["return", [".", "retracts", "length"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "if",
+                ["=", "prunedCount", 0],
+                ["quote", "No closed or already-landed rejected merge items to prune."],
+                ["template", ["quote", "Pruned "], "prunedCount", ["quote", " closed/already-landed rejected merge item(s)"]]
+              ]
+            ]
           ]
         ],
         ["return", ["undefined"]]

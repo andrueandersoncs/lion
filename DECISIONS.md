@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 608 questions have been decided, 364 records explain them, and of what the records assert, 1898 hold when Lion is run, 0 are broken, 783 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 613 questions have been decided, 369 records explain them, and of what the records assert, 1915 hold when Lion is run, 0 are broken, 788 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -611,7 +611,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
 | 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
+| 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
+| 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
+| 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
+| 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
+| 2026-12-05 | [`eventcatalog-cli-viewer-polish-design`](#eventcatalog-cli-viewer-polish-design) | `eventcatalog-cli-viewer-polish` | [EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests](#eventcatalog-cli-viewer-polish) |
 | 2026-12-05 | [`agent-trace-memory-stage6-design`](#agent-trace-memory-stage6-design) | `stage6-root-hardening-and-agy-streaming-dogfood` | [Stage 6: Root-cause policy/compiler hardening, zero-Claude cleanup, Agy stream-json + multi-edit, and live Lion vs Agy dogfooding](#agent-trace-memory-stage6) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -15272,6 +15277,39 @@ Recorded 2026-12-05 in `history/notes/metrics-root-policy-acyclicity.json`.
 - Holds when Lion is run: rule `metrics-component-acyclicity-policy-gate` holds. "Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts)"
 - Holds when Lion is run: rule `metrics-component-acyclicity-blog-published` holds. "Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/"
 
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene-design"></a>
+
+## ops-merge-rejection-ux-and-reconcile-hygiene-design
+
+Now: `verified-merge-rejection-disposition-and-reconcile-hygiene`.
+
+- 2026-12-05 `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene` over `unconditional-rejected-autoresolve-button`: "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs." (`ops-merge-rejection-ux-and-reconcile-hygiene.json`)
+
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene"></a>
+
+### Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections
+
+Recorded 2026-12-05 in `history/notes/ops-merge-rejection-ux-and-reconcile-hygiene.json`.
+
+**Context.** In live Mission Control, the Speculative Merge Queue rendered red rejected badges and active Auto-Resolve & Merge buttons on every work/merge_item with status=rejected—including deleted test fixtures, already-landed branches, and duplicate mq-* rows superseded by branch:<name> merges—with no explanation of why each item was rejected.
+
+**Decision.** Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs. Specifically: ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items. ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed. merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning.
+
+**Consequences.** Operators immediately see why a merge item was rejected, only actionable conflicted branches with unmerged commits show Auto-Resolve & Merge, historical deleted or already-landed rows show muted closed/landed badges with one-click Prune Closed, and auto-resolved merges no longer leave duplicate rejected rows or obsolete reconcile tasks behind.
+
+**Alternatives considered.**
+
+- Leave Auto-Resolve & Merge unconditionally rendered on all rejected work/merge_item rows and manually edit SQLite rows without fixing merge-queue ID splitting. Misleading red rejected badges and broken Auto-Resolve & Merge buttons would immediately reappear whenever a rejected branch is later merged via --branches (creating a duplicate branch:<name> row) or pruned, and obsolete reconcile-* tasks would keep piling up.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene`. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
+- Holds when Lion is run: `ops-kernel-merge-rejection-classifier` is `supported`. "ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items."
+- Holds when Lion is run: `ops-snapshot-and-ui-gated-autoresolve` is `supported`. "ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed."
+- Holds when Lion is run: `merge-queue-id-reuse-and-reconcile-hygiene` is `supported`. "merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery."
+- Holds when Lion is run: `ops-merge-rejection-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning."
+- Holds when Lion is run: rule `ops-merge-rejection-ux-and-reconcile-hygiene-invariant` holds. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
+
 <a id="fast-write-time-mirrors-and-git-migration-advice-design"></a>
 
 ## fast-write-time-mirrors-and-git-migration-advice-design
@@ -15304,6 +15342,132 @@ Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-
 - Holds when Lion is run: `mirrors-verified-kernel-and-tla` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="stale-comp-cycle-baseline-shrink-design"></a>
+
+## stale-comp-cycle-baseline-shrink-design
+
+Now: `policy-enforced-stale-cycle-baseline-shrink`.
+
+- 2026-12-05 `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink` over `manual-cycle-baseline-pruning`: "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs" (`stale-comp-cycle-baseline-shrink.json`)
+
+<a id="stale-comp-cycle-baseline-shrink"></a>
+
+### Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy
+
+Recorded 2026-12-05 in `history/notes/stale-comp-cycle-baseline-shrink.json`.
+
+**Context.** When metrics/(root) <-> metrics/policy was broken, its entries remained in .lion/model.json comp_cycle_baseline until a separate manual follow-up task removed them. Without an invariant flagging stale comp_cycle_baseline entries, broken cycles do not automatically lock in the shrink.
+
+**Decision.** We will enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs so broken component cycles immediately require tightening the shrink-only baseline.
+
+**Consequences.** Adds 0 @lionlang/core LOC, 1 new kernel-verified theorem (7/7 total in component-boundaries-kernel), 2 new TLA+ checks (stale_cycle_baseline_tightening_invariant + stale_baseline_injected_bug_bmc) in component-boundaries-tla.lion.json, Datalog stale_comp_cycle_baseline in .lion/model.json, and component-stale-cycle-baseline enforcement in bun run policy; also fixes cap-poco-loopback-http-guard probe path drift to check ops-ui.ts alongside ops-server.ts.
+
+**Alternatives considered.**
+
+- Rely on manual follow-up tasks to prune comp_cycle_baseline after a component cycle is broken. Leaves stale comp_cycle_baseline entries in .lion/model.json indefinitely, silently allowing a broken intra-package component cycle to be re-introduced without tripping bun run policy.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: rule `stale-comp-cycle-baseline-shrink-invariant` holds. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: `stale-comp-cycle-baseline-shrink-ready` is `supported`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+
+<a id="merge-queue-cas-conflict-resolve-design"></a>
+
+## merge-queue-cas-conflict-resolve-design
+
+Now: `cas-conflict-resolve-and-orphan-branch-pruning`.
+
+- 2026-12-05 `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning` over `single-resolve-no-cas-budget`, `unbounded-cas-conflict-retries`: "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post." (`merge-queue-cas-conflict-resolve.json`)
+
+<a id="merge-queue-cas-conflict-resolve"></a>
+
+### CAS-race bounded conflict resolution and safe orphan worker-branch pruning
+
+Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
+
+**Context.** Live autonomous fleet dogfooding exposed two remaining high-concurrency landing stalls: (1) branches that used 1 initial conflict resolution exhausted the default maxConflictResolves=1 budget when main advanced mid-validation, failing with CAS-race re-validation git-merge-conflict while advanceTargetRefCas also sat outside the CAS retry loop; and (2) recoverStaleMergeQueueItems did not seed mergedSlugs from work/task done statuses or prune merged/superseded worker/* git branches, leaving stale reconcile tasks and 10+ dead worker branches behind.
+
+**Decision.** Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post.
+
+**Consequences.** Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Leave default maxConflictResolves at 1 and leave advanceTargetRefCas outside the CAS retry loop without orphan branch pruning. Branches that resolved one initial conflict immediately fail CAS-race re-validation under concurrent main updates, and completed/superseded worker/* branches and reconcile tasks pile up indefinitely.
+- Allow unbounded CAS-race conflict resolution retries per branch. Unbounded retries can livelock the merge queue on hot files; the shared kernel bound (<= 2 total conflict resolutions, <= 3 CAS retries) guarantees finite termination and fail-closed rejection.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post."
+- Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="research-promote-all-stage1-filter-design"></a>
+
+## research-promote-all-stage1-filter-design
+
+Now: `verified-kernel-shouldSelectRoadmapCandidate`.
+
+- 2026-12-05 `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate` over `inline-runtime-only-selection-guard`: "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate." (`research-promote-all-stage1-filter.json`)
+
+<a id="research-promote-all-stage1-filter"></a>
+
+### Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel
+
+Recorded 2026-12-05 in `history/notes/research-promote-all-stage1-filter.json`.
+
+**Context.** Running `bun run research-runner promote --run ibelick-skills --all-stage1` enqueued Stage-2 `local-session-reel-visual-recap` (as dependency-blocked) alongside the 5 Stage-1 candidates because `promoteRoadmapCandidatesToQueue` checked `options.runId === undefined && wantCandidates.length === 0` inside the `stage1Only` branch.
+
+**Decision.** Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate. Wire specs/metrics/research-promote.lion.json to it and add property-based tests in packages/metrics/src/tests/research-promote.test.ts.
+
+**Consequences.** Eliminates shadowed CLI filter predicates in roadmap promotion by proving the 5-boolean/stage selection truth table directly inside specs/metrics/research-promote-kernel.lion.json (5 kernel-checked theorems) and covering both unit and multi-stage SQLite WAL promotion with property tests.
+
+**Alternatives considered.**
+
+- Patch the imperative if-condition inline inside runtimeOnly promoteRoadmapCandidatesToQueue. Leaves selection semantics unverified outside the Lion kernel and susceptible to future shadowed-predicate regressions when combining --run, --candidate, and --all-stage1.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: rule `research-promote-all-stage1-conjunctive-filter-rule` holds. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: `research-promote-all-stage1-conjunctive-filter` is `supported`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+
+<a id="eventcatalog-cli-viewer-polish-design"></a>
+
+## eventcatalog-cli-viewer-polish-design
+
+Now: `eventcatalog-cli-viewer-polish`.
+
+- 2026-12-05 `eventcatalog-cli-viewer-polish-design`: `eventcatalog-cli-viewer-polish` over `external-yaml-dependency`, `library-only-without-cli-or-viewer-ux`: "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC." (`eventcatalog-cli-viewer-polish.json`)
+
+<a id="eventcatalog-cli-viewer-polish"></a>
+
+### EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-cli-viewer-polish.json`.
+
+**Context.** After landing the four EventCatalog v5 Stage-1 outer-package adoptions as verified library and MCP-protocol APIs, follow-up QA identified four concrete polish items: CLI command/flag wiring, interactive viewer zoom/swimlane toolbar controls, YAML + symlink-safe local $ref contract ingestion, and isolating probes.test.ts from concurrent multi-worktree .git churn.
+
+**Decision.** Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.
+
+**Consequences.** Users can ingest JSON or YAML AsyncAPI/OpenAPI/Avro contracts with root-contained local $ref resolution via lion ingest --contract, gate breaking changes in CI with lion contract-diff, pin MCP/HTTP servers to a domain via --scope-domain, switch Overview/Services/Full zoom and Owner/Domain/System swimlanes live in offline viewers, and run probes.test.ts without cross-worktree flakes.
+
+**Alternatives considered.**
+
+- Add an external npm YAML dependency (e.g. js-yaml) to @lionlang/cli. Duplicates Lion's existing spec-extracted parseYaml in specs/cli/ossie.lion.json and adds third-party parser surface.
+- Keep zoom and swimlanes as TypeScript library functions only without interactive viewer toolbar controls or CLI flags. Leaves users unable to use contract ingestion, directional contract diffing, --scope-domain isolation, or progressive zoom/swimlanes directly from lion CLI and offline HTML viewers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-cli-viewer-polish-design`: `eventcatalog-cli-viewer-polish`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: rule `eventcatalog-cli-viewer-polish-invariant` holds. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `contract-ingest-yaml-and-safe-local-ref-supported` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `cli-contract-ingest-diff-and-scope-domain-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `static-viewer-zoom-and-swimlanes-toolbar-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `history-probes-fingerprint-test-isolated` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
 
 <a id="agent-trace-memory-stage6-design"></a>
 

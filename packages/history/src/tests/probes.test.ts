@@ -732,18 +732,35 @@ describe("the observations of a build", () => {
       ),
     },
     ({ labelA, labelB, rows }) => {
-      const repoRoot = join(import.meta.dirname, "../../../..");
-      const q1 = ["find", "?x", [labelA, "?x"]];
-      const q2 = ["find", "?x", [`${labelB}-other`, "?x"]];
-      const fp1 = historyQueryFingerprint(repoRoot, q1);
-      const fp1Repeat = historyQueryFingerprint(repoRoot, q1);
-      const fp2 = historyQueryFingerprint(repoRoot, q2);
-      expect(fp1).toBeDefined();
-      expect(fp1).toBe(fp1Repeat);
-      expect(fp1).not.toBe(fp2);
-
-      const scratch = mkdtempSync(join(tmpdir(), "lion-history-qcache-"));
+      const scratch = mkdtempSync(join(tmpdir(), "lion-history-qfp-"));
+      const git = (...args: string[]) =>
+        execFileSync("git", args, {
+          cwd: scratch,
+          encoding: "utf8",
+          env: ownEnvironment(),
+          stdio: ["ignore", "pipe", "pipe"],
+        });
       try {
+        git("init", "-q");
+        git("config", "user.email", "test@lion.local");
+        git("config", "user.name", "Lion Test");
+        mkdirSync(join(scratch, "history/notes"), { recursive: true });
+        writeFileSync(
+          join(scratch, "history/notes/base.json"),
+          '{"claims":[]}\n'
+        );
+        git("add", "-A");
+        git("commit", "-q", "-m", "init");
+
+        const q1 = ["find", "?x", [labelA, "?x"]];
+        const q2 = ["find", "?x", [`${labelB}-other`, "?x"]];
+        const fp1 = historyQueryFingerprint(scratch, q1);
+        const fp1Repeat = historyQueryFingerprint(scratch, q1);
+        const fp2 = historyQueryFingerprint(scratch, q2);
+        expect(fp1).toBeDefined();
+        expect(fp1).toBe(fp1Repeat);
+        expect(fp1).not.toBe(fp2);
+
         const key = JSON.stringify(q1);
         writeQueryCache(
           scratch,

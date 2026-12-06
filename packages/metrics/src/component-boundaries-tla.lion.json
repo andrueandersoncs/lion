@@ -238,7 +238,9 @@
         [["boolean/and", ["=", "action", "clear_advisory"], ["=", "s", "advisory_only"]], "clean"],
         [["boolean/and", ["=", "action", "detect_surface_violation"], ["=", "s", "clean"]], "blocked_violation"],
         [["boolean/and", ["=", "action", "detect_new_comp_cycle"], ["=", "s", "clean"]], "blocked_violation"],
+        [["boolean/and", ["=", "action", "detect_stale_comp_cycle_baseline"], ["=", "s", "clean"]], "blocked_violation"],
         [["boolean/and", ["=", "action", "detect_surface_violation"], ["=", "s", "advisory_only"]], "blocked_violation"],
+        [["boolean/and", ["=", "action", "detect_stale_comp_cycle_baseline"], ["=", "s", "advisory_only"]], "blocked_violation"],
         [["boolean/and", ["=", "action", "violation_persists"], ["=", "s", "blocked_violation"]], "blocked_violation"],
         [["boolean/and", ["=", "action", "remediate_boundary"], ["=", "s", "blocked_violation"]], "remediated"],
         [["boolean/and", ["=", "action", "verify_clean"], ["=", "s", "remediated"]], "clean"],
@@ -273,6 +275,7 @@
             "clear_advisory",
             "detect_surface_violation",
             "detect_new_comp_cycle",
+            "detect_stale_comp_cycle_baseline",
             "violation_persists",
             "remediate_boundary",
             "verify_clean"
@@ -300,6 +303,7 @@
           "clear_advisory",
           "detect_surface_violation",
           "detect_new_comp_cycle",
+          "detect_stale_comp_cycle_baseline",
           "violation_persists",
           "remediate_boundary",
           "verify_clean"
@@ -324,6 +328,7 @@
           "clear_advisory",
           "detect_surface_violation",
           "detect_new_comp_cycle",
+          "detect_stale_comp_cycle_baseline",
           "violation_persists",
           "remediate_boundary",
           "verify_clean"
@@ -332,6 +337,129 @@
         "p": "blocked_violation",
         "q": "clean",
         "step": "boundary_gate_step"
+      }
+    ]
+  ],
+  [
+    "define",
+    "stale_cycle_baseline_tightening_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "baseline_size": "value/integer?",
+          "live_cycles": "value/integer?",
+          "stale_entries": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "baseline_size"], 0],
+            ["=", ["object/get", "s", "live_cycles"], ["object/get", "s", "baseline_size"]],
+            ["=", ["object/get", "s", "stale_entries"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "live_cycles"], 0],
+              ["=", ["object/get", "s2", "baseline_size"], ["object/get", "s", "baseline_size"]],
+              ["=", ["object/get", "s2", "live_cycles"], ["number/subtract", ["object/get", "s", "live_cycles"], 1]],
+              ["=", ["object/get", "s2", "stale_entries"], ["number/add", ["object/get", "s", "stale_entries"], 1]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "stale_entries"], 0],
+              ["=", ["object/get", "s2", "baseline_size"], ["number/subtract", ["object/get", "s", "baseline_size"], 1]],
+              ["=", ["object/get", "s2", "live_cycles"], ["object/get", "s", "live_cycles"]],
+              ["=", ["object/get", "s2", "stale_entries"], ["number/subtract", ["object/get", "s", "stale_entries"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "baseline_size"], ["object/get", "s", "baseline_size"]],
+              ["=", ["object/get", "s2", "live_cycles"], ["object/get", "s", "live_cycles"]],
+              ["=", ["object/get", "s2", "stale_entries"], ["object/get", "s", "stale_entries"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "baseline_size"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "live_cycles"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "stale_entries"], 0],
+            [
+              "=",
+              ["object/get", "s", "baseline_size"],
+              ["number/add", ["object/get", "s", "live_cycles"], ["object/get", "s", "stale_entries"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["number/greaterThan", ["object/get", "s", "stale_entries"], 0],
+            ["=", ["object/get", "s", "baseline_size"], ["object/get", "s", "live_cycles"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "stale_baseline_injected_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "vars": {
+          "baseline_size": "value/integer?",
+          "live_cycles": "value/integer?",
+          "stale_entries": "value/integer?",
+          "gate_passes": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "baseline_size"], 5],
+            ["=", ["object/get", "s", "live_cycles"], 5],
+            ["=", ["object/get", "s", "stale_entries"], 0],
+            ["=", ["object/get", "s", "gate_passes"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["number/greaterThan", ["object/get", "s", "live_cycles"], 0],
+            ["=", ["object/get", "s2", "baseline_size"], ["object/get", "s", "baseline_size"]],
+            ["=", ["object/get", "s2", "live_cycles"], ["number/subtract", ["object/get", "s", "live_cycles"], 1]],
+            ["=", ["object/get", "s2", "stale_entries"], ["number/add", ["object/get", "s", "stale_entries"], 1]],
+            ["=", ["object/get", "s2", "gate_passes"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "gate_passes"], 0],
+            ["=", ["object/get", "s", "stale_entries"], 0]
+          ]
+        ]
       }
     ]
   ],
@@ -345,6 +473,10 @@
     "split_cluster_modularity_bounds_valid": "split_cluster_modularity_bounds_valid",
     "shrink_only_cycle_baseline_proved": ["object/get", "shrink_only_cycle_baseline_invariant", "proved"],
     "shrink_only_cycle_baseline_valid": ["proof/valid?", ["object/get", "shrink_only_cycle_baseline_invariant", "proof"]],
+    "stale_cycle_baseline_tightening_proved": ["object/get", "stale_cycle_baseline_tightening_invariant", "proved"],
+    "stale_cycle_baseline_tightening_valid": ["proof/valid?", ["object/get", "stale_cycle_baseline_tightening_invariant", "proof"]],
+    "stale_baseline_bmc_caught_bug": ["boolean/not", ["object/get", "stale_baseline_injected_bug_bmc", "proved"]],
+    "stale_baseline_bmc_trace_len": ["array/length", ["object/get", "stale_baseline_injected_bug_bmc", "trace"]],
     "cycle_swap_bmc_caught_bug": ["boolean/not", ["object/get", "cycle_swap_injected_bug_bmc", "proved"]],
     "cycle_swap_bmc_trace_len": ["array/length", ["object/get", "cycle_swap_injected_bug_bmc", "trace"]],
     "boundary_gate_refines_proved": ["object/get", "boundary_gate_refines", "proved"],

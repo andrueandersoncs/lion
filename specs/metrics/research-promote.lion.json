@@ -11,7 +11,7 @@
     { "from": "./queue-cli.ts", "names": ["openSharedQueueSession", "queryQueueStatus"] },
     {
       "from": "./research-promote-kernel.ts",
-      "names": ["buildPromotionTaskTitle", "deriveTaskIdForCandidate", "inferCandidateMagnitude", "isCandidatePromotable"]
+      "names": ["buildPromotionTaskTitle", "deriveTaskIdForCandidate", "inferCandidateMagnitude", "isCandidatePromotable", "shouldSelectRoadmapCandidate"]
     },
     { "from": "./sources.ts", "names": ["REPOSITORY"] },
     { "from": "./work-queue.ts", "names": ["enqueueWorkTask"] }
@@ -289,8 +289,9 @@
         ["define", "repoRoot", ["or", [".", "options", "repoRoot"], "REPOSITORY"]],
         ["define", "dryRun", ["=", [".", "options", "dryRun"], true]],
         ["define", "wantCandidates", ["or", [".", "options", "candidateIds"], ["array/make"]]],
-        ["define", "autoSelectAll", ["and", ["=", [".", "options", "runId"], ["undefined"]], ["=", [".", "wantCandidates", "length"], 0]]],
-        ["define", "stage1Only", ["or", ["=", [".", "options", "allStage1"], true], "autoSelectAll"]],
+        ["define", "allStage1", ["=", [".", "options", "allStage1"], true]],
+        ["define", "hasRunFilter", ["and", ["!=", [".", "options", "runId"], ["undefined"]], ["number/greaterThan", [".", [".", "options", "runId"], "length"], 0]]],
+        ["define", "hasCandidateFilter", ["number/greaterThan", [".", "wantCandidates", "length"], 0]],
         ["define", "roadmap", ["loadResearchRoadmap", "repoRoot", [".", "options", "runId"]]],
         ["define", "selected", ["as", ["array/make"], "RoadmapCandidateItem[]"]],
         [
@@ -299,8 +300,8 @@
           [".", "roadmap", "items"],
           [
             "block",
-            ["if", ["and", ["number/greaterThan", [".", "wantCandidates", "length"], 0], ["not", [".call", "wantCandidates", "includes", [".", "item", "candidateId"]]]], ["continue"]],
-            ["if", ["and", "stage1Only", ["=", [".", "options", "runId"], ["undefined"]], ["=", [".", "wantCandidates", "length"], 0], ["!=", [".", "item", "stage"], 1]], ["continue"]],
+            ["define", "matchesCandidateFilter", ["and", "hasCandidateFilter", [".call", "wantCandidates", "includes", [".", "item", "candidateId"]]]],
+            ["if", ["not", ["shouldSelectRoadmapCandidate", [".", "item", "stage"], "allStage1", "hasRunFilter", "hasCandidateFilter", "matchesCandidateFilter"]], ["continue"]],
             [".call", "selected", "push", "item"]
           ]
         ],
