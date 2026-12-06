@@ -68,7 +68,7 @@ export const SESSION_MEMORY_PROGRAM: readonly unknown[] = ["begin", ["relation",
 
 const LEGACY_SUMMARY_SCHEMA: readonly unknown[] = [["relation", "history_decision", ["id", "title", "area", "chose"], { "certified": true, "description": "Legacy summary projection of history/notes/*.json (see lossless hist/decision)", "key": ["id"], "synonyms": ["adr", "design_record", "project_decision"] }], ["relation", "history_release", ["id", "pkg", "version"], { "certified": true, "description": "Published package version from history/releases/*.json", "synonyms": ["release", "shipped_version"] }], ["relation", "research_source", ["id", "title", "publisher", "kind"], { "certified": true, "description": "Legacy projection of res/source from research/steps/*.json", "key": ["id"], "synonyms": ["paper", "citation", "reference_doc"] }], ["relation", "research_assumption", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/assumption", "key": ["id"], "synonyms": ["hypothesis", "research_invariant"] }], ["relation", "research_lead", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/lead", "key": ["id"], "synonyms": ["investigation", "research_thread"] }]];
 
-const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/board_post", "work/milestone"];
+const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/board_post", "work/milestone", "board/channel", "board/presence", "board/message", "board/mention", "board/ack", "board/resolved", "board/claim", "board/supersedes", "board/contradicts"];
 
 const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "work/verification_gate", "work/brief", "code/snapshot", "code/file_hash"];
 
@@ -143,16 +143,22 @@ const collectDerivedFactAtoms = (repoRoot: string, options: RepoBrainOptions, tr
 const buildSchemaForms = (repoRoot: string, options: RepoBrainOptions): unknown[] => {
   const policyRoot = existsSync(join(repoRoot, "policy/repo-invariants.json")) || existsSync(join(repoRoot, "policy/rules.json")) ? repoRoot : REPOSITORY;
   const forms = [loadPolicyProgram(policyRoot), SESSION_MEMORY_PROGRAM, ...(LEGACY_SUMMARY_SCHEMA)];
-  const projectDbOntology = loadJsonIfPresent(join(repoRoot, "policy/project-db.json")) ?? loadJsonIfPresent(join(REPOSITORY, "policy/project-db.json"));
-  if (projectDbOntology !== undefined) {
+  const boardOntology = loadJsonIfPresent(join(repoRoot, "packages/agent/src/board-ontology.json")) ?? loadJsonIfPresent(join(REPOSITORY, "packages/agent/src/board-ontology.json"));
+  if (boardOntology !== undefined) {
     {
-      forms.push(projectDbOntology);
+      forms.push(boardOntology);
     }
   }
   const workQueueOntology = loadJsonIfPresent(join(repoRoot, "policy/work-queue.json")) ?? loadJsonIfPresent(join(REPOSITORY, "policy/work-queue.json"));
   if (workQueueOntology !== undefined) {
     {
       forms.push(workQueueOntology);
+    }
+  }
+  const projectDbOntology = loadJsonIfPresent(join(repoRoot, "policy/project-db.json")) ?? loadJsonIfPresent(join(REPOSITORY, "policy/project-db.json"));
+  if (projectDbOntology !== undefined) {
+    {
+      forms.push(projectDbOntology);
     }
   }
   if (options.includeMessageRules !== false) {

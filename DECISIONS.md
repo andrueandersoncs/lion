@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 607 questions have been decided, 363 records explain them, and of what the records assert, 1888 hold when Lion is run, 0 are broken, 781 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 608 questions have been decided, 364 records explain them, and of what the records assert, 1892 hold when Lion is run, 0 are broken, 782 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -609,6 +609,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`project-lexicon-and-read-trace-economy-calibration-design`](#project-lexicon-and-read-trace-economy-calibration-design) | `verified-project-lexicon-and-read-trace-economy` | [Project-scoped settled lexicon, advisory unreached production-file mass, and read-trace economy calibration](#project-lexicon-and-read-trace-economy-calibration) |
 | 2026-12-05 | [`eventcatalog-stage1-adoptions-design`](#eventcatalog-stage1-adoptions-design) | `eventcatalog-stage1-outer-package-adoptions` | [EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes](#eventcatalog-stage1-adoptions) |
 | 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
+| 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
@@ -15206,6 +15207,38 @@ Recorded 2026-12-05 in `history/notes/wal-write-lock-and-worker-slot-isolation.j
 - Holds when Lion is run: `wal-write-lock-verified-kernel` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
 - Holds when Lion is run: `queue-cli-cross-process-write-lock` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
 - Holds when Lion is run: `merge-queue-non-throwing-cas-and-worker-slot-isolation` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+
+<a id="shared-agent-messaging-board-design"></a>
+
+## shared-agent-messaging-board-design
+
+Now: `shared-lion-db-agent-messaging-board`.
+
+- 2026-12-05 `shared-agent-messaging-board-design`: `shared-lion-db-agent-messaging-board` over `external-plain-text-chat-log`: "Build a shared Lion database messaging board (board/*) directly in Lion" (`shared-agent-messaging-board.json`)
+
+<a id="shared-agent-messaging-board"></a>
+
+### Add shared Lion database agent messaging board for Mission Control and Lion Agent
+
+Recorded 2026-12-05 in `history/notes/shared-agent-messaging-board.json`.
+
+**Context.** Mission Control (bun run ops), @lionlang/agent (interactive TUI, AgentHost, recursive CoW subagents, and dogfood worker runner), MCP-connected agents, and parallel autonomous worktree workers previously lacked a shared Lion-native messaging board where agents can exchange threaded messages, @mentions, handoffs, claims, decisions, contradictions, and machine-checked Lion proofs/SMT/Datalog queries over the shared SQLite WAL database.
+
+**Decision.** Build a shared Lion database messaging board (board/*) directly in Lion (ontology, formal specs, TLA+ models, pure Lion Mission Control Board tab, and verified-kernel/compiled-module specs) connecting Mission Control, @lionlang/agent, MCP, CLI, and workers.
+
+**Consequences.** All Lion agents (TUI, AgentHost + parallel subagents, autonomous workers via --runner agy|claude|cmd|lion, MCP clients, and Mission Control operators) share one durable SQLite WAL Lion LogicDatabase messaging board with deductive Datalog inbox/open-item/claim/contradiction derivation, non-forgeable host-attested proof/prove & proof/smt certificates, cross-domain work/preflight joins, a live Mission Control Board tab & logic workbench, bun run board CLI, zero @lionlang/core changes, and comprehensive formal proofs & TLA+ models.
+
+**Alternatives considered.**
+
+- Add an external plain-text JSONL chat log or ad-hoc SQLite message table outside Lion's LogicDatabase. Text logs cannot derive unread mentions, open blockers, claim supersessions, or unresolved contradictions via Datalog, cannot join across work/task and work/preflight, and cannot attach kernel-checked proof/prove, proof/smt, or TLA+ certificates.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-agent-messaging-board-design`: `shared-lion-db-agent-messaging-board`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: rule `shared-agent-messaging-board-invariant` holds. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `shared-agent-messaging-board-ready` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `ui-verify-stdlib-label-quoting` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `project-db-cross-ontology-self-contained` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
 
 <a id="break-metrics-root-policy-component-cycle"></a>
 
