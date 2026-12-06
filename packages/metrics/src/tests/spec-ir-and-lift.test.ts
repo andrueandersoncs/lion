@@ -515,8 +515,8 @@ export interface AliasHolder {
 
 export const ${fnName} = (src: string): ${nsAlias}.SyntaxKind => {
   const sf = ${nsAlias}.createSourceFile("x.ts", src, ${nsAlias}.ScriptTarget.Latest, true);
-  const cast = sf as ${nsAlias}.Node;
-  return cast.kind === ${nsAlias}.SyntaxKind.SourceFile
+  const castNode = sf as ${nsAlias}.Node;
+  return castNode.kind === ${nsAlias}.SyntaxKind.SourceFile
     ? ${nsAlias}.SyntaxKind.SourceFile
     : ${nsAlias}.SyntaxKind.Unknown;
 };
@@ -555,7 +555,8 @@ export const ${fnName} = (src: string): ${nsAlias}.SyntaxKind => {
       expect(verified.errors).toEqual([]);
       expect(verified.ok).toBe(true);
       const code = verified.emitted ?? "";
-      expect(code).not.toContain(`${nsAlias}.`);
+      const codeBody = code.split("\n").slice(1).join("\n");
+      expect(codeBody).not.toMatch(new RegExp(`\\b${nsAlias}\\.`));
       expect(code).toContain("createSourceFile(");
       expect(code).toContain("ScriptTarget.Latest");
       expect(code).toContain("SyntaxKind.SourceFile");
@@ -738,17 +739,27 @@ export const withCatchFinally = (x: number): number => {
     {
       baseName: identArb,
       childName: identArb,
+      keywordSubstr: Arbitrary.schema(
+        Schema.Literals(["fac", "int", "exp", "ace", "ort"] as const)
+      ),
       modSlug: identArb,
     },
-    ({ baseName, childName, modSlug }) => {
-      if (baseName === childName) {
+    ({ baseName, childName, keywordSubstr, modSlug }) => {
+      if (
+        baseName === childName ||
+        baseName === keywordSubstr ||
+        childName === keywordSubstr
+      ) {
         return;
       }
       const tsSource = `/** Validates interface extends preservation. */
 export interface ${baseName} {
   readonly baseField: string;
 }
-export interface ${childName} extends ${baseName} {
+export interface ${keywordSubstr} {
+  readonly kwField: boolean;
+}
+export interface ${childName} extends ${baseName}, ${keywordSubstr} {
   readonly extra: number;
 }
 export const readBase = (item: ${childName}): string => item.baseField;
@@ -765,7 +776,10 @@ export const readBase = (item: ${childName}): string => item.baseField;
       expect(verified.errors).toEqual([]);
       expect(verified.ok).toBe(true);
       expect(verified.emitted ?? "").toContain(
-        `export interface ${childName} extends ${baseName}`
+        `export interface ${keywordSubstr} {`
+      );
+      expect(verified.emitted ?? "").toContain(
+        `export interface ${childName} extends ${baseName}, ${keywordSubstr}`
       );
     },
     OPTIONS

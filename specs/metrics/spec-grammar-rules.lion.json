@@ -2056,22 +2056,7 @@
           ]
         ],
         "define": "walkBindingValueForm",
-        "define-destr": [
-          "lambda",
-          [
-            "expr",
-            "shadowed",
-            "ctx"
-          ],
-          [
-            "walkSlice",
-            "expr",
-            3,
-            "shadowed",
-            "ctx",
-            false
-          ]
-        ],
+        "define-destr": "walkBindingValueForm",
         "effect/gen": [
           "lambda",
           [
@@ -2134,22 +2119,7 @@
         "if": "walkIfForm",
         "lambda": "walkLambdaForm",
         "let": "walkBindingValueForm",
-        "let-destr": [
-          "lambda",
-          [
-            "expr",
-            "shadowed",
-            "ctx"
-          ],
-          [
-            "walkSlice",
-            "expr",
-            3,
-            "shadowed",
-            "ctx",
-            false
-          ]
-        ],
+        "let-destr": "walkBindingValueForm",
         "new": "walkNewForm",
         "object/spread": [
           "lambda",
@@ -8843,6 +8813,47 @@
       "body": [
         "begin",
         [
+          "define",
+          "valIdx",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "value/equals?",
+                  [
+                    "index",
+                    "expr",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "define-destr"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  [
+                    "index",
+                    "expr",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "let-destr"
+                  ]
+                ]
+              ],
+              3
+            ],
+            [
+              "else",
+              2
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "number/greaterThan",
@@ -8851,14 +8862,14 @@
               "expr",
               "length"
             ],
-            2
+            "valIdx"
           ],
           [
             "checkBareNullishLiteral",
             [
               "index",
               "expr",
-              2
+              "valIdx"
             ],
             "ctx"
           ]
@@ -8866,7 +8877,7 @@
         [
           "walkSlice",
           "expr",
-          2,
+          "valIdx",
           "shadowed",
           "ctx",
           false
