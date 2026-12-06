@@ -104,12 +104,8 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
   }
   if ((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen")) {
     {
-      const scoped = new Set<string>(constSet);
-      const ps = Array.isArray(expr[1]) ? ((expr[1] as readonly unknown[])).flatMap(extractBoundNames) : [];
-      for (const p of ps) {
-        scoped.delete(p);
-      }
-      walkConstReassignments(expr[2], scoped, where, errors);
+      const rawParams = Array.isArray(expr[1]) ? (expr[1] as readonly unknown[]) : [];
+      walkCallableConstReassignments(rawParams, expr[2], constSet, where, errors);
       return;
     }
   }
@@ -146,10 +142,27 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
   }
 };
 
-/** Statically analyzes a Lion spec AST expression/block and reports any ["set!", name, ...] mutation targeting an immutable ["define", name, ...] binding before TypeScript emission. */
-export const findConstReassignments = (expr: unknown, where: string, initialConstNames: ReadonlySet<string> = new Set<string>()): readonly string[] => {
+const walkCallableConstReassignments = (params: readonly unknown[], body: unknown, constSet: ReadonlySet<string>, where: string, errors: string[]): void => {
+  const scoped = new Set<string>(constSet);
+  for (const p of params) {
+    if (Array.isArray(p) && (p.length >= 3) && (p[0] !== "destr")) {
+      walkConstReassignments(p[2], scoped, where, errors);
+    }
+    for (const bn of extractBoundNames(p)) {
+      scoped.delete(bn);
+    }
+  }
+  walkConstReassignments(body, scoped, where, errors);
+};
+
+/** Statically analyzes a Lion spec AST expression/block (and optional callable parameter default expressions) and reports any ["set!", name, ...] mutation targeting an immutable ["define", name, ...] or module const binding before TypeScript emission. */
+export const findConstReassignments = (expr: unknown, where: string, initialConstNames: ReadonlySet<string> = new Set<string>(), params: readonly unknown[] = []): readonly string[] => {
   const errors = [] as string[];
-  walkConstReassignments(expr, initialConstNames, where, errors);
+  if (params.length > 0) {
+    walkCallableConstReassignments(params, expr, initialConstNames, where, errors);
+  } else {
+    walkConstReassignments(expr, initialConstNames, where, errors);
+  }
   return errors;
 };
 

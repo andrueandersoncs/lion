@@ -9374,33 +9374,14 @@
           true
         ],
         [
-          "define",
-          "localConsts",
-          [
-            "new",
-            "Set<string>",
-            "immutableModuleConsts"
-          ]
-        ],
-        [
-          "for-of",
-          "pn",
-          "bodyShadowed",
-          [
-            ".call",
-            "localConsts",
-            "delete",
-            "pn"
-          ]
-        ],
-        [
           "for-of",
           "ce",
           [
             "findConstReassignments",
             "body",
             "where",
-            "localConsts"
+            "immutableModuleConsts",
+            "params"
           ],
           [
             ".call",
