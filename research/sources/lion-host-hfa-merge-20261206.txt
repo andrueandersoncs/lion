@@ -1,0 +1,54 @@
+Lion high-friction-area (merge) host audit, run with @lionlang/cli 0.27.0 built at commit 0de54d8d (core 0.27.0), 2026-12-06.
+
+=== 1. Merge Friction Registry Audit (policy/friction/*.json) ===
+friction_files_count: 117
+total_friction_lessons: 317
+high_friction_areas_ge4: 15
+merge_friction_lessons: 21
+merge_promoted_lessons: 21
+merge_policy_gate_refs: 6
+merge_probe_gate_refs: 15
+merge_queue_companion_lessons: 5
+merge_lesson_ids: merge-main-manual-post-conflict-resume, manual-policy-extensions-registry-conflicts, unbounded-policy-monolith-growth, semantic-merge-json-line-explosion, generated-artifact-manifest-and-frozen-legacy-ledger, merge-main-handwritten-conflict-missing-prerequisites, merge-main-missing-lockfile-install, conflicted-spec-drops-generated-target, merge-main-skips-auto-mutation-reanchor, message-rules-json-append-conflicts, monolithic-policy-invariants-merge-contention, policy-friction-json-concurrent-append-conflicts, per-topic-friction-files-missing-union-merge-driver, merge-main-missing-frozen-lockfile-install, append-only-format-policy-hint-conflicts, policy-extensions-central-registry-merge-conflicts, multi-block-lion-program-tail-conflicts, hardcoded-build-trigger-package-allowlist, merge-main-missing-source-driven-docs-regen, scattered-semantic-union-merge-dispatch, research-readme-raw-union-row-corruption
+
+=== 2. Semantic 3-Way Merge Engine Algebraic Audit (SEMANTIC_MERGE_RULES) ===
+registered_semantic_merge_rules: 11
+commutative_semantic_merge_rules_count: 3
+commutative_semantic_merge_rules: gitattributes-spec-targets, biome-spec-targets, package-json-exports
+non_commutative_semantic_merge_rules_count: 8
+non_commutative_semantic_merge_rules: friction-ledger, message-rules, research-readme, policy-invariants, affected-rules, history-core, docs-model-repo, docs-model-pages
+prefer_ours_fallback_rules_count: 1
+prefer_ours_fallback_rules: friction-ledger
+raw_git_union_rules_in_gitattributes: 0
+
+=== 3. High-Contention Shared Registry Coverage Audit ===
+audited_high_contention_registries: 9
+uncovered_high_contention_registries_count: 9
+uncovered_high_contention_registries: package.json, turbo.json, policy/generated-artifacts.json, policy/ratchet-baseline.json, research/frontier/taxonomy.json, research/inbox.json, research/charter.json, research/checks.json, history/outputs.json
+
+=== 4. Zero-Worktree git merge-tree --write-tree Preflight Audit ===
+host_git_version: 2.50.1
+git_merge_tree_write_tree_supported: true
+git_merge_tree_references_in_repo: 0
+
+=== 5. Two-Stack Merge Orchestration Divergence Audit (merge-main vs merge-queue) ===
+merge_main_uses_lifted_clobber_guard: true
+merge_queue_uses_lifted_clobber_guard: false
+merge_queue_default_regen_includes_build: false
+merge_queue_default_regen_includes_mutate_reanchor: false
+merge_queue_default_regen_includes_sync_spec_targets: false
+advance_target_ref_cas_checks_in_progress_git_op: false
+duplicate_acquire_merge_queue_lock_definitions: 2
+extract_batch_compiler_files_count: 11
+merge_main_hardcoded_compiler_files_count: 10
+compiler_files_missing_in_merge_main_count: 3
+compiler_files_missing_in_merge_main: specs/lion-compiler.lion.json, specs/metrics/spec-grammar-helpers.lion.json, specs/metrics/spec-grammar-rules.lion.json
+
+=== 6. Verified Existing Merge Foundations Baseline ===
+modular_policy_invariant_files: 44
+discovered_policy_extensions: 44
+merge_queue_aimd_backoff_8_to_4: 4
+merge_queue_bisect_midpoint_5: 2
+merge_lock_kernel_dead_pid_reclaim: reclaim_stale
+lattice_ratchet_ceiling_commutative: true
+derived_slug_for_merge_area: high-friction-area

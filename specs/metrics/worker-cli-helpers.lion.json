@@ -402,7 +402,12 @@
             "guardrailSection",
             ["quote", "\nDB-first v3 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files."],
             "featureChecklist",
-            ["quote", "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"],
+            [
+              "if",
+              ["or", [".call", "taskId", "startsWith", ["quote", "followup-"]], [".call", "taskId", "startsWith", ["quote", "reconcile-"]]],
+              ["quote", "This is a bounded depth-1 follow-up/reconcile task: stay strictly scoped to this task and do NOT emit FOLLOWUP: lines.\n"],
+              ["quote", "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"]
+            ],
             ["quote", "Independent quality bar (enforced before merge): run `bun run extract --changed && "],
             "DEFAULT_MERGE_VALIDATE_CMD",
             ["quote", " && bun run build` and verify every new test and history plan passes. Leave your verified changes in the working tree without running `git commit` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n"]

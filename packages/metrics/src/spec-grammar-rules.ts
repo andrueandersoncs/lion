@@ -582,9 +582,6 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
   } else if (unshadowed && !(head.includes("/")) && !(VALID_SYMBOLIC_SPEC_HEADS.has(head)) && !(IDENT_HEAD_REGEX.test(head))) {
     ctx.errors.push(`${ctx.where}: invalid symbolic Lion spec call head "${head}" (use canonical Lion spec operators such as ["number/add", ...], ["spread", ...], ["template", ...], or [".call", ...])`);
   }
-  if (((head === "map/new") || (head === "weakmap/new")) && (expr.length > 2)) {
-    ctx.errors.push(`${ctx.where}: "${head}" takes at most 1 comma-separated type-args string (use ["${head}", "K, V"]), got ${expr.length - 1}`);
-  }
   if ((head === "ts/call") && (expr.length > 1)) {
     checkBareGlobalTarget(head, expr[1], shadowed, ctx);
   }
@@ -703,6 +700,29 @@ const walkTypeArgForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>
   }
   if (head === "ts/call-t") {
     walkSlice(expr, 3, shadowed, ctx, false);
+  }
+};
+
+const walkCollectionNewForm = (expr: readonly unknown[], _shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+  const head = expr[0] as string;
+  if (expr.length > 2) {
+    const desc = head === "set/new" ? "type-arg string (use [\"set/new\", \"T\"])" : `comma-separated type-args string (use ["${head}", "K, V"])`;
+    ctx.errors.push(`${ctx.where}: "${head}" takes at most 1 ${desc}, got ${expr.length - 1}`);
+  }
+};
+
+const walkExprTypeSlotForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+  const head = expr[0] as string;
+  if (head === "instanceof") {
+    if (expr.length !== 3) {
+      ctx.errors.push(`${ctx.where}: "instanceof" takes exactly 2 arguments (value, Constructor), got ${expr.length - 1}`);
+    }
+  } else if ((expr.length < 2) || (expr.length > 3)) {
+    const desc = head === "set/from" ? "iterable and optional type-arg string, e.g. [\"set/from\", items, \"T\"]" : "entries and optional comma-separated type-args string, e.g. [\"map/from\", entries, \"K, V\"]";
+    ctx.errors.push(`${ctx.where}: "${head}" takes 1..2 arguments (${desc}), got ${expr.length - 1}`);
+  }
+  if (expr.length > 1) {
+    walkSpecExpr(expr[1], shadowed, ctx, false);
   }
 };
 
@@ -830,9 +850,9 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
   return errors;
 };
 
-const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { ".": walkDotForm, ".call": walkDotForm, "?.": walkDotForm, "??": walkNullishCoalesceForm, "as": walkAsForm, "begin": walkBeginForm, "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": walkBindingValueForm, "define-destr": walkBindingValueForm, "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, (ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx))), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": walkBindingValueForm, "let-decl": (() => undefined), "let-destr": walkBindingValueForm, "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "return": walkReturnForm, "set!": walkBindingValueForm, "set-prop!": walkSetPropForm, "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
+const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { ".": walkDotForm, ".call": walkDotForm, "?.": walkDotForm, "??": walkNullishCoalesceForm, "as": walkAsForm, "begin": walkBeginForm, "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": walkBindingValueForm, "define-destr": walkBindingValueForm, "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, (ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx))), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "instanceof": walkExprTypeSlotForm, "lambda": walkLambdaForm, "let": walkBindingValueForm, "let-decl": (() => undefined), "let-destr": walkBindingValueForm, "map/from": walkExprTypeSlotForm, "map/new": walkCollectionNewForm, "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "return": walkReturnForm, "set!": walkBindingValueForm, "set-prop!": walkSetPropForm, "set/from": walkExprTypeSlotForm, "set/new": walkCollectionNewForm, "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
   walkSpecExpr(expr[1], shadowed, ctx, true);
   return walkSpecExpr(expr[2], shadowed, ctx, true);
-}), "ts/async-lambda": walkLambdaForm, "ts/call-t": walkTypeArgForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/inst": walkTypeArgForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "while": walkWhileForm, "for-await": walkForOfForm };
+}), "ts/async-lambda": walkLambdaForm, "ts/call-t": walkTypeArgForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/inst": walkTypeArgForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "weakmap/new": walkCollectionNewForm, "while": walkWhileForm, "for-await": walkForOfForm };
 
 export const SPECIAL_WALKER_HEADS: ReadonlySet<string> = new Set(Object.keys(SPECIAL_WALKERS));
