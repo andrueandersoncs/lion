@@ -121,6 +121,14 @@
       "target": "packages/cli/src/admission-kernel.ts"
     },
     {
+      "spec": "specs/cli/agent-coord-kernel.lion.json",
+      "target": "packages/cli/src/agent-coord-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/agent-coord-sqlite.lion.json",
+      "target": "packages/cli/src/agent-coord-sqlite.ts"
+    },
+    {
       "spec": "specs/cli/arch-commands.lion.json",
       "target": "packages/cli/src/arch-commands.ts"
     },
@@ -1457,6 +1465,10 @@
       "target": "packages/metrics/src/policy.ts"
     },
     {
+      "spec": "specs/metrics/policy-agent-hook-schema.lion.json",
+      "target": "packages/metrics/src/policy/agent-hook-schema.ts"
+    },
+    {
       "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
       "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
     },
@@ -2468,6 +2480,8 @@
     "packages/agent/src/workflow-compiler-kernel.ts",
     "packages/agent/src/workflow-compiler.ts",
     "packages/cli/src/admission-kernel.ts",
+    "packages/cli/src/agent-coord-kernel.ts",
+    "packages/cli/src/agent-coord-sqlite.ts",
     "packages/cli/src/arch-commands.ts",
     "packages/cli/src/arch-diff-kernel.ts",
     "packages/cli/src/arch-diff.ts",
@@ -2802,6 +2816,7 @@
     "packages/metrics/src/policy-extensions.ts",
     "packages/metrics/src/policy-types.ts",
     "packages/metrics/src/policy.ts",
+    "packages/metrics/src/policy/agent-hook-schema.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/component-boundaries.ts",

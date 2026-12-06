@@ -7,6 +7,7 @@
 
 import { type BoardSnapshot, collectBoardSnapshotFromDatabase, createJournalBoard, evaluateAndCertifyBoardProof } from "../../agent/src/board.ts";
 import { createSqliteSharedBoard } from "../../agent/src/board-sqlite.ts";
+import { ackCoordBoardFeedMessage, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "../../cli/src/agent-coord-sqlite.ts";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { Effect } from "effect";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -48,8 +49,16 @@ export interface OpsBoardActionOutcome {
 
 export const OPS_BOARD_QUERY_PRESETS: Readonly<Record<string, string>> = { "active-claims": "[\"query\", [\"board/active_claim\", \"?id\", \"?msg_id\", \"?topic\", \"?statement\", \"?author\"]]", "contradictions": "[\"query\", [\"board/unresolved_contradiction\", \"?id_a\", \"?id_b\", \"?reason\"]]", "open-blockers": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "smt-unread-check": "[\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"number/greaterThanOrEqualTo\", \"mentioned\", 0], [\"number/greaterThanOrEqualTo\", \"acked\", 0], [\"number/lessThanOrEqualTo\", \"acked\", \"mentioned\"], [\"=\", \"unread\", [\"number/subtract\", \"mentioned\", \"acked\"]], [\"number/lessThan\", \"unread\", 0]]], \"sorts\": [\"quote\", {\"acked\": \"int\", \"mentioned\": \"int\", \"unread\": \"int\"}]}]", "task-blockers": "[\"query\", [\"board/task_blocker\", \"?task_id\", \"?msg_id\", \"?author\", \"?body\"]]", "verified-proofs": "[\"query\", [\"board/verified_message\", \"?msg_id\", \"?proof_id\", \"?engine\", \"?summary\"]]" };
 
-export const collectOpsBoardFromSession = (session: LionRuntimeSession, storePath: string): BoardSnapshot =>
-  collectBoardSnapshotFromDatabase(session.database, session.revision, { "limit": 60, storePath });
+export const collectOpsBoardFromSession = (session: LionRuntimeSession, storePath: string): BoardSnapshot => {
+  const snap = collectBoardSnapshotFromDatabase(session.database, session.revision, { "limit": 60, storePath });
+  try {
+    const coord = readCoordSnapshot(storePath);
+    const merged = mergeCoordSessionsIntoPresence(snap.presence, coord.sessions);
+    return { ...(snap), "presence": merged.presence, "stats": { ...(snap.stats), "activeAgents": merged.activeAgents } };
+  } catch (_coordErr) {
+    return snap;
+  }
+};
 
 export const handleOpsBoardAction = async (params: {
   readonly action: Record<string, unknown>;
@@ -105,6 +114,13 @@ export const handleOpsBoardAction = async (params: {
           throw new Error((postRes.error ?? "Failed to post message to board."));
         }
       }
+      try {
+        recordCoordBoardFeedMessage((params.storePath ?? params.replicaHandle.storePath), { author, body, channel, kind, mentions, "msgId": (postRes.messageId ?? `msg-${Date.now()}`), path, taskId });
+      } catch (_feedErr) {
+        {
+
+        }
+      }
       const proofSuffix = postRes.proof !== undefined ? (postRes.proof.holds && postRes.proof.valid ? ` (verified ${postRes.proof.engine})` : ` (${postRes.proof.engine}: unverified)`) : "";
       return { "draftPatch": { "boardBody": "", "boardClaimTopic": "", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardTaskId": "" }, "message": `Posted ${postRes.messageId ?? "message"} to #${channel}${proofSuffix}`, "refreshSnapshot": true };
     }
@@ -127,6 +143,13 @@ export const handleOpsBoardAction = async (params: {
           throw new Error((res.error ?? `Failed to acknowledge ${msgId}.`));
         }
       }
+      try {
+        ackCoordBoardFeedMessage((params.storePath ?? params.replicaHandle.storePath), msgId, agentId);
+      } catch (_feedAckErr) {
+        {
+
+        }
+      }
       return { "message": `Acknowledged ${msgId} as ${agentId}`, "refreshSnapshot": true };
     }
   }
@@ -146,6 +169,13 @@ export const handleOpsBoardAction = async (params: {
       if (!(res.ok)) {
         {
           throw new Error((res.error ?? `Failed to resolve ${msgId}.`));
+        }
+      }
+      try {
+        resolveCoordBoardFeedMessage((params.storePath ?? params.replicaHandle.storePath), msgId);
+      } catch (_feedResErr) {
+        {
+
         }
       }
       return { "message": `Resolved open board item ${msgId} as ${resolvedBy}`, "refreshSnapshot": true };
