@@ -450,12 +450,12 @@
                     "domain": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "domain"]], ["quote", "pl_compilers"]]],
                     "id": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "id"]], ["template", ["quote", "inbox-"], "idx"]]],
                     "level": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "level"]], ["quote", "system"]]],
-                    "notes": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "notes"]], ["index", "item", ["quote", "note"]], ["quote", ""]]],
+                    "notes": ["ts/call", ["global", "String"], ["??", ["??", ["index", "item", ["quote", "notes"]], ["index", "item", ["quote", "note"]]], ["quote", ""]]],
                     "qualityScore": ["if", ["=", ["typeof", ["index", "item", ["quote", "qualityScore"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "qualityScore"]], "string"], ["undefined"]],
                     "relatedUrls": ["if", [".call", ["global", "Array"], "isArray", ["index", "item", ["quote", "relatedUrls"]]], [".call", ["as", ["index", "item", ["quote", "relatedUrls"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["undefined"]],
                     "runId": ["if", ["=", ["typeof", ["index", "item", ["quote", "runId"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "runId"]], "string"], ["undefined"]],
                     "status": ["if", ["=", ["typeof", ["index", "item", ["quote", "status"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "status"]], "string"], ["undefined"]],
-                    "title": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "title"]], ["index", "item", ["quote", "url"]], ["quote", "Untitled lead"]]],
+                    "title": ["ts/call", ["global", "String"], ["??", ["??", ["index", "item", ["quote", "title"]], ["index", "item", ["quote", "url"]]], ["quote", "Untitled lead"]]],
                     "url": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "url"]], ["quote", ""]]]
                   }
                 ]

@@ -1,0 +1,293 @@
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "repo_blob", ["path"], { "key": ["path"] }],
+  ["relation", "lion_host_surface", ["mod"], { "key": ["mod"] }],
+  ["relation", "external_publisher", ["pub"], { "key": ["pub"] }],
+  ["relation", "formal_obligation", ["ob"], { "key": ["ob"] }],
+  ["relation", "run_candidate", ["id", "verdict"], { "key": ["id"] }],
+
+  ["relation", "blob_audit", ["path", "category", "ref"]],
+  ["relation", "host_audit", ["mod", "status", "ref"], { "key": ["mod"] }],
+  ["relation", "pub_audit", ["pub", "source_id"], { "key": ["pub"] }],
+  ["relation", "ob_audit", ["ob", "status"], { "key": ["ob"] }],
+
+  ["relation", "unaccounted_blob", ["path"]],
+  ["rule", ["unaccounted_blob", "?p"], ["repo_blob", "?p"], ["not", ["blob_audit", "?p", "?_", "?_"]]],
+
+  ["relation", "double_counted_blob", ["path"]],
+  [
+    "rule",
+    ["double_counted_blob", "?p"],
+    ["blob_audit", "?p", "?c1", "?r1"],
+    ["blob_audit", "?p", "?c2", "?r2"],
+    ["or", ["not", ["=", "?c1", "?c2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_skill_blob", ["path"]],
+  [
+    "rule",
+    ["unmapped_skill_blob", "?p"],
+    ["blob_audit", "?p", "?cat", "?ref"],
+    ["not", ["=", "?cat", "repo_metadata"]],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "?_"],
+    ["not", ["blob_audit", "?_", "?_", "?id"]],
+    ["not", ["host_audit", "?_", "?_", "?id"]]
+  ],
+
+  ["relation", "unchecked_host_surface", ["mod"]],
+  ["rule", ["unchecked_host_surface", "?m"], ["lion_host_surface", "?m"], ["not", ["host_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "unchecked_publisher", ["pub"]],
+  ["rule", ["unchecked_publisher", "?p"], ["external_publisher", "?p"], ["not", ["pub_audit", "?p", "?_"]]],
+
+  ["relation", "unclosed_obligation", ["ob"]],
+  ["rule", ["unclosed_obligation", "?o"], ["formal_obligation", "?o"], ["not", ["ob_audit", "?o", "closed"]]],
+
+  [
+    "fact",
+    ["run_candidate", "loopback-server-defense-in-depth", "adopt_stage1"],
+    ["run_candidate", "transcript-redaction-and-review-gated-export", "adopt_stage1"],
+    ["run_candidate", "progressive-disclosure-skill-router-and-validator", "adopt_stage1"],
+    ["run_candidate", "proof-gated-ui-audit-and-rendered-measurement", "adopt_stage1"],
+    ["run_candidate", "hardened-spatial-canvas-gestures", "adopt_stage1"],
+    ["run_candidate", "local-session-reel-visual-recap", "adopt_stage2"],
+    ["run_candidate", "declarative-ui-craft-motion-and-a11y-verification", "already_covered"],
+    ["run_candidate", "react-tailwind-framer-stack-mandate", "defer_complexity"],
+    ["run_candidate", "photorealistic-3d-marketing-media-pipeline", "defer_complexity"],
+    ["run_candidate", "remote-cdp-and-skill-exec-in-core", "reject_core_guarantee"],
+
+    ["repo_blob", ".claude-plugin/marketplace.json"],
+    ["repo_blob", ".claude-plugin/plugin.json"],
+    ["repo_blob", ".gitattributes"],
+    ["repo_blob", "LICENSE"],
+    ["repo_blob", "README.md"],
+    ["repo_blob", "assets/cover.png"],
+    ["repo_blob", "opencode.json"],
+    ["repo_blob", "skills/baseline-ui/SKILL.md"],
+    ["repo_blob", "skills/component-canvas/SKILL.md"],
+    ["repo_blob", "skills/create-canvas/SKILL.md"],
+    ["repo_blob", "skills/create-design-md/SKILL.md"],
+    ["repo_blob", "skills/device-frames/SKILL.md"],
+    ["repo_blob", "skills/extract-taste/SKILL.md"],
+    ["repo_blob", "skills/extract-taste/canvas/canvas.js"],
+    ["repo_blob", "skills/extract-taste/canvas/index.html"],
+    ["repo_blob", "skills/extract-taste/measure.mjs"],
+    ["repo_blob", "skills/filming-software/SKILL.md"],
+    ["repo_blob", "skills/fixing-accessibility/SKILL.md"],
+    ["repo_blob", "skills/fixing-metadata/SKILL.md"],
+    ["repo_blob", "skills/fixing-motion-performance/SKILL.md"],
+    ["repo_blob", "skills/improve-ui/SKILL.md"],
+    ["repo_blob", "skills/improve-ui/agents/openai.yaml"],
+    ["repo_blob", "skills/improve-ui/references/plan-template.md"],
+    ["repo_blob", "skills/photographing-software/SKILL.md"],
+    ["repo_blob", "skills/session-reels/SKILL.md"],
+    ["repo_blob", "skills/session-reels/export.ts"],
+    ["repo_blob", "skills/session-reels/feed.ts"],
+    ["repo_blob", "skills/session-reels/notes.ts"],
+    ["repo_blob", "skills/session-reels/page.css"],
+    ["repo_blob", "skills/session-reels/page.ts"],
+    ["repo_blob", "skills/session-reels/parse.ts"],
+    ["repo_blob", "skills/session-reels/redact.ts"],
+    ["repo_blob", "skills/session-reels/reel.ts"],
+    ["repo_blob", "skills/session-reels/render.ts"],
+    ["repo_blob", "skills/session-reels/review.ts"],
+    ["repo_blob", "skills/session-reels/serve.ts"],
+    ["repo_blob", "skills/session-reels/sessions.ts"],
+    ["repo_blob", "skills/session-reels/storyboard.ts"],
+    ["repo_blob", "skills/session-reels/test/security.mjs"],
+    ["repo_blob", "skills/ui-skills-root/SKILL.md"],
+
+    ["blob_audit", ".claude-plugin/marketplace.json", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+    ["blob_audit", ".claude-plugin/plugin.json", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+    ["blob_audit", ".gitattributes", "repo_metadata", "repo-root"],
+    ["blob_audit", "LICENSE", "repo_metadata", "repo-root"],
+    ["blob_audit", "README.md", "repo_metadata", "repo-root"],
+    ["blob_audit", "assets/cover.png", "repo_metadata", "repo-root"],
+    ["blob_audit", "opencode.json", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+    ["blob_audit", "skills/baseline-ui/SKILL.md", "defer_complexity", "react-tailwind-framer-stack-mandate"],
+    ["blob_audit", "skills/component-canvas/SKILL.md", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/create-canvas/SKILL.md", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/create-design-md/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/device-frames/SKILL.md", "defer_complexity", "photorealistic-3d-marketing-media-pipeline"],
+    ["blob_audit", "skills/extract-taste/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/extract-taste/canvas/canvas.js", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/extract-taste/canvas/index.html", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/extract-taste/measure.mjs", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/filming-software/SKILL.md", "defer_complexity", "photorealistic-3d-marketing-media-pipeline"],
+    ["blob_audit", "skills/fixing-accessibility/SKILL.md", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["blob_audit", "skills/fixing-metadata/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/fixing-motion-performance/SKILL.md", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["blob_audit", "skills/improve-ui/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/improve-ui/agents/openai.yaml", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/improve-ui/references/plan-template.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/photographing-software/SKILL.md", "defer_complexity", "photorealistic-3d-marketing-media-pipeline"],
+    ["blob_audit", "skills/session-reels/SKILL.md", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/export.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/feed.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/notes.ts", "adopt_stage1", "transcript-redaction-and-review-gated-export"],
+    ["blob_audit", "skills/session-reels/page.css", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/page.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/parse.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/redact.ts", "adopt_stage1", "transcript-redaction-and-review-gated-export"],
+    ["blob_audit", "skills/session-reels/reel.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/render.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/review.ts", "adopt_stage1", "transcript-redaction-and-review-gated-export"],
+    ["blob_audit", "skills/session-reels/serve.ts", "adopt_stage1", "loopback-server-defense-in-depth"],
+    ["blob_audit", "skills/session-reels/sessions.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/storyboard.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/test/security.mjs", "adopt_stage1", "loopback-server-defense-in-depth"],
+    ["blob_audit", "skills/ui-skills-root/SKILL.md", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+
+    ["lion_host_surface", "skills/"],
+    ["lion_host_surface", "packages/metrics/src/ops-server.ts"],
+    ["lion_host_surface", "packages/rex/src/bridge.ts"],
+    ["lion_host_surface", "packages/cli/src/server.ts"],
+    ["lion_host_surface", "packages/agent/src/diagnostics.ts"],
+    ["lion_host_surface", "packages/ui/src/skills.ts"],
+    ["lion_host_surface", "packages/ui/src/craft-rules.ts"],
+    ["lion_host_surface", "packages/rex/src/canvas-element.ts"],
+    ["lion_host_surface", "packages/site-runtime/src/render-index.ts"],
+    ["lion_host_surface", "packages/core/src/"],
+
+    ["host_audit", "skills/", "gap_candidate", "progressive-disclosure-skill-router-and-validator"],
+    ["host_audit", "packages/metrics/src/ops-server.ts", "gap_candidate", "loopback-server-defense-in-depth"],
+    ["host_audit", "packages/rex/src/bridge.ts", "gap_candidate", "loopback-server-defense-in-depth"],
+    ["host_audit", "packages/cli/src/server.ts", "gap_candidate", "loopback-server-defense-in-depth"],
+    ["host_audit", "packages/agent/src/diagnostics.ts", "gap_candidate", "transcript-redaction-and-review-gated-export"],
+    ["host_audit", "packages/ui/src/skills.ts", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["host_audit", "packages/ui/src/craft-rules.ts", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["host_audit", "packages/rex/src/canvas-element.ts", "gap_candidate", "hardened-spatial-canvas-gestures"],
+    ["host_audit", "packages/site-runtime/src/render-index.ts", "gap_candidate", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["host_audit", "packages/core/src/", "boundary_guard", "remote-cdp-and-skill-exec-in-core"],
+
+    ["external_publisher", "ibelick"],
+    ["external_publisher", "Agent Skills Specification"],
+    ["external_publisher", "Anthropic"],
+    ["external_publisher", "W3C"],
+    ["external_publisher", "Google web.dev"],
+
+    ["pub_audit", "ibelick", "is-repo-tree"],
+    ["pub_audit", "Agent Skills Specification", "is-ext-agentskills-spec"],
+    ["pub_audit", "Anthropic", "is-ext-anthropic-skills"],
+    ["pub_audit", "W3C", "is-ext-w3c-fetch-metadata"],
+    ["pub_audit", "Google web.dev", "is-ext-webdev-animations"],
+
+    ["formal_obligation", "is-ob-loopback-and-export-safety"],
+    ["formal_obligation", "is-ob-progressive-disclosure-bounds"],
+    ["formal_obligation", "is-ob-canvas-refinement-and-audit-gate"],
+    ["formal_obligation", "is-ob-zero-core-bloat-and-caveats"],
+
+    ["ob_audit", "is-ob-loopback-and-export-safety", "closed"],
+    ["ob_audit", "is-ob-progressive-disclosure-bounds", "closed"],
+    ["ob_audit", "is-ob-canvas-refinement-and-audit-gate", "closed"],
+    ["ob_audit", "is-ob-zero-core-bloat-and-caveats", "closed"]
+  ],
+
+  ["define", "p_blobs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unaccounted_blob", "?p"]]], 0]]],
+  ["define", "p_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?p", ["double_counted_blob", "?p"]]], 0]]],
+  ["define", "p_mapped", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unmapped_skill_blob", "?p"]]], 0]]],
+  ["define", "p_no_orphans", ["proof/prove", ["=", ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]], 0]]],
+  ["define", "p_hosts", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unchecked_host_surface", "?m"]]], 0]]],
+  ["define", "p_pubs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unchecked_publisher", "?p"]]], 0]]],
+  ["define", "p_obs", ["proof/prove", ["=", ["array/length", ["find", "?o", ["unclosed_obligation", "?o"]]], 0]]],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_blob_omission_caught",
+    [
+      "assuming",
+      ["retract", ["blob_audit", "skills/session-reels/serve.ts", "adopt_stage1", "loopback-server-defense-in-depth"]],
+      ["array/length", ["find", "?p", ["unaccounted_blob", "?p"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_host_omission_caught",
+    [
+      "assuming",
+      ["retract", ["host_audit", "packages/metrics/src/ops-server.ts", "gap_candidate", "loopback-server-defense-in-depth"]],
+      ["array/length", ["find", "?m", ["unchecked_host_surface", "?m"]]]
+    ]
+  ],
+
+  ["define", "n_blobs", ["array/length", ["find", "?p", ["repo_blob", "?p"]]]],
+  ["define", "n_hosts", ["array/length", ["find", "?m", ["lion_host_surface", "?m"]]]],
+  ["define", "n_pubs", ["array/length", ["find", "?p", ["external_publisher", "?p"]]]],
+  ["define", "n_obs", ["array/length", ["find", "?o", ["formal_obligation", "?o"]]]],
+  ["define", "universe_total", ["number/add", "n_blobs", ["number/add", "n_hosts", ["number/add", "n_pubs", "n_obs"]]]],
+  [
+    "define",
+    "all_8_proofs_valid",
+    [
+      "and",
+      ["proof/valid?", "p_blobs"],
+      ["proof/valid?", "p_disjoint"],
+      ["proof/valid?", "p_mapped"],
+      ["proof/valid?", "p_no_orphans"],
+      ["proof/valid?", "p_hosts"],
+      ["proof/valid?", "p_pubs"],
+      ["proof/valid?", "p_obs"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+  {
+    "all_8_proofs_valid": "all_8_proofs_valid",
+    "comprehensive": [
+      "and",
+      "all_8_proofs_valid",
+      ["=", "injected_blob_omission_caught", 1],
+      ["=", "injected_host_omission_caught", 1],
+      ["=", ["coverageGap", "universe_total", 59], 0]
+    ],
+    "injected_blob_omission_caught": "injected_blob_omission_caught",
+    "injected_host_omission_caught": "injected_host_omission_caught",
+    "n_blobs": "n_blobs",
+    "n_hosts": "n_hosts",
+    "n_obs": "n_obs",
+    "n_pubs": "n_pubs",
+    "universe_total": "universe_total"
+  }
+]
