@@ -187,6 +187,28 @@ const collectExprRefs = (node: unknown, valOut: Set<string>, typeOut: Set<string
               return;
             }
           }
+          if ((headStr === "ts/call") || (headStr === "ts/opt-call")) {
+            const calleeNode = node[1];
+            if (typeof (calleeNode) === "string") {
+              const calleeStr = calleeNode as string;
+              const ltIdx = (calleeStr).indexOf("<");
+              if (ltIdx >= 0) {
+                const calleePrefix = ((calleeStr).slice(0, ltIdx)).trim();
+                if (calleePrefix.length > 0) {
+                  collectValueIdent(calleePrefix, valOut);
+                }
+                collectTypeIdents((calleeStr).slice(ltIdx), typeOut);
+              } else {
+                collectValueIdent(calleeStr, valOut);
+              }
+            } else {
+              collectExprRefs(calleeNode, valOut, typeOut);
+            }
+            for (let i = 2; i < node.length; i += 1) {
+              collectExprRefs(node[i], valOut, typeOut);
+            }
+            return;
+          }
           if ((headStr === "new") || (headStr === "global") || (headStr === "map/new") || (headStr === "set/new") || (headStr === "weakmap/new")) {
             {
               collectTypeIdents(node[1], typeOut);
