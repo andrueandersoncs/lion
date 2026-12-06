@@ -3,24 +3,24 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hardening Lion&#39;s Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics — Lion Blog</title>
-    <meta name="description" content="Closing three real-world autonomous worker friction classes across Lion&#39;s worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.">
+    <title>Hardening Lion's Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics — Lion Blog</title>
+    <meta name="description" content="Closing three real-world autonomous worker friction classes across Lion's worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/autonomous-fleet-hardening.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/autonomous-fleet-hardening.html">
-    <meta property="og:title" content="Hardening Lion&#39;s Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics">
-    <meta property="og:description" content="Closing three real-world autonomous worker friction classes across Lion&#39;s worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.">
+    <meta property="og:title" content="Hardening Lion's Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics">
+    <meta property="og:description" content="Closing three real-world autonomous worker friction classes across Lion's worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.">
     <meta property="article:published_time" content="2026-12-05">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Hardening Lion&#39;s Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics">
-    <meta name="twitter:description" content="Closing three real-world autonomous worker friction classes across Lion&#39;s worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.">
+    <meta name="twitter:title" content="Hardening Lion's Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics">
+    <meta name="twitter:description" content="Closing three real-world autonomous worker friction classes across Lion's worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c49101df78">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c49101df78"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/autonomous-fleet-hardening.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -134,17 +134,17 @@
       <a class="blog-back" href="../blog.html">← All blog posts</a>
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
-        <h1 class="blog-title">Hardening Lion&#39;s Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics</h1>
-        <p class="blog-lead">Closing three real-world autonomous worker friction classes across Lion&#39;s worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.</p>
+        <h1 class="blog-title">Hardening Lion's Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics</h1>
+        <p class="blog-lead">Closing three real-world autonomous worker friction classes across Lion's worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.</p>
         <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>2 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span></div>
         <div class="blog-share-bar">
-          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Hardening%20Lion&#39;s%20Autonomous%20Fleet%3A%20Typecheck%20Gates%2C%20Cross-Worktree%20Logs%20%26%20Fleet%20State%2C%20and%20Merge-Queue%20Rejection%20Diagnostics&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-fleet-hardening.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Hardening%20Lion's%20Autonomous%20Fleet%3A%20Typecheck%20Gates%2C%20Cross-Worktree%20Logs%20%26%20Fleet%20State%2C%20and%20Merge-Queue%20Rejection%20Diagnostics&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-fleet-hardening.html" target="_blank" rel="noopener">Share on X →</a>
           <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/autonomous-fleet-hardening.html">Copy link</button>
         </div>
       </header>
       <article class="blog-article">
-<p>Running a parallel multi-worktree agent fleet continuously against <code>main</code> surfaces failure modes that single-worktree unit tests miss. Following our live DuoDiscover activation and Mission Control QA pass, we eliminated three structural fleet-friction classes at the root — with <strong><code>0</code> <code>@lionlang/core</code> LOC</strong> and <strong><code>62/62</code> verified formal proofs &amp; TLA+ checks</strong>:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Running a parallel multi-worktree agent fleet continuously against <code>main</code> surfaces failure modes that single-worktree unit tests miss. Following our live DuoDiscover activation and Mission Control QA pass, we eliminated three structural fleet-friction classes at the root — with <strong>`0` `@lionlang/core` LOC</strong> and <strong>`62/62` verified formal proofs &amp; TLA+ checks</strong>:</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">bun run typecheck</div><div class="blog-metric-label">Default Typecheck Gate</div><div class="blog-metric-note">Enforced in both DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD</div></div>
 <div class="blog-metric"><div class="blog-metric-value">Shared + Fallback</div><div class="blog-metric-label">Cross-Worktree Runs Dir</div><div class="blog-metric-note">Logs, reports, archives, and fleet-state.json unified under &lt;git-common-dir&gt;/lion-worker-runs/</div></div>
@@ -152,27 +152,24 @@
 <div class="blog-metric"><div class="blog-metric-value">62/62</div><div class="blog-metric-label">Mission Control Proofs</div><div class="blog-metric-note">Expanded from 58/58 to 62/62 (proof/prove, TLA+ invariant &amp; negative BMC)</div></div>
 </div>
 <h2 id="1-fail-closed-typecheck-gate-on-workers-and-merge-queue">1. Fail-Closed Typecheck Gate on Workers and Merge Queue</h2>
-<p>Autonomous workers previously validated with <code>extract --check &amp;&amp; policy &amp;&amp; check &amp;&amp; history check &amp;&amp; affected --run</code>, omitting workspace-wide <code>bun run typecheck</code> (<code>turbo typecheck</code>). Adding <code>bun run typecheck</code> to both <code>DEFAULT_WORKER_VALIDATE_CMD</code> (<code>specs/metrics/worker-cli.lion.json</code>) and <code>DEFAULT_MERGE_VALIDATE_CMD</code> (<code>specs/metrics/merge-queue-cli.lion.json</code>) — plus the worker self-repair continuation prompt — prevents TypeScript compile errors in tests or cross-package imports from ever landing on <code>main</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Autonomous workers previously validated with <code>extract --check &amp;&amp; policy &amp;&amp; check &amp;&amp; history check &amp;&amp; affected --run</code>, omitting workspace-wide <code>bun run typecheck</code> (<code>turbo typecheck</code>). Adding <code>bun run typecheck</code> to both <code>DEFAULT_WORKER_VALIDATE_CMD</code> (<code>specs/metrics/worker-cli.lion.json</code>) and <code>DEFAULT_MERGE_VALIDATE_CMD</code> (<code>specs/metrics/merge-queue-cli.lion.json</code>) — plus the worker self-repair continuation prompt — prevents TypeScript compile errors in tests or cross-package imports from ever landing on <code>main</code>.</p></div>
 <h2 id="2-cross-worktree-shared-logs-archives-and-duodiscover-fleet-state">2. Cross-Worktree Shared Logs, Archives, and DuoDiscover Fleet State</h2>
-<p>Previously, run reports used <code>&lt;git-common-dir&gt;/lion-worker-runs/</code>, while live <code>.log</code> tails, <code>fleet-state.json</code>, and run archiving still referenced per-worktree <code>.cache/worker-runs/</code>. Unifying <code>worker-cli.ts</code>, <code>worker-fleet-live.ts</code>, <code>ops-snapshot.ts</code>, <code>ops-ui.ts</code>, and <code>ops-server.ts</code> onto <code>resolveSharedWorkerRunsDir</code> (with automatic read fallback to legacy <code>.cache/worker-runs/</code> and filtering <code>fleet-state.json</code> out of task run reports) lets Mission Control stream live logs, DuoDiscover fleet allocations, and non-destructive archives from workers running in any linked git worktree.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Previously, run reports used <code>&lt;git-common-dir&gt;/lion-worker-runs/</code>, while live <code>.log</code> tails, <code>fleet-state.json</code>, and run archiving still referenced per-worktree <code>.cache/worker-runs/</code>. Unifying <code>worker-cli.ts</code>, <code>worker-fleet-live.ts</code>, <code>ops-snapshot.ts</code>, <code>ops-ui.ts</code>, and <code>ops-server.ts</code> onto <code>resolveSharedWorkerRunsDir</code> (with automatic read fallback to legacy <code>.cache/worker-runs/</code> and filtering <code>fleet-state.json</code> out of task run reports) lets Mission Control stream live logs, DuoDiscover fleet allocations, and non-destructive archives from workers running in any linked git worktree.</p></div>
 <h2 id="3-deduplicated-merge-queue-structured-rejection-diagnostics">3. Deduplicated Merge Queue &amp; Structured Rejection Diagnostics</h2>
-<p>We added the <code>work/merge_rejection</code> relation to <code>policy/work-queue.json</code> (<code>key: [&quot;branch&quot;]</code>) and upgraded <code>work-queue.ts</code>, <code>merge-queue-cli.ts</code>, <code>ops-snapshot.ts</code>, <code>ops-server.ts</code>, and pure-Lion <code>packages/metrics/ops/app.lion.json</code>:</p>
-<p>- <strong>Atomic branch deduplication</strong>: <code>enqueueMergeItem</code> retracts superseded <code>work/merge_item</code> IDs for the same branch and clears stale <code>work/merge_rejection</code> rows whenever a branch transitions to <code>queued</code> or <code>merged</code>.</p>
-<p>- <strong>Structured conflict diagnostics</strong>: <code>runGitSpeculativeMergeCycle</code> captures exact handwritten conflicted paths and persists <code>(branch, item_id, epoch, reason, conflicted_files, updated_at)</code> in SQLite.</p>
-<p>- <strong>One-click Mission Control controls</strong>: The Merge tab now displays structured rejection diagnostics alongside allowlisted <code>Requeue</code> (<code>requeue-merge-item</code>, monotonically bumping epoch), <code>Auto-Resolve</code>, and <code>Dismiss</code> (<code>dismiss-merge-item</code>) controls.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>We added the <code>work/merge_rejection</code> relation to <code>policy/work-queue.json</code> (<code>key: ["branch"]</code>) and upgraded <code>work-queue.ts</code>, <code>merge-queue-cli.ts</code>, <code>ops-snapshot.ts</code>, <code>ops-server.ts</code>, and pure-Lion <code>packages/metrics/ops/app.lion.json</code>:</p><p>- <strong>Atomic branch deduplication</strong>: <code>enqueueMergeItem</code> retracts superseded <code>work/merge_item</code> IDs for the same branch and clears stale <code>work/merge_rejection</code> rows whenever a branch transitions to <code>queued</code> or <code>merged</code>.</p><p>- <strong>Structured conflict diagnostics</strong>: <code>runGitSpeculativeMergeCycle</code> captures exact handwritten conflicted paths and persists <code>(branch, item_id, epoch, reason, conflicted_files, updated_at)</code> in SQLite.</p><p>- <strong>One-click Mission Control controls</strong>: The Merge tab now displays structured rejection diagnostics alongside allowlisted <code>Requeue</code> (<code>requeue-merge-item</code>, monotonically bumping epoch), <code>Auto-Resolve</code>, and <code>Dismiss</code> (<code>dismiss-merge-item</code>) controls.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion proof: default worker and merge validation gates fail closed unless typecheck succeeds</div><div class="code-block"><pre><code data-highlight="lion">[
-  &quot;begin&quot;,
-  [&quot;define&quot;, &quot;typecheck_gate&quot;,
-    [&quot;proof/prove&quot;,
-      [&quot;not&quot;, [&quot;exists&quot;, [&quot;?ext&quot;, &quot;?tc&quot;, &quot;?pol&quot;, &quot;?tst&quot;],
-        [&quot;and&quot;,
-          [&quot;schema/fits?&quot;, &quot;?ext&quot;, &quot;value/integer?&quot;],
-          [&quot;schema/fits?&quot;, &quot;?tc&quot;, &quot;value/integer?&quot;],
-          [&quot;schema/fits?&quot;, &quot;?pol&quot;, &quot;value/integer?&quot;],
-          [&quot;schema/fits?&quot;, &quot;?tst&quot;, &quot;value/integer?&quot;],
-          [&quot;not&quot;, [&quot;=&quot;, &quot;?tc&quot;, 1]],
-          [&quot;=&quot;, [&quot;cond&quot;, [[&quot;and&quot;, [&quot;=&quot;, &quot;?ext&quot;, 1], [&quot;=&quot;, &quot;?tc&quot;, 1], [&quot;=&quot;, &quot;?pol&quot;, 1], [&quot;=&quot;, &quot;?tst&quot;, 1]], 1], [&quot;else&quot;, 0]], 1]]]]]],
-  {&quot;proved&quot;: [&quot;object/get&quot;, &quot;typecheck_gate&quot;, &quot;proved&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, &quot;typecheck_gate&quot;]}
+  "begin",
+  ["define", "typecheck_gate",
+    ["proof/prove",
+      ["not", ["exists", ["?ext", "?tc", "?pol", "?tst"],
+        ["and",
+          ["schema/fits?", "?ext", "value/integer?"],
+          ["schema/fits?", "?tc", "value/integer?"],
+          ["schema/fits?", "?pol", "value/integer?"],
+          ["schema/fits?", "?tst", "value/integer?"],
+          ["not", ["=", "?tc", 1]],
+          ["=", ["cond", [["and", ["=", "?ext", 1], ["=", "?tc", 1], ["=", "?pol", 1], ["=", "?tst", 1]], 1], ["else", 0]], 1]]]]]],
+  {"proved": ["object/get", "typecheck_gate", "proved"], "valid": ["proof/valid?", "typecheck_gate"]}
 ]</code></pre></div></div>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">
@@ -181,13 +178,13 @@
           <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
         </div>
         <div class="blog-share-bar" style="margin-top: 0;">
-          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Hardening%20Lion&#39;s%20Autonomous%20Fleet%3A%20Typecheck%20Gates%2C%20Cross-Worktree%20Logs%20%26%20Fleet%20State%2C%20and%20Merge-Queue%20Rejection%20Diagnostics&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-fleet-hardening.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Hardening%20Lion's%20Autonomous%20Fleet%3A%20Typecheck%20Gates%2C%20Cross-Worktree%20Logs%20%26%20Fleet%20State%2C%20and%20Merge-Queue%20Rejection%20Diagnostics&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-fleet-hardening.html" target="_blank" rel="noopener">Share on X →</a>
           <a class="blog-btn" href="../blog.html">All posts</a>
           <a class="blog-btn" href="../docs.html">Read docs</a>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

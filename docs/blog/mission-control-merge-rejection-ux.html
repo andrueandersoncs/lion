@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c49101df78">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c49101df78"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/mission-control-merge-rejection-ux.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Dogfooding Lion Mission Control&#39;s <strong>Merge</strong> tab uncovered a subtle multi-layer UX and state-machine bug: every <code>work/merge_item</code> row with <code>status = &quot;rejected&quot;</code> rendered a bright red <code>rejected</code> badge and an active <strong>Auto-Resolve &amp; Merge</strong> button — even when the branch had already been deleted, had <code>0</code> commits ahead of <code>main</code>, or had already landed under a duplicate <code>branch:&lt;name&gt;</code> ID created by <code>bun run merge-queue --branches</code>.</p>
-<p>Worse, the table gave zero explanation of <em>why</em> an item was rejected, and landing a conflicted branch via <code>--branches</code> left both the old <code>mq-*</code> row stuck as <code>rejected</code> and its <code>reconcile-*-r1</code> task stuck <code>open</code> forever. Today we eliminate the entire problem class in Lion with <code>0</code> lines added to <code>@lionlang/core</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Dogfooding Lion Mission Control's <strong>Merge</strong> tab uncovered a subtle multi-layer UX and state-machine bug: every <code>work/merge_item</code> row with <code>status = "rejected"</code> rendered a bright red <code>rejected</code> badge and an active <strong>Auto-Resolve &amp; Merge</strong> button — even when the branch had already been deleted, had <code>0</code> commits ahead of <code>main</code>, or had already landed under a duplicate <code>branch:&lt;name&gt;</code> ID created by <code>bun run merge-queue --branches</code>.</p><p>Worse, the table gave zero explanation of <em>why</em> an item was rejected, and landing a conflicted branch via <code>--branches</code> left both the old <code>mq-*</code> row stuck as <code>rejected</code> and its <code>reconcile-*-r1</code> task stuck <code>open</code> forever. Today we eliminate the entire problem class in Lion with <code>0</code> lines added to <code>@lionlang/core</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All classifier, snapshot, merge-queue, UI, and proof changes live in metrics</div></div>
 <div class="blog-metric"><div class="blog-metric-value">12 proved</div><div class="blog-metric-label">Ops Kernel Theorems</div><div class="blog-metric-note">Added classifyRejectedMergeItem mutual-exclusion &amp; fail-closed proof</div></div>
@@ -153,25 +152,20 @@
 <div class="blog-metric"><div class="blog-metric-value">0 left open</div><div class="blog-metric-label">Stale Reconcile Leaks</div><div class="blog-metric-note">Sibling merge superseding + auto-closing reconcile-* tasks on merge</div></div>
 </div>
 <h2 id="1-kernel-verified-merge-rejection-dispositions-exact-reasons">1. Kernel-Verified Merge Rejection Dispositions &amp; Exact Reasons</h2>
-<p>We added <code>classifyRejectedMergeItem(status, isManagedBranch, branchExists, commitsAhead, supersededByMerged)</code> to <code>specs/metrics/ops-kernel.lion.json</code> and mirrored it directly in <code>packages/metrics/ops/app.lion.json</code>:</p>
-<p>- <strong><code>conflict (retryable)</code> (<code>retry_resolve</code>)</strong>: Rendered <strong>if and only if</strong> <code>status === &quot;rejected&quot;</code>, the branch is a managed <code>worker/*</code> or <code>research/auto/*</code> branch, it still exists in git with <code>commitsAhead &gt; 0</code>, and no sibling row for the same branch has already <code>merged</code>. Only these rows show <strong>Auto-Resolve &amp; Merge</strong>, alongside their recorded rejection reason from <code>work/friction_event</code> (such as <code>git-merge-conflict (+1 commit)</code>).</p>
-<p>- <strong><code>already landed</code> (<code>already_landed</code> / <code>superseded_merged</code>) &amp; <code>closed (gone)</code> (<code>closed_gone</code>)</strong>: Muted badges with a clear <strong>Detail</strong> explanation and <code>—</code> action. Clicking <strong>Prune Closed</strong> (<code>prune-closed-merge-items</code>) safely retracts only non-actionable closed/landed rows — proved mathematically mutually exclusive with <code>retry_resolve</code>.</p>
-<div class="blog-code-wrap"><div class="blog-code-label">Fail-closed merge rejection disposition classifier in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { classifyRejectedMergeItem } from &quot;@lionlang/metrics/ops-kernel&quot;;
+<div data-ui-key="" data-ui-kind="prose"><p>We added <code>classifyRejectedMergeItem(status, isManagedBranch, branchExists, commitsAhead, supersededByMerged)</code> to <code>specs/metrics/ops-kernel.lion.json</code> and mirrored it directly in <code>packages/metrics/ops/app.lion.json</code>:</p><p>- <strong>`conflict (retryable)` (`retry_resolve`)</strong>: Rendered <strong>if and only if</strong> <code>status === "rejected"</code>, the branch is a managed <code>worker/*</code> or <code>research/auto/*</code> branch, it still exists in git with <code>commitsAhead &gt; 0</code>, and no sibling row for the same branch has already <code>merged</code>. Only these rows show <strong>Auto-Resolve &amp; Merge</strong>, alongside their recorded rejection reason from <code>work/friction_event</code> (such as <code>git-merge-conflict (+1 commit)</code>).</p><p>- <strong>`already landed` (`already_landed` / `superseded_merged`) &amp; `closed (gone)` (`closed_gone`)</strong>: Muted badges with a clear <strong>Detail</strong> explanation and <code>—</code> action. Clicking <strong>Prune Closed</strong> (<code>prune-closed-merge-items</code>) safely retracts only non-actionable closed/landed rows — proved mathematically mutually exclusive with <code>retry_resolve</code>.</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Fail-closed merge rejection disposition classifier in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { classifyRejectedMergeItem } from "@lionlang/metrics/ops-kernel";
 
 // Live conflicted branch (+1 commit ahead) -&gt; retryable with Auto-Resolve &amp; Merge
-const live = classifyRejectedMergeItem(&quot;rejected&quot;, true, true, 1, false); // &quot;retry_resolve&quot;
+const live = classifyRejectedMergeItem("rejected", true, true, 1, false); // "retry_resolve"
 // Deleted branch -&gt; muted closed (gone), never offers Auto-Resolve &amp; Merge
-const gone = classifyRejectedMergeItem(&quot;rejected&quot;, true, false, 0, false); // &quot;closed_gone&quot;
+const gone = classifyRejectedMergeItem("rejected", true, false, 0, false); // "closed_gone"
 // Superseded by a merged sibling -&gt; muted already landed, safely prunable
-const dup = classifyRejectedMergeItem(&quot;rejected&quot;, true, true, 1, true); // &quot;superseded_merged&quot;
+const dup = classifyRejectedMergeItem("rejected", true, true, 1, true); // "superseded_merged"
 void live;
 void gone;
 void dup;</code></pre></div></div>
 <h2 id="2-fixing-duplicate-merge-ids-obsolete-reconcile-tasks-at-the-root">2. Fixing Duplicate Merge IDs &amp; Obsolete Reconcile Tasks at the Root</h2>
-<p>In <code>specs/metrics/merge-queue-cli.lion.json</code>, we closed three structural state-machine leaks:</p>
-<p>1. <strong>ID reuse for <code>--branches</code></strong>: Explicit branch runs now reuse the existing non-merged <code>work/merge_item</code> ID for that branch instead of minting a duplicate <code>branch:&lt;name&gt;</code> row.</p>
-<p>2. <strong>Sibling superseding &amp; reconcile auto-close</strong>: Landing a branch now marks any sibling non-merged <code>work/merge_item</code> for that branch <code>merged</code> and completes any open <code>reconcile-&lt;slug&gt;-r*</code> task targeting that branch.</p>
-<p>3. <strong>No obsolete reconciles or stranded <code>merging</code> tasks</strong>: <code>autoEnqueueReconcile</code> skips parents whose <code>work/task</code> is already <code>done</code>, and <code>recoverStrandedTestingItems</code> reopens/quarantines the owning task whenever a stranded <code>testing</code> branch disappears.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>In <code>specs/metrics/merge-queue-cli.lion.json</code>, we closed three structural state-machine leaks:</p><p>1. <strong>ID reuse for `--branches`</strong>: Explicit branch runs now reuse the existing non-merged <code>work/merge_item</code> ID for that branch instead of minting a duplicate <code>branch:&lt;name&gt;</code> row.</p><p>2. <strong>Sibling superseding &amp; reconcile auto-close</strong>: Landing a branch now marks any sibling non-merged <code>work/merge_item</code> for that branch <code>merged</code> and completes any open <code>reconcile-&lt;slug&gt;-r*</code> task targeting that branch.</p><p>3. <strong>No obsolete reconciles or stranded `merging` tasks</strong>: <code>autoEnqueueReconcile</code> skips parents whose <code>work/task</code> is already <code>done</code>, and <code>recoverStrandedTestingItems</code> reopens/quarantines the owning task whenever a stranded <code>testing</code> branch disappears.</p></div>
 <aside class="blog-callout"><div class="blog-callout-title">Clean Merge Queue Signal</div><p>Open the Merge tab in Lion Mission Control (<code>bun run ops</code>) to inspect live rejection details, click Auto-Resolve &amp; Merge only on genuinely conflicted branches, or click Prune Closed to clear historical rows.</p></aside>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">
@@ -186,7 +180,7 @@ void dup;</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

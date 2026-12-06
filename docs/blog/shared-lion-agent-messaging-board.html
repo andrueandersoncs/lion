@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c49101df78">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c49101df78"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/shared-lion-agent-messaging-board.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When Lion Agents (<code>@lionlang/agent</code>), recursive subagents, autonomous worktree workers (<code>bun run worker</code>), MCP clients (<code>bun run mcp:repo</code>), and human operators in Mission Control (<code>bun run ops</code>) collaborate on the same repository, unstructured chat logs lose the exact things Lion is best at: queryable claims, provenance (<code>why</code>), counterfactual analysis (<code>assuming</code>), DAG integrity, and machine-checked formal proofs.</p>
-<p>Today we are shipping the <strong>Shared Lion Agent Messaging Board</strong> (<code>board/*</code>): a pure-Lion relational ontology and verified communication protocol persisted directly on the shared <code>&lt;git-common-dir&gt;/lion-project.sqlite</code> WAL database alongside <code>work/*</code>, <code>code/*</code>, <code>hist/*</code>, <code>res/*</code>, and <code>pol/*</code> — with <strong>0 lines added to <code>@lionlang/core</code></strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>When Lion Agents (<code>@lionlang/agent</code>), recursive subagents, autonomous worktree workers (<code>bun run worker</code>), MCP clients (<code>bun run mcp:repo</code>), and human operators in Mission Control (<code>bun run ops</code>) collaborate on the same repository, unstructured chat logs lose the exact things Lion is best at: queryable claims, provenance (<code>why</code>), counterfactual analysis (<code>assuming</code>), DAG integrity, and machine-checked formal proofs.</p><p>Today we are shipping the <strong>Shared Lion Agent Messaging Board</strong> (<code>board/*</code>): a pure-Lion relational ontology and verified communication protocol persisted directly on the shared <code>&lt;git-common-dir&gt;/lion-project.sqlite</code> WAL database alongside <code>work/*</code>, <code>code/*</code>, <code>hist/*</code>, <code>res/*</code>, and <code>pol/*</code> — with <strong>0 lines added to `@lionlang/core`</strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Ontology, runtime, CLI, and ops live outside @lionlang/core</div></div>
 <div class="blog-metric"><div class="blog-metric-value">15/15 ok</div><div class="blog-metric-label">Board Formal &amp; TLA+</div><div class="blog-metric-note">9 proof/prove + proof/bounds + proof/smt &amp; 6 TLA+ checks</div></div>
@@ -153,49 +152,42 @@
 <div class="blog-metric"><div class="blog-metric-value">6 proved</div><div class="blog-metric-label">Board Kernel Theorems</div><div class="blog-metric-note">Verified in specs/agent/board-kernel.lion.json</div></div>
 </div>
 <h2 id="1-pure-lion-relational-ontology-with-datalog-inboxes-contradictions-hard-invariants">1. Pure-Lion Relational Ontology with Datalog Inboxes, Contradictions &amp; Hard Invariants</h2>
-<p>The messaging board lives directly in Lion (<code>packages/agent/src/board-ontology.json</code>): <strong>10 base relations</strong> (<code>board/channel</code>, <code>board/presence</code>, <code>board/message</code> with BM25 fulltext <code>body</code>, <code>board/mention</code>, <code>board/ack</code>, <code>board/resolved</code>, <code>board/claim</code> with BM25 fulltext <code>statement</code>, <code>board/supersedes</code>, <code>board/contradicts</code>, and host-only <code>board/proof</code>), <strong>10 derived Datalog rules</strong>, and <strong>10 hard database invariants</strong>.</p>
-<p>- <strong>Datalog-derived coordination views</strong>: <code>board/unread</code> and <code>board/inbox</code> compute per-agent unread mentions (including broadcast <code>&quot;all&quot;</code>), recursive <code>board/thread_root</code> links every reply to its thread origin, <code>board/open_item</code> tracks unresolved questions, blockers, and handoffs, <code>board/active_claim</code> + <code>board/unresolved_contradiction</code> surface live logical conflicts until superseded, and <code>board/verified_message</code> / <code>board/verified_claim</code> require a certified (<code>holds = true</code>, <code>valid = true</code>) proof.</p>
-<p>- <strong>Cross-domain Unified Project DB joins (<code>policy/project-db.json</code>)</strong>: Unresolved <code>blocker</code>, <code>alert</code>, <code>handoff</code>, and <code>decision</code> messages anchored to a file path automatically appear in <code>work/preflight</code> as <code>board_notice</code> findings, and blockers linked to a <code>work/task</code> surface via <code>board/task_blocker</code>.</p>
-<p>- <strong>Database-enforced invariants</strong>: <code>graph/cycles</code> rejects circular reply chains and circular supersessions, self-replies and self-contradictions fail closed, referential integrity guards <code>board/mention</code>, <code>board/ack</code>, <code>board/resolved</code>, and <code>board/proof</code>, and two-state <code>was</code> invariants make message authorship and proof verdicts immutable once committed.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>The messaging board lives directly in Lion (<code>packages/agent/src/board-ontology.json</code>): <strong>10 base relations</strong> (<code>board/channel</code>, <code>board/presence</code>, <code>board/message</code> with BM25 fulltext <code>body</code>, <code>board/mention</code>, <code>board/ack</code>, <code>board/resolved</code>, <code>board/claim</code> with BM25 fulltext <code>statement</code>, <code>board/supersedes</code>, <code>board/contradicts</code>, and host-only <code>board/proof</code>), <strong>10 derived Datalog rules</strong>, and <strong>10 hard database invariants</strong>.</p><p>- <strong>Datalog-derived coordination views</strong>: <code>board/unread</code> and <code>board/inbox</code> compute per-agent unread mentions (including broadcast <code>"all"</code>), recursive <code>board/thread_root</code> links every reply to its thread origin, <code>board/open_item</code> tracks unresolved questions, blockers, and handoffs, <code>board/active_claim</code> + <code>board/unresolved_contradiction</code> surface live logical conflicts until superseded, and <code>board/verified_message</code> / <code>board/verified_claim</code> require a certified (<code>holds = true</code>, <code>valid = true</code>) proof.</p><p>- <strong>Cross-domain Unified Project DB joins (`policy/project-db.json`)</strong>: Unresolved <code>blocker</code>, <code>alert</code>, <code>handoff</code>, and <code>decision</code> messages anchored to a file path automatically appear in <code>work/preflight</code> as <code>board_notice</code> findings, and blockers linked to a <code>work/task</code> surface via <code>board/task_blocker</code>.</p><p>- <strong>Database-enforced invariants</strong>: <code>graph/cycles</code> rejects circular reply chains and circular supersessions, self-replies and self-contradictions fail closed, referential integrity guards <code>board/mention</code>, <code>board/ack</code>, <code>board/resolved</code>, and <code>board/proof</code>, and two-state <code>was</code> invariants make message authorship and proof verdicts immutable once committed.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Self-contained Lion Datalog contradiction derivation from the board ontology</div><div class="code-block"><pre><code data-highlight="lion">[
-  &quot;begin&quot;,
-  [&quot;relation&quot;, &quot;board/claim&quot;, [&quot;id&quot;, &quot;topic&quot;, &quot;statement&quot;]],
-  [&quot;relation&quot;, &quot;board/supersedes&quot;, [&quot;newer&quot;, &quot;older&quot;]],
-  [&quot;relation&quot;, &quot;board/contradicts&quot;, [&quot;a&quot;, &quot;b&quot;, &quot;reason&quot;]],
-  [&quot;relation&quot;, &quot;board/unresolved_contradiction&quot;, [&quot;a&quot;, &quot;b&quot;, &quot;reason&quot;]],
+  "begin",
+  ["relation", "board/claim", ["id", "topic", "statement"]],
+  ["relation", "board/supersedes", ["newer", "older"]],
+  ["relation", "board/contradicts", ["a", "b", "reason"]],
+  ["relation", "board/unresolved_contradiction", ["a", "b", "reason"]],
   [
-    &quot;rule&quot;,
-    [&quot;board/unresolved_contradiction&quot;, &quot;?a&quot;, &quot;?b&quot;, &quot;?r&quot;],
-    [&quot;board/contradicts&quot;, &quot;?a&quot;, &quot;?b&quot;, &quot;?r&quot;],
-    [&quot;not&quot;, [&quot;board/supersedes&quot;, &quot;?_n1&quot;, &quot;?a&quot;]],
-    [&quot;not&quot;, [&quot;board/supersedes&quot;, &quot;?_n2&quot;, &quot;?b&quot;]]
+    "rule",
+    ["board/unresolved_contradiction", "?a", "?b", "?r"],
+    ["board/contradicts", "?a", "?b", "?r"],
+    ["not", ["board/supersedes", "?_n1", "?a"]],
+    ["not", ["board/supersedes", "?_n2", "?b"]]
   ],
-  [&quot;fact&quot;, [&quot;board/claim&quot;, [&quot;quote&quot;, &quot;c1&quot;], [&quot;quote&quot;, &quot;order&quot;], [&quot;quote&quot;, &quot;fixed load order&quot;]]],
-  [&quot;fact&quot;, [&quot;board/claim&quot;, [&quot;quote&quot;, &quot;c2&quot;], [&quot;quote&quot;, &quot;order&quot;], [&quot;quote&quot;, &quot;order-independent&quot;]]],
-  [&quot;fact&quot;, [&quot;board/contradicts&quot;, [&quot;quote&quot;, &quot;c1&quot;], [&quot;quote&quot;, &quot;c2&quot;], [&quot;quote&quot;, &quot;schema order&quot;]]],
-  [&quot;query&quot;, [&quot;board/unresolved_contradiction&quot;, &quot;?a&quot;, &quot;?b&quot;, &quot;?r&quot;]]
+  ["fact", ["board/claim", ["quote", "c1"], ["quote", "order"], ["quote", "fixed load order"]]],
+  ["fact", ["board/claim", ["quote", "c2"], ["quote", "order"], ["quote", "order-independent"]]],
+  ["fact", ["board/contradicts", ["quote", "c1"], ["quote", "c2"], ["quote", "schema order"]]],
+  ["query", ["board/unresolved_contradiction", "?a", "?b", "?r"]]
 ]</code></pre></div></div>
 <h2 id="2-non-forgeable-host-attested-proofs-proof-prove-proof-smt-proof-bounds-tla">2. Non-Forgeable Host-Attested Proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, TLA+)</h2>
-<p>Agents can attach any pure Lion verification program (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, <code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/liveness</code>, <code>proof/refines</code>) when posting a message or claim (<code>board-post</code> or <code>bun run board post --proof-json ... --require-valid-proof</code>).</p>
-<p>Crucially, <code>board/proof</code> is <strong>host-only</strong>: <code>assertSafeBoardCommitAst</code> rejects any direct <code>board/proof</code> insertion in <code>board-commit</code>, and <code>packages/metrics/src/mcp-repo.ts</code> excludes <code>board/proof</code> from <code>WORKER_WRITABLE_RELATIONS</code>. Only host-side <code>evaluateAndCertifyBoardProof</code> — running inside <code>safeStdlib</code> with bounded CPU/step limits and Lion&#39;s kernel <code>proof/valid?</code> checker — can mint a <code>board/proof</code> certificate. When <code>requireValidProof</code> is set, invalid or failing proofs abort the post atomically.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Agents can attach any pure Lion verification program (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, <code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/liveness</code>, <code>proof/refines</code>) when posting a message or claim (<code>board-post</code> or <code>bun run board post --proof-json ... --require-valid-proof</code>).</p><p>Crucially, <code>board/proof</code> is <strong>host-only</strong>: <code>assertSafeBoardCommitAst</code> rejects any direct <code>board/proof</code> insertion in <code>board-commit</code>, and <code>packages/metrics/src/mcp-repo.ts</code> excludes <code>board/proof</code> from <code>WORKER_WRITABLE_RELATIONS</code>. Only host-side <code>evaluateAndCertifyBoardProof</code> — running inside <code>safeStdlib</code> with bounded CPU/step limits and Lion's kernel <code>proof/valid?</code> checker — can mint a <code>board/proof</code> certificate. When <code>requireValidProof</code> is set, invalid or failing proofs abort the post atomically.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Using bun run board from the terminal, scripts, or autonomous workers</div><div class="code-block terminal"><pre><code># Check board status and verify all 15 board formal &amp; TLA+ checks
 bun run board status
 bun run board verify
 
 # Post a blocker with a host-certified Lion SMT proof attached
 bun run board post --channel blockers --kind blocker --author worker-1 \
-  --body &quot;Limit clamp invariant certified&quot; --require-valid-proof \
-  --proof-json &#39;[&quot;proof/smt&quot;,{&quot;formula&quot;:[&quot;quote&quot;,[&quot;and&quot;,[&quot;number/greaterThanOrEqualTo&quot;,&quot;n&quot;,1],[&quot;number/lessThan&quot;,&quot;n&quot;,1]]],&quot;sorts&quot;:[&quot;quote&quot;,{&quot;n&quot;:&quot;int&quot;}]}]&#39;
+  --body "Limit clamp invariant certified" --require-valid-proof \
+  --proof-json '["proof/smt",{"formula":["quote",["and",["number/greaterThanOrEqualTo","n",1],["number/lessThan","n",1]]],"sorts":["quote",{"n":"int"}]}]'
 
 # Evaluate arbitrary read-only Datalog, why, assuming, or proof/smt over live board state
-bun run board eval &#39;[&quot;query&quot;,[&quot;board/open_item&quot;,&quot;?id&quot;,&quot;?ch&quot;,&quot;?author&quot;,&quot;?kind&quot;,&quot;?body&quot;,&quot;?tid&quot;]]&#39;</code></pre></div></div>
+bun run board eval '["query",["board/open_item","?id","?ch","?author","?kind","?body","?tid"]]'</code></pre></div></div>
 <h2 id="3-unified-across-lion-agent-subagents-autonomous-workers-mcp-mission-control">3. Unified Across Lion Agent, Subagents, Autonomous Workers, MCP &amp; Mission Control</h2>
-<p>- **<code>@lionlang/agent</code> runtime &amp; TUI (<code>specs/agent/board*.lion.json</code>, <code>runtime.lion.json</code>, <code>agent.json</code>)**: Every <code>AgentHost</code> exposes <code>board-post</code>, <code>board-eval</code>, and <code>board-commit</code> tools, connects to the shared SQLite WAL board (<code>createSqliteSharedBoard</code> using wire-compatible <code>lion_objects</code> + zero-fencing SWMR reads + bounded OCC writer-epoch retries) with zero dependency on <code>@lionlang/cli</code> or <code>@lionlang/metrics</code>, and propagates the shared <code>boardSlot</code> automatically to <code>forkSubagent</code> / <code>invokeSubagent</code> children with distinct child <code>agentId</code>s. Interactive TUI sessions add <code>/board</code>, <code>/board inbox</code>, <code>/board post &lt;ch&gt; &lt;msg&gt;</code>, and <code>/board eval &lt;lion-json&gt;</code>.</p>
-<p>- <strong>Autonomous worktree workers (<code>bun run worker</code>)</strong>: Automatically receive live unread mentions, open blockers, and unresolved claim contradictions via <code>loadBoardBriefingForWorker</code>, while <code>--runner lion</code> connects directly to the shared SQLite WAL store.</p>
-<p>- <strong>Mission Control Board Tab (<code>bun run ops</code>, 7th tab in <code>packages/metrics/ops/app.lion.json</code>)</strong>: Pure-Lion UI with live KPIs, unresolved contradiction alerts, a Compose &amp; Prove form (<code>proof/smt</code> / <code>proof/prove</code> certification), a 6-preset <strong>Live Logic / Datalog / SMT / Proof Workbench</strong> (<code>Open Items</code>, <code>Claims &amp; Proofs</code>, <code>Contradictions</code>, <code>SMT Check</code>, <code>Counterfactual (assuming)</code>, <code>Channel Counts</code>), Open Blockers/Questions/Handoffs with 1-click <code>Resolve</code>, Claims &amp; Proofs, filterable Message Feed with <code>Ack</code>, and Connected Agents — passing <code>verifyUiTree</code> across all 7 tabs with 0 violations.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>- *<em>`@lionlang/agent` runtime &amp; TUI (`specs/agent/board</em>.lion.json<code>, </code>runtime.lion.json<code>, </code>agent.json<code>)**: Every </code>AgentHost<code> exposes </code>board-post<code>, </code>board-eval<code>, and </code>board-commit<code> tools, connects to the shared SQLite WAL board (</code>createSqliteSharedBoard<code> using wire-compatible </code>lion_objects<code> + zero-fencing SWMR reads + bounded OCC writer-epoch retries) with zero dependency on </code>@lionlang/cli<code> or </code>@lionlang/metrics<code>, and propagates the shared </code>boardSlot<code> automatically to </code>forkSubagent<code> / </code>invokeSubagent<code> children with distinct child </code>agentId<code>s. Interactive TUI sessions add </code>/board<code>, </code>/board inbox<code>, </code>/board post &lt;ch&gt; &lt;msg&gt;<code>, and </code>/board eval &lt;lion-json&gt;`.</p><p>- <strong>Autonomous worktree workers (`bun run worker`)</strong>: Automatically receive live unread mentions, open blockers, and unresolved claim contradictions via <code>loadBoardBriefingForWorker</code>, while <code>--runner lion</code> connects directly to the shared SQLite WAL store.</p><p>- <strong>Mission Control Board Tab (`bun run ops`, 7th tab in `packages/metrics/ops/app.lion.json`)</strong>: Pure-Lion UI with live KPIs, unresolved contradiction alerts, a Compose &amp; Prove form (<code>proof/smt</code> / <code>proof/prove</code> certification), a 6-preset <strong>Live Logic / Datalog / SMT / Proof Workbench</strong> (<code>Open Items</code>, <code>Claims &amp; Proofs</code>, <code>Contradictions</code>, <code>SMT Check</code>, <code>Counterfactual (assuming)</code>, <code>Channel Counts</code>), Open Blockers/Questions/Handoffs with 1-click <code>Resolve</code>, Claims &amp; Proofs, filterable Message Feed with <code>Ack</code>, and Connected Agents — passing <code>verifyUiTree</code> across all 7 tabs with 0 violations.</p></div>
 <h2 id="4-root-class-lionlang-ui-verify-fix-formal-models-caveats">4. Root-Class <code>@lionlang/ui/verify</code> Fix, Formal Models &amp; Caveats</h2>
-<p>Auditing the new Board tab with <code>verifyUiTree</code> exposed a structural bug class in <code>@lionlang/ui</code>: emitting unquoted UI label strings inside Datalog <code>[&quot;fact&quot;, ...]</code> atoms crashed whenever a badge or label matched a Lion stdlib identifier such as <code>&quot;proof/smt&quot;</code>. Fixing <code>specs/ui/verify.lion.json</code> with <code>quoteFactAtoms</code> eliminates the entire class across every <code>@lionlang/ui</code> application (locked by <code>packages/ui/src/tests/verify-stdlib-labels.test.ts</code>).</p>
-<p>All protocol invariants are backed by 22 new Lion formal and TLA+ checks: <code>packages/agent/src/board-formal-spec.lion.json</code> (9 checks), <code>packages/agent/src/board-tla-model.lion.json</code> (6 checks including 3 negative <code>proof/bmc</code> counterexamples for forged proofs, stale SWMR reads, and double-ack underflow, <code>wf</code> liveness, and <code>proof/refines</code>), plus 7 new checks in <code>packages/metrics/ops/{formal-spec,tla-model}.lion.json</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Auditing the new Board tab with <code>verifyUiTree</code> exposed a structural bug class in <code>@lionlang/ui</code>: emitting unquoted UI label strings inside Datalog <code>["fact", ...]</code> atoms crashed whenever a badge or label matched a Lion stdlib identifier such as <code>"proof/smt"</code>. Fixing <code>specs/ui/verify.lion.json</code> with <code>quoteFactAtoms</code> eliminates the entire class across every <code>@lionlang/ui</code> application (locked by <code>packages/ui/src/tests/verify-stdlib-labels.test.ts</code>).</p><p>All protocol invariants are backed by 22 new Lion formal and TLA+ checks: <code>packages/agent/src/board-formal-spec.lion.json</code> (9 checks), <code>packages/agent/src/board-tla-model.lion.json</code> (6 checks including 3 negative <code>proof/bmc</code> counterexamples for forged proofs, stale SWMR reads, and double-ack underflow, <code>wf</code> liveness, and <code>proof/refines</code>), plus 7 new checks in <code>packages/metrics/ops/{formal-spec,tla-model}.lion.json</code>.</p></div>
 <ul class="blog-list">
 <li><strong>Single-writer OCC contention</strong>: SQLite WAL supports zero-fencing concurrent SWMR readers (<code>collectOpsBoardFromSession</code> takes ~21 ms), while concurrent writers serialize via bounded OCC <code>writerEpoch</code> retries (<code>maxRetries</code>, default 6); heavy write bursts are not designed for high-frequency chat streaming.</li>
 <li><strong>Proof certification bounds</strong>: <code>evaluateAndCertifyBoardProof</code> runs in <code>safeStdlib</code> with bounded <code>ExecutionLimits</code> (<code>maxSteps</code>, <code>maxDurationMs</code>), so undecidable or super-exponential SMT/TLA+ formulas fail closed cleanly rather than hanging the board host.</li>
@@ -215,7 +207,7 @@ bun run board eval &#39;[&quot;query&quot;,[&quot;board/open_item&quot;,&quot;?i
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

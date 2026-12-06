@@ -98,6 +98,21 @@ export const renderUiNodeToMarkdown = (node: UiNode): string => {
         const label = asText(props.label) || inner;
         return `[${label}](${asSafeUrl(props.href)})`;
       }
+    case "prose":
+      {
+        const title = asText(props.title);
+        const lead = asText(props.lead);
+        const rawText = props.text;
+        const bodyText = Array.isArray(rawText) ? (rawText.map(asText)).join("\n\n") : asText(rawText);
+        const parts = ([(title ? `### ${title}` : ""), lead, bodyText, inner]).filter(Boolean);
+        return parts.join("\n\n");
+      }
+    case "playground":
+      {
+        const src = asText(props.source) || inner;
+        const res = asText(props.result);
+        return res ? `\`\`\`json\n${src}\n\`\`\`\n\nResult:\n\`\`\`\n${res}\n\`\`\`` : `\`\`\`json\n${src}\n\`\`\``;
+      }
     default:
       return inner;
   }

@@ -84,13 +84,13 @@
       ]
     },
     {
-      "from": "../../ui/src/bindings.ts",
+      "from": "@lionlang/ui/bindings",
       "names": [
         "makeUiBindings"
       ]
     },
     {
-      "from": "../../ui/src/types.ts",
+      "from": "@lionlang/ui/types",
       "typeNames": [
         "UiNode"
       ]

@@ -44,7 +44,7 @@
       ]
     },
     {
-      "from": "../../ui/src/types.ts",
+      "from": "@lionlang/ui/types",
       "typeNames": [
         "UiNode"
       ]

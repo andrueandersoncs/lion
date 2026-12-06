@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
+import { makeUiBindings, renderUiToHtml, type UiNode } from "@lionlang/ui/ssr";
 import { Effect } from "effect";
 import { type Built, type Finding, findingsOf } from "./model.ts";
 import { FOLDER, REPOSITORY } from "./record.ts";
@@ -35,11 +36,13 @@ export type Pages = Readonly<Record<string, string>>;
 
 const UP_TO_DATE_SUFFIX = " Every page is up to date.";
 
+export const HISTORY_PAGES_ENV: Record<string, unknown> = { ...(stdlib), ...(makeUiBindings()), "ui/render-html": (node: UiNode) => renderUiToHtml(node) };
+
 const readExpression = (repository: string, name: string): unknown =>
   JSON.parse(readFileSync(join(repository, FOLDER, name), "utf8")) as unknown;
 
 export const pagesOf = (database: LogicDatabase, repository: string = REPOSITORY) =>
-  run((readExpression(repository, "outputs.json") as never), stdlib, { database }) as Effect.Effect<Pages, unknown>;
+  run((readExpression(repository, "outputs.json") as never), HISTORY_PAGES_ENV, { database }) as Effect.Effect<Pages, unknown>;
 
 export const writePages = (pages: Pages, repository: string = REPOSITORY) =>
   (Object.entries(pages)).map(((__p0) => {

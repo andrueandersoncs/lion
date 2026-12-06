@@ -618,6 +618,7 @@ packages/ui/src/render-rich.ts merge=lion-generated
 packages/ui/src/share-codec.ts merge=lion-generated
 packages/ui/src/share-contract-kernel.ts merge=lion-generated
 packages/ui/src/skills.ts merge=lion-generated
+packages/ui/src/ssr.ts merge=lion-generated
 packages/ui/src/static-viewer.ts merge=lion-generated
 packages/ui/src/types.ts merge=lion-generated
 packages/ui/src/vdom-kernel.ts merge=lion-generated

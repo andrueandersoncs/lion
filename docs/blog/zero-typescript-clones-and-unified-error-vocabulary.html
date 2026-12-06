@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c49101df78">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c49101df78"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/zero-typescript-clones-and-unified-error-vocabulary.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>In Stage 9 of Lion&#39;s formally verified quality program, we closed the remaining literal duplication gap across the monorepo, unified six families of redundant <code>@lionlang/core</code> error templates, and upgraded Lion&#39;s TypeScript-to-Spec lifter (<code>bun run extract --lift</code>) so real-world namespace imports and leading file JSDoc comments lift automatically with zero manual editing.</p>
-<p>Every guarantee is enforced by <code>bun run quality --proof</code> (<strong>23 / 23 <code>proof/valid? = true</code></strong> across <strong>10,403 / 10,403</strong> repository files and <strong>399</strong> specs) and locked permanently in <code>policy/invariants/quality-ratchet.json</code> (<strong>16,414</strong> facts checked, <strong>0</strong> violations).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>In Stage 9 of Lion's formally verified quality program, we closed the remaining literal duplication gap across the monorepo, unified six families of redundant <code>@lionlang/core</code> error templates, and upgraded Lion's TypeScript-to-Spec lifter (<code>bun run extract --lift</code>) so real-world namespace imports and leading file JSDoc comments lift automatically with zero manual editing.</p><p>Every guarantee is enforced by <code>bun run quality --proof</code> (<strong>23 / 23 `proof/valid? = true`</strong> across <strong>10,403 / 10,403</strong> repository files and <strong>399</strong> specs) and locked permanently in <code>policy/invariants/quality-ratchet.json</code> (<strong>16,414</strong> facts checked, <strong>0</strong> violations).</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">87.55%</div><div class="blog-metric-label">Unified Pareto Health</div><div class="blog-metric-note">Up from 87.28% (and 84.84% initial baseline) with 23/23 proof/valid? = true</div></div>
 <div class="blog-metric"><div class="blog-metric-value">0 / 0</div><div class="blog-metric-label">TS &amp; Spec AST Clones</div><div class="blog-metric-note">6 -&gt; 0 handwritten TS clones across all 11 packages; 0 cross-spec clones</div></div>
@@ -153,12 +152,11 @@
 <div class="blog-metric"><div class="blog-metric-value">26.65%</div><div class="blog-metric-label">Unextracted Surface</div><div class="blog-metric-note">399 self-hosted Lion specs, ratcheted &lt;= 27.00% (down from 29.00%)</div></div>
 </div>
 <h2 id="1-eliminating-the-final-6-handwritten-typescript-ast-clones-6-0">1. Eliminating the final 6 handwritten TypeScript AST clones (6 -&gt; 0)</h2>
-<p>Across all 11 packages, only six non-trivial handwritten TypeScript clone pairs remained. Rather than creating cross-package import cycles (which stay locked at <code>CYCLIC_IMPORT_FILE_CEILING = 0</code>), we respected the existing acyclic layering (<code>history -&gt; metrics</code> and <code>cli -&gt; rex</code>):</p>
-<p>Shared friction-gate validation, path-safety checks, Lion fact-row quoting, and CLI subcommand filtering now live in <code>specs/metrics/repo-helpers.lion.json</code> -&gt; <code>packages/metrics/src/repo-helpers.ts</code>; directory recursion reuses Stage-0-safe <code>walkDirectory</code> from <code>packages/metrics/src/sources.ts</code>; and HTTP server startup shares <code>listenHttpServer</code> from <code>@lionlang/rex</code> with <code>@lionlang/cli</code>. That drove <code>HANDWRITTEN_TS_CLONE_CEILING</code> permanently to <strong><code>0</code></strong> while also freeing host LOC headroom in <code>packages/history</code> (<code>6,484 -&gt; 6,462</code>) and <code>packages/metrics/src/policy.ts</code> (<code>2,684 -&gt; 2,669</code>).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Across all 11 packages, only six non-trivial handwritten TypeScript clone pairs remained. Rather than creating cross-package import cycles (which stay locked at <code>CYCLIC_IMPORT_FILE_CEILING = 0</code>), we respected the existing acyclic layering (<code>history -&gt; metrics</code> and <code>cli -&gt; rex</code>):</p><p>Shared friction-gate validation, path-safety checks, Lion fact-row quoting, and CLI subcommand filtering now live in <code>specs/metrics/repo-helpers.lion.json</code> -&gt; <code>packages/metrics/src/repo-helpers.ts</code>; directory recursion reuses Stage-0-safe <code>walkDirectory</code> from <code>packages/metrics/src/sources.ts</code>; and HTTP server startup shares <code>listenHttpServer</code> from <code>@lionlang/rex</code> with <code>@lionlang/cli</code>. That drove <code>HANDWRITTEN_TS_CLONE_CEILING</code> permanently to <strong>`0`</strong> while also freeing host LOC headroom in <code>packages/history</code> (<code>6,484 -&gt; 6,462</code>) and <code>packages/metrics/src/policy.ts</code> (<code>2,684 -&gt; 2,669</code>).</p></div>
 <h2 id="2-unifying-49-redundant-lionlang-core-error-templates-into-8-8-1">2. Unifying 49 redundant @lionlang/core error templates into 8 (-8.1%)</h2>
-<p>In <code>@lionlang/core</code>, six modules repeated sentence-level error strings with nearly identical structure (<code>wire</code>, <code>transport</code>, <code>prolly</code>, <code>mock</code>, <code>calm</code>, and <code>envelope</code>). Factoring crisp parameterized constructors (<code>wireError</code>, <code>transportError</code>, <code>prollyOpError</code>, <code>mockError</code>, <code>mockContractError</code>, <code>clockError</code>, <code>calmRuleReason</code>, and <code>envelopeError</code>) collapsed <strong>49</strong> separate wordings into <strong>8</strong> canonical templates — cutting total core error readings from <strong>506 to 465</strong> (<code>-41</code>, <code>-8.1%</code>), graduating <code>wire-format</code> (21 -&gt; 1) and <code>proof-transport-spec</code> (9 -&gt; 1) out of multi-wording rules completely, and lifting <code>file-conceptual-purity</code> from <strong>68.39% to 69.34%</strong> with zero regressions in nesting-weighted complexity (<code>13,200 -&gt; 13,200</code>) or the 2,286-cell interop grid.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>In <code>@lionlang/core</code>, six modules repeated sentence-level error strings with nearly identical structure (<code>wire</code>, <code>transport</code>, <code>prolly</code>, <code>mock</code>, <code>calm</code>, and <code>envelope</code>). Factoring crisp parameterized constructors (<code>wireError</code>, <code>transportError</code>, <code>prollyOpError</code>, <code>mockError</code>, <code>mockContractError</code>, <code>clockError</code>, <code>calmRuleReason</code>, and <code>envelopeError</code>) collapsed <strong>49</strong> separate wordings into <strong>8</strong> canonical templates — cutting total core error readings from <strong>506 to 465</strong> (<code>-41</code>, <code>-8.1%</code>), graduating <code>wire-format</code> (21 -&gt; 1) and <code>proof-transport-spec</code> (9 -&gt; 1) out of multi-wording rules completely, and lifting <code>file-conceptual-purity</code> from <strong>68.39% to 69.34%</strong> with zero regressions in nesting-weighted complexity (<code>13,200 -&gt; 13,200</code>) or the 2,286-cell interop grid.</p></div>
 <h2 id="3-namespace-import-flattening-and-jsdoc-preservation-in-spec-lift">3. Namespace-import flattening and JSDoc preservation in spec-lift</h2>
-<p>We extracted pure helpers into <code>specs/metrics/spec-lift-helpers.lion.json</code> and wired them into <code>specs/metrics/spec-lift.lion.json</code> so <code>bun run extract --lift</code> now preserves leading file JSDoc (<code>/** ... */</code>) into <code>spec.description</code> and flattens <code>import * as ns from &quot;mod&quot;</code> calls, nested member reads, and type annotations into deduplicated sorted <code>names</code>/<code>typeNames</code> spec imports (while emitting a loud warning if a namespace object is passed bare as a value).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>We extracted pure helpers into <code>specs/metrics/spec-lift-helpers.lion.json</code> and wired them into <code>specs/metrics/spec-lift.lion.json</code> so <code>bun run extract --lift</code> now preserves leading file JSDoc (<code>/** ... */</code>) into <code>spec.description</code> and flattens <code>import * as ns from "mod"</code> calls, nested member reads, and type annotations into deduplicated sorted <code>names</code>/<code>typeNames</code> spec imports (while emitting a loud warning if a namespace object is passed bare as a value).</p></div>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Metric / Ratchet</th><th>Before Stage 9</th><th>After Stage 9</th><th>Policy Ratchet</th></tr></thead><tbody>
 <tr><td><strong>Unified Pareto Health</strong></td><td>87.28%</td><td><strong>87.55%</strong> (+0.27%)</td><td><code>23/23</code> <code>proof/valid? = true</code></td></tr>
 <tr><td><strong>Handwritten TS AST clones</strong></td><td>6 groups (<code>0.71%</code>)</td><td><strong>0 groups</strong> (<code>0.00%</code>)</td><td><code>HANDWRITTEN_TS_CLONE_CEILING = 0</code></td></tr>
@@ -193,7 +191,7 @@ bun run policy --budget</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

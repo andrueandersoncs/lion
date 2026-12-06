@@ -76,6 +76,7 @@
       "value": [
         "array/make",
         ["quote", "packages/ui/src/artifact.ts"],
+        ["quote", "packages/ui/src/bindings.ts"],
         ["quote", "packages/ui/src/compile.ts"],
         ["quote", "packages/ui/src/geometry-scene.ts"],
         ["quote", "packages/ui/src/html.ts"],
@@ -83,6 +84,7 @@
         ["quote", "packages/ui/src/proof-inspect.ts"],
         ["quote", "packages/ui/src/share-codec.ts"],
         ["quote", "packages/ui/src/skills.ts"],
+        ["quote", "packages/ui/src/ssr.ts"],
         ["quote", "packages/ui/src/types.ts"],
         ["quote", "packages/ui/src/verify.ts"],
         ["quote", "packages/ui/src/viewport-controller.ts"],

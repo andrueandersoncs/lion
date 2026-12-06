@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c49101df78">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c49101df78"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/duodiscover-stage2-fleet-and-funnel.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Following Stage 1&#39;s formally verified noise-resolved Kendall-<code>τ</code> fidelity gate and sandboxed per-target yardstick co-discovery, <strong>DuoDiscover Stage 2A and Stage 2B</strong> are now live in <code>@lionlang/metrics</code> and <code>@lionlang/agent</code> — bringing Lion&#39;s autonomous adoption of <em>DuoDiscover</em> (<code>arXiv:2610.17184</code>) to <strong>100% completion (<code>0</code> open <code>to_build</code> candidates, <code>8/8</code> live capability probes passing, <code>3/3</code> guardrails enforced, and <code>0</code> <code>@lionlang/core</code> LOC)</strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Following Stage 1's formally verified noise-resolved Kendall-<code>τ</code> fidelity gate and sandboxed per-target yardstick co-discovery, <strong>DuoDiscover Stage 2A and Stage 2B</strong> are now live in <code>@lionlang/metrics</code> and <code>@lionlang/agent</code> — bringing Lion's autonomous adoption of <em>DuoDiscover</em> (<code>arXiv:2610.17184</code>) to <strong>100% completion (`0` open `to_build` candidates, `8/8` live capability probes passing, `3/3` guardrails enforced, and `0` `@lionlang/core` LOC)</strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">100%</div><div class="blog-metric-label">DuoDiscover Roadmap</div><div class="blog-metric-note">All 4 Stage-1 &amp; Stage-2 candidates live (0 open to_build)</div></div>
 <div class="blog-metric"><div class="blog-metric-value">19/19</div><div class="blog-metric-label">Stage-2 Proofs &amp; TLA+</div><div class="blog-metric-note">6 kernel theorems + 8 formal-spec proofs + 5 TLA+ checks</div></div>
@@ -152,28 +152,22 @@
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Zero coupling in @lionlang/core; zero reverse agent-&gt;metrics dep</div></div>
 </div>
 <h2 id="1-stage-2a-bottom-up-progress-driven-fleet-orchestrator">1. Stage 2A: Bottom-Up Progress-Driven Fleet Orchestrator</h2>
-<p>Uncoordinated multi-agent fleets suffer <code>40%–60%</code> duplicate-target crowding and waste budget on stalled targets. Stage 2A adds [specs/metrics/fleet-orchestrator-kernel.lion.json] (<code>6</code> kernel-checked theorems) and [specs/metrics/fleet-orchestrator.lion.json], wired cleanly into <code>compute-slots.ts</code> (<code>allocateByProgress</code>) and <code>worker-cli.ts</code> (<code>briefWorker</code>, <code>combineConfirmed</code>, <code>orchestrateFleetRound</code>):</p>
-<p>- <strong>Stall &amp; <code>BudgetPool</code> dollar-cap termination (<code>shouldTerminateStalledWorker</code>)</strong>: Drops workers reaching <code>roundsWithoutConfirmedGain &gt;= maxStallRounds</code> OR <code>spentUsd &gt;= maxSpendUsd</code>, addressing DuoDiscover&#39;s API-spend scaling tradeoff.</p>
-<p>- <strong>Duplicate-target deduplication (<code>shouldDeduplicateTarget</code>)</strong>: Keeps the highest confirmed-gain worker per target path and flags duplicates for reassignment.</p>
-<p>- <strong>Progress-weighted compute slots (<code>allocateByProgress</code>)</strong>: Allocates scarce true-evaluation slots proportionally to verified progress weight while conserving <code>sum(slots) &lt;= totalSlots</code>.</p>
-<p>- <strong>Briefings, retested transfers, and fail-closed patch combination (<code>briefWorker</code>, <code>combineConfirmed</code>)</strong>: Summarizes winning vs stalled targets, enforces <code>requireRetestOnArrival = true</code> on every cross-worker transfer, and gates combined patches through <code>canPromoteCombinedPatch(trueEvalConfirmed, testsPassed, bisectClean, semanticConflictFree)</code> to block silent semantic merge conflicts.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Uncoordinated multi-agent fleets suffer <code>40%–60%</code> duplicate-target crowding and waste budget on stalled targets. Stage 2A adds [specs/metrics/fleet-orchestrator-kernel.lion.json] (<code>6</code> kernel-checked theorems) and [specs/metrics/fleet-orchestrator.lion.json], wired cleanly into <code>compute-slots.ts</code> (<code>allocateByProgress</code>) and <code>worker-cli.ts</code> (<code>briefWorker</code>, <code>combineConfirmed</code>, <code>orchestrateFleetRound</code>):</p><p>- <strong>Stall &amp; `BudgetPool` dollar-cap termination (`shouldTerminateStalledWorker`)</strong>: Drops workers reaching <code>roundsWithoutConfirmedGain &gt;= maxStallRounds</code> OR <code>spentUsd &gt;= maxSpendUsd</code>, addressing DuoDiscover's API-spend scaling tradeoff.</p><p>- <strong>Duplicate-target deduplication (`shouldDeduplicateTarget`)</strong>: Keeps the highest confirmed-gain worker per target path and flags duplicates for reassignment.</p><p>- <strong>Progress-weighted compute slots (`allocateByProgress`)</strong>: Allocates scarce true-evaluation slots proportionally to verified progress weight while conserving <code>sum(slots) &lt;= totalSlots</code>.</p><p>- <strong>Briefings, retested transfers, and fail-closed patch combination (`briefWorker`, `combineConfirmed`)</strong>: Summarizes winning vs stalled targets, enforces <code>requireRetestOnArrival = true</code> on every cross-worker transfer, and gates combined patches through <code>canPromoteCombinedPatch(trueEvalConfirmed, testsPassed, bisectClean, semanticConflictFree)</code> to block silent semantic merge conflicts.</p></div>
 <h2 id="2-stage-2b-per-category-multi-fidelity-gepa-metaoptimize-funnels">2. Stage 2B: Per-Category Multi-Fidelity GEPA &amp; metaOptimize Funnels</h2>
-<p>Because a single trimmed repo-wide proxy suffers Amdahl cross-region distortion (validating on only <code>21%</code> of repo tasks in DuoDiscover), Stage 2B scopes screening per targeted failure category across both optimization loops:</p>
-<p>- <strong>GEPA (<code>gepa-procedure.ts</code> <code>yardstickScreenProcedureCandidates</code> + <code>runGepaProcedureStep</code>)</strong>: Screens weak procedure candidates cheaply when a validated per-category yardstick is present and budget <code>&gt;= 8</code> true-eval equivalents, while unconditionally requiring full <code>evaluateCandidatePromotion</code> and <code>pinnedJudgeAllowsPromotion</code> on every surviving candidate.</p>
-<p>- <strong><code>metaOptimize</code> (<code>packages/agent/src/meta-optimize.ts</code> <code>yardstickScreenMetaCandidate</code>)</strong>: Self-contained with zero reverse dependency on <code>@lionlang/metrics</code>. Runs a cheap 1-round CoW fork pass on <code>yardstick.tasks</code> to prune failing prompt/helper candidates with zero wasted full train/held-out LLM calls while preserving CoW held-out non-regression gating on every survivor.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Because a single trimmed repo-wide proxy suffers Amdahl cross-region distortion (validating on only <code>21%</code> of repo tasks in DuoDiscover), Stage 2B scopes screening per targeted failure category across both optimization loops:</p><p>- <strong>GEPA (`gepa-procedure.ts` `yardstickScreenProcedureCandidates` + `runGepaProcedureStep`)</strong>: Screens weak procedure candidates cheaply when a validated per-category yardstick is present and budget <code>&gt;= 8</code> true-eval equivalents, while unconditionally requiring full <code>evaluateCandidatePromotion</code> and <code>pinnedJudgeAllowsPromotion</code> on every surviving candidate.</p><p>- <strong>`metaOptimize` (`packages/agent/src/meta-optimize.ts` `yardstickScreenMetaCandidate`)</strong>: Self-contained with zero reverse dependency on <code>@lionlang/metrics</code>. Runs a cheap 1-round CoW fork pass on <code>yardstick.tasks</code> to prune failing prompt/helper candidates with zero wasted full train/held-out LLM calls while preserving CoW held-out non-regression gating on every survivor.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion proof: multi-worker combine promotion fails closed unless true eval, tests, bisection, and semantic check all pass</div><div class="code-block"><pre><code data-highlight="lion">[
-  &quot;begin&quot;,
-  [&quot;define&quot;, &quot;combine_gate&quot;,
-    [&quot;proof/prove&quot;,
-      [&quot;not&quot;, [&quot;exists&quot;, [&quot;?te&quot;, &quot;?tests&quot;, &quot;?bisect&quot;, &quot;?sem&quot;],
-        [&quot;and&quot;,
-          [&quot;schema/fits?&quot;, &quot;?te&quot;, &quot;value/integer?&quot;],
-          [&quot;schema/fits?&quot;, &quot;?tests&quot;, &quot;value/integer?&quot;],
-          [&quot;schema/fits?&quot;, &quot;?bisect&quot;, &quot;value/integer?&quot;],
-          [&quot;schema/fits?&quot;, &quot;?sem&quot;, &quot;value/integer?&quot;],
-          [&quot;or&quot;, [&quot;not&quot;, [&quot;=&quot;, &quot;?te&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?tests&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?bisect&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?sem&quot;, 1]]],
-          [&quot;=&quot;, [&quot;cond&quot;, [[&quot;and&quot;, [&quot;=&quot;, &quot;?te&quot;, 1], [&quot;=&quot;, &quot;?tests&quot;, 1], [&quot;=&quot;, &quot;?bisect&quot;, 1], [&quot;=&quot;, &quot;?sem&quot;, 1]], 1], [&quot;else&quot;, 0]], 1]]]]]],
-  {&quot;proved&quot;: [&quot;object/get&quot;, &quot;combine_gate&quot;, &quot;proved&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, &quot;combine_gate&quot;]}
+  "begin",
+  ["define", "combine_gate",
+    ["proof/prove",
+      ["not", ["exists", ["?te", "?tests", "?bisect", "?sem"],
+        ["and",
+          ["schema/fits?", "?te", "value/integer?"],
+          ["schema/fits?", "?tests", "value/integer?"],
+          ["schema/fits?", "?bisect", "value/integer?"],
+          ["schema/fits?", "?sem", "value/integer?"],
+          ["or", ["not", ["=", "?te", 1]], ["not", ["=", "?tests", 1]], ["not", ["=", "?bisect", 1]], ["not", ["=", "?sem", 1]]],
+          ["=", ["cond", [["and", ["=", "?te", 1], ["=", "?tests", 1], ["=", "?bisect", 1], ["=", "?sem", 1]], 1], ["else", 0]], 1]]]]]],
+  {"proved": ["object/get", "combine_gate", "proved"], "valid": ["proof/valid?", "combine_gate"]}
 ]</code></pre></div></div>
 <aside class="blog-callout"><div class="blog-callout-title">19/19 Machine-Verified Stage-2 Guarantees</div><p>Stage 2 ships 19/19 machine-checked guarantees: 6 kernel theorems (<code>fleet-orchestrator-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/fleet/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexamples catching unverified combine shortcuts and over-budget runaway workers, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/fleet/tla-model.lion.json</code>).</p></aside>
 <h2 id="3-caveats-measured-tradeoffs">3. Caveats &amp; Measured Tradeoffs</h2>
@@ -195,7 +189,7 @@
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
