@@ -188,11 +188,17 @@ describe("fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE cach
     }
   );
 
-  it("caps FOLLOWUP recursion at depth 2 ([d2]) and deduplicates near-identical open followup tasks", async () => {
+  it("enforces strict depth-1 FOLLOWUP recursion cap and deduplicates near-identical open followup tasks", async () => {
     const dir = mkdtempSync(join(tmpdir(), "lion-fu-dedup-"));
     const storePath = join(dir, "queue.sqlite");
     try {
       const h = await openSharedQueueSession(dir, storePath);
+      await enqueueWorkTask(h.session, {
+        createdAtMs: 90,
+        id: "res-root-task",
+        magnitude: "M",
+        title: "Root roadmap task",
+      });
       await enqueueWorkTask(h.session, {
         createdAtMs: 100,
         id: "followup-parent-d1",
@@ -213,7 +219,9 @@ describe("fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE cach
         title: "[d2] Already at depth 2",
       });
 
-      expect(inferFollowupChainDepth("res-root", "Root task")).toBe(0);
+      expect(
+        inferFollowupChainDepth("res-root-task", "Root roadmap task")
+      ).toBe(0);
       expect(inferFollowupChainDepth("followup-parent-d1", "Parent")).toBe(1);
       expect(
         inferFollowupChainDepth("followup-parent-d2", "[d2] Already at depth 2")
@@ -225,16 +233,26 @@ describe("fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE cach
         )
       ).toBeGreaterThanOrEqual(65);
 
-      const enqD1 = await enqueueDiscoveredFollowups(
+      // Root roadmap parent: near-duplicate is rejected, distinct child is accepted
+      const enqRoot = await enqueueDiscoveredFollowups(
         h.session,
         [
           "FOLLOWUP: unify-spec-expr-ref-walker | M | Extract shared spec expression reference walker across unused policy rules",
           "FOLLOWUP: tighten-sqlite-wal-checkpoint-metrics | S | Measure SQLite WAL checkpoint truncation duration in telemetry",
         ].join("\n"),
+        "res-root-task"
+      );
+      expect(enqRoot).toEqual([
+        "followup-tighten-sqlite-wal-checkpoint-metrics",
+      ]);
+
+      // Followup parents are blocked completely by depth-1 recursion cap
+      const enqD1 = await enqueueDiscoveredFollowups(
+        h.session,
+        "FOLLOWUP: recursive-followup-child | S | Should be rejected because parent is already a followup",
         "followup-parent-d1"
       );
-      expect(enqD1).toEqual(["followup-tighten-sqlite-wal-checkpoint-metrics"]);
-
+      expect(enqD1).toEqual([]);
       const enqD2 = await enqueueDiscoveredFollowups(
         h.session,
         "FOLLOWUP: infinite-chain-leaf | S | Should be rejected because parent is already depth 2",

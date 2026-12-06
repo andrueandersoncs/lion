@@ -17,6 +17,13 @@
       ]
     },
     {
+      "from": "./worker-procedure-kernel.ts",
+      "names": [
+        "effectiveSchedulePriority",
+        "taskSchedulePriorityBucket"
+      ]
+    },
+    {
       "from": "./ops-kernel.ts",
       "names": [
         "classifyWorkTaskLane",
@@ -27,7 +34,7 @@
   "interfaces": {
     "WorkScopeLockInput": "{\n  readonly mode: \"read\" | \"write\";\n  readonly pathPrefix: string;\n}",
     "WorkTaskInput": "{\n  readonly blockedBy?: readonly string[];\n  readonly createdAtMs?: number;\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly title: string;\n}",
-    "WorkClaimableTask": "{\n  readonly magnitude: string;\n  readonly taskId: string;\n  readonly title: string;\n}",
+    "WorkClaimableTask": "{\n  readonly createdAtMs?: number | undefined;\n  readonly magnitude: string;\n  readonly priorityBucket?: number | undefined;\n  readonly taskId: string;\n  readonly title: string;\n}",
     "WorkClaimRequest": "{\n  readonly agentId: string;\n  readonly nowMs: number;\n  readonly scopeLocks?: readonly WorkScopeLockInput[];\n  readonly taskId: string;\n  readonly ttlMs?: number;\n}",
     "WorkLeaseReceipt": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly expiresAtMs: number;\n  readonly revision: number;\n  readonly taskId: string;\n}",
     "WorkRenewRequest": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly nowMs: number;\n  readonly taskId: string;\n  readonly ttlMs?: number;\n}",
@@ -60,6 +67,12 @@
       "export": true,
       "type": "number",
       "value": 300000
+    },
+    {
+      "name": "DEFAULT_FOLLOWUP_AGING_MS",
+      "export": true,
+      "type": "number",
+      "value": 14400000
     }
   ],
   "functions": [
@@ -1048,13 +1061,25 @@
     },
     {
       "name": "queryClaimableWork",
-      "doc": "Returns all currently claimable unblocked tasks without an active lease, ranked by urgent-first and fair-share anti-starvation scheduling (never letting followup-* chains starve res-* roadmap work).",
+      "doc": "Returns all currently claimable unblocked tasks without an active lease, ordered by combined urgent-first (reconcile/fix-* = 0), FIFO aging (effectiveSchedulePriority), and 2:1 fair-share anti-starvation (computeWorkTaskRank), breaking ties by oldest createdAtMs and taskId.",
       "export": true,
       "async": true,
       "params": [
         [
           "session",
           "LionRuntimeSession"
+        ],
+        [
+          "nowMs",
+          "number | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "followupAgingMs",
+          "number",
+          "DEFAULT_FOLLOWUP_AGING_MS"
         ]
       ],
       "returns": "Promise<readonly WorkClaimableTask[]>",
@@ -1118,7 +1143,7 @@
         ],
         [
           "define",
-          "allTasks",
+          "taskRows",
           [
             "ts/await",
             [
@@ -1185,9 +1210,15 @@
           ]
         ],
         [
+          "let",
+          "maxCreatedAt",
+          0,
+          "number"
+        ],
+        [
           "for-of",
           "tr",
-          "allTasks",
+          "taskRows",
           [
             "begin",
             [
@@ -1215,7 +1246,7 @@
             ],
             [
               "define",
-              "cr",
+              "created",
               [
                 "ts/call",
                 [
@@ -1238,7 +1269,20 @@
               "createdById",
               "set",
               "tid",
-              "cr"
+              "created"
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "created",
+                "maxCreatedAt"
+              ],
+              [
+                "set!",
+                "maxCreatedAt",
+                "created"
+              ]
             ],
             [
               "if",
@@ -1273,7 +1317,7 @@
                 "doneRows",
                 "push",
                 {
-                  "created": "cr",
+                  "created": "created",
                   "id": "tid"
                 }
               ]
@@ -1447,13 +1491,38 @@
         ],
         [
           "define",
-          "out",
+          "refNow",
+          [
+            "??",
+            "nowMs",
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "maxCreatedAt",
+                0
+              ],
+              "maxCreatedAt",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ranked",
           [
             "as",
             [
               "array/make"
             ],
-            "(WorkClaimableTask & { readonly createdAtMs?: number | undefined })[]"
+            "(WorkClaimableTask & { readonly _rank: number })[]"
           ]
         ],
         [
@@ -1486,20 +1555,100 @@
               ]
             ],
             [
+              "define",
+              "createdAtMs",
+              [
+                "??",
+                [
+                  ".call",
+                  "createdById",
+                  "get",
+                  "id"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "ageMs",
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  "refNow",
+                  "createdAtMs"
+                ],
+                [
+                  "number/subtract",
+                  "refNow",
+                  "createdAtMs"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "isUrgent",
+              [
+                "=",
+                [
+                  "classifyWorkTaskLane",
+                  "id"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "isFollowup",
+              [
+                ".call",
+                "id",
+                "startsWith",
+                [
+                  "quote",
+                  "followup-"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "baseBucket",
+              [
+                "taskSchedulePriorityBucket",
+                "isUrgent",
+                "isFollowup"
+              ]
+            ],
+            [
+              "define",
+              "priorityBucket",
+              [
+                "effectiveSchedulePriority",
+                "baseBucket",
+                "ageMs",
+                "followupAgingMs"
+              ]
+            ],
+            [
+              "define",
+              "fairRank",
+              [
+                "computeWorkTaskRank",
+                "priorityBucket",
+                "recentRoadmapDone",
+                2,
+                "recentFollowupDone",
+                1
+              ]
+            ],
+            [
               ".call",
-              "out",
+              "ranked",
               "push",
               {
-                "createdAtMs": [
-                  "??",
-                  [
-                    ".call",
-                    "createdById",
-                    "get",
-                    "id"
-                  ],
-                  0
-                ],
+                "_rank": "fairRank",
+                "createdAtMs": "createdAtMs",
                 "magnitude": [
                   "ts/call",
                   [
@@ -1519,6 +1668,7 @@
                     ]
                   ]
                 ],
+                "priorityBucket": "priorityBucket",
                 "taskId": "id",
                 "title": [
                   "ts/call",
@@ -1544,14 +1694,154 @@
           ]
         ],
         [
+          ".call",
+          "ranked",
+          "sort",
+          [
+            "lambda",
+            [
+              "a",
+              "b"
+            ],
+            [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "a",
+                      "_rank"
+                    ],
+                    [
+                      ".",
+                      "b",
+                      "_rank"
+                    ]
+                  ]
+                ],
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "a",
+                    "_rank"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "_rank"
+                  ]
+                ]
+              ],
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "a",
+                        "createdAtMs"
+                      ],
+                      0
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "b",
+                        "createdAtMs"
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "number/subtract",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "a",
+                      "createdAtMs"
+                    ],
+                    0
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "b",
+                      "createdAtMs"
+                    ],
+                    0
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "a",
+                    "taskId"
+                  ],
+                  "localeCompare",
+                  [
+                    ".",
+                    "b",
+                    "taskId"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           [
-            "rankClaimableWorkTasks",
-            "out",
-            "recentRoadmapDone",
-            "recentFollowupDone",
-            2,
-            1
+            ".call",
+            "ranked",
+            "map",
+            [
+              "lambda",
+              [
+                "r"
+              ],
+              {
+                "createdAtMs": [
+                  ".",
+                  "r",
+                  "createdAtMs"
+                ],
+                "magnitude": [
+                  ".",
+                  "r",
+                  "magnitude"
+                ],
+                "priorityBucket": [
+                  ".",
+                  "r",
+                  "priorityBucket"
+                ],
+                "taskId": [
+                  ".",
+                  "r",
+                  "taskId"
+                ],
+                "title": [
+                  ".",
+                  "r",
+                  "title"
+                ]
+              }
+            ]
           ]
         ]
       ]

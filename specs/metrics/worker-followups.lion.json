@@ -26,7 +26,7 @@
     {
       "from": "./worker-procedure-kernel.ts",
       "names": [
-        "clampMaxFollowups"
+        "effectiveFollowupLimit"
       ]
     },
     {
@@ -39,10 +39,418 @@
   "interfaces": {
     "FollowupTaskDraft": "{\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\";\n  readonly title: string;\n}"
   },
+  "constants": [
+    {
+      "name": "FOLLOWUP_STOPWORDS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          [
+            "quote",
+            "followup"
+          ],
+          [
+            "quote",
+            "reconcile"
+          ],
+          [
+            "quote",
+            "across"
+          ],
+          [
+            "quote",
+            "from"
+          ],
+          [
+            "quote",
+            "into"
+          ],
+          [
+            "quote",
+            "with"
+          ],
+          [
+            "quote",
+            "that"
+          ],
+          [
+            "quote",
+            "this"
+          ],
+          [
+            "quote",
+            "when"
+          ],
+          [
+            "quote",
+            "only"
+          ],
+          [
+            "quote",
+            "before"
+          ],
+          [
+            "quote",
+            "after"
+          ],
+          [
+            "quote",
+            "more"
+          ],
+          [
+            "quote",
+            "less"
+          ],
+          [
+            "quote",
+            "also"
+          ],
+          [
+            "quote",
+            "must"
+          ],
+          [
+            "quote",
+            "should"
+          ]
+        ]
+      ]
+    }
+  ],
   "functions": [
     {
+      "name": "extractFollowupTokens",
+      "export": false,
+      "doc": "Extracts normalized content tokens (>= 4 chars, excluding boilerplate stopwords) from a follow-up id and title for deterministic near-duplicate detection.",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "tokens",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "part",
+          [
+            ".call",
+            [
+              ".call",
+              "text",
+              "toLowerCase"
+            ],
+            "split",
+            [
+              "regex",
+              "[^a-z0-9]+",
+              "g"
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "part",
+                  "length"
+                ],
+                4
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "FOLLOWUP_STOPWORDS",
+                  "has",
+                  "part"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "tokens",
+              "add",
+              "part"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "tokens"
+        ]
+      ]
+    },
+    {
+      "name": "isNearDuplicateFollowup",
+      "export": true,
+      "doc": "Returns true when a candidate follow-up matches an existing task by exact ID, shared >= 36-char followup-* prefix, or token Jaccard overlap >= 0.6 with at least 3 shared content tokens.",
+      "params": [
+        [
+          "candidateId",
+          "string"
+        ],
+        [
+          "candidateTitle",
+          "string"
+        ],
+        [
+          "existingTasks",
+          "readonly { readonly id: string; readonly title: string }[]"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "candTokens",
+          [
+            "extractFollowupTokens",
+            [
+              "template",
+              "candidateId",
+              [
+                "quote",
+                " "
+              ],
+              "candidateTitle"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "ex",
+          "existingTasks",
+          [
+            "block",
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "ex",
+                  "id"
+                ],
+                "candidateId"
+              ],
+              [
+                "return",
+                true
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  "candidateId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "followup-"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "ex",
+                    "id"
+                  ],
+                  "startsWith",
+                  [
+                    "quote",
+                    "followup-"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "candidateId",
+                    "length"
+                  ],
+                  36
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "ex",
+                      "id"
+                    ],
+                    "length"
+                  ],
+                  36
+                ],
+                [
+                  "=",
+                  [
+                    ".call",
+                    "candidateId",
+                    "slice",
+                    0,
+                    36
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "ex",
+                      "id"
+                    ],
+                    "slice",
+                    0,
+                    36
+                  ]
+                ]
+              ],
+              [
+                "return",
+                true
+              ]
+            ],
+            [
+              "define",
+              "exTokens",
+              [
+                "extractFollowupTokens",
+                [
+                  "template",
+                  [
+                    ".",
+                    "ex",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    " "
+                  ],
+                  [
+                    ".",
+                    "ex",
+                    "title"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "let",
+              "shared",
+              0,
+              "number"
+            ],
+            [
+              "for-of",
+              "tok",
+              "candTokens",
+              [
+                "if",
+                [
+                  ".call",
+                  "exTokens",
+                  "has",
+                  "tok"
+                ],
+                [
+                  "set!",
+                  "shared",
+                  [
+                    "number/add",
+                    "shared",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "unionSize",
+              [
+                "number/subtract",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "candTokens",
+                    "size"
+                  ],
+                  [
+                    ".",
+                    "exTokens",
+                    "size"
+                  ]
+                ],
+                "shared"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "shared",
+                  3
+                ],
+                [
+                  "number/greaterThan",
+                  "unionSize",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/multiply",
+                    "shared",
+                    10
+                  ],
+                  [
+                    "number/multiply",
+                    "unionSize",
+                    6
+                  ]
+                ]
+              ],
+              [
+                "return",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ]
+    },
+    {
       "name": "extractFollowupTasks",
-      "doc": "Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, deduplicating, excluding the parent task, and capping via verified clampMaxFollowups.",
+      "doc": "Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, enforcing depth <= 1 via verified effectiveFollowupLimit (returning [] for followup-* and reconcile-* parents), deduplicating, and excluding the parent task.",
       "export": true,
       "params": [
         [
@@ -67,7 +475,25 @@
           "define",
           "cap",
           [
-            "clampMaxFollowups",
+            "effectiveFollowupLimit",
+            [
+              ".call",
+              "parentTaskId",
+              "startsWith",
+              [
+                "quote",
+                "followup-"
+              ]
+            ],
+            [
+              ".call",
+              "parentTaskId",
+              "startsWith",
+              [
+                "quote",
+                "reconcile-"
+              ]
+            ],
             "maxFollowups"
           ]
         ],
@@ -1043,7 +1469,7 @@
     },
     {
       "name": "enqueueDiscoveredFollowups",
-      "doc": "Parses bounded FOLLOWUP lines from a completed worker output and enqueues unseen, depth-bounded, non-duplicate follow-up tasks into the shared SQLite work/task queue.",
+      "doc": "Parses bounded FOLLOWUP lines from a completed worker output and enqueues any unseen follow-up tasks into the shared SQLite work/task queue.",
       "export": true,
       "async": true,
       "params": [
@@ -1067,7 +1493,7 @@
         [
           "maxChainDepth",
           "number",
-          2
+          1
         ],
         [
           "maxOverlapPct",
@@ -1152,7 +1578,7 @@
                   ],
                   [
                     "quote",
-                    "?st"
+                    "?_st"
                   ],
                   [
                     "quote",
@@ -1165,25 +1591,13 @@
         ],
         [
           "define",
-          "existingIds",
-          [
-            "as",
-            [
-              "new",
-              "Set"
-            ],
-            "Set<string>"
-          ]
-        ],
-        [
-          "define",
-          "activeTexts",
+          "existingTasks",
           [
             "as",
             [
               "array/make"
             ],
-            "string[]"
+            "{ readonly id: string; readonly title: string }[]"
           ]
         ],
         [
@@ -1213,9 +1627,12 @@
                 [
                   "??",
                   [
-                    ".",
+                    "index",
                     "row",
-                    "id"
+                    [
+                      "quote",
+                      "id"
+                    ]
                   ],
                   [
                     "quote",
@@ -1236,9 +1653,12 @@
                 [
                   "??",
                   [
-                    ".",
+                    "index",
                     "row",
-                    "title"
+                    [
+                      "quote",
+                      "title"
+                    ]
                   ],
                   [
                     "quote",
@@ -1246,35 +1666,6 @@
                   ]
                 ]
               ]
-            ],
-            [
-              "define",
-              "rst",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "row",
-                    "st"
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "existingIds",
-              "add",
-              "rid"
             ],
             [
               "if",
@@ -1290,48 +1681,13 @@
               ]
             ],
             [
-              "if",
-              [
-                "or",
-                [
-                  "=",
-                  "rst",
-                  [
-                    "quote",
-                    "open"
-                  ]
-                ],
-                [
-                  "=",
-                  "rst",
-                  [
-                    "quote",
-                    "claimed"
-                  ]
-                ],
-                [
-                  "=",
-                  "rst",
-                  [
-                    "quote",
-                    "merging"
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                "activeTexts",
-                "push",
-                [
-                  "template",
-                  "rid",
-                  [
-                    "quote",
-                    " "
-                  ],
-                  "rt"
-                ]
-              ]
+              ".call",
+              "existingTasks",
+              "push",
+              {
+                "id": "rid",
+                "title": "rt"
+              }
             ]
           ]
         ],
@@ -1353,14 +1709,18 @@
             [
               "not",
               [
-                ".call",
-                "existingIds",
-                "has",
+                "isNearDuplicateFollowup",
                 [
                   ".",
                   "fu",
                   "id"
-                ]
+                ],
+                [
+                  ".",
+                  "fu",
+                  "title"
+                ],
+                "existingTasks"
               ]
             ],
             [
@@ -1394,8 +1754,8 @@
               ],
               [
                 "for-of",
-                "exTxt",
-                "activeTexts",
+                "ex",
+                "existingTasks",
                 [
                   "begin",
                   [
@@ -1404,7 +1764,23 @@
                     [
                       "computeTaskTokenOverlapPct",
                       "candText",
-                      "exTxt"
+                      [
+                        "template",
+                        [
+                          ".",
+                          "ex",
+                          "id"
+                        ],
+                        [
+                          "quote",
+                          " "
+                        ],
+                        [
+                          ".",
+                          "ex",
+                          "title"
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -1434,54 +1810,6 @@
                 [
                   "begin",
                   [
-                    "define",
-                    "storedTitle",
-                    [
-                      "if",
-                      [
-                        "and",
-                        [
-                          "=",
-                          "parentDepth",
-                          1
-                        ],
-                        [
-                          "not",
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "fu",
-                              "title"
-                            ],
-                            "includes",
-                            [
-                              "quote",
-                              "[d2]"
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "[d2] "
-                        ],
-                        [
-                          ".",
-                          "fu",
-                          "title"
-                        ]
-                      ],
-                      [
-                        ".",
-                        "fu",
-                        "title"
-                      ]
-                    ]
-                  ],
-                  [
                     "ts/await",
                     [
                       "enqueueWorkTask",
@@ -1505,25 +1833,30 @@
                           "fu",
                           "magnitude"
                         ],
-                        "title": "storedTitle"
+                        "title": [
+                          ".",
+                          "fu",
+                          "title"
+                        ]
                       }
                     ]
                   ],
                   [
                     ".call",
-                    "existingIds",
-                    "add",
-                    [
-                      ".",
-                      "fu",
-                      "id"
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "activeTexts",
+                    "existingTasks",
                     "push",
-                    "candText"
+                    {
+                      "id": [
+                        ".",
+                        "fu",
+                        "id"
+                      ],
+                      "title": [
+                        ".",
+                        "fu",
+                        "title"
+                      ]
+                    }
                   ],
                   [
                     ".call",

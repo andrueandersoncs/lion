@@ -10,6 +10,7 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { effectiveSchedulePriority, taskSchedulePriorityBucket } from "./worker-procedure-kernel.ts";
 import { classifyWorkTaskLane, computeWorkTaskRank } from "./ops-kernel.ts";
 
 export interface WorkScopeLockInput {
@@ -26,7 +27,9 @@ export interface WorkTaskInput {
 }
 
 export interface WorkClaimableTask {
+  readonly createdAtMs?: number | undefined;
   readonly magnitude: string;
+  readonly priorityBucket?: number | undefined;
   readonly taskId: string;
   readonly title: string;
 }
@@ -263,6 +266,8 @@ export interface WorkChildApprovalDecisionRow {
 
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
+export const DEFAULT_FOLLOWUP_AGING_MS: number = 14_400_000;
+
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
 export const nextLeaseEpoch = (currentEpoch: number): number =>
   currentEpoch < 0 ? 1 : (currentEpoch + 1);
@@ -354,22 +359,26 @@ export const rankClaimableWorkTasks = (tasks: readonly (WorkClaimableTask & { re
   return ranked.map(((r) => ({ "magnitude": r.magnitude, "taskId": r.taskId, "title": r.title })));
 };
 
-/** Returns all currently claimable unblocked tasks without an active lease, ranked by urgent-first and fair-share anti-starvation scheduling (never letting followup-* chains starve res-* roadmap work). */
-export const queryClaimableWork = async (session: LionRuntimeSession): Promise<readonly WorkClaimableTask[]> => {
+/** Returns all currently claimable unblocked tasks without an active lease, ordered by combined urgent-first (reconcile/fix-* = 0), FIFO aging (effectiveSchedulePriority), and 2:1 fair-share anti-starvation (computeWorkTaskRank), breaking ties by oldest createdAtMs and taskId. */
+export const queryClaimableWork = async (session: LionRuntimeSession, nowMs: number | undefined = undefined, followupAgingMs: number = DEFAULT_FOLLOWUP_AGING_MS): Promise<readonly WorkClaimableTask[]> => {
   const rows = await queryRows(session, ["query", ["work/claimable", "?id", "?title", "?mag"]]);
   if (rows.length === 0) {
     return [];
   }
-  const allTasks = await queryRows(session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?created"]]);
+  const taskRows = await queryRows(session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?created"]]);
   const createdById = new Map() as Map<string, number>;
   const doneRows = [] as { readonly created: number; readonly id: string }[];
-  for (const tr of allTasks) {
+  let maxCreatedAt: number = 0;
+  for (const tr of taskRows) {
     {
       const tid = String((tr.id ?? ""));
-      const cr = Number((tr.created ?? 0));
-      createdById.set(tid, cr);
+      const created = Number((tr.created ?? 0));
+      createdById.set(tid, created);
+      if (created > maxCreatedAt) {
+        maxCreatedAt = created;
+      }
       if (String((tr.st ?? "")) === "done") {
-        doneRows.push({ "created": cr, "id": tid });
+        doneRows.push({ created, "id": tid });
       }
     }
   }
@@ -396,14 +405,31 @@ export const queryClaimableWork = async (session: LionRuntimeSession): Promise<r
       }
     }
   }
-  const out = [] as (WorkClaimableTask & { readonly createdAtMs?: number | undefined })[];
+  const refNow = nowMs ?? (maxCreatedAt > 0 ? maxCreatedAt : Date.now());
+  const ranked = [] as (WorkClaimableTask & { readonly _rank: number })[];
   for (const row of rows) {
     {
       const id = String((row.id ?? ""));
-      out.push({ "createdAtMs": (createdById.get(id) ?? 0), "magnitude": String((row.mag ?? "")), "taskId": id, "title": String((row.title ?? "")) });
+      const createdAtMs = createdById.get(id) ?? 0;
+      const ageMs = refNow > createdAtMs ? (refNow - createdAtMs) : 0;
+      const isUrgent = classifyWorkTaskLane(id) === 0;
+      const isFollowup = id.startsWith("followup-");
+      const baseBucket = taskSchedulePriorityBucket(isUrgent, isFollowup);
+      const priorityBucket = effectiveSchedulePriority(baseBucket, ageMs, followupAgingMs);
+      const fairRank = computeWorkTaskRank(priorityBucket, recentRoadmapDone, 2, recentFollowupDone, 1);
+      ranked.push({ "_rank": fairRank, createdAtMs, "magnitude": String((row.mag ?? "")), priorityBucket, "taskId": id, "title": String((row.title ?? "")) });
     }
   }
-  return rankClaimableWorkTasks(out, recentRoadmapDone, recentFollowupDone, 2, 1);
+  ranked.sort(((a, b) => {
+  if (a._rank !== b._rank) {
+    return a._rank - b._rank;
+  }
+  if ((a.createdAtMs ?? 0) !== (b.createdAtMs ?? 0)) {
+    return (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0);
+  }
+  return a.taskId.localeCompare(b.taskId);
+}));
+  return ranked.map(((r) => ({ "createdAtMs": r.createdAtMs, "magnitude": r.magnitude, "priorityBucket": r.priorityBucket, "taskId": r.taskId, "title": r.title })));
 };
 
 /** Atomically claims an open or lease-expired task with OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks. */

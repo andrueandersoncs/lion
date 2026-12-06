@@ -7,7 +7,7 @@
       "lion-ops-mission-control",
       "2026-12-04",
       "Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues",
-      "A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 130 verified formal proofs & TLA+ checks (formal-spec.lion.json + tla-model.lion.json), single-active-conductor PID+TTL leasing with passive Mirror mode and 1-click Take Control handover, git-ref-aware zero-downtime self-updating hot-reload supervision (auto-fast-forwarding clean main checkouts before exit-75 restart), default --auto-push on worker drains with phantom rejected-queue hygiene, weighted fair-share task scheduling with depth-capped deduplicated FOLLOWUPs, Conductor-scheduled write-locked SQLite auto-compaction + VACUUM, tab-scoped SSE fingerprinting with memoized per-tab UiNodes, charter-guarded auto-scout refill and proactive file-ceiling headroom guards, active-SSE git branch caching, change-gated self-improvement evaluation loops with automatic regression task enqueueing, unified cross-process SQLite WAL write locks, 0 @lionlang/core LOC, and zero verifyUiTree violations across all tabs.",
+      "A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 136 verified formal proofs & TLA+ checks (formal-spec.lion.json + tla-model.lion.json), single-active-conductor PID+TTL leasing with passive Mirror mode and 1-click Take Control handover, git-ref-aware zero-downtime self-updating hot-reload supervision (auto-fast-forwarding clean main checkouts before exit-75 restart), default --auto-push on worker drains with phantom rejected-queue hygiene, weighted fair-share task scheduling with depth-capped deduplicated FOLLOWUPs, Conductor-scheduled write-locked SQLite auto-compaction + VACUUM, tab-scoped SSE fingerprinting with memoized per-tab UiNodes, charter-guarded auto-scout refill and proactive file-ceiling headroom guards, active-SSE git branch caching, change-gated self-improvement evaluation loops with automatic regression task enqueueing, unified cross-process SQLite WAL write locks, 0 @lionlang/core LOC, and zero verifyUiTree violations across all tabs.",
       [
         "quote",
         [
@@ -26,7 +26,7 @@
             "kind": "prose",
             "text": [
               "Once Lion's autonomous research scout (`bun run research-scout`), adoption roadmap bridge (`bun run research-runner promote`), shared SQLite WAL CALM work queue (`bun run queue`), full-procedure worker pool (`bun run worker`), and speculative merge queue (`bun run merge-queue`) all started running together, inspecting and steering them from half a dozen terminal commands became the obvious bottleneck.",
-              "Today we are shipping **Lion Mission Control** (`bun run ops`): a loopback-only (`127.0.0.1:3040`) local web app and JSON/SSE control plane built directly **in Lion** (`packages/metrics/ops/app.lion.json`) alongside 130 verified formal proofs (`formal-spec.lion.json`) and TLA+ models (`tla-model.lion.json`), single-active-conductor leasing, git-ref-aware zero-downtime self-updating hot-reload supervision, change-gated self-improvement evaluation loops, and crash-safe merge recovery, adding `0` lines to `@lionlang/core`."
+              "Today we are shipping **Lion Mission Control** (`bun run ops`): a loopback-only (`127.0.0.1:3040`) local web app and JSON/SSE control plane built directly **in Lion** (`packages/metrics/ops/app.lion.json`) alongside 136 verified formal proofs (`formal-spec.lion.json`) and TLA+ models (`tla-model.lion.json`), single-active-conductor leasing, git-ref-aware zero-downtime self-updating hot-reload supervision, change-gated self-improvement evaluation loops, and crash-safe merge recovery, adding `0` lines to `@lionlang/core`."
             ]
           },
           {
@@ -39,7 +39,7 @@
               {
                 "label": "Proofs & TLA+",
                 "note": "proof/prove, proof/smt, invariant, bmc, liveness, refines",
-                "value": "130/130 ok"
+                "value": "136/136 ok"
               },
               {
                 "label": "SWMR Replica Sync",
@@ -106,7 +106,7 @@
             "kind": "list",
             "ordered": false,
             "items": [
-              "**Weighted fair-share scheduling & FOLLOWUP bounds**: `computeWorkTaskRank` (`ops-kernel.ts`, 27 verified theorems) ranks urgent repairs (`fix-eval-regression-*`, `fix-ceiling-*`, `reconcile-*`) first and enforces 2:1 roadmap-to-followup fair sharing in `queryClaimableWork` so self-spawning `followup-*` micro-chains can never starve `res-*` roadmap work, while `enqueueDiscoveredFollowups` caps chains at depth 2 (`[d2]`) and deduplicates open tasks at >= 65% token overlap.",
+              "**Weighted fair-share scheduling & FOLLOWUP bounds**: `computeWorkTaskRank` (`ops-kernel.ts`, 27 verified theorems) ranks urgent repairs (`fix-eval-regression-*`, `fix-ceiling-*`, `reconcile-*`) first and enforces 2:1 roadmap-to-followup fair sharing in `queryClaimableWork` so self-spawning `followup-*` micro-chains can never starve `res-*` roadmap work, while `enqueueDiscoveredFollowups` caps recursion at depth 1 (plus `[d2]` depth-cap guard) and deduplicates open tasks at >= 65% token overlap.",
               "**Conductor SQLite auto-compaction & VACUUM**: `compactSharedQueue` wraps `VACUUM` under `.write.lock` (`acquireSharedWriteLock`), `shouldAutoCompactSharedDb` auto-triggers idle compaction at >= 64 MB or >= 200 uncompacted revisions, and `#proofs` surfaces live DB/WAL size with a 1-click **Compact DB** action.",
               "**Tab-scoped SSE fingerprinting & UiNode memoization**: `computeOpsTabFingerprint` + `computeDirtyOpsSseTabs` (`shouldBroadcastTabUpdate`) skip `app.lion.json` re-evaluation and SSE broadcasts on unchanged tabs (e.g., `#proofs`, `#merge`, `#overview`) while live workers stream logs on `#workers`.",
               "**Auto-scout inbox refill & proactive ceiling-headroom guard**: `shouldAutoHarvestResearchInbox` automatically harvests uncovered MAP-Elites frontier cells when the inbox drains under charter spend caps, and `checkPolicyCeilingHeadroom` checks `bun run policy --budget` during self-eval to enqueue deduplicated `fix-ceiling-*` split tasks whenever a tooling/legacy file reaches >= 98.0% ceiling."
@@ -120,7 +120,7 @@
           {
             "items": [
               "**Loopback-only & CSRF-gated mutations**: Refuses non-loopback hosts (`0.0.0.0` etc.) before binding, allowlists actions in `ops-kernel.ts` (27 verified theorems), and rejects `POST /api/ops/action` without `X-Lion-Ops: 1` (`403`).",
-              "**Idle & active-SSE CPU**: Verified `shouldAdvanceWorkClock` throttling, `BRANCH_OVERVIEW_CACHE` (15 s TTL + zero-subprocess `statSync` git-ref signature invalidation), 500 ms log-broadcast debouncing, mtime-cached Lion program parsing, and 10 s idle tick cadence eliminate both the 98.5% idle CPU spin and repeated active-SSE `git rev-list` scans. Initial cold startup opens the SWMR SQLite replica (~4.5s) and evaluates all 130 Lion formal proofs & TLA+ checks once in background warmup before incremental `syncReplica()` polls drop to ~3–5 ms and pure-Lion UI renders take `4–28 ms`.",
+              "**Idle & active-SSE CPU**: Verified `shouldAdvanceWorkClock` throttling, `BRANCH_OVERVIEW_CACHE` (15 s TTL + zero-subprocess `statSync` git-ref signature invalidation), 500 ms log-broadcast debouncing, mtime-cached Lion program parsing, and 10 s idle tick cadence eliminate both the 98.5% idle CPU spin and repeated active-SSE `git rev-list` scans. Initial cold startup opens the SWMR SQLite replica (~4.5s) and evaluates all 136 Lion formal proofs & TLA+ checks once in background warmup before incremental `syncReplica()` polls drop to ~3–5 ms and pure-Lion UI renders take `4–28 ms`.",
               "**Background roadmap hydration**: Querying `research/model.json` starts automatically 50 ms after server boot (and reloads whenever `research/model.json` mtime changes), so the first ~15–25s after boot shows a loading placeholder on the Researchers tab until hydration completes.",
               "**Per-tab view isolation with shared drafts**: Tab navigation (`#overview`..`#proofs`) and SSE subscriptions are isolated per browser tab, while form drafts and operator notices remain shared across the single local loopback instance."
             ],
