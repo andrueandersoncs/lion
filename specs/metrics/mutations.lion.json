@@ -650,11 +650,11 @@
           ],
           "find": [
             "quote",
-            "        typeof info.written === \"string\"\n      ),"
+            "((typeof info.written) === \"string\")"
           ],
           "replace": [
             "quote",
-            "        false\n      ),"
+            "false"
           ],
           "tests": [
             "array/make",
@@ -6639,11 +6639,11 @@
           ],
           "find": [
             "quote",
-            "          { linear: times(c.linear, negate(ONE)), relation: \">\" as const },"
+            "{ \"linear\": times(c.linear, negate(ONE)), \"relation\": \">\" as const }"
           ],
           "replace": [
             "quote",
-            "          { linear: c.linear, relation: \">\" as const },"
+            "{ \"linear\": c.linear, \"relation\": \">\" as const }"
           ],
           "tests": "SOLVER_TESTS"
         },
@@ -6661,11 +6661,11 @@
           ],
           "find": [
             "quote",
-            "        relation: l.relation === \">\" || u.relation === \">\" ? \">\" : \">=\","
+            "\"relation\": (l.relation === \">\") || (u.relation === \">\") ? \">\" : \">=\""
           ],
           "replace": [
             "quote",
-            "        relation: \">=\","
+            "\"relation\": \">=\""
           ],
           "tests": "SOLVER_TESTS"
         },
@@ -11162,11 +11162,11 @@
           ],
           "find": [
             "quote",
-            "      value === \"else\" &&\n      !declares(context.scope, \"else\");"
+            "  const isElse = (((role === \"branch\") && (order === 0)) && (value === \"else\")) && !(declares(context.scope, \"else\"));"
           ],
           "replace": [
             "quote",
-            "      value === \"else\";"
+            "  const isElse = ((role === \"branch\") && (order === 0)) && (value === \"else\");"
           ],
           "tests": [
             "array/make",
@@ -17664,11 +17664,11 @@
           ],
           "find": [
             "quote",
-            "  return meaning[0].kind === \"data\" ? [{ kind: \"unbound\" }] : meaning;"
+            "  const result: readonly [StringMeaning, string?] = found[0].kind === \"data\" ? [{ \"kind\": \"unbound\" }] : found;"
           ],
           "replace": [
             "quote",
-            "  return meaning;"
+            "  const result: readonly [StringMeaning, string?] = found;"
           ],
           "tests": [
             "array/make",
@@ -17775,11 +17775,11 @@
           ],
           "find": [
             "quote",
-            "      : Effect.mapError(result.effect, (error) => leaving(error, name))"
+            ": Effect.mapError(pending.effect, ((error) => leaving(error, (lambda.name as string))))"
           ],
           "replace": [
             "quote",
-            "      : result.effect"
+            ": pending.effect"
           ],
           "tests": [
             "array/make",
@@ -17803,11 +17803,11 @@
           ],
           "find": [
             "quote",
-            "  if (!(result instanceof Pending) || result instanceof Called) {"
+            "  return (result instanceof Pending) && !((result instanceof Called)) ? blameLambda(lambda, result) : result;"
           ],
           "replace": [
             "quote",
-            "  if (!(result instanceof Pending)) {"
+            "  return (result instanceof Pending) ? blameLambda(lambda, result) : result;"
           ],
           "tests": [
             "array/make",
@@ -18199,11 +18199,11 @@
           ],
           "find": [
             "quote",
-            "\"made\": makingScope(),"
+            "const scope: Environment = { bindings, \"body\": true, \"made\": makingScope(),"
           ],
           "replace": [
             "quote",
-            "    made: 0,"
+            "const scope: Environment = { bindings, \"body\": true, \"made\": 0,"
           ],
           "tests": [
             "array/make",
@@ -18483,17 +18483,17 @@
           ],
           "find": [
             "quote",
-            "  if (!(result instanceof Pending) || result instanceof Called) {"
+            "    return andThen(checked(lambda, contract, args, depth), depth, ((values, now) => run(lambda, (values as readonly unknown[]), now, activeMeter)));"
           ],
           "replace": [
             "quote",
-            "  if (!(result instanceof Pending)) {"
+            "    const checkedRes = andThen(checked(lambda, contract, args, depth), depth, ((values, now) => run(lambda, (values as readonly unknown[]), now, activeMeter)));\n    return checkedRes instanceof Pending ? blameLambda(lambda, checkedRes) : checkedRes;"
           ],
           "tests": [
             "array/make",
             [
               "quote",
-              "src/evaluation/tests/failures.test.ts"
+              "src/evaluation/tests/contracts.test.ts"
             ]
           ]
         },
@@ -19388,11 +19388,11 @@
           ],
           "find": [
             "quote",
-            "        ...(diagnostic === undefined ? {} : { diagnostic }),"
+            "    return { ...(node), children, ...((diagnostic === undefined ? {  } : { diagnostic })) };"
           ],
           "replace": [
             "quote",
-            ""
+            "    return { ...(node), children };"
           ],
           "tests": [
             "array/make",
@@ -19416,11 +19416,11 @@
           ],
           "find": [
             "quote",
-            "      !mutated.has(nameNode.meaning.binding.id) &&"
+            "&& !(mutated.has(binding.id))"
           ],
           "replace": [
             "quote",
-            "      true &&"
+            "&& true"
           ],
           "tests": [
             "array/make",
@@ -19663,16 +19663,16 @@
             "core",
             [
               "quote",
-              "logic/proof.ts"
+              "logic/proof-kernel.ts"
             ]
           ],
           "find": [
             "quote",
-            "  if (!Array.isArray(proof.cases) || proof.cases.length === 0) {"
+            "  return validTarget && Array.isArray(caseList) && ((caseList).length > 0) && (caseList).every(((entry) => verifyInductionCase(entry, verifySub)));"
           ],
           "replace": [
             "quote",
-            "  if (!Array.isArray(proof.cases)) {"
+            "  return validTarget && Array.isArray(caseList) && (caseList).every(((entry) => verifyInductionCase(entry, verifySub)));"
           ],
           "tests": [
             "array/make",
@@ -20536,11 +20536,11 @@
           ],
           "find": [
             "quote",
-            "    const counterexample = isForm(goal, \"not\")\n      ? yield* witnessOf(model, goal.parts[0], vars)\n      : undefined;"
+            "  const counterexample = isForm(goal, \"not\") ? cleanCounterexample((yield* witnessOf(model, goal.parts[0], vars))) : undefined;"
           ],
           "replace": [
             "quote",
-            "    const counterexample = undefined;"
+            "  const counterexample = undefined;"
           ],
           "tests": [
             "array/make",
@@ -20564,7 +20564,7 @@
           ],
           "find": [
             "quote",
-            "    if (decide([...branch, probe], sorts)) {\n      if (findMin) {\n        hi = mid;\n      } else {\n        lo = mid;\n      }\n    } else if (findMin) {\n      lo = mid + 1n;\n    } else {\n      hi = mid - 1n;\n    }"
+            "    const sat = decide([...(ctx.branch), intBoundConstraint(ctx.targetName, mid, !(findMin))], ctx.sorts);\n    if (sat === findMin) {\n      hi = sat ? mid : (mid - 1n);\n    } else {\n      lo = sat ? mid : (mid + 1n);\n    }"
           ],
           "replace": [
             "quote",
@@ -20592,7 +20592,7 @@
           ],
           "find": [
             "quote",
-            "      { linear: minus(homogenize(bDen), constant(ONE)), relation: \"=\" },"
+            ", { \"linear\": minus(homogenize(bDen), constant(ONE)), \"relation\": \"=\" }"
           ],
           "replace": [
             "quote",
@@ -20620,11 +20620,11 @@
           ],
           "find": [
             "quote",
-            "  // Column-level schema invariant: [\"and\", [rel, ?c1, ..., ?ck], [\"not\", [S, ?ck]]].\n  if (rowTerm instanceof LogicVariable && !rowTerm.anonymous) {"
+            "  if (!((rowTerm instanceof LogicVariable)) || rowTerm.anonymous) {"
           ],
           "replace": [
             "quote",
-            "  // Column-level schema invariant: [\"and\", [rel, ?c1, ..., ?ck], [\"not\", [S, ?ck]]].\n  if (false && rowTerm instanceof LogicVariable && !rowTerm.anonymous) {"
+            "  if (true || !((rowTerm instanceof LogicVariable)) || rowTerm.anonymous) {"
           ],
           "tests": [
             "array/make",
@@ -20816,11 +20816,11 @@
           ],
           "find": [
             "quote",
-            "  if (key === \"atLeast\") {\n    return cmp >= 0;\n  }"
+            "  if ((key === \"atLeast\") || (key === \"atMost\")) {\n    return cmp >= 0;\n  }"
           ],
           "replace": [
             "quote",
-            "  if (key === \"atLeast\") {\n    return true;\n  }"
+            "  if ((key === \"atLeast\") || (key === \"atMost\")) {\n    return key === \"atLeast\" ? true : cmp >= 0;\n  }"
           ],
           "tests": [
             "array/make",
