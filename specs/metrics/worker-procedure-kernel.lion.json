@@ -305,6 +305,21 @@
         ["not", "hasActiveWorktree"],
         ["or", "isMergedIntoTarget", "isTaskDone", "isSupersededEpoch"]
       ]
+    },
+    {
+      "name": "effectiveFollowupLimit",
+      "doc": "Caps recursive follow-up depth at 1: returns 0 whenever the parent task is already a followup-* or reconcile-* task, and clamps primary tasks into [0, 3].",
+      "params": [
+        ["isFollowupTask", "boolean"],
+        ["isReconcileTask", "boolean"],
+        ["limit", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["or", "isFollowupTask", "isReconcileTask"], 0],
+        ["else", ["clampMaxFollowups", "limit"]]
+      ]
     }
   ],
   "theorems": [
@@ -541,6 +556,28 @@
         ["=", ["shouldPruneOrphanWorkerBranch", true, false, true, false, false], true],
         ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, true, false], true],
         ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, false, true], true]
+      ]
+    },
+    {
+      "name": "effectiveFollowupLimit returns 0 for any followup or reconcile task and stays inside [0, 3] for all primary tasks",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", ["effectiveFollowupLimit", true, false, "?n"], 0]],
+              ["not", ["=", ["effectiveFollowupLimit", false, true, "?n"], 0]],
+              ["not", ["=", ["effectiveFollowupLimit", true, true, "?n"], 0]],
+              ["number/lessThan", ["effectiveFollowupLimit", false, false, "?n"], 0],
+              ["number/greaterThan", ["effectiveFollowupLimit", false, false, "?n"], 3]
+            ]
+          ]
+        ]
       ]
     }
   ]

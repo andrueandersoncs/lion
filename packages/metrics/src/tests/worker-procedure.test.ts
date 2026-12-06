@@ -189,7 +189,7 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
         attempt >= 1 && attempt <= Math.min(2, Math.max(0, maxAtt));
       expect(allowed).toBe(expectedAllowed);
 
-      const parentId = `followup-self-${slug}`;
+      const parentId = `self-${slug}`;
       const sampleOutput = [
         `Done with ${slug}.`,
         `- FOLLOWUP: self-${slug} | M | Should skip parent self reference`,
@@ -199,9 +199,14 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
         `FOLLOWUP: gamma-${slug} | L | Third real follow-up for ${slug}`,
         `FOLLOWUP: delta-${slug} | S | Fourth follow-up must be capped`,
       ].join("\n");
+      expect(
+        extractFollowupTasks(sampleOutput, `followup-self-${slug}`, limit)
+      ).toEqual([]);
       const extracted = extractFollowupTasks(sampleOutput, parentId, limit);
       expect(extracted.length).toBe(Math.min(3, Math.max(0, limit)));
-      expect(extracted.some((f) => f.id === parentId)).toBe(false);
+      expect(extracted.some((f) => f.id === `followup-${parentId}`)).toBe(
+        false
+      );
       if (clamped >= 1) {
         expect(extracted[0]?.id).toBe(`followup-alpha-${slug}`);
         expect(extracted[0]?.magnitude).toBe("S");

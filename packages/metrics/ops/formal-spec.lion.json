@@ -4784,6 +4784,47 @@
     ]
   ],
   [
+    "define",
+    "followup_depth_capped_at_one_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?is_fu", "?is_rec", "?limit"],
+          [
+            "and",
+            ["schema/fits?", "?is_fu", "value/integer?"],
+            ["schema/fits?", "?is_rec", "value/integer?"],
+            ["schema/fits?", "?limit", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?is_fu", 0],
+            ["number/lessThanOrEqualTo", "?is_fu", 1],
+            ["number/greaterThanOrEqualTo", "?is_rec", 0],
+            ["number/lessThanOrEqualTo", "?is_rec", 1],
+            [
+              "define",
+              "cap",
+              [
+                "cond",
+                [["or", ["=", "?is_fu", 1], ["=", "?is_rec", 1]], 0],
+                [["number/lessThanOrEqualTo", "?limit", 0], 0],
+                [["number/greaterThan", "?limit", 3], 3],
+                ["else", "?limit"]
+              ]
+            ],
+            [
+              "or",
+              ["and", ["or", ["=", "?is_fu", 1], ["=", "?is_rec", 1]], ["not", ["=", "cap", 0]]],
+              ["number/lessThan", "cap", 0],
+              ["number/greaterThan", "cap", 3]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -6056,6 +6097,33 @@
       "valid": [
         "proof/valid?",
         "fifo_equal_timestamp_tiebreak_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Follow-up recursion depth is strictly capped at 1: followup-* and reconcile-* parents always yield 0 follow-ups while primary tasks stay inside [0, 3]"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "followup_depth_capped_at_one_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "followup_depth_capped_at_one"
+      ],
+      "valid": [
+        "proof/valid?",
+        "followup_depth_capped_at_one_proof"
       ]
     }
   ]

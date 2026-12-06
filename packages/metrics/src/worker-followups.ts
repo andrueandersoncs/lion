@@ -8,7 +8,7 @@
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import type { GitMergeCycleReport } from "./merge-queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
-import { clampMaxFollowups } from "./worker-procedure-kernel.ts";
+import { effectiveFollowupLimit } from "./worker-procedure-kernel.ts";
 
 export interface FollowupTaskDraft {
   readonly id: string;
@@ -16,9 +16,49 @@ export interface FollowupTaskDraft {
   readonly title: string;
 }
 
-/** Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, deduplicating, excluding the parent task, and capping via verified clampMaxFollowups. */
+const FOLLOWUP_STOPWORDS: ReadonlySet<string> = new Set<string>(["followup", "reconcile", "across", "from", "into", "with", "that", "this", "when", "only", "before", "after", "more", "less", "also", "must", "should"]);
+
+/** Extracts normalized content tokens (>= 4 chars, excluding boilerplate stopwords) from a follow-up id and title for deterministic near-duplicate detection. */
+const extractFollowupTokens = (text: string): ReadonlySet<string> => {
+  const tokens = new Set<string>();
+  for (const part of (text.toLowerCase()).split(/[^a-z0-9]+/g)) {
+    if ((part.length >= 4) && !(FOLLOWUP_STOPWORDS.has(part))) {
+      tokens.add(part);
+    }
+  }
+  return tokens;
+};
+
+/** Returns true when a candidate follow-up matches an existing task by exact ID, shared >= 36-char followup-* prefix, or token Jaccard overlap >= 0.6 with at least 3 shared content tokens. */
+export const isNearDuplicateFollowup = (candidateId: string, candidateTitle: string, existingTasks: readonly { readonly id: string; readonly title: string }[]): boolean => {
+  const candTokens = extractFollowupTokens(`${candidateId} ${candidateTitle}`);
+  for (const ex of existingTasks) {
+    {
+      if (ex.id === candidateId) {
+        return true;
+      }
+      if (candidateId.startsWith("followup-") && ex.id.startsWith("followup-") && (candidateId.length >= 36) && (ex.id.length >= 36) && (candidateId.slice(0, 36) === ex.id.slice(0, 36))) {
+        return true;
+      }
+      const exTokens = extractFollowupTokens(`${ex.id} ${ex.title}`);
+      let shared: number = 0;
+      for (const tok of candTokens) {
+        if (exTokens.has(tok)) {
+          shared += 1;
+        }
+      }
+      const unionSize = (candTokens.size + exTokens.size) - shared;
+      if ((shared >= 3) && (unionSize > 0) && ((shared * 10) >= (unionSize * 6))) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+/** Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, enforcing depth <= 1 via verified effectiveFollowupLimit (returning [] for followup-* and reconcile-* parents), deduplicating, and excluding the parent task. */
 export const extractFollowupTasks = (finalText: string, parentTaskId: string, maxFollowups = 3): readonly FollowupTaskDraft[] => {
-  const cap = clampMaxFollowups(maxFollowups);
+  const cap = effectiveFollowupLimit(parentTaskId.startsWith("followup-"), parentTaskId.startsWith("reconcile-"), maxFollowups);
   if ((cap <= 0) || (finalText.length === 0)) {
     return [];
   }
@@ -83,16 +123,16 @@ export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, fi
     return [];
   }
   const enqueued = [] as string[];
-  const existingRows = await queryRows(session, ["query", ["work/task", "?id", "?_t", "?_m", "?_st", "?_ts"]]);
-  const existingIds = new Set<string>();
+  const existingRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?_m", "?_st", "?_ts"]]);
+  const existingTasks = [] as { readonly id: string; readonly title: string }[];
   for (const row of existingRows) {
-    existingIds.add(String((row["id"] ?? "")));
+    existingTasks.push({ "id": String((row["id"] ?? "")), "title": String((row["title"] ?? "")) });
   }
   for (const fu of parsed) {
-    if (!(existingIds.has(fu.id))) {
+    if (!(isNearDuplicateFollowup(fu.id, fu.title, existingTasks))) {
       {
         await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": fu.id, "magnitude": fu.magnitude, "title": fu.title });
-        existingIds.add(fu.id);
+        existingTasks.push({ "id": fu.id, "title": fu.title });
         enqueued.push(fu.id);
       }
     }

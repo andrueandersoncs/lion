@@ -18,6 +18,7 @@
  * - [prove] shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2 (proved: true, proof/valid?: true)
  * - [prove] shouldRunCasConflictResolve enforces single-batch, shared <= 2 conflict bound, and <= 3 CAS retries (proved: true, proof/valid?: true)
  * - [prove] shouldPruneOrphanWorkerBranch never prunes non-worker or active-worktree branches and preserves unmerged active epochs (proved: true, proof/valid?: true)
+ * - [prove] effectiveFollowupLimit returns 0 for any followup or reconcile task and stays inside [0, 3] for all primary tasks (proved: true, proof/valid?: true)
  */
 
 /** Returns true when a queued task magnitude (M, L, or P-N) requires full Lion Procedure deliverables (reified history plan, live blog post, and property tests). */
@@ -95,3 +96,7 @@ export const shouldRunCasConflictResolve = (hasConflict: boolean, isSingleBatch:
 /** Fail-closed orphan worker-branch prune predicate: only prunes local worker/* branches not checked out in any active worktree that are already merged into target, belong to a done task, or are superseded by a higher-epoch branch. */
 export const shouldPruneOrphanWorkerBranch = (isWorkerBranch: boolean, hasActiveWorktree: boolean, isMergedIntoTarget: boolean, isTaskDone: boolean, isSupersededEpoch: boolean): boolean =>
   isWorkerBranch && !(hasActiveWorktree) && (isMergedIntoTarget || isTaskDone || isSupersededEpoch);
+
+/** Caps recursive follow-up depth at 1: returns 0 whenever the parent task is already a followup-* or reconcile-* task, and clamps primary tasks into [0, 3]. */
+export const effectiveFollowupLimit = (isFollowupTask: boolean, isReconcileTask: boolean, limit: number): number =>
+  isFollowupTask || isReconcileTask ? 0 : clampMaxFollowups(limit);
