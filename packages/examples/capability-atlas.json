@@ -2095,9 +2095,9 @@
     [
       "ref_section",
       "stdlib",
-      "All 207 Standard Library Functions (15 Namespaces)",
+      "All 215 Standard Library Functions (15 Namespaces)",
       "Verified from packages/core/src/modules/. Badges mark unsafe host I/O (excluded from safeStdlib) and join-semilattice aggregates usable inside recursion.",
-      209,
+      217,
       [
         "quote",
         [
@@ -3434,6 +3434,59 @@
               }
             ],
             "name": "Additional Stdlib Functions (2)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/binnedHistogram",
+                "searchText": "aggregate/binnedhistogram standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/covar",
+                "searchText": "aggregate/covar standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/covarSample",
+                "searchText": "aggregate/covarsample standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/histogram",
+                "searchText": "aggregate/histogram standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/lttb",
+                "searchText": "aggregate/lttb standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/quantile",
+                "searchText": "aggregate/quantile standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/variance",
+                "searchText": "aggregate/variance standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/varianceSample",
+                "searchText": "aggregate/variancesample standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Stdlib Functions (8)"
           }
         ]
       ]
@@ -5138,10 +5191,10 @@
           "=",
           [
             "number/add",
-            154,
+            157,
             10
           ],
-          164
+          167
         ],
         [
           "=",
@@ -6003,7 +6056,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "574 Specs · 673 Theorems",
+                    "label": "574 Specs · 675 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6011,12 +6064,12 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "207 Stdlib · 34 CLI · 47 UI",
+                    "label": "215 Stdlib · 34 CLI · 47 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 574 SPECS · 673 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 574 SPECS · 675 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6060,7 +6113,7 @@
               {
                 "caption": "29 special forms · 15 namespaces",
                 "label": "Stdlib Functions",
-                "value": "207"
+                "value": "215"
               }
             ],
             [
@@ -6069,7 +6122,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "440"
+                "value": "448"
               }
             ]
           ],
@@ -6103,7 +6156,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "440",
+                    "badge": "448",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6836,7 +6889,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "574 declarative Lion specs (131 verified-kernel + 443 compiled-module) carrying 673 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "574 declarative Lion specs (131 verified-kernel + 443 compiled-module) carrying 675 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7557,7 +7610,7 @@
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "154 of 164 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
+                          "subtitle": "157 of 167 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
                           "title": "Exact 10-File Core TS Host Boundary"
                         },
                         [
@@ -7742,7 +7795,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (131 + 443 = 574 specs, 154 + 10 = 164 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (131 + 443 = 574 specs, 157 + 10 = 167 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

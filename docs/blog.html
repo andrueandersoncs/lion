@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=20c2d718cd">
+    <link rel="stylesheet" href="styles.css?v=129290e4dc">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -85,7 +85,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=20c2d718cd"></script>
+    <script type="module" src="script.js?v=129290e4dc"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -176,6 +176,13 @@
           <h2 class="blog-card-title">Streaming Agy + Gemini 4 Neon, Atomic Multi-Edit, N-ary Compiler Hardening, and Live Lion vs Agy Dogfooding</h2>
           <p class="blog-card-summary">Stage 6 upgrades @lionlang/agent to live agy --output-format stream-json NDJSON streaming, adds atomic confined multi-edit with zero partial writes, bridges held-out-verified metaOptimize winners into Mission Control curation proposals, retires all legacy Claude CLI adapters, trims ops-server.ts (946 -&gt; 751 LOC) and jaz-eval-cli.ts (596 -&gt; 485 LOC), hardens unsanitized-git-spawn against raw process.env spreads, fixes N-ary ?? in Stage-0/Stage-1 (auto-repairing 8 silent fallback drops across 4 specs), and benchmarks --runner lion vs --runner agy live on Gemini 4 Neon — still with 0 LOC changed in @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">dogfooding</span><span class="blog-tag">antigravity</span><span class="blog-tag">gemini-4-neon</span><span class="blog-tag">compiler</span><span class="blog-tag">memory</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/analytical-aggregates-and-hll.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Exact Rational Analytical Aggregates and Opt-In HyperLogLog Lattice Sketches in Lion</h2>
+          <p class="blog-card-summary">Lion now ships 100% exact rational quantile, variance/covar, histogram/binnedHistogram, and LTTB chart downsampling in @lionlang/core, plus opt-in Otmar Ertl HyperLogLog join-semilattice sketches strictly isolated from exact symbolic proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">analytics</span><span class="blog-tag">datalog</span><span class="blog-tag">exact-arithmetic</span><span class="blog-tag">hyperloglog</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/antigravity-teamwork-stage1-adoptions.html">

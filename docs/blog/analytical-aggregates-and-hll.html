@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=50774213f2">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=129290e4dc">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=50774213f2"></script>
+    <script type="module" src="../script.js?v=129290e4dc"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/analytical-aggregates-and-hll.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Following our structured audit of DuckDB (<code>research/runs/duckdb/report.md</code>), Lion now closes its analytical aggregate gap without introducing a single IEEE-754 floating-point shortcut into <code>@lionlang/core</code>. Every new analytical aggregate — <code>aggregate/quantile</code>, <code>aggregate/variance</code>, <code>aggregate/varianceSample</code>, <code>aggregate/covar</code>, <code>aggregate/covarSample</code>, <code>aggregate/histogram</code>, <code>aggregate/binnedHistogram</code>, and <code>aggregate/lttb</code> — evaluates over Lion's exact arbitrary-precision <code>BigInt</code> rationals and composes seamlessly across plain lists, <code>find</code>, and Datalog rule heads.</p>
-<p>For streaming distinct-count estimation, Lion also ships an opt-in implementation of Otmar Ertl's improved HyperLogLog estimator (<code>arXiv:1702.01284</code>) with deterministic 64-bit SplitMix64 hashing (<code>@lionlang/core/modules/sketch</code> and <code>approxStdlib</code>). Its pointwise <code>max</code> register merge is kernel-proved to form a CALM join-semilattice, while its approximate operations are explicitly refused inside <code>proof/prove</code>, <code>proof/bounds</code>, and <code>proof/smt</code> so approximate sketches can never contaminate exact proofs.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Following our structured audit of DuckDB (<code>research/runs/duckdb/report.md</code>), Lion now closes its analytical aggregate gap without introducing a single IEEE-754 floating-point shortcut into <code>@lionlang/core</code>. Every new analytical aggregate — <code>aggregate/quantile</code>, <code>aggregate/variance</code>, <code>aggregate/varianceSample</code>, <code>aggregate/covar</code>, <code>aggregate/covarSample</code>, <code>aggregate/histogram</code>, <code>aggregate/binnedHistogram</code>, and <code>aggregate/lttb</code> — evaluates over Lion's exact arbitrary-precision <code>BigInt</code> rationals and composes seamlessly across plain lists, <code>find</code>, and Datalog rule heads.</p><p>For streaming distinct-count estimation, Lion also ships an opt-in implementation of Otmar Ertl's improved HyperLogLog estimator (<code>arXiv:1702.01284</code>) with deterministic 64-bit SplitMix64 hashing (<code>@lionlang/core/modules/sketch</code> and <code>approxStdlib</code>). Its pointwise <code>max</code> register merge is kernel-proved to form a CALM join-semilattice, while its approximate operations are explicitly refused inside <code>proof/prove</code>, <code>proof/bounds</code>, and <code>proof/smt</code> so approximate sketches can never contaminate exact proofs.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">8 new ops</div><div class="blog-metric-label">Exact Analytical Aggregates</div><div class="blog-metric-note">quantile, variance/Sample, covar/Sample, histogram, binnedHistogram, LTTB</div></div>
 <div class="blog-metric"><div class="blog-metric-value">12 theorems</div><div class="blog-metric-label">Kernel-Checked Theorems</div><div class="blog-metric-note">aggregate-kernel (5), hyperloglog-kernel (4), plus TLA+ invariant/BMC/WF+SF/refinement</div></div>
@@ -153,27 +152,26 @@
 <div class="blog-metric"><div class="blog-metric-value">100% isolated</div><div class="blog-metric-label">Proof Soundness Boundary</div><div class="blog-metric-note">sketch/* excluded from stdlib, safeStdlib, and refused by symbolic.ts</div></div>
 </div>
 <h2 id="exact-rational-analytics-in-datalog-and-plain-code">Exact Rational Analytics in Datalog and Plain Code</h2>
-<p>Because Lion represents numbers as exact arbitrary-precision rationals, <code>aggregate/lttb</code> computes exact 2× triangle areas <code>|(ax - cx)(by - ay) - (ax - bx)(cy - ay)|</code> without overflowing 53-bit IEEE-754 mantissas on nanosecond epoch timestamps, and <code>aggregate/variance</code> / <code>aggregate/covar</code> avoid catastrophic cancellation completely. Parameterized aggregates (<code>quantile</code>, <code>binnedHistogram</code>, <code>lttb</code>) work uniformly as 1-argument tuple folds in Datalog rule heads and as 2-argument <code>(list, param)</code> calls in plain Lion code.</p>
-<div class="blog-code-wrap"><div class="code-block"><pre><code data-highlight="lion">["begin",
-  ["relation", "telemetry", ["service", "ts", "latency", "cpu"]],
-  ["fact",
-    ["telemetry", "api", 1700000000000000001, 10, 20],
-    ["telemetry", "api", 1700000000000000002, 50, 80],
-    ["telemetry", "api", 1700000000000000003, 20, 35],
-    ["telemetry", "api", 1700000000000000004, 40, 65],
-    ["telemetry", "api", 1700000000000000005, 30, 50]],
-  ["relation", "stats", ["service", "p90", "var", "cov", "downsampled"]],
-  ["rule",
-    ["stats", "?svc",
-      ["aggregate/quantile", ["array/make", 0.9, "?lat"]],
-      ["aggregate/variance", "?lat"],
-      ["aggregate/covar", ["array/make", "?lat", "?cpu"]],
-      ["aggregate/lttb", ["array/make", 3, "?ts", "?lat"]]],
-    ["telemetry", "?svc", "?ts", "?lat", "?cpu"]],
-  ["query", ["stats", "api", "?p90", "?var", "?cov", "?downsampled"]]]</code></pre></div></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Because Lion represents numbers as exact arbitrary-precision rationals, <code>aggregate/lttb</code> computes exact 2× triangle areas <code>|(ax - cx)(by - ay) - (ax - bx)(cy - ay)|</code> without overflowing 53-bit IEEE-754 mantissas on nanosecond epoch timestamps, and <code>aggregate/variance</code> / <code>aggregate/covar</code> avoid catastrophic cancellation completely. Parameterized aggregates (<code>quantile</code>, <code>binnedHistogram</code>, <code>lttb</code>) work uniformly as 1-argument tuple folds in Datalog rule heads and as 2-argument <code>(list, param)</code> calls in plain Lion code.</p></div>
+<div class="blog-code-wrap"><div class="code-block"><pre><code data-highlight="lion">[&quot;begin&quot;,
+  [&quot;relation&quot;, &quot;telemetry&quot;, [&quot;service&quot;, &quot;ts&quot;, &quot;latency&quot;, &quot;cpu&quot;]],
+  [&quot;fact&quot;,
+    [&quot;telemetry&quot;, &quot;api&quot;, 1700000000000000001, 10, 20],
+    [&quot;telemetry&quot;, &quot;api&quot;, 1700000000000000002, 50, 80],
+    [&quot;telemetry&quot;, &quot;api&quot;, 1700000000000000003, 20, 35],
+    [&quot;telemetry&quot;, &quot;api&quot;, 1700000000000000004, 40, 65],
+    [&quot;telemetry&quot;, &quot;api&quot;, 1700000000000000005, 30, 50]],
+  [&quot;relation&quot;, &quot;stats&quot;, [&quot;service&quot;, &quot;p90&quot;, &quot;var&quot;, &quot;cov&quot;, &quot;downsampled&quot;]],
+  [&quot;rule&quot;,
+    [&quot;stats&quot;, &quot;?svc&quot;,
+      [&quot;aggregate/quantile&quot;, [&quot;array/make&quot;, 0.9, &quot;?lat&quot;]],
+      [&quot;aggregate/variance&quot;, &quot;?lat&quot;],
+      [&quot;aggregate/covar&quot;, [&quot;array/make&quot;, &quot;?lat&quot;, &quot;?cpu&quot;]],
+      [&quot;aggregate/lttb&quot;, [&quot;array/make&quot;, 3, &quot;?ts&quot;, &quot;?lat&quot;]]],
+    [&quot;telemetry&quot;, &quot;?svc&quot;, &quot;?ts&quot;, &quot;?lat&quot;, &quot;?cpu&quot;]],
+  [&quot;query&quot;, [&quot;stats&quot;, &quot;api&quot;, &quot;?p90&quot;, &quot;?var&quot;, &quot;?cov&quot;, &quot;?downsampled&quot;]]]</code></pre></div></div>
 <h2 id="opt-in-otmar-ertl-hyperloglog-and-strict-proof-separation">Opt-In Otmar Ertl HyperLogLog and Strict Proof Separation</h2>
-<p>Otmar Ertl's improved HyperLogLog estimator (<code>arXiv:1702.01284</code>) uses smooth <code>sigma(x)</code> and <code>tau(x)</code> series with zero empirical bias lookup tables. Its register merge <code>max(a, b)</code> is proved associative, commutative, idempotent, and monotone in <code>specs/hyperloglog-kernel.lion.json</code>, and verified with a TLA+ behavioral model (<code>packages/examples/analytical-aggregates-and-hll.json</code>) covering <code>proof/invariant</code>, <code>proof/bmc</code> counterexample detection for non-monotonic overwrites, <code>proof/liveness</code> under <code>wf</code>/<code>sf</code> fairness, and <code>proof/refines</code> stuttering refinement.</p>
-<p>While implementing this feature, property-based tests also uncovered a structural bug class in <code>weights.ts</code>: a hardcoded whitelist of multiplicity-sensitive aggregates silently deduplicated new aggregates in rule heads. We eliminated the class permanently by deriving <code>isMultiplicitySensitive</code> directly from <code>AGGREGATORS</code> as the single source of truth.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Otmar Ertl's improved HyperLogLog estimator (<code>arXiv:1702.01284</code>) uses smooth <code>sigma(x)</code> and <code>tau(x)</code> series with zero empirical bias lookup tables. Its register merge <code>max(a, b)</code> is proved associative, commutative, idempotent, and monotone in <code>specs/hyperloglog-kernel.lion.json</code>, and verified with a TLA+ behavioral model (<code>packages/examples/analytical-aggregates-and-hll.json</code>) covering <code>proof/invariant</code>, <code>proof/bmc</code> counterexample detection for non-monotonic overwrites, <code>proof/liveness</code> under <code>wf</code>/<code>sf</code> fairness, and <code>proof/refines</code> stuttering refinement.</p><p>While implementing this feature, property-based tests also uncovered a structural bug class in <code>weights.ts</code>: a hardcoded whitelist of multiplicity-sensitive aggregates silently deduplicated new aggregates in rule heads. We eliminated the class permanently by deriving <code>isMultiplicitySensitive</code> directly from <code>AGGREGATORS</code> as the single source of truth.</p></div>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">
         <div class="blog-cta-copy">
@@ -187,7 +185,7 @@
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

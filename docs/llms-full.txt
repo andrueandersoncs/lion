@@ -10253,7 +10253,7 @@ Result:
 
 ### aggregate
 
-Called on a list, each function combines the list. Called on anything else, it waits for the list its argument turns out to be; a [`find`](https://lionlang.dev/docs.html#form-find) is the list of what it found. Only as a whole argument of a rule's head, and not on a `find`, it combines one value from each of the rule's matches instead, grouped by the head's other columns; see [Summarize groups of facts](https://lionlang.dev/docs.html#summarize-groups). Each function takes exactly one argument.
+Called on a list, each function combines the list. Called on anything else, it waits for the list its argument turns out to be; a [`find`](https://lionlang.dev/docs.html#form-find) is the list of what it found. Only as a whole argument of a rule's head, and not on a `find`, it combines one value from each of the rule's matches instead, grouped by the head's other columns; see [Summarize groups of facts](https://lionlang.dev/docs.html#summarize-groups). Parameterized analytical aggregates (`quantile`, `binnedHistogram`, `lttb`) accept either 1-argument tuple lists (for rule heads and lists) or a 2-argument `(values, param)` convenience call on plain lists.
 
 | Function | Returns | Of nothing |
 | --- | --- | --- |
@@ -10262,6 +10262,14 @@ Called on a list, each function combines the list. Called on anything else, it w
 | `["aggregate/sum", values]` | The exact sum, so the order of the values never changes it; values must be numbers | `0` |
 | `["aggregate/mean", values]` | The exact mean: the sum divided by how many values there are, which may be a fraction such as 7/3; values must be numbers | `null` |
 | `["aggregate/median", values]` | The exact median: the middle number for an odd count, or the exact midpoint of the two middle numbers for an even count; values must be numbers | `null` |
+| `["aggregate/quantile", pairs]` or `["aggregate/quantile", values, p]` | Exact rational linearly interpolated R-7 quantile at `p` in `[0, 1]` via deterministic QuickSelect (1-arg takes `[p, value]` pairs) | `null` |
+| `["aggregate/variance", values]` | Exact rational population variance `(1/N) * sum((x - mean)^2)`; values must be numbers | `null` |
+| `["aggregate/varianceSample", values]` | Exact rational sample variance `(1/(N-1)) * sum((x - mean)^2)`; `null` when fewer than 2 values | `null` |
+| `["aggregate/covar", pairs]` | Exact rational population covariance over `[x, y]` number pairs | `null` |
+| `["aggregate/covarSample", pairs]` | Exact rational sample covariance over `[x, y]` number pairs; `null` when fewer than 2 pairs | `null` |
+| `["aggregate/histogram", values]` | Exact value-frequency histogram as sorted `[value, count]` pairs | `[]` |
+| `["aggregate/binnedHistogram", pairs]` or `["aggregate/binnedHistogram", values, bins]` | Exact rational equi-width binned histogram returning `{count, lower, upper}` bins (1-arg takes `[bins, value]` pairs) | `[]` |
+| `["aggregate/lttb", triples]` or `["aggregate/lttb", points, threshold]` | Exact rational Largest-Triangle-Three-Buckets (LTTB) chart downsampling with zero float overflow (1-arg takes `[threshold, x, y]` triples) | `[]` |
 | `["aggregate/argMin", pairs]` | The value of the `[key, value]` pair with the smallest key (all numbers or all strings); ties go to the smaller value | `null` |
 | `["aggregate/argMax", pairs]` | The value of the `[key, value]` pair with the largest key (all numbers or all strings); ties go to the smaller value | `null` |
 | `["aggregate/min", values]` | The smallest; all numbers or all strings. Lattice. | `null` |
@@ -10270,6 +10278,8 @@ Called on a list, each function combines the list. Called on anything else, it w
 | `["aggregate/union", values]` | Every item of every list, distinct and sorted. Lattice. | `[]` |
 | `["aggregate/collect", values]` | Every value, sorted, duplicates kept | `[]` |
 | `["aggregate/unique", values]` | The distinct values, sorted | `[]` |
+
+For approximate streaming distinct counts, opt into `approxStdlib` (or `@lionlang/core/modules/sketch`) for Otmar Ertl HyperLogLog join-semilattice sketches (`sketch/hll-empty`, `sketch/hll-add`, `sketch/hll-from`, `sketch/hll-merge`, `sketch/hll-estimate`, `sketch/approx-count-distinct`). Approximate sketches are strictly excluded from exact `stdlib`, `safeStdlib`, and symbolic proofs (`proof/prove`, `proof/bounds`, `proof/smt`).
 
 A sum is exact, so adding the same numbers in another order, as the matches of a rule or the candidates of a key may come, gives the same number:
 
@@ -10298,6 +10308,14 @@ Lattice aggregates only move one way as values arrive, so they may aggregate thr
    "sum": ["aggregate/sum", "values"],
    "mean": ["aggregate/mean", "values"],
    "median": ["aggregate/median", "values"],
+   "quantile": ["aggregate/quantile", "values", 0.75],
+   "variance": ["aggregate/variance", "values"],
+   "varianceSample": ["number/toString", ["aggregate/varianceSample", "values"]],
+   "covar": ["aggregate/covar", ["quote", [[1, 2], [3, 6]]]],
+   "covarSample": ["aggregate/covarSample", ["quote", [[1, 2], [3, 6]]]],
+   "histogram": ["aggregate/histogram", "values"],
+   "binnedHistogram": ["aggregate/binnedHistogram", "values", 2],
+   "lttb": ["aggregate/lttb", ["quote", [[0, 1], [1, 5], [2, 2], [3, 8], [4, 3]]], 3],
    "argMin": ["aggregate/argMin", ["quote", [[2024, "draft"], [2025, "final"]]]],
    "argMax": ["aggregate/argMax", ["quote", [[2024, "draft"], [2025, "final"]]]],
    "min": ["aggregate/min", "values"],
@@ -10317,6 +10335,17 @@ Result:
   "sum": 9,
   "mean": 2.25,
   "median": 2.5,
+  "quantile": 3,
+  "variance": 0.6875,
+  "varianceSample": "11/12",
+  "covar": 2,
+  "covarSample": 4,
+  "histogram": [[1,1],[2,1],[3,2]],
+  "binnedHistogram": [
+    {"count":1,"lower":1,"upper":2},
+    {"count":3,"lower":2,"upper":3}
+  ],
+  "lttb": [[0,1],[3,8],[4,3]],
   "argMin": "draft",
   "argMax": "final",
   "min": 1,
