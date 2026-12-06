@@ -178,7 +178,7 @@
 - integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches (`wal-schema-evolution-guard-in-mcp-repo` is `supported`)
 - ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety (`wal-schema-evolution-tla-and-docs-verified` is `supported`)
 - Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json (`worker-anti-starvation-and-followup-depth-kernel` is `supported`)
-- Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-ready` is `supported`)
+- scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB (`lion-agent-cli-context-and-step-preservation-ready` is `supported`)
 - Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix. (`lion-agent-dogfood-formal-and-tla-verified` is `supported`)
 
 ### Documentation
