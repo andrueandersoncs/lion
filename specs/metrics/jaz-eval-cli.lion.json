@@ -75,14 +75,33 @@
       "names": [
         "REPOSITORY"
       ]
+    },
+    {
+      "from": "./queue-cli.ts",
+      "names": [
+        "withSharedQueueRetry"
+      ],
+      "typeNames": [
+        "SharedQueueSessionHandle"
+      ]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": [
+        "buildMetaOptimizeProposalProgram"
+      ],
+      "typeNames": [
+        "MetaOptimizeProposalInput"
+      ]
     }
   ],
   "interfaces": {
-    "JazEvalCliOptions": "{\n  readonly budgetUsd: number;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly model: string;\n  readonly outPath?: string;\n  readonly provider: \"agy\" | \"dry-run\" | \"fireworks\" | \"subq\";\n  readonly rounds: number;\n  readonly seed: number;\n  readonly suite: \"all\" | \"far-recall\" | \"meta-optimize\" | \"trace-memory\";\n  readonly tasks: number;\n  readonly unknownFlags: readonly string[];\n}",
+    "JazEvalCliOptions": "{\n  readonly budgetUsd: number;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly model: string;\n  readonly outPath?: string;\n  readonly provider: \"agy\" | \"dry-run\" | \"fireworks\" | \"subq\";\n  readonly rounds: number;\n  readonly seed: number;\n  readonly stageProposals?: boolean | undefined;\n  readonly storePath?: string | undefined;\n  readonly suite: \"all\" | \"far-recall\" | \"meta-optimize\" | \"trace-memory\";\n  readonly tasks: number;\n  readonly unknownFlags: readonly string[];\n}",
     "FarRecallCase": "{\n  readonly channel: string;\n  readonly code: string;\n  readonly id: string;\n  readonly question: string;\n  readonly setupForms: readonly unknown[];\n}",
     "TraceMemoryEvalCase": "{\n  readonly expectedCode: string;\n  readonly id: string;\n  readonly policyTag: string;\n  readonly question: string;\n  readonly setupForms: readonly unknown[];\n  readonly taskFamily: string;\n  readonly trapCode: string;\n  readonly workflowGraph: CompiledWorkflowGraph;\n  readonly workflowId: string;\n}",
     "BillingTaskCase": "{\n  readonly base: number;\n  readonly expectedNet: number;\n  readonly id: string;\n  readonly surge: boolean;\n  readonly tier: \"bronze\" | \"gold\" | \"silver\";\n}",
-    "JazLiveEvalReport": "{\n  readonly atifReplay?: {\n    readonly firstDivergenceStep: number | null;\n    readonly identical: boolean;\n    readonly liveSteps: number;\n    readonly passed: boolean;\n    readonly replayedSteps: number;\n    readonly sharedPrefixLength: number;\n  };\n  readonly budgetCapUsd: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly farRecall?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n  readonly live: boolean;\n  readonly metaOptimize?: {\n    readonly baselineHeldOutRate: number;\n    readonly baselineTrainRate: number;\n    readonly iterations: readonly {\n      readonly candidateId: string;\n      readonly costUsd: number;\n      readonly heldOutPassRate: number;\n      readonly rejectedRegression: boolean;\n      readonly rejectionReason?: string;\n      readonly trainPassRate: number;\n    }[];\n    readonly metaRunRowsCount: number;\n    readonly persistedHelpers: readonly string[];\n    readonly promoted: boolean;\n    readonly totalCostUsd: number;\n    readonly winningHeldOutRate: number;\n    readonly winningId: string | null;\n  };\n  readonly model: string;\n  readonly provider: string;\n  readonly schemaVersion: \"jaz-live-eval-v1\";\n  readonly seed: number;\n  readonly timestamp: string;\n  readonly totalCostUsd: number;\n  readonly traceMemory?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly compiledWorkflowHitRate: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n}"
+    "JazLiveEvalReport": "{\n  readonly atifReplay?: {\n    readonly firstDivergenceStep: number | null;\n    readonly identical: boolean;\n    readonly liveSteps: number;\n    readonly passed: boolean;\n    readonly replayedSteps: number;\n    readonly sharedPrefixLength: number;\n  };\n  readonly budgetCapUsd: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly farRecall?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n  readonly live: boolean;\n  readonly metaOptimize?: {\n    readonly baselineHeldOutRate: number;\n    readonly baselineTrainRate: number;\n    readonly iterations: readonly {\n      readonly candidateId: string;\n      readonly costUsd: number;\n      readonly heldOutPassRate: number;\n      readonly rejectedRegression: boolean;\n      readonly rejectionReason?: string;\n      readonly trainPassRate: number;\n    }[];\n    readonly metaRunRowsCount: number;\n    readonly persistedHelpers: readonly string[];\n    readonly promoted: boolean;\n    readonly totalCostUsd: number;\n    readonly winningHeldOutRate: number;\n    readonly winningId: string | null;\n  };\n  readonly model: string;\n  readonly provider: string;\n  readonly schemaVersion: \"jaz-live-eval-v1\";\n  readonly seed: number;\n  readonly stagedProposals?: readonly StagedProposalRecord[] | undefined;\n  readonly timestamp: string;\n  readonly totalCostUsd: number;\n  readonly traceMemory?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly compiledWorkflowHitRate: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n}",
+    "StagedProposalRecord": "{\n  readonly memoryId?: string | undefined;\n  readonly proposalId?: string | undefined;\n  readonly staged: boolean;\n  readonly suite: string;\n}"
   },
   "constants": [
     {
@@ -852,6 +871,36 @@
               ".",
               "inner",
               "summarize"
+            ],
+            "close": [
+              "lambda",
+              [],
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "inner",
+                    "close"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "inner",
+                    "close"
+                  ],
+                  "call",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ]
           }
         ]
@@ -3097,7 +3146,7 @@
             ],
             [
               "quote",
-              "\nThe true billing rule is:\n- tier=\"gold\": 20% discount (multiply base by 80, integer-divide by 100 using number/floor)\n- tier=\"silver\": 10% discount (multiply base by 90, integer-divide by 100 using number/floor)\n- tier=\"bronze\": 0% discount\n- if surge=true, add 150 after discount.\n\nReturn ONLY JSON with:\n{\"id\":\"live-meta-v1\",\"prompt\":\"<concise system prompt telling solver to call lion-eval with [\\\"calc_billing_net\\\", tier, base, surge] and return the integer>\",\"helperDefinitions\":[[\"define\",\"calc_billing_net\",[\"lambda\",[\"tier\",\"base\",\"surge\"],<valid Lion expression using string/equals?, cond, number/multiply, number/divide, number/floor, number/add>],{\"persist\":true}]]}"
+              "\nThe true billing rule is:\n- tier=\"gold\": 20% discount (multiply base by 80, integer-divide by 100 using number/floor)\n- tier=\"silver\": 10% discount (multiply base by 90, integer-divide by 100 using number/floor)\n- tier=\"bronze\": 0% discount\n- if surge=true, add 150 after discount.\n\nPut the raw JSON object directly inside the `answer` string field of your response, with shape:\n{\"id\":\"live-meta-v1\",\"prompt\":\"<concise system prompt telling solver to call lion-eval with [\\\"calc_billing_net\\\", tier, base, surge] and return the integer>\",\"helperDefinitions\":[[\"define\",\"calc_billing_net\",[\"lambda\",[\"tier\",\"base\",\"surge\"],<valid Lion expression using string/equals?, cond, number/multiply, number/divide, number/floor, number/add>],{\"persist\":true}]]}"
             ]
           ]
         ],
@@ -3141,62 +3190,94 @@
                 "model",
                 [
                   "quote",
-                  "Return ONLY the requested JSON object."
+                  "Return ONLY the requested JSON object inside answer."
                 ],
                 "costTracker"
               ]
             ],
             [
-              "define",
-              "agyRes",
+              "try-finally",
               [
-                "ts/await",
+                "block",
                 [
-                  ".call",
-                  "Effect",
-                  "runPromise",
-                  [
-                    ".call",
-                    "agyAdapter",
-                    "generate",
-                    {
-                      "decisions": [
-                        "array/make"
-                      ],
-                      "messages": [
-                        "array/make",
-                        {
-                          "content": "prompt",
-                          "role": [
-                            "quote",
-                            "user"
-                          ],
-                          "seq": 1,
-                          "tokens": 200
-                        }
-                      ],
-                      "notes": [
-                        "array/make"
-                      ],
-                      "turnSeq": 1
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "rawReply",
-              [
-                "??",
-                [
-                  ".",
+                  "define",
                   "agyRes",
-                  "text"
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      "Effect",
+                      "runPromise",
+                      [
+                        ".call",
+                        "agyAdapter",
+                        "generate",
+                        {
+                          "decisions": [
+                            "array/make"
+                          ],
+                          "messages": [
+                            "array/make",
+                            {
+                              "content": "prompt",
+                              "role": [
+                                "quote",
+                                "user"
+                              ],
+                              "seq": 1,
+                              "tokens": 200
+                            }
+                          ],
+                          "notes": [
+                            "array/make"
+                          ],
+                          "turnSeq": 1
+                        }
+                      ]
+                    ]
+                  ]
                 ],
                 [
-                  "quote",
-                  ""
+                  "set!",
+                  "rawReply",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "agyRes",
+                      "text"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "agyAdapter",
+                    "close"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "agyAdapter",
+                    "close"
+                  ],
+                  "call",
+                  [
+                    "undefined"
+                  ]
                 ]
               ]
             ]
@@ -3210,82 +3291,115 @@
                 "createAgyModelAdapter",
                 {
                   "enableShellExec": false,
-                  "modelId": "model"
+                  "modelId": "model",
+                  "persistent": false
                 }
               ]
             ],
             [
-              "define",
-              "agyRes",
+              "try-finally",
               [
-                "ts/await",
+                "block",
                 [
-                  ".call",
-                  "Effect",
-                  "runPromise",
+                  "define",
+                  "agyRes",
                   [
-                    ".call",
-                    "agyMeta",
-                    "generate",
-                    {
-                      "messages": [
-                        "array/make",
+                    "ts/await",
+                    [
+                      ".call",
+                      "Effect",
+                      "runPromise",
+                      [
+                        ".call",
+                        "agyMeta",
+                        "generate",
                         {
-                          "content": "prompt",
-                          "role": [
-                            "quote",
-                            "user"
+                          "decisions": [
+                            "array/make"
                           ],
-                          "seq": 1,
-                          "tokens": 200
+                          "messages": [
+                            "array/make",
+                            {
+                              "content": "prompt",
+                              "role": [
+                                "quote",
+                                "user"
+                              ],
+                              "seq": 1,
+                              "tokens": 200
+                            }
+                          ],
+                          "notes": [
+                            "array/make"
+                          ],
+                          "systemPrompt": [
+                            "quote",
+                            "Return ONLY valid JSON with prompt and helperDefinitions inside the answer field."
+                          ],
+                          "turnSeq": 1
                         }
-                      ],
-                      "systemPrompt": [
-                        "quote",
-                        "Return ONLY valid JSON with prompt and helperDefinitions."
-                      ],
-                      "decisions": [
-                        "array/make"
-                      ],
-                      "notes": [
-                        "array/make"
-                      ],
-                      "turnSeq": 1
-                    }
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "array/set!",
+                  "costTracker",
+                  [
+                    "quote",
+                    "calls"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      ".",
+                      "costTracker",
+                      "calls"
+                    ],
+                    1
+                  ]
+                ],
+                [
+                  "set!",
+                  "rawReply",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "agyRes",
+                      "text"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
                   ]
                 ]
-              ]
-            ],
-            [
-              "set-index!",
-              "costTracker",
-              [
-                "quote",
-                "calls"
               ],
               [
-                "number/add",
+                "if",
                 [
-                  ".",
-                  "costTracker",
-                  "calls"
-                ],
-                1
-              ]
-            ],
-            [
-              "set!",
-              "rawReply",
-              [
-                "??",
-                [
-                  ".",
-                  "agyRes",
-                  "text"
+                  "!=",
+                  [
+                    ".",
+                    "agyMeta",
+                    "close"
+                  ],
+                  [
+                    "undefined"
+                  ]
                 ],
                 [
-                  "quote",
-                  ""
+                  ".call",
+                  [
+                    ".",
+                    "agyMeta",
+                    "close"
+                  ],
+                  "call",
+                  [
+                    "undefined"
+                  ]
                 ]
               ]
             ]
@@ -3321,7 +3435,9 @@
                 [
                   "!=",
                   "fence",
-                  null
+                  [
+                    "null"
+                  ]
                 ],
                 [
                   "!=",
@@ -3631,6 +3747,193 @@
       ]
     },
     {
+      "name": "stageMetaOptimizeProposalToStore",
+      "export": true,
+      "async": true,
+      "doc": "Commits a kernel-gated metaOptimize/jaz-eval winner as a pending human-curated curation_proposal into the shared SQLite Project DB so Mission Control can 1-click Approve or Reject it.",
+      "params": [
+        [
+          "input",
+          "MetaOptimizeProposalInput"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "repoRoot",
+          "string",
+          "REPOSITORY"
+        ]
+      ],
+      "returns": "Promise<StagedProposalRecord>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "ts/await",
+          [
+            "withSharedQueueRetry",
+            "repoRoot",
+            "storePath",
+            [
+              "ts/async-lambda",
+              [
+                [
+                  "h",
+                  "SharedQueueSessionHandle"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "existing",
+                  [
+                    "new",
+                    "Set<string>",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "h",
+                            "session"
+                          ],
+                          "database"
+                        ],
+                        "relations"
+                      ],
+                      "keys"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "built",
+                  [
+                    "buildMetaOptimizeProposalProgram",
+                    "input",
+                    "existing"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "boolean/not",
+                    [
+                      ".",
+                      "built",
+                      "staged"
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "staged": false,
+                      "suite": [
+                        ".",
+                        "input",
+                        "suite"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "Effect",
+                    "runPromise",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
+                      "commit",
+                      [
+                        ".",
+                        "built",
+                        "program"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "when",
+                      [
+                        "!=",
+                        [
+                          ".",
+                          "built",
+                          "memoryId"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      "memoryId",
+                      [
+                        ".",
+                        "built",
+                        "memoryId"
+                      ]
+                    ],
+                    [
+                      "when",
+                      [
+                        "!=",
+                        [
+                          ".",
+                          "built",
+                          "proposalId"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      "proposalId",
+                      [
+                        ".",
+                        "built",
+                        "proposalId"
+                      ]
+                    ],
+                    [
+                      "prop",
+                      "staged",
+                      true
+                    ],
+                    [
+                      "prop",
+                      "suite",
+                      [
+                        ".",
+                        "input",
+                        "suite"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "runJazEvalCli",
       "export": true,
       "async": true,
@@ -3708,7 +4011,7 @@
                 "log",
                 [
                   "quote",
-                  "Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]"
+                  "Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--stage-proposals] [--store path.sqlite] [--dry-run] [--json]"
                 ]
               ]
             ],
@@ -4244,6 +4547,74 @@
                     ],
                     "tasks": "evalTasks"
                   }
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "baseModelInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    "baseModelInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                "call",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "jazModelInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    "jazModelInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                "call",
+                [
+                  "undefined"
                 ]
               ]
             ],
@@ -5284,6 +5655,40 @@
               ]
             ],
             [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "solverInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    "solverInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                "call",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
               "define",
               "helpers",
               [
@@ -6063,6 +6468,74 @@
               ]
             ],
             [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "tmBaseInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    "tmBaseInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                "call",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "tmTreatInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    "tmTreatInfo",
+                    "adapter"
+                  ],
+                  "close"
+                ],
+                "call",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
               "let",
               "wfHits",
               0
@@ -6374,6 +6847,318 @@
         ],
         [
           "define",
+          "stagedProposals",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "StagedProposalRecord[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "stageProposals"
+            ],
+            true
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "metaReport",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "metaReport",
+                  "promoted"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "metaStaged",
+                  [
+                    "ts/await",
+                    [
+                      "stageMetaOptimizeProposalToStore",
+                      {
+                        "baselinePassRate": [
+                          ".",
+                          "metaReport",
+                          "baselineHeldOutRate"
+                        ],
+                        "candidateId": [
+                          "??",
+                          [
+                            ".",
+                            "metaReport",
+                            "winningId"
+                          ],
+                          [
+                            "quote",
+                            "meta-winner"
+                          ]
+                        ],
+                        "deltaPassRate": [
+                          "number/subtract",
+                          [
+                            ".",
+                            "metaReport",
+                            "winningHeldOutRate"
+                          ],
+                          [
+                            ".",
+                            "metaReport",
+                            "baselineHeldOutRate"
+                          ]
+                        ],
+                        "guidance": [
+                          "template",
+                          [
+                            "quote",
+                            "jaz-eval metaOptimize winner "
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "metaReport",
+                              "winningId"
+                            ],
+                            [
+                              "quote",
+                              "meta-winner"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            " (helpers: "
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "metaReport",
+                              "persistedHelpers"
+                            ],
+                            "join",
+                            [
+                              "quote",
+                              ", "
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ")"
+                          ]
+                        ],
+                        "helperNames": [
+                          ".",
+                          "metaReport",
+                          "persistedHelpers"
+                        ],
+                        "isHostAttested": true,
+                        "model": [
+                          ".",
+                          "costTracker",
+                          "lastCanonicalModel"
+                        ],
+                        "promotionAllowed": [
+                          ".",
+                          "metaReport",
+                          "promoted"
+                        ],
+                        "sourceRunId": [
+                          "template",
+                          [
+                            "quote",
+                            "jaz-eval:meta:"
+                          ],
+                          [
+                            ".",
+                            "options",
+                            "seed"
+                          ]
+                        ],
+                        "suite": [
+                          "quote",
+                          "meta-optimize"
+                        ],
+                        "treatmentPassRate": [
+                          ".",
+                          "metaReport",
+                          "winningHeldOutRate"
+                        ]
+                      },
+                      [
+                        ".",
+                        "options",
+                        "storePath"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "stagedProposals",
+                  "push",
+                  "metaStaged"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "traceMemoryReport",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "traceMemoryReport",
+                  "promotionAllowed"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "tmStaged",
+                  [
+                    "ts/await",
+                    [
+                      "stageMetaOptimizeProposalToStore",
+                      {
+                        "baselinePassRate": [
+                          ".",
+                          "traceMemoryReport",
+                          "baselinePassRate"
+                        ],
+                        "candidateId": [
+                          "template",
+                          [
+                            "quote",
+                            "trace-memory-"
+                          ],
+                          [
+                            ".",
+                            "options",
+                            "seed"
+                          ]
+                        ],
+                        "deltaPassRate": [
+                          ".",
+                          "traceMemoryReport",
+                          "deltaPassRate"
+                        ],
+                        "guidance": [
+                          "template",
+                          [
+                            "quote",
+                            "jaz-eval trace-memory verified improvement (+"
+                          ],
+                          [
+                            ".call",
+                            [
+                              "number/multiply",
+                              [
+                                ".",
+                                "traceMemoryReport",
+                                "deltaPassRate"
+                              ],
+                              100
+                            ],
+                            "toFixed",
+                            1
+                          ],
+                          [
+                            "quote",
+                            "% pts, compiledWorkflowHitRate="
+                          ],
+                          [
+                            ".",
+                            "traceMemoryReport",
+                            "compiledWorkflowHitRate"
+                          ],
+                          [
+                            "quote",
+                            ")"
+                          ]
+                        ],
+                        "helperNames": [
+                          "array/make"
+                        ],
+                        "isHostAttested": true,
+                        "model": [
+                          ".",
+                          "costTracker",
+                          "lastCanonicalModel"
+                        ],
+                        "promotionAllowed": [
+                          ".",
+                          "traceMemoryReport",
+                          "promotionAllowed"
+                        ],
+                        "sourceRunId": [
+                          "template",
+                          [
+                            "quote",
+                            "jaz-eval:trace:"
+                          ],
+                          [
+                            ".",
+                            "options",
+                            "seed"
+                          ]
+                        ],
+                        "suite": [
+                          "quote",
+                          "trace-memory"
+                        ],
+                        "treatmentPassRate": [
+                          ".",
+                          "traceMemoryReport",
+                          "treatmentPassRate"
+                        ]
+                      },
+                      [
+                        ".",
+                        "options",
+                        "storePath"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "stagedProposals",
+                  "push",
+                  "tmStaged"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "snap",
           [
             ".call",
@@ -6549,6 +7334,20 @@
                 ],
                 "traceMemory",
                 "traceMemoryReport"
+              ],
+              [
+                "when",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "stagedProposals",
+                    "length"
+                  ],
+                  0
+                ],
+                "stagedProposals",
+                "stagedProposals"
               ]
             ],
             "JazLiveEvalReport"

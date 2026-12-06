@@ -1,6 +1,10 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/agy-session-kernel.lion.json",
+      "target": "packages/agent/src/agy-session-kernel.ts"
+    },
+    {
       "spec": "specs/agent/board-kernel.lion.json",
       "target": "packages/agent/src/board-kernel.ts"
     },
@@ -1337,6 +1341,10 @@
       "target": "packages/metrics/src/merge-main.ts"
     },
     {
+      "spec": "specs/metrics/merge-queue-cli-helpers.lion.json",
+      "target": "packages/metrics/src/merge-queue-cli-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/merge-queue-cli.lion.json",
       "target": "packages/metrics/src/merge-queue-cli.ts"
     },
@@ -1665,6 +1673,10 @@
       "target": "packages/metrics/src/project-db-collectors.ts"
     },
     {
+      "spec": "specs/metrics/quality-analysis-helpers.lion.json",
+      "target": "packages/metrics/src/quality-analysis-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/quality-analysis.lion.json",
       "target": "packages/metrics/src/quality-analysis.ts"
     },
@@ -1743,6 +1755,10 @@
     {
       "spec": "specs/metrics/research-budget-kernel.lion.json",
       "target": "packages/metrics/src/research-budget-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-execute-helpers.lion.json",
+      "target": "packages/metrics/src/research-execute-helpers.ts"
     },
     {
       "spec": "specs/metrics/research-execute.lion.json",
@@ -2386,6 +2402,7 @@
     }
   ],
   "targets": [
+    "packages/agent/src/agy-session-kernel.ts",
     "packages/agent/src/board-kernel.ts",
     "packages/agent/src/board-sqlite.ts",
     "packages/agent/src/board.ts",
@@ -2720,6 +2737,7 @@
     "packages/metrics/src/merge-driver.ts",
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/merge-main.ts",
+    "packages/metrics/src/merge-queue-cli-helpers.ts",
     "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/merge-queue-lock-kernel.ts",
     "packages/metrics/src/merge-queue-recovery.ts",
@@ -2802,6 +2820,7 @@
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/quality-analysis-helpers.ts",
     "packages/metrics/src/quality-analysis.ts",
     "packages/metrics/src/quality-inventory.ts",
     "packages/metrics/src/quality-metrics-kernel.ts",
@@ -2822,6 +2841,7 @@
     "packages/metrics/src/repo-helpers.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
+    "packages/metrics/src/research-execute-helpers.ts",
     "packages/metrics/src/research-execute.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
     "packages/metrics/src/research-land.ts",

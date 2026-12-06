@@ -1,14 +1,30 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import {
+  computeAgyUsageDelta,
+  selectAgySessionAction,
+  shouldIncludeAgyJsonSchema,
+} from "../agy-session-kernel.ts";
 import { runLionAgentWorktreeTask } from "../dogfood-runner.ts";
 import {
   AGENT_TOOL_SCHEMAS,
   AGY_DEFAULT_MODEL_ID,
+  AGY_LION_TURN_JSON_SCHEMA,
   buildAgentToolSchemas,
   buildAgyCliArgs,
+  buildAgyPersistentArgs,
+  createAgyModelAdapter,
+  formatAgyStreamInputLine,
   parseAgyCliJsonOutput,
   parseAgyStreamJsonOutput,
   parseAgyStructuredTurn,
@@ -25,6 +41,8 @@ import {
   redactDiagnosticText,
   redactSessionNonce,
 } from "../runtime.ts";
+
+const PID_RE = /pid=(\d+)/;
 
 const safeSegment = Arbitrary.schema(
   Schema.String.check(
@@ -746,5 +764,227 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
         }
       }),
     { arbitrary: { runs: 6 } }
+  );
+
+  it.prop(
+    "Stage-7: agy-session-kernel invariants and buildAgyPersistentArgs / formatAgyStreamInputLine contracts hold universally",
+    {
+      alive: Arbitrary.schema(Schema.Boolean),
+      curr: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 50_000, minimum: -20 }))
+      ),
+      hasConv: Arbitrary.schema(Schema.Boolean),
+      msgCount: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: 0 }))
+      ),
+      prev: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 50_000, minimum: -20 }))
+      ),
+      sentCount: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: 0 }))
+      ),
+      sysMatches: Arbitrary.schema(Schema.Boolean),
+      tag: safeSegment,
+    },
+    ({ alive, curr, hasConv, msgCount, prev, sentCount, sysMatches, tag }) => {
+      const delta = computeAgyUsageDelta(curr, prev);
+      expect(delta).toBeGreaterThanOrEqual(0);
+      expect(delta).toBe(curr > prev ? curr - prev : 0);
+
+      const action = selectAgySessionAction(
+        alive,
+        hasConv,
+        msgCount,
+        sentCount,
+        sysMatches
+      );
+      if (!sysMatches || sentCount <= 0 || msgCount < sentCount) {
+        expect(action).toBe("reset");
+      } else if (alive) {
+        expect(action).toBe("continue");
+      } else if (hasConv) {
+        expect(action).toBe("resume");
+      } else {
+        expect(action).toBe("reset");
+      }
+      if (!alive) {
+        expect(action).not.toBe("continue");
+      }
+
+      expect(shouldIncludeAgyJsonSchema(false, 100)).toBe(false);
+      expect(shouldIncludeAgyJsonSchema(true, 0)).toBe(false);
+      expect(shouldIncludeAgyJsonSchema(true, 42)).toBe(true);
+
+      const line = formatAgyStreamInputLine(`hello ${tag}`);
+      expect(line.endsWith("\n")).toBe(true);
+      expect(JSON.parse(line.trim())).toEqual({
+        event: "user",
+        message: { content: `hello ${tag}`, role: "user" },
+      });
+
+      const pArgs = buildAgyPersistentArgs(
+        "gemini-4-neon-medium",
+        "low",
+        `conv-${tag}`,
+        AGY_LION_TURN_JSON_SCHEMA
+      );
+      expect(pArgs).toContain("--input-format");
+      expect(pArgs).toContain("--output-format");
+      expect(pArgs).toContain("--resume");
+      expect(pArgs).toContain(`conv-${tag}`);
+      expect(pArgs).toContain("--json-schema");
+      expect(pArgs).toContain(AGY_LION_TURN_JSON_SCHEMA);
+      expect(pArgs).not.toContain("--effort");
+
+      const noSchemaArgs = buildAgyPersistentArgs(
+        "gemini-4-neon",
+        "low",
+        undefined,
+        undefined
+      );
+      expect(noSchemaArgs).toContain("--effort");
+      expect(noSchemaArgs).not.toContain("--resume");
+      expect(noSchemaArgs).not.toContain("--json-schema");
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "Stage-7: createAgyModelAdapter reuses one persistent bidirectional stream-json process across turns, computes incremental delta usage, resets on compaction, and disposes cleanly",
+    {
+      secret: safeSegment,
+    },
+    ({ secret }) =>
+      Effect.promise(async () => {
+        const tmpRoot = mkdtempSync(join(tmpdir(), "lion-agy-persist-"));
+        const stubBin = join(tmpRoot, "fake-agy.mjs");
+        const stubScript = [
+          "#!/usr/bin/env node",
+          'import readline from "node:readline";',
+          "const argv = process.argv.slice(2);",
+          'const hasInputStream = argv.includes("--input-format") && argv.includes("stream-json");',
+          'const hasSchema = argv.includes("--json-schema");',
+          'const convId = "conv-pid-" + String(process.pid);',
+          'process.stdout.write(JSON.stringify({ event: "init", conversation_id: convId, init: { hasInputStream, hasSchema } }) + "\\n");',
+          "let turn = 0;",
+          "const rl = readline.createInterface({ input: process.stdin });",
+          'rl.on("line", (line) => {',
+          "  if (!line.trim()) return;",
+          "  const msg = JSON.parse(line);",
+          "  turn += 1;",
+          '  const answer = "pid=" + String(process.pid) + ":turn=" + String(turn) + ":schema=" + String(hasSchema) + ":len=" + String(msg.message.content.length);',
+          '  process.stdout.write(JSON.stringify({ event: "step_update", conversation_id: convId, step_update: { step_type: "agent_response", text_delta: answer } }) + "\\n");',
+          "  // Cumulative counters across turns just like real agy stream-json",
+          "  const usage = { input_tokens: 1000 * turn, output_tokens: 50 * turn, thinking_tokens: 10 * turn, cache_read_tokens: turn > 1 ? 800 * (turn - 1) : 0 };",
+          '  process.stdout.write(JSON.stringify({ event: "result", result: { conversation_id: convId, status: "SUCCESS", response: JSON.stringify({ answer }), structured_output: { answer }, usage } }) + "\\n");',
+          "});",
+        ].join("\n");
+        writeFileSync(stubBin, stubScript, "utf8");
+        chmodSync(stubBin, 0o755);
+
+        const chunks: string[] = [];
+        const adapter = createAgyModelAdapter({
+          agyBin: stubBin,
+          modelId: "gemini-4-neon-low",
+          onLogChunk: (stream, ch) => {
+            if (stream === "stdout") {
+              chunks.push(ch);
+            }
+          },
+          timeoutMs: 15_000,
+        });
+        try {
+          // Turn 1: spawns persistent process
+          const r1 = await Effect.runPromise(
+            adapter.generate({
+              decisions: [],
+              messages: [
+                {
+                  content: `turn1-${secret}`,
+                  role: "user",
+                  seq: 1,
+                  tokens: 20,
+                },
+              ],
+              notes: [],
+              systemPrompt: "sys-a",
+              turnSeq: 1,
+            })
+          );
+          expect(r1.text).toContain("turn=1:schema=true");
+          expect(r1.usage).toEqual({
+            cachedTokens: 0,
+            completionTokens: 50,
+            promptTokens: 1000,
+            reasoningTokens: 10,
+          });
+          const pid1 = PID_RE.exec(r1.text ?? "")?.[1];
+          expect(pid1).toBeDefined();
+
+          // Turn 2: reuses the SAME warm PID, receives incremental delta usage (not cumulative 2000!)
+          const r2 = await Effect.runPromise(
+            adapter.generate({
+              decisions: [],
+              messages: [
+                {
+                  content: `turn1-${secret}`,
+                  role: "user",
+                  seq: 1,
+                  tokens: 20,
+                },
+                {
+                  content: r1.text ?? "",
+                  role: "assistant",
+                  seq: 2,
+                  tokens: 20,
+                },
+                {
+                  content: `tool-out-${secret}`,
+                  role: "tool",
+                  seq: 3,
+                  tokens: 20,
+                },
+              ],
+              notes: [],
+              systemPrompt: "sys-a",
+              turnSeq: 2,
+            })
+          );
+          expect(r2.text).toContain(`pid=${pid1}:turn=2:schema=true`);
+          expect(r2.usage).toEqual({
+            cachedTokens: 800,
+            completionTokens: 50,
+            promptTokens: 1000,
+            reasoningTokens: 10,
+          });
+          expect(chunks.some((c) => c.includes("step_update"))).toBe(true);
+
+          // Turn 3 (compaction reset: messages.length < sentMsgCount) -> spawns fresh PID & turn=1
+          const r3 = await Effect.runPromise(
+            adapter.generate({
+              decisions: [],
+              messages: [
+                {
+                  content: `compacted-${secret}`,
+                  role: "user",
+                  seq: 4,
+                  tokens: 20,
+                },
+              ],
+              notes: [],
+              systemPrompt: "sys-a",
+              turnSeq: 3,
+            })
+          );
+          expect(r3.text).toContain("turn=1:schema=true");
+          const pid3 = PID_RE.exec(r3.text ?? "")?.[1];
+          expect(pid3).toBeDefined();
+          expect(pid3).not.toBe(pid1);
+        } finally {
+          adapter.close?.();
+          rmSync(tmpRoot, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });
