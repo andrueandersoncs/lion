@@ -514,6 +514,7 @@ packages/metrics/src/research-runner-kernel.ts merge=lion-generated
 packages/metrics/src/research-runner.ts merge=lion-generated
 packages/metrics/src/research-scout-kernel.ts merge=lion-generated
 packages/metrics/src/research-scout.ts merge=lion-generated
+packages/metrics/src/research-self-review.ts merge=lion-generated
 packages/metrics/src/research-triage-kernel.ts merge=lion-generated
 packages/metrics/src/research-yield-kernel.ts merge=lion-generated
 packages/metrics/src/research-yield.ts merge=lion-generated

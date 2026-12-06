@@ -507,6 +507,7 @@
       "!packages/metrics/src/research-runner.ts",
       "!packages/metrics/src/research-scout-kernel.ts",
       "!packages/metrics/src/research-scout.ts",
+      "!packages/metrics/src/research-self-review.ts",
       "!packages/metrics/src/research-triage-kernel.ts",
       "!packages/metrics/src/research-yield-kernel.ts",
       "!packages/metrics/src/research-yield.ts",

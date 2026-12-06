@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 638 questions have been decided, 394 records explain them, and of what the records assert, 2036 hold when Lion is run, 0 are broken, 813 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 639 questions have been decided, 395 records explain them, and of what the records assert, 2041 hold when Lion is run, 0 are broken, 814 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -641,6 +641,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
 | 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
+| 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
 | 2026-12-06 | [`agent-cross-session-coordination-design`](#agent-cross-session-coordination-design) | `hook-enforced-cross-agent-coordination` | [Automatic hook-enforced cross-agent coordination, presence, and edit locks](#agent-cross-session-coordination) |
@@ -16310,6 +16311,39 @@ Recorded 2026-12-06 in `history/notes/unified-queue-selective-qa-and-intent-alig
 - Holds when Lion is run: `ops-single-queue-ui-no-merge-tab` is `supported`. "Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab."
 - Holds when Lion is run: `ops-selective-qa-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness."
 - Holds when Lion is run: rule `unified-queue-selective-qa-and-intent-alignment-invariant` holds. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
+
+<a id="research-self-review-and-auto-queue-design"></a>
+
+## research-self-review-and-auto-queue-design
+
+Now: `fail-closed-self-review-auto-land-and-queue`.
+
+- 2026-12-06 `research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue` over `manual-staged-research-review`: "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion" (`research-self-review-and-auto-queue.json`)
+
+<a id="research-self-review-and-auto-queue"></a>
+
+### Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion
+
+Recorded 2026-12-06 in `history/notes/research-self-review-and-auto-queue.json`.
+
+**Context.** Even with charter.json allowAutoMergeToMain=true and autoPromoteToQueue=true, the autonomous research pipeline still looked and behaved like a manual staging workflow: its adversarial review prompt produced no machine-verifiable verdict or fail-closed rejection gate, research run reports lived in worktree-local .cache/research-runs/ with phase hardcoded to staged, merged research/auto/* branches were never pruned and remained displayed as Staged Research Branches in Mission Control alongside stale copy claiming auto-merge to main stays disabled, and auto-promotion lacked semantic deduplication against existing work/task rows.
+
+**Decision.** We will replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion while keeping @lionlang/core at zero non-test LOC changes.
+
+**Consequences.** The autonomous research pipeline will enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks, deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically, remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts, and prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples.
+
+**Alternatives considered.**
+
+- Keep autonomous research stopping at a staged branch awaiting manual human review with an unstructured prompt-only critique pass and no semantic task deduplication. Forces manual review bottlenecks, leaves zombie merged research/auto/* branches displayed as staged in Mission Control, splits research reports across worktrees, and allows duplicate or unreviewed candidates into work/task.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue`. "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion"
+- Holds when Lion is run: rule `research-self-review-and-auto-queue-invariant` holds. "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion"
+- Holds when Lion is run: `research-self-review-verdict-and-fail-closed-gate` is `supported`. "enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks"
+- Holds when Lion is run: `research-semantic-dedup-and-post-merge-cleanup` is `supported`. "deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically"
+- Holds when Lion is run: `ops-no-staging-ui-and-self-review-visibility` is `supported`. "remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts"
+- Holds when Lion is run: `research-self-review-formal-and-tla-proofs` is `supported`. "prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples"
 
 <a id="agent-trace-memory-stage7-design"></a>
 
