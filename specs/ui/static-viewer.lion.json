@@ -5726,5 +5726,10 @@
         ]
       ]
     }
+  ],
+  "statements": [
+    [
+      "autoBootStaticViewer"
+    ]
   ]
 }

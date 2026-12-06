@@ -1593,6 +1593,10 @@
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
     },
     {
+      "spec": "specs/metrics/policy-spec-unused-imports-constants.lion.json",
+      "target": "packages/metrics/src/policy/spec-unused-imports-constants.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-unused-symbols.lion.json",
       "target": "packages/metrics/src/policy/spec-unused-symbols.ts"
     },
@@ -2752,6 +2756,7 @@
     "packages/metrics/src/policy/spec-lambda-return.ts",
     "packages/metrics/src/policy/spec-native-policy.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
+    "packages/metrics/src/policy/spec-unused-imports-constants.ts",
     "packages/metrics/src/policy/spec-unused-symbols.ts",
     "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tooling-file-size-ceiling.ts",

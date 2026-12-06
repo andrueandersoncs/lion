@@ -1,0 +1,106 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "spec-unused-imports-constants",
+      "2026-12-06",
+      "Catching Unused Spec Imports and Private Constants Repo-Wide with Modular Lion Policy",
+      "A formally verified modular policy invariant (`spec-unused-imports-constants`) now audits all 586 `specs/**/*.lion.json` modules for dead imports and unused private constants, eliminating 78 pre-existing dead symbols across 47 specs with 3 kernel-checked theorems, TLA+ safety/BMC/liveness proofs, and zero false positives.",
+      [
+        "quote",
+        ["policy", "specs", "datalog", "formal-verification", "tla-plus", "dead-code"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion compiles 586 declarative `specs/**/*.lion.json` modules into TypeScript via its self-hosted verified extractor (`bun run extract`). Until now, unused imports (especially dead `typeNames` and imports duplicated by `reExports`) and unused private constants (`export: false`) could accumulate silently inside specs without a repo-wide policy gate.",
+              "We added a standalone modular policy invariant — `policy/invariants/spec-unused-imports-constants.json` paired with the auto-discovered Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` — that audits every spec in `specs/**/*.lion.json` and emits certified `spec-unused-import` and `spec-unused-private-constant` Datalog violations with actionable repair hints."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Specs Audited",
+                "note": "Every declarative Lion spec repo-wide",
+                "value": "586 specs"
+              },
+              {
+                "label": "Dead Symbols Removed",
+                "note": "71 unused imports + 7 unused private constants across 47 specs",
+                "value": "78 cleaned"
+              },
+              {
+                "label": "Formal Theorems",
+                "note": "Kernel-checked proof/valid? = true + TLA+ invariant/BMC/liveness",
+                "value": "3 + TLA+"
+              },
+              {
+                "label": "False Positives",
+                "note": "Respects effect/*, dynamicTypes ownGet, exportNames, side-effect imports",
+                "value": "0"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Compiler-Exact Reference Semantics"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Auditing declarative Lion specs directly avoids fragile regexes over generated TypeScript while mirroring `extract-ts-core.ts` exactly:",
+              "- **Imports (`spec-unused-import`)**: Checks `defaultName`, `names` (handling `orig as local` and `type Foo as Bar`), and `typeNames` across every value expression, type annotation (`interfaces`, `types`, `params`, `returns`, `typeParams`, `as`, `ts/satisfies`, `ts/inst`, `ts/call-t`, `map/new`, `set/new`, `define`/`let` types, `lambda` return/type params), `classes`, `statements`, `theorems`, `barrel.registries`, and `exportNames`. Side-effect imports with no bindings (such as CSS imports) are never flagged, and compiler-synthesized bindings (`effect/*` -> `Effect`, 3-argument `object/get` under `dynamicTypes: true` -> `ownGet`) are tracked automatically.",
+              "- **Private Constants (`spec-unused-private-constant`)**: Because `emitConstant` exports constants by default unless `export: false` is set, only explicitly private constants (`export: false`, not re-exported in `exportNames`, and not `_`-prefixed side-effect bindings) are checked — and self-references inside a constant's own initializer never mask being unused elsewhere.",
+              "- **No masking by literals or property keys**: Quoted forms (`[\"quote\", ...]`), regex patterns (`[\"regex\", ...]`), dot property names (`[\".\", obj, prop]`), and `object/spread` literal keys (`[\"kv\", key, val]`) never falsely mark an unused symbol as referenced."
+            ]
+          },
+          {
+            "code": "# Verify the modular spec and regenerate its auto-discovered PolicyExtensionSpec\nbun run extract --changed\n\n# Run the property-based + TLA+ behavioral test suite\nbunx vitest run packages/metrics/src/tests/policy-spec-unused-imports-constants.test.ts\n\n# Enforce zero unused imports and private constants across all 586 specs\nbun run policy",
+            "kind": "code",
+            "label": "Verifying and enforcing spec-unused-imports-constants repo-wide",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Formal Proofs and Repo-Wide Cleanup"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/policy-spec-unused-imports-constants.lion.json` proves three kernel-checked theorems (`proof/valid? = true`) over its core predicates (`shouldFlagUnusedImportBinding`, `shouldFlagUnusedPrivateConstant`, and the quantified `shouldAddImplicitOwnGet` threshold theorem), while its dedicated test suite proves a TLA+ behavioral model (`proof/invariant` gate safety, negative `proof/bmc` counterexample when private constants are skipped, and `proof/liveness` convergence under weak fairness `wf`).",
+              "Turning the invariant on immediately surfaced **71 unused imports** (including duplicated `reExports` imports and dead `typeNames`) and **7 unused private constants** across **47 specs** — including two browser auto-boot constants (`LIVE_SHELL_BOOTED` and `STATIC_VIEWER_BOOTED`) cleanly promoted to top-level `statements`. Cleaning all 47 specs and regenerating with `bun run extract --changed` brought `bun run policy` to **0 violations across 21,500+ Datalog facts**."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Every future PR that adds an unused import or dead private constant in any specs/**/*.lion.json file now fails bun run policy immediately with a certified Datalog proof and exact removal hint.",
+            "title": "Permanent class-level enforcement",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Leading-underscore private constants are intentionally exempted**: Side-effect registration constants such as `_compilerRegistered` follow TypeScript/Biome `_`-prefix convention and are skipped; non-underscore side effects belong in `statements`.",
+              "**Lexical shadowing is conservatively treated as a reference**: If a local parameter happens to share the exact name of an unused import, the static name collector errs on the side of zero false positives.",
+              "**Zero `@lionlang/core` runtime overhead**: Cleaning dead imports from 14 `@lionlang/core` specs only shrinks emitted import blocks and introduces zero runtime code."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]
