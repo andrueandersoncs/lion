@@ -435,6 +435,7 @@ packages/metrics/src/policy/living-arch-and-hook-hygiene.ts merge=lion-generated
 packages/metrics/src/policy/lockfile-workspace-version-sync.ts merge=lion-generated
 packages/metrics/src/policy/metrics-cli-flag-validation.ts merge=lion-generated
 packages/metrics/src/policy/metrics-component-acyclicity.ts merge=lion-generated
+packages/metrics/src/policy/mutated-source-parse-errors.ts merge=lion-generated
 packages/metrics/src/policy/no-inline-js-strings.ts merge=lion-generated
 packages/metrics/src/policy/outer-host-boundary.ts merge=lion-generated
 packages/metrics/src/policy/policy-extension-exports.ts merge=lion-generated

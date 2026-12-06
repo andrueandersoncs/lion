@@ -30,6 +30,53 @@ const SCHEMA_PROGRAM = JSON.parse(
 const RENDER_REPO_PROGRAM = JSON.parse(
   readFileSync(join(REPOSITORY, "docs-model/render-repo.json"), "utf8")
 ) as unknown;
+const BUILD_DOCS_SPEC = JSON.parse(
+  readFileSync(
+    join(REPOSITORY, "specs/site-runtime/build-docs.lion.json"),
+    "utf8"
+  )
+) as {
+  readonly constants?: readonly { readonly name: string }[];
+  readonly functions?: readonly {
+    readonly body: unknown;
+    readonly name: string;
+  }[];
+};
+
+const extractExpandSingleBlockCases = (): readonly string[] => {
+  const fn = BUILD_DOCS_SPEC.functions?.find(
+    (entry) => entry.name === "expandSingleBlock"
+  );
+  if (!(fn && Array.isArray(fn.body))) {
+    return [];
+  }
+  const switchStmt = fn.body.find(
+    (stmt): stmt is unknown[] => Array.isArray(stmt) && stmt[0] === "switch"
+  );
+  if (!switchStmt) {
+    return [];
+  }
+  const cases: string[] = [];
+  for (const clause of switchStmt.slice(2)) {
+    if (!Array.isArray(clause) || clause[0] !== "case") {
+      continue;
+    }
+    const labels = clause[1];
+    if (!Array.isArray(labels)) {
+      continue;
+    }
+    for (const label of labels) {
+      if (
+        Array.isArray(label) &&
+        label[0] === "quote" &&
+        typeof label[1] === "string"
+      ) {
+        cases.push(label[1]);
+      }
+    }
+  }
+  return cases;
+};
 
 const OPTIONS = { arbitrary: { runs: 100 } };
 
@@ -65,6 +112,29 @@ const quadArb = element([
   "reference",
   "explanation",
 ] as const);
+
+const validBlockKindArb = element([
+  "example",
+  "code",
+  "ui",
+  "docs-map",
+] as const);
+
+const retiredOrInvalidBlockKindArb = Arbitrary.map(
+  Arbitrary.all([
+    element([
+      "html",
+      "heading",
+      "prose",
+      "markdown",
+      "text",
+      "invalid",
+    ] as const),
+    word,
+    int(1, 99),
+  ]),
+  ([kind, w, n]) => (kind === "invalid" ? `invalid-${w}-${n}` : kind)
+);
 
 const invalidQuadArb = Arbitrary.map(
   Arbitrary.all([word, int(1, 99)]),
@@ -325,33 +395,36 @@ describe("docs-model Datalog invariants", () => {
   );
 
   it.effect.prop(
-    "accepts active BlockKind variants and rejects retired heading/prose or unknown doc_block kinds",
+    "accepts active BlockKind variants and rejects retired html/heading/prose or unknown doc_block kinds",
     {
-      goodKind: element(["html", "example", "code", "ui", "docs-map"] as const),
+      badKind: retiredOrInvalidBlockKindArb,
       id: Arbitrary.map(
         Arbitrary.all([word, int(1, 999)]),
         ([w, n]) => `${w}-${n}`
       ),
-      retiredOrBadKind: element([
-        "heading",
-        "prose",
-        "markdown",
-        "text",
-      ] as const),
+      quadrant: quadArb,
       seq: int(1, 50),
+      validKind: validBlockKindArb,
     },
-    ({ goodKind, id, retiredOrBadKind, seq }) =>
+    ({ badKind, id, quadrant, seq, validKind }) =>
       Effect.gen(function* () {
         const database = yield* newSchemaDb();
         yield* run(
           [
             "fact",
-            ["doc_page", ["quote", id], "reference", 1, "Title", "Summary"],
+            [
+              "doc_page",
+              ["quote", id],
+              ["quote", quadrant],
+              1,
+              "Title",
+              "Summary",
+            ],
           ],
           stdlib,
           { database }
         );
-        const goodExit = yield* Effect.exit(
+        const rejected = yield* Effect.exit(
           run(
             [
               "fact",
@@ -359,25 +432,25 @@ describe("docs-model Datalog invariants", () => {
                 "doc_block",
                 ["quote", id],
                 seq,
-                ["quote", goodKind],
-                ["quote", {}],
+                ["quote", badKind],
+                ["quote", { html: "<p>legacy</p>" }],
               ],
             ],
             stdlib,
             { database }
           )
         );
-        expect(goodExit._tag).toBe("Success");
+        expect(rejected._tag).toBe("Failure");
 
-        const badExit = yield* Effect.exit(
+        const accepted = yield* Effect.exit(
           run(
             [
               "fact",
               [
                 "doc_block",
                 ["quote", id],
-                seq + 1,
-                ["quote", retiredOrBadKind],
+                seq,
+                ["quote", validKind],
                 ["quote", {}],
               ],
             ],
@@ -385,7 +458,66 @@ describe("docs-model Datalog invariants", () => {
             { database }
           )
         );
-        expect(badExit._tag).toBe("Failure");
+        expect(accepted._tag).toBe("Success");
+      }),
+    OPTIONS
+  );
+
+  it.effect.prop(
+    "keeps build-docs expandSingleBlock switch cases aligned with active BlockKind schema without retired html/heading/prose branches",
+    {
+      id: word,
+      quadrant: quadArb,
+      seq: int(1, 50),
+    },
+    ({ id, quadrant, seq }) =>
+      Effect.gen(function* () {
+        const cases = extractExpandSingleBlockCases();
+        expect(cases.length).toBeGreaterThan(0);
+        expect(cases).not.toContain("html");
+        expect(cases).not.toContain("heading");
+        expect(cases).not.toContain("prose");
+        expect(
+          BUILD_DOCS_SPEC.functions?.some((f) => f.name === "wrapPlainTables")
+        ).toBe(false);
+        expect(
+          BUILD_DOCS_SPEC.constants?.some((c) => c.name === "RAW_TABLE")
+        ).toBe(false);
+
+        const caseKind = cases[seq % cases.length] as string;
+        const database = yield* newSchemaDb();
+        yield* run(
+          [
+            "fact",
+            [
+              "doc_page",
+              ["quote", id],
+              ["quote", quadrant],
+              1,
+              "Title",
+              "Summary",
+            ],
+          ],
+          stdlib,
+          { database }
+        );
+        const exit = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "doc_block",
+                ["quote", id],
+                seq,
+                ["quote", caseKind],
+                ["quote", {}],
+              ],
+            ],
+            stdlib,
+            { database }
+          )
+        );
+        expect(exit._tag).toBe("Success");
       }),
     OPTIONS
   );
