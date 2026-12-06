@@ -240,6 +240,17 @@
                   [
                     "begin",
                     ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"],
+                    ["define", "methodNode", ["index", "node", 2]],
+                    [
+                      "if",
+                      ["value/string?", "methodNode"],
+                      [
+                        "begin",
+                        ["define", "methodStr", ["as", "methodNode", "string"]],
+                        ["define", "ltIdx", ["string/indexOf", "methodStr", ["quote", "<"]]],
+                        ["if", ["number/greaterThanOrEqualTo", "ltIdx", 0], ["collectTypeStringIdents", ["string/slice", "methodStr", "ltIdx"], "out"]]
+                      ]
+                    ],
                     ["for-range", "i", 3, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
                     ["return"]
                   ]
