@@ -25,6 +25,7 @@ const targetFileArb = Arbitrary.schema(
     "packages/metrics/src/queue-cli.ts",
     "packages/metrics/src/mcp-repo.ts",
     "packages/metrics/src/worker-cli.ts",
+    "packages/metrics/src/worker-cli-helpers.ts",
     "packages/metrics/src/merge-queue-cli.ts",
     "policy/generated-artifacts.json",
   ])
