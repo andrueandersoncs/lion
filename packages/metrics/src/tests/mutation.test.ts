@@ -621,6 +621,54 @@ describe("re-anchored lambda, solver, analyze, proof, and proof-kernel mutation 
   );
 });
 
+describe("re-anchored compile, strata, begin, asking, and logic mutation anchors", () => {
+  const targetFiles = [
+    "packages/core/src/logic/compile.ts",
+    "packages/core/src/logic/strata.ts",
+    "packages/core/src/evaluation/special-forms/begin.ts",
+    "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/special-forms/logic.ts",
+  ] as const;
+  const targetFileSet = new Set<string>(targetFiles);
+  const sources = new Map<string, string>(
+    targetFiles.map((file) => [
+      file,
+      readFileSync(join(REPOSITORY, file), "utf8"),
+    ])
+  );
+  const targetMutations = MUTATIONS.filter((m) => targetFileSet.has(m.file));
+
+  it.prop(
+    "every mutation anchor in compile/strata/begin/asking/logic matches extracted source uniquely and mutates it",
+    {
+      mutation: element(targetMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = sources.get(mutation.file) as string;
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across compile/strata/begin/asking/logic",
+    {
+      indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+        maxLength: 24,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY, targetFileSet)).toEqual([]);
+    }
+  );
+});
+
 describe("re-anchored final singleton mutation anchors", () => {
   const targetFiles = [
     "packages/core/src/logic/query-options.ts",
