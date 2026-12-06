@@ -3788,6 +3788,247 @@
   ],
   [
     "define",
+    "task_lane_badge_info",
+    [
+      "lambda",
+      [
+        "t",
+        "tid"
+      ],
+      [
+        "begin",
+        [
+          "define",
+          "explicit",
+          [
+            "object/get",
+            "t",
+            [
+              "quote",
+              "scheduleLane"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "lane",
+          [
+            "cond",
+            [
+              [
+                "not",
+                [
+                  "=",
+                  "explicit",
+                  null
+                ]
+              ],
+              "explicit"
+            ],
+            [
+              [
+                "or",
+                [
+                  "string/startsWith",
+                  "tid",
+                  [
+                    "quote",
+                    "fix-eval-regression-"
+                  ]
+                ],
+                [
+                  "string/startsWith",
+                  "tid",
+                  [
+                    "quote",
+                    "fix-ceiling-"
+                  ]
+                ],
+                [
+                  "string/startsWith",
+                  "tid",
+                  [
+                    "quote",
+                    "reconcile-"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                "urgent"
+              ]
+            ],
+            [
+              [
+                "string/startsWith",
+                "tid",
+                [
+                  "quote",
+                  "followup-"
+                ]
+              ],
+              [
+                "quote",
+                "followup"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "roadmap"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ord",
+          [
+            "object/get",
+            "t",
+            [
+              "quote",
+              "scheduleOrder"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "base_label",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "lane",
+                [
+                  "quote",
+                  "urgent"
+                ]
+              ],
+              [
+                "quote",
+                "Urgent"
+              ]
+            ],
+            [
+              [
+                "=",
+                "lane",
+                [
+                  "quote",
+                  "followup"
+                ]
+              ],
+              [
+                "quote",
+                "Follow-up"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "Roadmap"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tone",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "lane",
+                [
+                  "quote",
+                  "urgent"
+                ]
+              ],
+              [
+                "quote",
+                "error"
+              ]
+            ],
+            [
+              [
+                "=",
+                "lane",
+                [
+                  "quote",
+                  "followup"
+                ]
+              ],
+              [
+                "quote",
+                "muted"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "accent"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "label",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "ord",
+                    null
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  "ord",
+                  0
+                ]
+              ],
+              [
+                "string/concat",
+                "base_label",
+                [
+                  "quote",
+                  " #"
+                ],
+                [
+                  "number/toString",
+                  "ord"
+                ]
+              ]
+            ],
+            [
+              "else",
+              "base_label"
+            ]
+          ]
+        ],
+        {
+          "label": "label",
+          "tone": "tone"
+        }
+      ]
+    ]
+  ],
+  [
+    "define",
     "proc_tone_for",
     [
       "lambda",
@@ -6625,7 +6866,7 @@
                 ],
                 [
                   "quote",
-                  " claimable"
+                  " claimable · open rows in live fair-share order"
                 ]
               ],
               "title": [
@@ -6646,6 +6887,16 @@
                     "label": [
                       "quote",
                       "Task ID"
+                    ]
+                  },
+                  {
+                    "key": [
+                      "quote",
+                      "lane"
+                    ],
+                    "label": [
+                      "quote",
+                      "Lane"
                     ]
                   },
                   {
@@ -6784,6 +7035,15 @@
                           "task_badge_info",
                           "tid",
                           "tst"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "lane_info",
+                        [
+                          "task_lane_badge_info",
+                          "t",
+                          "tid"
                         ]
                       ],
                       {
@@ -6945,6 +7205,35 @@
                           ]
                         ],
                         "id": "tid",
+                        "lane": [
+                          "ui/badge",
+                          {
+                            "id": [
+                              "string/concat",
+                              [
+                                "quote",
+                                "q-ln-"
+                              ],
+                              "tid"
+                            ],
+                            "tone": [
+                              "object/get",
+                              "lane_info",
+                              [
+                                "quote",
+                                "tone"
+                              ]
+                            ]
+                          },
+                          [
+                            "object/get",
+                            "lane_info",
+                            [
+                              "quote",
+                              "label"
+                            ]
+                          ]
+                        ],
                         "mag": [
                           "object/get",
                           "t",

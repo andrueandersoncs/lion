@@ -24,6 +24,13 @@
       ]
     },
     {
+      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "names": [
+        "readCoordSnapshot"
+      ]
+    },
+    {
       "from": "../../cli/src/mcp-memory-tools.ts",
       "names": [
         "auditMemorySurface"
@@ -151,6 +158,17 @@
       ]
     },
     {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "classifyWorkTaskLane",
+        "opsQueueDisplayGroup",
+        "workTaskLaneLabel"
+      ],
+      "typeNames": [
+        "OpsTaskLane"
+      ]
+    },
+    {
       "from": "./ops-snapshot-readers.ts",
       "names": [
         "readLatestScoutLeads",
@@ -170,7 +188,7 @@
     }
   ],
   "interfaces": {
-    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly qaSurface?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly status: string;\n  readonly title: string;\n}",
+    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly qaSurface?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly scheduleLane?: OpsTaskLane | undefined;\n  readonly scheduleOrder?: number | undefined;\n  readonly status: string;\n  readonly title: string;\n}",
     "OpsScopeLockItem": "{\n  readonly agentId: string;\n  readonly mode: string;\n  readonly pathPrefix: string;\n  readonly taskId: string;\n}",
     "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly branchExists?: boolean | undefined;\n  readonly commitsAhead?: number | undefined;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly reason?: string | undefined;\n  readonly rejectionReason?: string | undefined;\n  readonly status: string;\n  readonly supersededByMerged?: boolean | undefined;\n}",
     "OpsTelemetryItem": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
@@ -2852,6 +2870,19 @@
               ]
             ],
             [
+              "define",
+              "claimableOrderById",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
+            [
+              "let",
+              "claimableRankIdx",
+              0
+            ],
+            [
               "for-of",
               "c",
               [
@@ -2860,13 +2891,36 @@
                 "claimable"
               ],
               [
-                ".call",
-                "claimableSet",
-                "add",
+                "block",
                 [
-                  ".",
-                  "c",
-                  "taskId"
+                  "set!",
+                  "claimableRankIdx",
+                  [
+                    "number/add",
+                    "claimableRankIdx",
+                    1
+                  ]
+                ],
+                [
+                  ".call",
+                  "claimableSet",
+                  "add",
+                  [
+                    ".",
+                    "c",
+                    "taskId"
+                  ]
+                ],
+                [
+                  ".call",
+                  "claimableOrderById",
+                  "set",
+                  [
+                    ".",
+                    "c",
+                    "taskId"
+                  ],
+                  "claimableRankIdx"
                 ]
               ]
             ],
@@ -3362,6 +3416,19 @@
                       ],
                       "requiresManualQa"
                     ],
+                    "scheduleLane": [
+                      "workTaskLaneLabel",
+                      [
+                        "classifyWorkTaskLane",
+                        "tid"
+                      ]
+                    ],
+                    "scheduleOrder": [
+                      ".call",
+                      "claimableOrderById",
+                      "get",
+                      "tid"
+                    ],
                     "title": [
                       "ts/call",
                       [
@@ -3402,17 +3469,219 @@
                   ]
                 ],
                 [
-                  ".call",
+                  "begin",
                   [
-                    ".",
-                    "a",
-                    "id"
+                    "define",
+                    "ga",
+                    [
+                      "opsQueueDisplayGroup",
+                      [
+                        ".",
+                        "a",
+                        "status"
+                      ],
+                      [
+                        ".",
+                        "a",
+                        "isClaimable"
+                      ],
+                      [
+                        ".",
+                        "a",
+                        "hasExpiredLease"
+                      ]
+                    ]
                   ],
-                  "localeCompare",
                   [
-                    ".",
-                    "b",
-                    "id"
+                    "define",
+                    "gb",
+                    [
+                      "opsQueueDisplayGroup",
+                      [
+                        ".",
+                        "b",
+                        "status"
+                      ],
+                      [
+                        ".",
+                        "b",
+                        "isClaimable"
+                      ],
+                      [
+                        ".",
+                        "b",
+                        "hasExpiredLease"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "ga",
+                      "gb"
+                    ],
+                    [
+                      "return",
+                      [
+                        "number/subtract",
+                        "ga",
+                        "gb"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      "ga",
+                      1
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "oa",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "a",
+                            "scheduleOrder"
+                          ],
+                          1000000
+                        ]
+                      ],
+                      [
+                        "define",
+                        "ob",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "b",
+                            "scheduleOrder"
+                          ],
+                          1000000
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          "oa",
+                          "ob"
+                        ],
+                        [
+                          "return",
+                          [
+                            "number/subtract",
+                            "oa",
+                            "ob"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      "ga",
+                      2
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "la",
+                        [
+                          "classifyWorkTaskLane",
+                          [
+                            ".",
+                            "a",
+                            "id"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "lb",
+                        [
+                          "classifyWorkTaskLane",
+                          [
+                            ".",
+                            "b",
+                            "id"
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          "la",
+                          "lb"
+                        ],
+                        [
+                          "return",
+                          [
+                            "number/subtract",
+                            "la",
+                            "lb"
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "a",
+                            "createdAt"
+                          ],
+                          [
+                            ".",
+                            "b",
+                            "createdAt"
+                          ]
+                        ],
+                        [
+                          "return",
+                          [
+                            "number/subtract",
+                            [
+                              ".",
+                              "a",
+                              "createdAt"
+                            ],
+                            [
+                              ".",
+                              "b",
+                              "createdAt"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "a",
+                        "id"
+                      ],
+                      "localeCompare",
+                      [
+                        ".",
+                        "b",
+                        "id"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -3544,6 +3813,139 @@
                     ]
                   ]
                 }
+              ]
+            ],
+            [
+              "try",
+              [
+                "begin",
+                [
+                  "define",
+                  "coordSnap",
+                  [
+                    "readCoordSnapshot",
+                    "resolvedStore"
+                  ]
+                ],
+                [
+                  "for-of",
+                  "cl",
+                  [
+                    ".",
+                    "coordSnap",
+                    "locks"
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "scopeLocks",
+                        "some",
+                        [
+                          "lambda",
+                          [
+                            "ex"
+                          ],
+                          [
+                            "and",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "ex",
+                                "agentId"
+                              ],
+                              [
+                                ".",
+                                "cl",
+                                "agentId"
+                              ]
+                            ],
+                            [
+                              "=",
+                              [
+                                ".",
+                                "ex",
+                                "pathPrefix"
+                              ],
+                              [
+                                ".",
+                                "cl",
+                                "path"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "scopeLocks",
+                      "push",
+                      {
+                        "agentId": [
+                          ".",
+                          "cl",
+                          "agentId"
+                        ],
+                        "mode": [
+                          ".",
+                          "cl",
+                          "mode"
+                        ],
+                        "pathPrefix": [
+                          ".",
+                          "cl",
+                          "path"
+                        ],
+                        "taskId": [
+                          "cond",
+                          [
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "cl",
+                                  "taskId"
+                                ],
+                                "length"
+                              ],
+                              0
+                            ],
+                            [
+                              ".",
+                              "cl",
+                              "taskId"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "session:"
+                              ],
+                              [
+                                ".",
+                                "cl",
+                                "branch"
+                              ]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              "_coordLockErr",
+              [
+                "begin"
               ]
             ],
             [

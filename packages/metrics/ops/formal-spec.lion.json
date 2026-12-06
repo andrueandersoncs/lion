@@ -6527,6 +6527,105 @@
   ],
   [
     "define",
+    "queue_fair_share_display_order_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?oa",
+            "?ob",
+            "?ga",
+            "?gb"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?oa",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ob",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ga",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?gb",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "=",
+                  "?ga",
+                  1
+                ],
+                [
+                  "=",
+                  "?gb",
+                  1
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?oa",
+                  1
+                ],
+                [
+                  "number/lessThan",
+                  "?oa",
+                  "?ob"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/subtract",
+                    "?oa",
+                    "?ob"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "?ga",
+                  1
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?gb",
+                  2
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/subtract",
+                    "?ga",
+                    "?gb"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "ops_jaz_eval_staging_sound_proof",
     [
       "proof/prove",
@@ -8322,6 +8421,33 @@
           "qa_review_non_forgery_smt",
           "proof"
         ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Mission Control #queue display comparator strictly preserves live fair-share scheduleOrder among claimable rows and always places claimable open rows ahead of blocked, quarantined, and done rows"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "queue_fair_share_display_order_sound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "queue_fair_share_display_order_sound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "queue_fair_share_display_order_sound_proof"
       ]
     },
     {
