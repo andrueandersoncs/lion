@@ -1417,6 +1417,14 @@
       "target": "packages/metrics/src/ops-kernel.ts"
     },
     {
+      "spec": "specs/metrics/ops-proof-cache.lion.json",
+      "target": "packages/metrics/src/ops-proof-cache.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-proof-merge.lion.json",
+      "target": "packages/metrics/src/ops-proof-merge.ts"
+    },
+    {
       "spec": "specs/metrics/ops-server-helpers.lion.json",
       "target": "packages/metrics/src/ops-server-helpers.ts"
     },
@@ -2804,6 +2812,8 @@
     "packages/metrics/src/ops-board.ts",
     "packages/metrics/src/ops-conductor.ts",
     "packages/metrics/src/ops-kernel.ts",
+    "packages/metrics/src/ops-proof-cache.ts",
+    "packages/metrics/src/ops-proof-merge.ts",
     "packages/metrics/src/ops-server-helpers.ts",
     "packages/metrics/src/ops-server.ts",
     "packages/metrics/src/ops-snapshot.ts",

@@ -403,6 +403,8 @@
       "!packages/metrics/src/ops-board.ts",
       "!packages/metrics/src/ops-conductor.ts",
       "!packages/metrics/src/ops-kernel.ts",
+      "!packages/metrics/src/ops-proof-cache.ts",
+      "!packages/metrics/src/ops-proof-merge.ts",
       "!packages/metrics/src/ops-server-helpers.ts",
       "!packages/metrics/src/ops-server.ts",
       "!packages/metrics/src/ops-snapshot.ts",

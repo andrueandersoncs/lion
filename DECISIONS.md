@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 645 questions have been decided, 401 records explain them, and of what the records assert, 2058 hold when Lion is run, 0 are broken, 820 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 639 questions have been decided, 395 records explain them, and of what the records assert, 2043 hold when Lion is run, 0 are broken, 814 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -639,18 +639,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`autonomous-fleet-scheduler-compaction-and-sse-design`](#autonomous-fleet-scheduler-compaction-and-sse-design) | `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard` | [Fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE caching, and auto-scout ceiling guard](#autonomous-fleet-scheduler-compaction-and-sse) |
 | 2026-12-06 | [`prod-db-test-guard-and-merge-hygiene-design`](#prod-db-test-guard-and-merge-hygiene-design) | `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` | [Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning](#prod-db-test-guard-and-merge-hygiene) |
 | 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
-| 2026-12-06 | [`fifo-generic-work-queue-design`](#fifo-generic-work-queue-design) | `oldest-first-fifo-queue-and-generic-workers` | [Enforce strict oldest-first FIFO work queue ordering and purely generic workers](#fifo-generic-work-queue) |
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
 | 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
 | 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
-| 2026-12-06 | [`agent-cross-session-coordination-design`](#agent-cross-session-coordination-design) | `hook-enforced-cross-agent-coordination` | [Automatic hook-enforced cross-agent coordination, presence, and edit locks](#agent-cross-session-coordination) |
-| 2026-12-06 | [`structural-json-merge-and-lock-sync-design`](#structural-json-merge-and-lock-sync-design) | `universal-lion-json-merge-and-lock-sync` | [Universal structural Lion/JSON 3-way merge, modular ops proof shards, shared merge-main lock coordination, and AGENTS.md structural-solutions mandate](#structural-json-merge-and-lock-sync) |
-| 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
-| 2026-12-06 | [`ops-control-plane-ceiling-split-design`](#ops-control-plane-ceiling-split-design) | `split-ops-control-plane-tests-below-850` | [Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines](#ops-control-plane-ceiling-split) |
-| 2026-12-06 | [`dogfood-agent-resilience-and-self-repair-handoff`](#dogfood-agent-resilience-and-self-repair-handoff) | `fix-dogfood-eval-regression-ready` | [Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions](#fix-dogfood-eval-regression) |
-| 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
+| 2026-12-06 | [`ops-proof-cache-and-merge-driver-design`](#ops-proof-cache-and-merge-driver-design) | `content-hash-single-flight-cache-and-ast-union-merge-driver` | [Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model](#ops-proof-cache-and-merge-driver) |
 
 <a id="program-representation"></a>
 
@@ -16251,38 +16245,6 @@ Recorded 2026-12-06 in `history/notes/auto-integrate-research-branches.json`.
 - Holds when Lion is run: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
 - Holds when Lion is run: `ops-auto-integrate-formal-and-tla-proofs` is `supported`. "Lion formal proofs, TLA+ models, and property-based tests"
 
-<a id="fifo-generic-work-queue-design"></a>
-
-## fifo-generic-work-queue-design
-
-Now: `oldest-first-fifo-queue-and-generic-workers`.
-
-- 2026-12-06 `fifo-generic-work-queue-design`: `oldest-first-fifo-queue-and-generic-workers` over `alphabetical-taskid-queue-with-task-specific-workers`: "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue." (`fifo-generic-work-queue.json`)
-
-<a id="fifo-generic-work-queue"></a>
-
-### Enforce strict oldest-first FIFO work queue ordering and purely generic workers
-
-Recorded 2026-12-06 in `history/notes/fifo-generic-work-queue.json`.
-
-**Context.** queryClaimableWork and ops-snapshot sorted tasks alphabetically by taskId while ignoring work/task created_at, causing newly spawned followup-* tasks to jump ahead of older res-* and rex-* tasks and motivating task/run-specific worker filter flags (--run, --task, --match, --worker-run) across worker and Mission Control CLIs and UI.
-
-**Decision.** Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue. Prove FIFO fairness with Lion theorems, formal/TLA+ models, property-based tests, and modular policy guards.
-
-**Consequences.** Eliminates alphabetical starvation across Lion's shared SQLite WAL work queue, removes redundant task/run worker-scoping plumbing across 10 specs and Mission Control UI, enforces strict FIFO fairness with universally quantified Lion theorems, TLA+ liveness/negative-BMC models, and permanent policy guards, with zero @lionlang/core changes.
-
-**Alternatives considered.**
-
-- Keep alphabetical taskId ordering in queryClaimableWork/ops-snapshot and retain --run/--task/--match/--worker-run task-specific worker filters. Causes unbounded FIFO starvation whenever newer lexicographically-earlier tasks (such as followup-*) preempt older res-* or rex-* tasks, and multiplies filter plumbing across work-queue, queue-cli, worker-entry, worker-cli, ops-entry, hot-reload, ops-ui, ops-server, and Mission Control UI.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `fifo-generic-work-queue-design`: `oldest-first-fifo-queue-and-generic-workers`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
-- Holds when Lion is run: rule `fifo-generic-work-queue-invariant` holds. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
-- Holds when Lion is run: `fifo-oldest-first-queue-ordering` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
-- Holds when Lion is run: `generic-fifo-workers-without-task-filters` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
-- Holds when Lion is run: `fifo-queue-formal-and-tla-proofs` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
-
 <a id="lion-agent-cli-context-and-step-preservation-design"></a>
 
 ## lion-agent-cli-context-and-step-preservation-design
@@ -16458,191 +16420,35 @@ Recorded 2026-12-06 in `history/notes/gradual-enrichment-dynamic-documents.json`
 - Holds when Lion is run: `dynamic-document-repl-wiring` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 - Holds when Lion is run: `dynamic-document-formal-and-tla-models` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 
-<a id="agent-cross-session-coordination-design"></a>
+<a id="ops-proof-cache-and-merge-driver-design"></a>
 
-## agent-cross-session-coordination-design
+## ops-proof-cache-and-merge-driver-design
 
-Now: `hook-enforced-cross-agent-coordination`.
+Now: `content-hash-single-flight-cache-and-ast-union-merge-driver`.
 
-- 2026-12-06 `agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination` over `advisory-agents-md-only`, `full-journal-replay-per-hook`: "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`" (`agent-cross-session-coordination.json`)
+- 2026-12-06 `ops-proof-cache-and-merge-driver-design`: `content-hash-single-flight-cache-and-ast-union-merge-driver` over `per-process-mtime-cache-and-line-merge`, `unlocked-mtime-disk-cache`: "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests." (`ops-proof-cache-and-merge-driver.json`)
 
-<a id="agent-cross-session-coordination"></a>
+<a id="ops-proof-cache-and-merge-driver"></a>
 
-### Automatic hook-enforced cross-agent coordination, presence, and edit locks
+### Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model
 
-Recorded 2026-12-06 in `history/notes/agent-cross-session-coordination.json`.
+Recorded 2026-12-06 in `history/notes/ops-proof-cache-and-merge-driver.json`.
 
-**Context.** Parallel interactive agents and autonomous workers in linked git worktrees had zero mutual visibility: AGENTS.md instructions were advisory, .agents/hooks.json used Claude Code's schema (top-level `hooks`, `Write|Edit` matchers, bare relative `packages/cli/dist/bin.mjs`), hook-runner.ts did not parse Antigravity's camelCase stdin or emit `injectSteps`/`decision`, and hooks never touched shared presence, locks, or board messages.
+**Context.** 11 Vitest test files in @lionlang/metrics call runOpsFormalVerification() in separate worker processes, each spending ~54 seconds re-evaluating packages/metrics/ops/formal-spec.lion.json (61 proofs) and packages/metrics/ops/tla-model.lion.json (99 TLA+ checks) because caching was in-memory per process and 4 tests bypassed it with force=true. Simultaneously, parallel autonomous workers adding proofs to those two append-heavy Lion JSON files frequently conflicted on git merge because no AST-union semantic merge driver was registered for them.
 
-**Decision.** Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`, fix Antigravity's `.agents/hooks.json` schema and worktree-safe launcher in `specs/cli/hook-install.lion.json`, wire automatic presence/briefing/edit-lock/stop-release contributors in `specs/cli/hook-runner.lion.json`, unify `board-cli`, `ops-board`, `ops-snapshot`, and `worker-cli`, extend `packages/cli/hook-protocol-tla.lion.json` to 11 formal & TLA+ checks, and enforce hook schema parity via `policy/invariants/agent-hook-schema.json`.
+**Decision.** Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests.
 
-**Consequences.** Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json.
-
-**Alternatives considered.**
-
-- Rely on AGENTS.md instructions alone for cross-agent awareness and locking. Voluntary instructions are routinely skipped on exploratory prompts and fresh worktrees, leaving board/presence and work/scope_lock empty while parallel agents silently duplicate work.
-- Open and replay the full JournaledDatabase WAL on every PreToolUse and PreInvocation hook. Replaying 12,000+ journal revisions takes ~1.5s, blowing past the verified <=10ms PreToolUse budget and bloating WAL revisions on every turn heartbeat.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination`. "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`"
-- Holds when Lion is run: rule `agent-cross-session-coordination-invariant` holds. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
-- Holds when Lion is run: `agent-cross-session-coordination-ready` is `supported`. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
-
-<a id="structural-json-merge-and-lock-sync-design"></a>
-
-## structural-json-merge-and-lock-sync-design
-
-Now: `universal-lion-json-merge-and-lock-sync`.
-
-- 2026-12-06 `structural-json-merge-and-lock-sync-design`: `universal-lion-json-merge-and-lock-sync` over `per-file-proof-merge-whack-a-mole`, `uncoordinated-merge-main`: "Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json" (`structural-json-merge-and-lock-sync.json`)
-
-<a id="structural-json-merge-and-lock-sync"></a>
-
-### Universal structural Lion/JSON 3-way merge, modular ops proof shards, shared merge-main lock coordination, and AGENTS.md structural-solutions mandate
-
-Recorded 2026-12-06 in `history/notes/structural-json-merge-and-lock-sync.json`.
-
-**Context.** Ad-hoc per-filename merge rules in SEMANTIC_MERGE_RULES created whack-a-mole conflicts on specs/*.lion.json, formal-spec.lion.json, tla-model.lion.json, and high-contention JSON registries; manual bun run merge-main was uncoordinated with background Mission Control merge-queue sweeps holding <storePath>.merge.lock; and legacy research-runner stage wording remained after auto-integrated research branches landed.
-
-**Decision.** Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json, auto-discover sharded ops proof files under packages/metrics/ops/proofs/, coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue), retire legacy stage wording, and strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions.
-
-**Consequences.** Eliminates structured JSON/.lion.json merge conflicts repo-wide with one verified commutative AST engine, prevents ops proof monolith contention via packages/metrics/ops/proofs/*.lion.json sharding, prevents live merge-queue vs merge-main races via shared .merge.lock acquisition, aligns research-runner docs with auto-landing, and permanently encodes structural class-eliminating engineering in AGENTS.md with 0 @lionlang/core LOC.
+**Consequences.** Eliminates redundant ~54s/worker formal-spec and tla-model re-evaluations across Vitest workers while keeping verification exact under @lionlang/core or spec edits, and eliminates end-of-file merge conflicts when parallel workers append proofs to packages/metrics/ops/{formal-spec,tla-model}.lion.json.
 
 **Alternatives considered.**
 
-- Add a per-filename merge rule solely for formal-spec.lion.json and tla-model.lion.json. Plays whack-a-mole on individual files instead of eliminating the entire structured Lion/JSON merge-conflict class repo-wide.
-- Leave merge-main uncoordinated with the shared merge-queue PID lock. Allows 24/7 Mission Control merge-queue sweeps to race and lap manual merge-main landings mid-validation.
-- Delete stageIsolatedResearchBranch immediately. Breaks backward compatibility with existing stage2 property tests; instead deprecate it clearly and retire legacy stage wording from CLI docs and guidelines.
+- Keep per-process mtime-only Map caching in ops-ui.ts and leave packages/metrics/ops/{formal-spec,tla-model}.lion.json on default git line-merge. Each of the 11+ Vitest worker processes re-evaluates all 160 formal and TLA+ proofs (~54s per worker, ~590 CPU-seconds per run), and concurrent workers appending theorems to formal-spec.lion.json or tla-model.lion.json hit guaranteed end-of-file merge conflicts.
+- Use a naive disk cache keyed only by file path/mtime without core-source hashing or cross-process lock coordination. Mtime-only keys serve stale results when @lionlang/core proof logic changes or git checkouts reuse mtimes, and unlocked parallel Vitest workers trigger a thundering herd where every worker simultaneously evaluates the 54-second suite on a cold cache.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `structural-json-merge-and-lock-sync-design`: `universal-lion-json-merge-and-lock-sync`. "Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json"
-- Holds when Lion is run: rule `structural-json-merge-and-lock-sync-invariant` holds. "auto-discover sharded ops proof files under packages/metrics/ops/proofs/, coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue), retire legacy stage wording, and strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions"
-- Holds when Lion is run: `agents-structural-solutions-rule` is `supported`. "strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions"
-- Holds when Lion is run: `universal-lion-json-merge-and-proof-shards` is `supported`. "registered once for *.lion.json and non-generated *.json, auto-discover sharded ops proof files under packages/metrics/ops/proofs/"
-- Holds when Lion is run: `merge-main-shared-lock-coordination` is `supported`. "coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue)"
-- Holds when Lion is run: `retire-legacy-stage-wording` is `supported`. "retire legacy stage wording"
-
-<a id="unify-spec-expr-ref-walker-design"></a>
-
-## unify-spec-expr-ref-walker-design
-
-Now: `single-shared-spec-expr-refs-walker`.
-
-- 2026-12-06 `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker` over `three-way-walker-patches`: "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json." (`unify-spec-expr-ref-walker.json`)
-
-<a id="unify-spec-expr-ref-walker"></a>
-
-### Unify spec expression reference walker across unused-symbol analyzers
-
-Recorded 2026-12-06 in `history/notes/unify-spec-expr-ref-walker.json`.
-
-**Context.** Three specs (spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types) each maintained a copy-pasted ~220-line AST reference walker, causing recurring drift on generic .call/ts/opt-mcall method slicing, generic call-head slicing before typeOut, and ts/raw/type/expr/stmt tokenization.
-
-**Decision.** We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json. spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization.
-
-**Consequences.** Eliminates three-way AST-walker drift permanently, cuts 520 net lines of generated TypeScript across the spec-unused modules with 0 @lionlang/core LOC, closes five open follow-up tasks in one unified change, and certifies generic `<` slicing with kernel theorems, TLA+ checks, and property-based tests.
-
-**Alternatives considered.**
-
-- Patch generic slicing and ts/raw tokenization independently in each of the three copy-pasted AST walkers. Leaves ~520 lines of duplicated expression-walker logic across three specs so every new Lion Spec DSL form drifts again.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker`. "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json."
-- Holds when Lion is run: rule `unify-spec-expr-ref-walker-invariant` holds. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
-- Holds when Lion is run: `unify-spec-expr-ref-walker-ready` is `supported`. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
-
-<a id="ops-control-plane-ceiling-split-design"></a>
-
-## ops-control-plane-ceiling-split-design
-
-Now: `split-ops-control-plane-tests-below-850`.
-
-- 2026-12-06 `ops-control-plane-ceiling-split-design`: `split-ops-control-plane-tests-below-850` over `leave-ops-control-plane-test-near-ceiling`, `grandfather-legacy-ceiling-for-ops-control-plane-test`: "Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines." (`ops-control-plane-ceiling-split.json`)
-
-<a id="ops-control-plane-ceiling-split"></a>
-
-### Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines
-
-Recorded 2026-12-06 in `history/notes/ops-control-plane-ceiling-split.json`.
-
-**Context.** packages/metrics/src/tests/ops-control-plane.test.ts reached 994/1000 lines (99.4% of DEFAULT_TOOLING_FILE_LINE_CEILING), leaving only 6 lines of headroom. Sister targets packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000, extracted from specs/metrics/spec-lift.lion.json) were already split below 850 lines in commit 5e83de44.
-
-**Decision.** Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines. Extract shared arbitraries and makeSyntheticSnapshot into packages/metrics/src/tests/ops-control-plane-fixtures.ts and extract live HTTP/SQLite server and external-worker integration tests into packages/metrics/src/tests/ops-control-plane-server.test.ts.
-
-**Consequences.** All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling. This restores >450 lines of headroom across the Mission Control test suite with zero behavior or host-LOC changes.
-
-**Alternatives considered.**
-
-- Leave packages/metrics/src/tests/ops-control-plane.test.ts at 994/1000 lines with only 6 lines of headroom. Any new Mission Control test case would immediately violate tooling-file-size-ceiling (1000 LOC) and block bun run policy.
-- Add packages/metrics/src/tests/ops-control-plane.test.ts to LEGACY_TOOLING_FILE_CEILINGS. Grandfathering a new ceiling above 1000 LOC weakens the modular file-size invariant instead of splitting shared fixtures and server integration tests cleanly.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `ops-control-plane-ceiling-split-design`: `split-ops-control-plane-tests-below-850`. "Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines."
-- Holds when Lion is run: rule `ops-control-plane-ceiling-split-invariant` holds. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
-- Holds when Lion is run: `ops-control-plane-and-ceiling-targets-under-850` is `supported`. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
-
-<a id="dogfood-agent-resilience-and-self-repair-handoff"></a>
-
-## dogfood-agent-resilience-and-self-repair-handoff
-
-Now: `fix-dogfood-eval-regression-ready`.
-
-- 2026-12-06 `dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready` over `mask-eval-regression-only`, `disable-tool-step-bounds`: "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations." (`fix-dogfood-eval-regression.json`)
-
-<a id="fix-dogfood-eval-regression"></a>
-
-### Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions
-
-Recorded 2026-12-06 in `history/notes/fix-dogfood-eval-regression.json`.
-
-**Context.** Self-eval detected two consecutive proc-eval pass-rate drops in lion-self-eval-history.json: 94.6% -> 94.0% at 15f91642 (fix-eval-regression-15f91642) and 94.0% -> 93.5% at 0a4f09e0 (fix-eval-regression-0a4f09e0). Root-cause inspection of production work/telemetry traces and shared worker run reports pinned both drops to res-df-profiler-query-stats-and-autofix-dogfooding e1 and e2 under @lionlang/agent. Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations.
-
-**Decision.** We will add kernel-proved selectAgyFormatRepairMode, computeDogfoodMaxToolSteps, shouldWarnDogfoodToolStepBudget, and buildWorkerSelfRepairPrompt so that createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts.
-
-**Consequences.** Permanently eliminates three recurring @lionlang/agent dogfood worker failure classes (context-less format-repair retries, silent premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes plus transient .building.json gate false positives) with zero @lionlang/core LOC growth, resolving both fix-eval-regression-15f91642 and fix-eval-regression-0a4f09e0. All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests.
-
-**Alternatives considered.**
-
-- Only tune detectEvalRegression tolerance without fixing the underlying @lionlang/agent and self-repair failure class. Masks real dogfood worker failures (context-less agy format-repair retries, premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes discarding prior discovery handoffs) instead of eliminating the root cause.
-- Disable max_tool_steps or remove format-correction retries entirely. Weakens bounded execution safety and drops legitimate JSON format recovery when a live persistent session is still active.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready`. "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations."
-- Holds when Lion is run: rule `dogfood-agent-resilience-and-handoff-invariant` holds. "createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts."
-- Holds when Lion is run: `fix-dogfood-eval-regression-ready` is `supported`. "All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests."
-
-<a id="ops-eval-window-and-m-friction-design"></a>
-
-## ops-eval-window-and-m-friction-design
-
-Now: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`.
-
-- 2026-12-06 `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` over `single-run-cumulative-proc-eval-and-naive-command-substring-bounces`: "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)." (`ops-eval-window-and-m-friction.json`)
-
-<a id="ops-eval-window-and-m-friction"></a>
-
-### Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes
-
-Recorded 2026-12-06 in `history/notes/ops-eval-window-and-m-friction.json`.
-
-**Context.** Production Mission Control self-eval history (lion-self-eval-history.json) fired two false-alarm fix-eval-regression-* tasks when single failed runs at N=151 and N=153 moved cumulative pass rate by 55-58 bps above the 50 bps threshold even as Pareto health improved. Simultaneously, analyzing 23 M-task worker-bounce friction events and 64 live NDJSON bounce records in work/friction_event revealed that 40.6% (26/64) of recorded M-task bounces were compound-command misattributions in agent-runner, while unformatted Biome files (8 M / 41 S) and Spec DSL syntax/theorem mistakes were the top real bounce causes.
-
-**Decision.** Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps).
-
-**Consequences.** Single isolated proc-eval task failures and stagnant unchanged eval checks never enqueue false-alarm fix-eval-regression-* tasks, while real multi-failure bursts, sustained rolling-window proc-eval drops, and single-run Pareto quality drops still trigger immediately. Compound command failures are attributed honestly to the stage that actually failed instead of inflating lintBounces, and worker prompts run bun run fix before bun run check with targeted M-task Spec DSL guardrails.
-
-**Alternatives considered.**
-
-- Keep single-run cumulative detectEvalRegression for proc-eval pass rates and command-substring-only bounce attribution without pre-check bun run fix. A single task failure at N~150 drops cumulative proc-eval pass rate by >50 bps and enqueues false-alarm fix-eval-regression-* tasks, while compound quality-bar failures misattribute 40.6% of M-task bounces to lint and missing bun run fix causes 49 Biome formatting bounces across S+M runs.
-- Raise toleranceBps globally for both Pareto quality health and proc-eval pass rate. Blunts sensitivity to real deterministic Pareto quality health regressions where a 50 bps drop is genuine.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
-- Holds when Lion is run: rule `ops-eval-window-and-m-friction-invariant` holds. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
-- Holds when Lion is run: `ops-eval-window-and-m-friction-ready` is `supported`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
+- Stated, not checked by running Lion: decided `ops-proof-cache-and-merge-driver-design`: `content-hash-single-flight-cache-and-ast-union-merge-driver`. "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: rule `ops-proof-cache-and-merge-driver-invariant` holds. "Eliminates redundant ~54s/worker formal-spec and tla-model re-evaluations across Vitest workers while keeping verification exact under @lionlang/core or spec edits, and eliminates end-of-file merge conflicts when parallel workers append proofs to packages/metrics/ops/{formal-spec,tla-model}.lion.json."
+- Holds when Lion is run: `ops-proof-content-hash-cache` is `supported`. "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation"
+- Holds when Lion is run: `ops-proof-ast-union-merge-driver` is `supported`. "add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json"
+- Holds when Lion is run: `ops-proof-cache-and-merge-formal-tla` is `supported`. "certify both with formal proofs, TLA+ models, and property-based tests."

@@ -26,6 +26,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 import { shouldBroadcastTabUpdate } from "./ops-kernel.ts";
+import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainWorkers: boolean;
@@ -115,8 +116,6 @@ export interface OpsUiState {
 
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
-const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Map<string, readonly OpsProofCheckResult[]>();
-
 const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
 
 const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
@@ -162,47 +161,55 @@ export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly s
   return paths;
 };
 
-const buildOpsProofCacheKey = (proofPaths: readonly string[]): string =>
-  (proofPaths.map(((p: string) => `${p}|${existsSync(p) ? (statSync(p)).mtimeMs : 0}`))).join("|");
-
-/** Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion (cached per repoRoot unless force=true). */
+/** Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion, deduplicated across Vitest workers via SHA-256 content-hash + @lionlang/core source-hash single-flight cache unless force=true. */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
   const proofPaths = discoverOpsProofPaths(repoRoot);
-  const cacheKey = buildOpsProofCacheKey(proofPaths);
-  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
-  if (cached !== undefined) {
-    return cached;
-  }
+  const coreHash = computeCoreVerifierFingerprint(repoRoot);
   const combined = [] as OpsProofCheckResult[];
   for (const proofPath of proofPaths) {
     {
-      const prog = JSON.parse(readFileSync(proofPath, "utf8"));
-      const res = Effect.runSync(run(prog, stdlib)) as readonly OpsProofCheckResult[];
+      const bytes = readFileSync(proofPath, "utf8");
+      const res = runCachedOpsProofProgram(bytes, (() => Effect.runSync(run(JSON.parse(bytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
       for (const item of res) {
         combined.push(item);
       }
     }
   }
-  CACHED_PROOF_RESULTS.clear();
-  CACHED_PROOF_RESULTS.set(cacheKey, combined);
   return combined;
 };
 
-/** Non-blocking async variant of runOpsFormalVerification running root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models. */
+/** Non-blocking async variant of runOpsFormalVerification checking the cross-worker SHA-256 content-hash cache first across root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards (0ms hit with no subprocess) and otherwise running in a background bun worker process deduplicated per content-hash cacheKey. */
 export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
   const proofPaths = discoverOpsProofPaths(repoRoot);
-  const cacheKey = buildOpsProofCacheKey(proofPaths);
-  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
-  if (cached !== undefined) {
-    return cached;
+  const coreHash = computeCoreVerifierFingerprint(repoRoot);
+  const cacheKeys = [] as string[];
+  const cachedCombined = [] as OpsProofCheckResult[];
+  let allHit: boolean = !(force);
+  for (const proofPath of proofPaths) {
+    {
+      const bytes = readFileSync(proofPath, "utf8");
+      const lookup = readCachedOpsProofProgram(bytes, repoRoot, { coreHash, force });
+      cacheKeys.push(lookup.cacheKey);
+      if (allHit && lookup.hit && (lookup.results !== undefined)) {
+        for (const item of lookup.results) {
+          cachedCombined.push(item);
+        }
+      } else {
+        allHit = false;
+      }
+    }
   }
+  if (allHit) {
+    return cachedCombined;
+  }
+  const cacheKey = cacheKeys.join("|");
   const inFlight = INFLIGHT_PROOF_RUNS.get(cacheKey);
   if (!(force) && (inFlight !== undefined)) {
     return await inFlight;
   }
-  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], true); process.stdout.write(JSON.stringify(res));";
+  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], process.argv[2] === '1'); process.stdout.write(JSON.stringify(res));";
   const work = new Promise<readonly OpsProofCheckResult[]>(((resolve) => {
-  const child = spawn("bun", ["-e", evalScript, repoRoot], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const child = spawn("bun", ["-e", evalScript, repoRoot, (force ? "1" : "0")], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const chunks = [] as string[];
   if (child.stdout !== null) {
     {
@@ -217,9 +224,6 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   }
   settled = true;
   INFLIGHT_PROOF_RUNS.delete(cacheKey);
-  if (res.length > 0) {
-    CACHED_PROOF_RESULTS.set(cacheKey, res);
-  }
   return resolve(res);
 };
   child.on("error", (() => done(runOpsFormalVerification(repoRoot, force))));

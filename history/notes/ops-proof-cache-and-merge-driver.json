@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep per-process mtime-only Map caching in ops-ui.ts and leave packages/metrics/ops/{formal-spec,tla-model}.lion.json on default git line-merge",
+      "rejected": "Each of the 11+ Vitest worker processes re-evaluates all 160 formal and TLA+ proofs (~54s per worker, ~590 CPU-seconds per run), and concurrent workers appending theorems to formal-spec.lion.json or tla-model.lion.json hit guaranteed end-of-file merge conflicts."
+    },
+    {
+      "option": "Use a naive disk cache keyed only by file path/mtime without core-source hashing or cross-process lock coordination",
+      "rejected": "Mtime-only keys serve stale results when @lionlang/core proof logic changes or git checkouts reuse mtimes, and unlocked parallel Vitest workers trigger a thundering herd where every worker simultaneously evaluates the 54-second suite on a cold cache."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests.",
+      "says": {
+        "area": "metrics",
+        "because": "11 Vitest workers independently re-executed the 54-second formal-spec + tla-model suite on every run (~590 CPU-seconds) and parallel workers appending proofs to formal-spec.lion.json and tla-model.lion.json repeatedly collided at the trailing array/make block.",
+        "chose": "content-hash-single-flight-cache-and-ast-union-merge-driver",
+        "decision": "ops-proof-cache-and-merge-driver-design",
+        "over": [
+          "per-process-mtime-cache-and-line-merge",
+          "unlocked-mtime-disk-cache"
+        ]
+      }
+    },
+    {
+      "quote": "Eliminates redundant ~54s/worker formal-spec and tla-model re-evaluations across Vitest workers while keeping verification exact under @lionlang/core or spec edits, and eliminates end-of-file merge conflicts when parallel workers append proofs to packages/metrics/ops/{formal-spec,tla-model}.lion.json.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-proof-content-hash-cache",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-proof-ast-union-merge-driver",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-proof-cache-and-merge-formal-tla",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-proof-cache-and-merge-driver-invariant",
+        "statement": "Mission Control formal-spec and tla-model verification is deduplicated across Vitest workers via a SHA-256 content-hash single-flight cache keyed on program bytes plus @lionlang/core source hash, and packages/metrics/ops/{formal-spec,tla-model}.lion.json are semantically 3-way AST-union merged via merge=lion-generated."
+      }
+    },
+    {
+      "quote": "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-proof-content-hash-cache",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-proof-ast-union-merge-driver",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "certify both with formal proofs, TLA+ models, and property-based tests.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-proof-cache-and-merge-formal-tla",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates redundant ~54s/worker formal-spec and tla-model re-evaluations across Vitest workers while keeping verification exact under @lionlang/core or spec edits, and eliminates end-of-file merge conflicts when parallel workers append proofs to packages/metrics/ops/{formal-spec,tla-model}.lion.json.",
+  "context": "11 Vitest test files in @lionlang/metrics call runOpsFormalVerification() in separate worker processes, each spending ~54 seconds re-evaluating packages/metrics/ops/formal-spec.lion.json (61 proofs) and packages/metrics/ops/tla-model.lion.json (99 TLA+ checks) because caching was in-memory per process and 4 tests bypassed it with force=true. Simultaneously, parallel autonomous workers adding proofs to those two append-heavy Lion JSON files frequently conflicted on git merge because no AST-union semantic merge driver was registered for them.",
+  "decision": "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests.",
+  "title": "Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model"
+}

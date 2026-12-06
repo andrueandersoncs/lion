@@ -405,8 +405,9 @@ describe("universal commutative fail-closed Lion/JSON 3-way AST merge", () => {
     },
     ({ oursId, theirsId }) => {
       expect(
-        findSemanticMergeRule("packages/metrics/ops/formal-spec.lion.json")
-          ?.name
+        findSemanticMergeRule(
+          "packages/metrics/ops/proofs/structural-merge-and-lock.formal.lion.json"
+        )?.name
       ).toBe("universal-lion-json");
       expect(
         findSemanticMergeRule("specs/metrics/ops-ui.lion.json")?.name
@@ -426,6 +427,10 @@ describe("universal commutative fail-closed Lion/JSON 3-way AST merge", () => {
       expect(findSemanticMergeRule("packages/core/package.json")?.name).toBe(
         "package-json-exports"
       );
+      expect(
+        findSemanticMergeRule("packages/metrics/ops/formal-spec.lion.json")
+          ?.name
+      ).toBe("ops-proof-programs");
 
       const root = mkdtempSync(join(tmpdir(), "lion-universal-json-git-"));
       const env = cleanGitEnv();
