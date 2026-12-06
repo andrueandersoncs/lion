@@ -69,8 +69,8 @@ Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm
 bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight
 bun run queue <enqueue|claim|complete|status|watch|compact> # live CALM work queue, WAL compact & swarm watch
-bun run worker [--concurrency N --run <slug> --watch --drain-merge-queue --rex] # parallel worktree pool + Rex OSC 7501
-bun run ops [--port 3040 --autonomy --auto-workers N --worker-run <slug> --research-interval <m> --rex] # Mission Control 24/7 UI & API
+bun run worker [--concurrency N --watch --drain-merge-queue --rex] # generic oldest-first FIFO worktree pool + Rex OSC 7501
+bun run ops [--port 3040 --autonomy --auto-workers N --research-interval <m> --rex] # Mission Control 24/7 UI & API
 bun run board <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board (Datalog/SMT/proofs)
 bun run merge-queue [--branches b1,b2] [--drain-all --auto-resolve-conflicts] [--dry-run] # speculative atomic batch merge conductor
 bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)

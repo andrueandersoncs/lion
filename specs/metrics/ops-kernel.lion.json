@@ -168,10 +168,6 @@
         ],
         [
           "quote",
-          "run-task"
-        ],
-        [
-          "quote",
           "select-live-worker"
         ],
         [

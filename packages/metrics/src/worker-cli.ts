@@ -21,7 +21,7 @@ import { DEFAULT_MERGE_REGEN_CMD, DEFAULT_MERGE_VALIDATE_CMD, gitExec as gitInDi
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
+import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
 import { buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
@@ -73,7 +73,6 @@ export interface WorkerPoolOptions {
   readonly integrityMode?: WorkerIntegrityMode | undefined;
   readonly json?: boolean | undefined;
   readonly lionModelAdapter?: ModelAdapter | undefined;
-  readonly matchPattern?: string | undefined;
   readonly maxAttempts?: number | undefined;
   readonly maxIdlePolls?: number | undefined;
   readonly maxRepairs?: number | undefined;
@@ -90,16 +89,12 @@ export interface WorkerPoolOptions {
   readonly rex?: boolean | undefined;
   readonly rexClient?: RexClient | undefined;
   readonly rexOscStream?: OscStreamWriter | undefined;
-  readonly runFilter?: string | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
   readonly scopes?: readonly string[] | undefined;
   readonly storePath?: string | undefined;
   readonly strictProcedure?: boolean | undefined;
   readonly targetBranch?: string | undefined;
-  readonly taskFilter?: string | undefined;
-  readonly taskId?: string | undefined;
-  readonly taskIds?: readonly string[] | undefined;
   readonly ttlMs?: number | undefined;
   readonly validateCmd?: string | undefined;
   readonly verifierModel?: string | undefined;
@@ -132,7 +127,6 @@ export interface WorkerCliOptions {
   readonly help: boolean;
   readonly integrityMode?: WorkerIntegrityMode | undefined;
   readonly json: boolean;
-  readonly matchPattern?: string | undefined;
   readonly maxAttempts?: number | undefined;
   readonly maxIdlePolls?: number | undefined;
   readonly maxRepairs?: number | undefined;
@@ -148,16 +142,12 @@ export interface WorkerCliOptions {
   readonly regenCmd?: string | undefined;
   readonly repoRoot?: string | undefined;
   readonly rex?: boolean | undefined;
-  readonly runFilter?: string | undefined;
   readonly runner: AgentRunnerKind;
   readonly runnerBin?: string | undefined;
   readonly scopes?: readonly string[] | undefined;
   readonly storePath?: string | undefined;
   readonly strictProcedure?: boolean | undefined;
   readonly targetBranch: string;
-  readonly taskFilter?: string | undefined;
-  readonly taskId?: string | undefined;
-  readonly taskIds?: readonly string[] | undefined;
   readonly ttlMs: number;
   readonly unknownFlags: readonly string[];
   readonly validateCmd?: string | undefined;
@@ -174,7 +164,7 @@ export const DEFAULT_WORKER_MAX_ATTEMPTS: number = 3;
 
 export const DEFAULT_WORKER_VALIDATE_CMD: string = DEFAULT_MERGE_VALIDATE_CMD;
 
-const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd|lion|lion-agent> Headless agent runner (default: agy; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude or lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
+const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd|lion|lion-agent> Headless agent runner (default: agy; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude or lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
 /** Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper. */
 export const clampWorkerPollMs = (pollMs: number): number =>
@@ -589,7 +579,6 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   const prefix = options.workerPrefix ?? "worker";
   const watchMode = options.watch === true;
   const limitPerWorker = options.once === true ? 1 : (watchMode || (options.drainMergeQueue === true) ? (options.maxTasks ?? 1) : (options.maxTasks ?? 100));
-  const taskFilter = { "matchPattern": options.matchPattern, "runFilter": options.runFilter, "taskIds": options.taskIds };
   if (options.advanceClock !== false) {
     await withSharedQueueRetry(repoRoot, storePath, (async (s) => await advanceWorkClock(s, (options.clockNowMs ?? Date.now()))));
   }
@@ -643,25 +632,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   for (let handled = 0; handled < limitPerWorker; handled += 1) {
     const nowMs = options.clockNowMs ?? Date.now();
     const claimed = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
-  const rawTarget = options.taskFilter ?? options.taskId;
-  const targetTaskId = (rawTarget !== undefined) && ((rawTarget.trim()).length > 0) ? rawTarget.trim() : undefined;
-  if ((targetTaskId !== undefined) && ((slot !== 1) || (handled > 0))) {
-    return undefined;
-  }
-  let rec: WorkLeaseReceipt | undefined = undefined;
-  if (targetTaskId !== undefined) {
-    try {
-      {
-        const tMeta = await lookupWorkTaskMeta(s, targetTaskId);
-        const tLocks = [...(cliScopeLocks), ...(parseScopeSpecs(extractTaskScopeSpecs((tMeta.title ?? ""))))];
-        rec = await claimWorkTask(s, { agentId, nowMs, "scopeLocks": tLocks, "taskId": targetTaskId, ttlMs });
-      }
-    } catch (claimTargetErr) {
-      rec = await claimNextClaimableWork(s, { agentId, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, "taskFilter": targetTaskId, ttlMs });
-    }
-  } else {
-    rec = await claimNextClaimableWork(s, { agentId, "filter": taskFilter, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, ttlMs });
-  }
+  const rec = await claimNextClaimableWork(s, { agentId, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, ttlMs });
   if (rec === undefined) {
     return undefined;
   }
@@ -756,7 +727,7 @@ export const runWorkerCli = async (args: WorkerCliOptions): Promise<WorkerPoolRe
       return undefined;
     }
   }
-  const report = await runWorkerPool({ "autoPush": args.autoPush, "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "exitOnHotReload": args.exitOnHotReload, "integrityMode": args.integrityMode, "json": args.json, "matchPattern": args.matchPattern, "maxAttempts": args.maxAttempts, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "maxVerifierRounds": args.maxVerifierRounds, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "regenCmd": args.regenCmd, "repoRoot": args.repoRoot, "rex": args.rex, "runFilter": args.runFilter, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "taskFilter": args.taskFilter, "taskId": args.taskId, "taskIds": args.taskIds, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "verifierModel": args.verifierModel, "watch": args.watch, "workerPrefix": args.workerPrefix });
+  const report = await runWorkerPool({ "autoPush": args.autoPush, "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "exitOnHotReload": args.exitOnHotReload, "integrityMode": args.integrityMode, "json": args.json, "maxAttempts": args.maxAttempts, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "maxVerifierRounds": args.maxVerifierRounds, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "regenCmd": args.regenCmd, "repoRoot": args.repoRoot, "rex": args.rex, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "verifierModel": args.verifierModel, "watch": args.watch, "workerPrefix": args.workerPrefix });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

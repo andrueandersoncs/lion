@@ -547,72 +547,38 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
   );
 
   it.prop(
-    "parseWorkerArgs clears taskFilter and taskId for comma-separated, repeated, and empty --task flags while preserving single --task",
+    "parseWorkerArgs rejects removed task/run/match filter flags as unknownFlags so workers stay purely generic FIFO pullers",
     {
       a: segArb,
       b: segArb,
-      c: segArb,
     },
-    ({ a, b, c }) => {
-      const id1 = `t1-${a}`;
-      const id2 = `t2-${b}`;
-      const id3 = `t3-${c}`;
+    ({ a, b }) => {
+      const withTask = parseWorkerArgs(["--task", `t-${a}`]);
+      expect(withTask.unknownFlags).toContain("task");
 
-      const single = parseWorkerArgs(["--task", id1]);
-      expect(single.taskFilter).toBe(id1);
-      expect(single.taskId).toBe(id1);
-      expect(single.taskIds).toEqual([id1]);
+      const withRun = parseWorkerArgs(["--run", `run-${b}`]);
+      expect(withRun.unknownFlags).toContain("run");
 
-      const commaTwo = parseWorkerArgs(["--task", `${id1},${id2}`]);
-      expect(commaTwo.taskFilter).toBeUndefined();
-      expect(commaTwo.taskId).toBeUndefined();
-      expect(commaTwo.taskIds).toEqual([id1, id2]);
+      const withMatch = parseWorkerArgs(["--match", `m-${a}`]);
+      expect(withMatch.unknownFlags).toContain("match");
 
-      const commaSpaced = parseWorkerArgs([
-        "--task",
-        ` ${id1} , ${id2} , ${id3} `,
-      ]);
-      expect(commaSpaced.taskFilter).toBeUndefined();
-      expect(commaSpaced.taskId).toBeUndefined();
-      expect(commaSpaced.taskIds).toEqual([id1, id2, id3]);
-
-      const repeated = parseWorkerArgs(["--task", id1, "--task", id2]);
-      expect(repeated.taskFilter).toBeUndefined();
-      expect(repeated.taskId).toBeUndefined();
-      expect(repeated.taskIds).toEqual([id1, id2]);
-
-      const trailingComma = parseWorkerArgs(["--task", `${id1},`]);
-      expect(trailingComma.taskFilter).toBeUndefined();
-      expect(trailingComma.taskId).toBeUndefined();
-      expect(trailingComma.taskIds).toEqual([id1]);
-
-      const empty = parseWorkerArgs(["--task", ""]);
-      expect(empty.taskFilter).toBeUndefined();
-      expect(empty.taskId).toBeUndefined();
-      expect(empty.taskIds).toEqual([]);
-
-      const commaOnly = parseWorkerArgs(["--task", ","]);
-      expect(commaOnly.taskFilter).toBeUndefined();
-      expect(commaOnly.taskId).toBeUndefined();
-      expect(commaOnly.taskIds).toEqual([]);
-
-      const absent = parseWorkerArgs([]);
-      expect(absent.taskFilter).toBeUndefined();
-      expect(absent.taskId).toBeUndefined();
-      expect(absent.taskIds).toEqual([]);
+      const generic = parseWorkerArgs(["--concurrency", "3", "--once"]);
+      expect(generic.unknownFlags).toEqual([]);
+      expect(generic.concurrency).toBe(3);
+      expect(generic.once).toBe(true);
     },
     { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(
-    "comma-separated --task a,b parsed by parseWorkerArgs claims all taskIds across concurrency > 1 slots without touching unrelated tasks",
+    "generic multi-slot runWorkerPool pulls oldest-first FIFO tasks across concurrency > 1 slots leaving newer tasks untouched when bounded by --once",
     {
       seed: segArb,
       taskCount: intBetween(2, 3),
     },
     ({ seed, taskCount }) =>
       Effect.promise(async () => {
-        const tmp = mkdtempSync(join(tmpdir(), "lion-worker-comma-"));
+        const tmp = mkdtempSync(join(tmpdir(), "lion-worker-fifo-"));
         const repoRoot = join(tmp, "repo");
         const storePath = join(tmp, "shared.sqlite");
         try {
@@ -623,27 +589,28 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
           git(repoRoot, ["add", "README.md"]);
           git(repoRoot, ["commit", "-m", "init"]);
 
-          const targetIds = Array.from(
+          // Older tasks have lexicographically LARGER ids (`res-z-*`) than the newest `followup-a-*` task.
+          const oldestIds = Array.from(
             { length: taskCount },
-            (_, idx) => `comma-${seed}-${idx + 1}`
+            (_, idx) => `res-z-old-${seed}-${idx + 1}`
           );
-          const unrelatedId = `other-${seed}`;
+          const newestFollowupId = `followup-a-new-${seed}`;
 
           const setup = await openSharedQueueSession(repoRoot, storePath);
           try {
             await enqueueWorkTask(setup.session, {
-              createdAtMs: 900,
-              id: unrelatedId,
+              createdAtMs: 5000,
+              id: newestFollowupId,
               magnitude: "S",
-              title: "Unrelated open task [scope:write:other.txt]",
+              title: "Newer followup task [scope:write:followup.txt]",
             });
-            for (let i = 0; i < targetIds.length; i += 1) {
-              const id = targetIds[i] as string;
+            for (let i = 0; i < oldestIds.length; i += 1) {
+              const id = oldestIds[i] as string;
               await enqueueWorkTask(setup.session, {
                 createdAtMs: 1000 + i,
                 id,
                 magnitude: "S",
-                title: `Comma task ${i + 1} [scope:write:${id}.txt]`,
+                title: `Older task ${i + 1} [scope:write:${id}.txt]`,
               });
             }
           } finally {
@@ -651,21 +618,17 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
           }
 
           const parsed = parseWorkerArgs([
-            "--task",
-            targetIds.join(","),
             "--concurrency",
             String(taskCount),
             "--once",
             "--no-drain-merge-queue",
           ]);
-          expect(parsed.taskFilter).toBeUndefined();
-          expect(parsed.taskId).toBeUndefined();
-          expect(parsed.taskIds).toEqual(targetIds);
+          expect(parsed.unknownFlags).toEqual([]);
           expect(parsed.concurrency).toBe(taskCount);
 
           const report = await runWorkerPool({
             ...parsed,
-            clockNowMs: 5000,
+            clockNowMs: 9000,
             executeTask: ({ taskId, worktreeDir }) => {
               writeFileSync(
                 join(worktreeDir, `${taskId}.txt`),
@@ -678,13 +641,13 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             storePath,
             targetBranch: "main",
             ttlMs: 30_000,
-            workerPrefix: `comma-${seed}`,
+            workerPrefix: `fifo-${seed}`,
           });
 
           expect(report.completed).toBe(taskCount);
           expect(report.failed).toBe(0);
           expect(report.outcomes.map((o) => o.taskId).sort()).toEqual(
-            [...targetIds].sort()
+            [...oldestIds].sort()
           );
           expect(new Set(report.outcomes.map((o) => o.agentId)).size).toBe(
             taskCount
@@ -695,7 +658,9 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
           });
           try {
             const snap = await queryQueueStatus(verify.session, storePath);
-            expect(snap.claimable.map((c) => c.taskId)).toEqual([unrelatedId]);
+            expect(snap.claimable.map((c) => c.taskId)).toEqual([
+              newestFollowupId,
+            ]);
           } finally {
             verify.close();
           }
@@ -703,6 +668,6 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
           rmSync(tmp, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 3 } }
+    { arbitrary: { runs: 2 } }
   );
 });

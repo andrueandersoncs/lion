@@ -498,20 +498,20 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             checkDb.close();
           }
 
-          // Verify --run filtering + quarantine after maxAttempts=2 via runWorkerPool
+          // Verify oldest-first FIFO claim + quarantine after maxAttempts=2 via generic runWorkerPool
           const s2 = await openSharedQueueSession(devWt, storePath);
           try {
             await enqueueWorkTask(s2.session, {
-              createdAtMs: 2000,
+              createdAtMs: 2001,
               id: `other-${seed}`,
               magnitude: "S",
-              title: "[other-run] Should not be claimed",
+              title: "[other-run] Newer task stays queued behind older task",
             });
             await enqueueWorkTask(s2.session, {
-              createdAtMs: 2001,
+              createdAtMs: 2000,
               id: `fail-${seed}`,
               magnitude: "S",
-              title: `[target-${seed}] Always fails`,
+              title: `[target-${seed}] Older task always fails until quarantined`,
             });
           } finally {
             s2.close();
@@ -531,7 +531,6 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
               maxAttempts: 2,
               once: true,
               repoRoot: devWt,
-              runFilter: `target-${seed}`,
               storePath,
               targetBranch: "main",
             });
@@ -586,6 +585,11 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
       expect(names.has("split_brain_reject_strand_bug_caught")).toBe(true);
       expect(names.has("merge_crash_recovery_liveness")).toBe(true);
       expect(names.has("merge_crash_recovery_refinement")).toBe(true);
+      expect(names.has("fifo_oldest_first_beats_lexical_id")).toBe(true);
+      expect(names.has("fifo_equal_timestamp_tiebreak")).toBe(true);
+      expect(names.has("fifo_queue_fairness_invariant")).toBe(true);
+      expect(names.has("fifo_lexical_starvation_bug_caught")).toBe(true);
+      expect(names.has("fifo_oldest_task_liveness")).toBe(true);
     },
     { arbitrary: { runs: 1 } }
   );
@@ -673,8 +677,6 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
 
       const autoOpts = parseOpsArgs([
         "--autonomy",
-        "--worker-run",
-        slug,
         "--auto-workers",
         String(Math.max(1, clamped)),
         "--research-interval",
@@ -682,10 +684,12 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
       ]);
       expect(autoOpts.autonomy).toBe(true);
       expect(autoOpts.autoWorkers).toBe(Math.max(1, clamped));
-      expect(autoOpts.workerRunFilter).toBe(slug);
       expect(autoOpts.researchIntervalMin).toBe(45);
       expect(autoOpts.includeRoadmap).toBe(true);
       expect(autoOpts.unknownFlags).toEqual([]);
+      expect(parseOpsArgs(["--worker-run", slug]).unknownFlags).toContain(
+        "worker-run"
+      );
     },
     { arbitrary: { runs: 25 } }
   );

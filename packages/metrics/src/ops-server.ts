@@ -17,12 +17,12 @@ import { dispatchOpsBoardAction } from "./ops-board.ts";
 import { formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsSelfEvalCycle, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
 import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldRunConductorAutonomy, shouldTriggerScheduledResearch } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { handleOpsHttpApiRoute, type ManagedProcRecord, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock } from "./work-queue.ts";
+import { advanceWorkClock, reopenWorkTaskForRetry } from "./work-queue.ts";
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
@@ -47,7 +47,6 @@ export interface OpsServerOptions {
   readonly statePath?: string | undefined;
   readonly storePath?: string | undefined;
   readonly tokenPath?: string | undefined;
-  readonly workerRunFilter?: string | undefined;
 }
 
 export interface OpsServerHandle {
@@ -242,11 +241,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const rid = `${tid}-e${ep}`;
       archiveWorkerRunReport(repoRoot, tid, ep, storePath);
       try {
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  await reopenWorkTaskForRetry(h.session, tid);
+  return await advanceWorkClock(h.session, Date.now());
+}));
       } catch (clkErr) {
         undefined;
       }
-      const cmdArgs = buildOpsRetryCmdArgs(uiState.drafts, tid, storePath);
+      const cmdArgs = buildOpsAutoDrainCmdArgs(uiState.drafts, 1, storePath);
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rid ? undefined : uiState.selectedRunId };
       latestSnap = await buildCurrentSnapshot();
@@ -314,19 +316,17 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Verified ${okCnt}/${proofChecks.length} Lion formal proofs & TLA+ checks`;
     }
   }
-  if ((type === "start-worker") || (type === "run-task")) {
+  if (type === "start-worker") {
     {
       const d = uiState.drafts;
-      const explicitTask = type === "run-task" ? (String((action["taskId"] ?? ""))).trim() : ((d.workerTaskFilter ?? "")).trim();
-      const conc = type === "run-task" ? "1" : d.workerConcurrency;
-      const cmdArgs = buildOpsWorkerCmdArgs(d, explicitTask, conc, storePath, (type === "run-task"));
+      const cmdArgs = buildOpsWorkerCmdArgs(d, d.workerConcurrency, storePath);
       if (options.rex === true) {
         cmdArgs.push("--rex");
       }
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
-      return `Started ${proc.id}${explicitTask.length > 0 ? ` targeting ${explicitTask}` : ""} (PID ${proc.pid ?? "?"})`;
+      return `Started ${proc.id} (PID ${proc.pid ?? "?"})`;
     }
   }
   const branchMsg = await runOpsBranchAction(repoRoot, storePath, type, action);
@@ -501,8 +501,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(autoCfg.autoDrainWorkers)) {
     return false;
   }
-  const rf = autoCfg.workerRunFilter.trim();
-  const claimableCount = rf.length === 0 ? latestSnap.claimableCount : (latestSnap.tasks.filter(((t: OpsSnapshot["tasks"][number]) => t.isClaimable && (t.title.startsWith(`[${rf}]`) || t.title.includes(`research/runs/${rf}/`))))).length;
+  const claimableCount = latestSnap.claimableCount;
   const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
   const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
   const rawConc = Number(uiState.drafts.workerConcurrency);
@@ -517,7 +516,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (slots <= 0) {
     return false;
   }
-  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath, rf));
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath));
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
   return true;
 };

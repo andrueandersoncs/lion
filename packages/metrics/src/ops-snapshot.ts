@@ -17,7 +17,7 @@ import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promo
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
-import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import { compareClaimableTasksFifo, dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
@@ -776,7 +776,7 @@ export const collectOpsSnapshot = async (options: {
           tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
         }
       }
-      tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
+      tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => compareClaimableTasksFifo(a.createdAt, a.id, b.createdAt, b.id)));
       for (const sl of qSnap.scopeLocks) {
         scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
       }

@@ -110,7 +110,7 @@ export const loadPersistedOpsAutonomy = (statePath: string, defaults: OpsAutonom
     if (existsSync(statePath)) {
       {
         const raw = JSON.parse(readFileSync(statePath, "utf8")) as Record<string, unknown>;
-        return { "autoDrainWorkers": ((typeof raw["autoDrainWorkers"]) === "boolean" ? (raw["autoDrainWorkers"] as boolean) : defaults.autoDrainWorkers), "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoDrainAtMs": ((typeof raw["lastAutoDrainAtMs"]) === "number" ? (raw["lastAutoDrainAtMs"] as number) : defaults.lastAutoDrainAtMs), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastSelfEvalAtMs": ((typeof raw["lastSelfEvalAtMs"]) === "number" ? (raw["lastSelfEvalAtMs"] as number) : (defaults.lastSelfEvalAtMs ?? 0)), "lastSelfEvalHeadSha": ((typeof raw["lastSelfEvalHeadSha"]) === "string" ? (raw["lastSelfEvalHeadSha"] as string) : (defaults.lastSelfEvalHeadSha ?? "")), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin), "selfEvalIntervalMin": ((typeof raw["selfEvalIntervalMin"]) === "number" ? (raw["selfEvalIntervalMin"] as number) : (defaults.selfEvalIntervalMin ?? 60)), "workerRunFilter": ((typeof raw["workerRunFilter"]) === "string" ? (raw["workerRunFilter"] as string) : defaults.workerRunFilter) };
+        return { "autoDrainWorkers": ((typeof raw["autoDrainWorkers"]) === "boolean" ? (raw["autoDrainWorkers"] as boolean) : defaults.autoDrainWorkers), "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoDrainAtMs": ((typeof raw["lastAutoDrainAtMs"]) === "number" ? (raw["lastAutoDrainAtMs"] as number) : defaults.lastAutoDrainAtMs), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastSelfEvalAtMs": ((typeof raw["lastSelfEvalAtMs"]) === "number" ? (raw["lastSelfEvalAtMs"] as number) : (defaults.lastSelfEvalAtMs ?? 0)), "lastSelfEvalHeadSha": ((typeof raw["lastSelfEvalHeadSha"]) === "string" ? (raw["lastSelfEvalHeadSha"] as string) : (defaults.lastSelfEvalHeadSha ?? "")), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin), "selfEvalIntervalMin": ((typeof raw["selfEvalIntervalMin"]) === "number" ? (raw["selfEvalIntervalMin"] as number) : (defaults.selfEvalIntervalMin ?? 60)) };
       }
     }
   } catch (loadErr) {
@@ -134,7 +134,7 @@ export const savePersistedOpsAutonomy = (statePath: string, autonomy: OpsAutonom
 };
 
 /** Applies startup autonomy overrides and restores persisted Mission Control toggles across hot-reloads while anchoring fresh research schedules to boot time. */
-export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, preserveToken: boolean, statePath: string | undefined, baseState: OpsUiState, overrides: { readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly autoWorkers?: number | undefined; readonly researchIntervalMin?: number | undefined; readonly workerRunFilter?: string | undefined }): { readonly stateFilePath: string; readonly uiState: OpsUiState } => {
+export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, preserveToken: boolean, statePath: string | undefined, baseState: OpsUiState, overrides: { readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly autoWorkers?: number | undefined; readonly researchIntervalMin?: number | undefined }): { readonly stateFilePath: string; readonly uiState: OpsUiState } => {
   let auto: OpsAutonomyState = baseState.autonomy;
   if (overrides.autoDrainWorkers === false) {
     auto = { ...(auto), "autoDrainWorkers": false };
@@ -150,9 +150,6 @@ export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, pre
   }
   if (overrides.researchIntervalMin !== undefined) {
     auto = { ...(auto), "researchIntervalMin": overrides.researchIntervalMin };
-  }
-  if (overrides.workerRunFilter !== undefined) {
-    auto = { ...(auto), "workerRunFilter": overrides.workerRunFilter };
   }
   let sfPath: string = "";
   if (preserveToken || (statePath !== undefined)) {
@@ -209,8 +206,7 @@ export const applyOpsAutonomyAction = (uiState: OpsUiState, stateFilePath: strin
         {
           const rawAw = Number(((action["autoWorkers"] ?? value) ?? 0));
           const aw = clampAutoWorkerCount((Number.isFinite(rawAw) ? Math.floor(rawAw) : 0));
-          const nextRf = (typeof action["workerRunFilter"]) === "string" ? (action["workerRunFilter"] as string) : auto.workerRunFilter;
-          nextState = { ...(uiState), "autonomy": { ...(auto), "autoDrainWorkers": aw > 0, "workerRunFilter": nextRf }, "drafts": { ...(uiState.drafts), "workerConcurrency": aw > 0 ? String(aw) : uiState.drafts.workerConcurrency } };
+          nextState = { ...(uiState), "autonomy": { ...(auto), "autoDrainWorkers": aw > 0 }, "drafts": { ...(uiState.drafts), "workerConcurrency": aw > 0 ? String(aw) : uiState.drafts.workerConcurrency } };
           msg = aw > 0 ? `Enabled auto-drain worker waves (concurrency=${aw})` : "Paused auto-drain worker waves";
         }
       } else {

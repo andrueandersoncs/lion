@@ -40,7 +40,6 @@ export interface OpsAutonomyState {
   readonly mergeSweepIntervalMin: number;
   readonly researchIntervalMin: number;
   readonly selfEvalIntervalMin?: number | undefined;
-  readonly workerRunFilter: string;
 }
 
 export interface OpsDraftState {
@@ -81,7 +80,6 @@ export interface OpsDraftState {
   readonly workerOnce: boolean;
   readonly workerRunner: "agy" | "lion";
   readonly workerStrictProcedure: boolean;
-  readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
   readonly workerVerifyGate: boolean;
   readonly workerWatch: boolean;
@@ -142,7 +140,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -582,14 +580,11 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
   return { responseTab, showToast };
 };
 
-/** Builds CLI arguments for spawning a managed Mission Control worker subprocess. */
-export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, conc: string, storePath: string | undefined, isRunTask: boolean): string[] => {
+/** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
+export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
   const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
-  }
-  if (explicitTask.length > 0) {
-    cmdArgs.push("--task", explicitTask);
   }
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");
@@ -597,25 +592,10 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, co
   if (d.workerVerifyGate === false) {
     cmdArgs.push("--no-default-validate");
   }
-  if (d.workerWatch && !(isRunTask)) {
+  if (d.workerWatch) {
     cmdArgs.push("--watch");
-  } else if (d.workerOnce || isRunTask) {
+  } else if (d.workerOnce) {
     cmdArgs.push("--once");
-  }
-  if (d.workerDrainMerge === false) {
-    cmdArgs.push("--no-drain-merge-queue");
-  }
-  return cmdArgs;
-};
-
-/** Builds CLI arguments for spawning a single-task retry worker subprocess. */
-export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-  if (storePath !== undefined) {
-    cmdArgs.push("--store", storePath);
-  }
-  if (d.workerStrictProcedure) {
-    cmdArgs.push("--strict-procedure");
   }
   if (d.workerDrainMerge === false) {
     cmdArgs.push("--no-drain-merge-queue");
@@ -691,19 +671,11 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
   return { corsHeaderOrigin, isDocRoot, verdict };
 };
 
-/** Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop. */
-export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined, workerRunFilter: string = ""): string[] => {
-  const explicitTask = ((d.workerTaskFilter ?? "")).trim();
-  const rf = workerRunFilter.trim();
+/** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
   const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
-  }
-  if (rf.length > 0) {
-    cmdArgs.push("--run", rf);
-  }
-  if (explicitTask.length > 0) {
-    cmdArgs.push("--task", explicitTask);
   }
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");

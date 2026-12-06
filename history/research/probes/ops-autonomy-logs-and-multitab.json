@@ -33,7 +33,6 @@
       "begin",
       ["define", "kernSrc", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
       ["define", "srvSrc", ["repo/read", "packages/metrics/src/ops-server.ts"]],
-      ["define", "workerEntry", ["repo/read", "packages/metrics/worker.ts"]],
       ["define", "appSrc", ["repo/read", "packages/metrics/ops/app.lion.json"]],
       ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
       [
@@ -44,7 +43,7 @@
             ["string/includes", "kernSrc", ["quote", "archive-run"]],
             ["string/includes", "kernSrc", ["quote", "retry-run"]],
             ["string/includes", "srvSrc", ["quote", "archiveWorkerRunReport"]],
-            ["string/includes", "workerEntry", ["quote", "\"task\""]],
+            ["string/includes", "srvSrc", ["quote", "reopenWorkTaskForRetry"]],
             ["string/includes", "appSrc", ["quote", "ops-btn-retry-run"]],
             ["string/includes", "appSrc", ["quote", "ops-btn-archive-run"]],
             ["string/includes", "tlaSrc", ["quote", "run_archive_non_destructive_safety"]]

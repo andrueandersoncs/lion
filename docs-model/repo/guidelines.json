@@ -948,7 +948,7 @@
           "## 1. Starting & Authenticating",
           "",
           "```bash",
-          "bun run ops --autonomy --auto-workers 2 --worker-run <slug> # single-command 24/7 autonomy (research + auto-drain + reconciler + auto-land)",
+          "bun run ops --autonomy --auto-workers 2 # single-command 24/7 autonomy (research + generic oldest-first FIFO auto-drain + reconciler + auto-land)",
           "bun run ops --port 3040 --with-roadmap   # full autonomous loop (auto-drain + auto-land)",
           "bun run ops --port 3040 --no-auto-drain  # start with auto-drain workers paused (toggleable in UI)",
           "bun run ops --once-snapshot --json       # print one live snapshot and exit",

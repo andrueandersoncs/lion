@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 629 questions have been decided, 385 records explain them, and of what the records assert, 1987 hold when Lion is run, 0 are broken, 804 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 630 questions have been decided, 386 records explain them, and of what the records assert, 1991 hold when Lion is run, 0 are broken, 805 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -635,6 +635,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-private-types-and-classes-design`](#spec-unused-private-types-and-classes-design) | `unified-private-const-function-class-type-liveness-fixpoint` | [Enforce no unused non-exported classes or private: types/interfaces across Lion specs](#spec-unused-private-types-and-classes) |
 | 2026-12-06 | [`spec-unused-private-types-design`](#spec-unused-private-types-design) | `modular-policy-spec-unused-private-types` | [Enforce no unused private: type aliases and interfaces across Lion specs](#spec-unused-private-types) |
 | 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
+| 2026-12-06 | [`fifo-generic-work-queue-design`](#fifo-generic-work-queue-design) | `oldest-first-fifo-queue-and-generic-workers` | [Enforce strict oldest-first FIFO work queue ordering and purely generic workers](#fifo-generic-work-queue) |
 
 <a id="program-representation"></a>
 
@@ -16095,3 +16096,35 @@ Recorded 2026-12-06 in `history/notes/wal-relation-arity-evolution-guard.json`.
 - Holds when Lion is run: `wal-schema-evolution-guard-in-mcp-repo` is `supported`. "integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches"
 - Holds when Lion is run: `policy-wal-relation-arity-evolution-enforced` is `supported`. "add modular policy invariant policy/invariants/wal-relation-arity-evolution.json and spec-extracted collector packages/metrics/src/policy/wal-relation-arity-evolution.ts enforcing locked WAL relation arities, cross-file arity consistency, internal rule/fact arity checks, and mcp-repo guard presence"
 - Holds when Lion is run: `wal-schema-evolution-tla-and-docs-verified` is `supported`. "ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety"
+
+<a id="fifo-generic-work-queue-design"></a>
+
+## fifo-generic-work-queue-design
+
+Now: `oldest-first-fifo-queue-and-generic-workers`.
+
+- 2026-12-06 `fifo-generic-work-queue-design`: `oldest-first-fifo-queue-and-generic-workers` over `alphabetical-taskid-queue-with-task-specific-workers`: "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue." (`fifo-generic-work-queue.json`)
+
+<a id="fifo-generic-work-queue"></a>
+
+### Enforce strict oldest-first FIFO work queue ordering and purely generic workers
+
+Recorded 2026-12-06 in `history/notes/fifo-generic-work-queue.json`.
+
+**Context.** queryClaimableWork and ops-snapshot sorted tasks alphabetically by taskId while ignoring work/task created_at, causing newly spawned followup-* tasks to jump ahead of older res-* and rex-* tasks and motivating task/run-specific worker filter flags (--run, --task, --match, --worker-run) across worker and Mission Control CLIs and UI.
+
+**Decision.** Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue. Prove FIFO fairness with Lion theorems, formal/TLA+ models, property-based tests, and modular policy guards.
+
+**Consequences.** Eliminates alphabetical starvation across Lion's shared SQLite WAL work queue, removes redundant task/run worker-scoping plumbing across 10 specs and Mission Control UI, enforces strict FIFO fairness with universally quantified Lion theorems, TLA+ liveness/negative-BMC models, and permanent policy guards, with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Keep alphabetical taskId ordering in queryClaimableWork/ops-snapshot and retain --run/--task/--match/--worker-run task-specific worker filters. Causes unbounded FIFO starvation whenever newer lexicographically-earlier tasks (such as followup-*) preempt older res-* or rex-* tasks, and multiplies filter plumbing across work-queue, queue-cli, worker-entry, worker-cli, ops-entry, hot-reload, ops-ui, ops-server, and Mission Control UI.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `fifo-generic-work-queue-design`: `oldest-first-fifo-queue-and-generic-workers`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: rule `fifo-generic-work-queue-invariant` holds. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: `fifo-oldest-first-queue-ordering` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: `generic-fifo-workers-without-task-filters` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: `fifo-queue-formal-and-tla-proofs` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."

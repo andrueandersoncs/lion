@@ -92,6 +92,7 @@
     {
       "from": "./work-queue.ts",
       "names": [
+        "compareClaimableTasksFifo",
         "dedupeMergeItemsByBranch",
         "extractTaskIdFromMergeItem",
         "queryBoardPosts",
@@ -7261,13 +7262,22 @@
                   ]
                 ],
                 [
-                  ".call",
+                  "compareClaimableTasksFifo",
+                  [
+                    ".",
+                    "a",
+                    "createdAt"
+                  ],
                   [
                     ".",
                     "a",
                     "id"
                   ],
-                  "localeCompare",
+                  [
+                    ".",
+                    "b",
+                    "createdAt"
+                  ],
                   [
                     ".",
                     "b",

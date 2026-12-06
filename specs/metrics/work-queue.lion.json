@@ -20,7 +20,7 @@
   "interfaces": {
     "WorkScopeLockInput": "{\n  readonly mode: \"read\" | \"write\";\n  readonly pathPrefix: string;\n}",
     "WorkTaskInput": "{\n  readonly blockedBy?: readonly string[];\n  readonly createdAtMs?: number;\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly title: string;\n}",
-    "WorkClaimableTask": "{\n  readonly magnitude: string;\n  readonly taskId: string;\n  readonly title: string;\n}",
+    "WorkClaimableTask": "{\n  readonly createdAt: number;\n  readonly magnitude: string;\n  readonly taskId: string;\n  readonly title: string;\n}",
     "WorkClaimRequest": "{\n  readonly agentId: string;\n  readonly nowMs: number;\n  readonly scopeLocks?: readonly WorkScopeLockInput[];\n  readonly taskId: string;\n  readonly ttlMs?: number;\n}",
     "WorkLeaseReceipt": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly expiresAtMs: number;\n  readonly revision: number;\n  readonly taskId: string;\n}",
     "WorkRenewRequest": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly nowMs: number;\n  readonly taskId: string;\n  readonly ttlMs?: number;\n}",
@@ -32,7 +32,6 @@
     "WorkMergeRejectionInput": "{\n  readonly branch: string;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly itemId: string;\n  readonly reason: string;\n  readonly updatedAtMs?: number | undefined;\n}",
     "WorkMergeRequeueInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly headSha: string;\n  readonly id?: string | undefined;\n}",
     "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}",
-    "WorkTaskFilter": "{\n  readonly matchPattern?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n}",
     "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly maxAttempts?: number | undefined;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly reason?: string | undefined;\n}",
     "WorkBoardPostInput": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs?: number;\n  readonly kind: \"blocker\" | \"handoff\" | \"human\" | \"status\" | \"verifier\" | \"watchdog\";\n  readonly postId: string;\n  readonly taskId: string;\n}",
     "WorkBoardPostRow": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs: number;\n  readonly kind: string;\n  readonly postId: string;\n  readonly taskId: string;\n}",
@@ -823,8 +822,71 @@
       ]
     },
     {
+      "name": "compareClaimableTasksFifo",
+      "doc": "Strict oldest-first FIFO comparator over (createdAt, taskId): older createdAt always sorts first regardless of taskId, with deterministic lexicographic taskId tie-breaking for identical timestamps.",
+      "export": true,
+      "params": [
+        [
+          "aCreatedAt",
+          "number"
+        ],
+        [
+          "aTaskId",
+          "string"
+        ],
+        [
+          "bCreatedAt",
+          "number"
+        ],
+        [
+          "bTaskId",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/lessThan",
+            "aCreatedAt",
+            "bCreatedAt"
+          ],
+          -1
+        ],
+        [
+          [
+            "number/greaterThan",
+            "aCreatedAt",
+            "bCreatedAt"
+          ],
+          1
+        ],
+        [
+          [
+            "string/lessThan",
+            "aTaskId",
+            "bTaskId"
+          ],
+          -1
+        ],
+        [
+          [
+            "string/greaterThan",
+            "aTaskId",
+            "bTaskId"
+          ],
+          1
+        ],
+        [
+          "else",
+          0
+        ]
+      ]
+    },
+    {
       "name": "queryClaimableWork",
-      "doc": "Returns all currently claimable unblocked tasks without an active lease, sorted by taskId.",
+      "doc": "Returns all currently claimable unblocked tasks without an active lease, ordered strictly oldest-first FIFO (createdAt ASC, taskId ASC tie-break).",
       "export": true,
       "async": true,
       "params": [
@@ -855,19 +917,53 @@
                   "array/make",
                   [
                     "quote",
-                    "work/claimable"
+                    "and"
                   ],
                   [
-                    "quote",
-                    "?id"
+                    "array/make",
+                    [
+                      "quote",
+                      "work/claimable"
+                    ],
+                    [
+                      "quote",
+                      "?id"
+                    ],
+                    [
+                      "quote",
+                      "?title"
+                    ],
+                    [
+                      "quote",
+                      "?mag"
+                    ]
                   ],
                   [
-                    "quote",
-                    "?title"
-                  ],
-                  [
-                    "quote",
-                    "?mag"
+                    "array/make",
+                    [
+                      "quote",
+                      "work/task"
+                    ],
+                    [
+                      "quote",
+                      "?id"
+                    ],
+                    [
+                      "quote",
+                      "?_t"
+                    ],
+                    [
+                      "quote",
+                      "?_m"
+                    ],
+                    [
+                      "quote",
+                      "?_s"
+                    ],
+                    [
+                      "quote",
+                      "?created"
+                    ]
                   ]
                 ]
               ]
@@ -891,6 +987,22 @@
             "out",
             "push",
             {
+              "createdAt": [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "row",
+                    "created"
+                  ],
+                  0
+                ]
+              ],
               "magnitude": [
                 "ts/call",
                 [
@@ -962,13 +1074,22 @@
               "b"
             ],
             [
-              ".call",
+              "compareClaimableTasksFifo",
+              [
+                ".",
+                "a",
+                "createdAt"
+              ],
               [
                 ".",
                 "a",
                 "taskId"
               ],
-              "localeCompare",
+              [
+                ".",
+                "b",
+                "createdAt"
+              ],
               [
                 ".",
                 "b",
@@ -2718,91 +2839,105 @@
       ]
     },
     {
-      "name": "matchesWorkTaskFilter",
-      "doc": "Returns true iff a claimable task matches optional runFilter ([run] title prefix), explicit taskIds allowlist, and substring matchPattern.",
+      "name": "reopenWorkTaskForRetry",
+      "doc": "Reopens a failed, claimed, or quarantined work/task back to open while preserving its original created_at (oldest-first FIFO position) and monotonic Kleppmann lease epoch, expiring any lease and retracting stale scope locks.",
       "export": true,
+      "async": true,
       "params": [
-        [
-          "task",
-          "WorkClaimableTask"
-        ],
-        [
-          "filter",
-          "WorkTaskFilter | undefined",
-          [
-            "undefined"
-          ]
-        ]
+        ["session", "LionRuntimeSession"],
+        ["taskId", "string"]
       ],
-      "returns": "boolean",
+      "returns": "Promise<number>",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "baseRev", [".", "session", "revision"]],
+        [
+          "define",
+          "taskRows",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?mag"], ["quote", "?status"], ["quote", "?created"]]]]]
+        ],
+        ["define", "taskRow", ["index", "taskRows", 0]],
         [
           "if",
-          ["=", "filter", ["undefined"]],
-          ["return", true]
+          ["or", ["=", "taskRow", ["undefined"]], ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "done"]]],
+          ["return", "baseRev"]
         ],
         [
           "define",
-          "tids",
-          [".", "filter", "taskIds"]
-        ],
-        [
-          "if",
-          [
-            "and",
-            ["not", ["=", "tids", ["undefined"]]],
-            ["number/greaterThan", [".", "tids", "length"], 0],
-            ["not", [".call", "tids", "includes", [".", "task", "taskId"]]]
-          ],
-          ["return", false]
+          "locks",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?prefix"], ["quote", "?mode"]]]]]
         ],
         [
           "define",
-          "rf",
-          [".", "filter", "runFilter"]
+          "leases",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?ep"], ["quote", "?_exp"]]]]]
         ],
+        ["define", "forms", ["array/make"], "unknown[]"],
         [
-          "if",
+          "for-of",
+          "lock",
+          "locks",
           [
-            "and",
-            ["not", ["=", "rf", ["undefined"]]],
-            ["number/greaterThan", [".", "rf", "length"], 0],
+            ".call",
+            "forms",
+            "push",
             [
-              "not",
+              "array/make",
+              ["quote", "retract"],
               [
-                "or",
-                [".call", [".", "task", "title"], "startsWith", ["template", ["quote", "["], "rf", ["quote", "]"]]],
-                [".call", [".", "task", "title"], "includes", ["template", ["quote", "research/runs/"], "rf", ["quote", "/"]]]
+                "array/make",
+                ["quote", "work/scope_lock"],
+                ["qStr", "taskId"],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "agent"], ["quote", ""]]]],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "prefix"], ["quote", ""]]]],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "mode"], ["quote", ""]]]]
               ]
             ]
-          ],
-          ["return", false]
+          ]
         ],
         [
           "define",
-          "mp",
-          [".", "filter", "matchPattern"]
-        ],
-        [
-          "if",
+          "facts",
           [
-            "and",
-            ["not", ["=", "mp", ["undefined"]]],
-            ["number/greaterThan", [".", "mp", "length"], 0],
+            "array/make",
             [
-              "not",
-              [
-                "or",
-                [".call", [".", "task", "taskId"], "includes", "mp"],
-                [".call", [".", "task", "title"], "includes", "mp"]
-              ]
+              "array/make",
+              ["quote", "work/task"],
+              ["qStr", "taskId"],
+              ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]],
+              ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]],
+              ["qStr", ["quote", "open"]],
+              ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]
             ]
           ],
-          ["return", false]
+          "unknown[]"
         ],
-        ["return", true]
+        ["define", "leaseRow", ["index", "leases", 0]],
+        [
+          "if",
+          ["not", ["=", "leaseRow", ["undefined"]]],
+          [
+            ".call",
+            "facts",
+            "push",
+            [
+              "array/make",
+              ["quote", "work/lease"],
+              ["qStr", "taskId"],
+              ["qStr", ["ts/call", ["global", "String"], ["??", [".", "leaseRow", "agent"], ["quote", "operator"]]]],
+              ["ts/call", ["global", "Number"], ["??", [".", "leaseRow", "ep"], 1]],
+              0
+            ]
+          ]
+        ],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["spread", "facts"]]],
+        [
+          "define",
+          "res",
+          ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]], { "expectedRevision": "baseRev" }]]]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
       ]
     },
     {
@@ -4653,6 +4788,36 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "compareClaimableTasksFifo strictly orders older createdAt before newer createdAt regardless of lexical taskId",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?t1", "?t2"],
+          [
+            "and",
+            ["schema/fits?", "?t1", "value/integer?"],
+            ["schema/fits?", "?t2", "value/integer?"],
+            ["number/lessThan", "?t1", "?t2"],
+            [
+              "or",
+              ["number/greaterThanOrEqualTo", ["compareClaimableTasksFifo", "?t1", ["quote", "res-z"], "?t2", ["quote", "followup-a"]], 0],
+              ["number/lessThanOrEqualTo", ["compareClaimableTasksFifo", "?t2", ["quote", "followup-a"], "?t1", ["quote", "res-z"]], 0]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareClaimableTasksFifo tie-breaks identical timestamps deterministically by taskId and returns 0 when identical",
+      "goal": [
+        "and",
+        ["=", ["compareClaimableTasksFifo", 1000, ["quote", "alpha"], 1000, ["quote", "beta"]], -1],
+        ["=", ["compareClaimableTasksFifo", 1000, ["quote", "beta"], 1000, ["quote", "alpha"]], 1],
+        ["=", ["compareClaimableTasksFifo", 1000, ["quote", "alpha"], 1000, ["quote", "alpha"]], 0]
       ]
     }
   ]

@@ -6358,53 +6358,6 @@
                             ]
                           ],
                           [
-                            [
-                              "=",
-                              [
-                                "object/get",
-                                "t",
-                                [
-                                  "quote",
-                                  "isClaimable"
-                                ],
-                                false
-                              ],
-                              true
-                            ],
-                            [
-                              "ui/button",
-                              {
-                                "action": {
-                                  "taskId": "tid",
-                                  "type": [
-                                    "quote",
-                                    "run-task"
-                                  ]
-                                },
-                                "id": [
-                                  "string/concat",
-                                  [
-                                    "quote",
-                                    "ops-run-"
-                                  ],
-                                  "tid"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Run"
-                                ],
-                                "tone": [
-                                  "quote",
-                                  "accent"
-                                ],
-                                "variant": [
-                                  "quote",
-                                  "ghost"
-                                ]
-                              }
-                            ]
-                          ],
-                          [
                             "else",
                             [
                               "quote",
@@ -7541,33 +7494,6 @@
         ],
         [
           "define",
-          "claimable_tasks",
-          [
-            "array/filter",
-            "tasks",
-            [
-              "lambda",
-              [
-                "t"
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "t",
-                  [
-                    "quote",
-                    "isClaimable"
-                  ],
-                  false
-                ],
-                true
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
           "leased_tasks",
           [
             "array/filter",
@@ -7624,99 +7550,6 @@
                     ],
                     false
                   ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "task_filter_opts",
-          [
-            "array/concat",
-            [
-              "array/make",
-              {
-                "label": [
-                  "quote",
-                  "Any next claimable task"
-                ],
-                "value": [
-                  "quote",
-                  ""
-                ]
-              },
-              {
-                "label": [
-                  "quote",
-                  "Dogfooding tasks (prefix: res-df-)"
-                ],
-                "value": [
-                  "quote",
-                  "res-df-"
-                ]
-              },
-              {
-                "label": [
-                  "quote",
-                  "Research tasks (prefix: res-)"
-                ],
-                "value": [
-                  "quote",
-                  "res-"
-                ]
-              }
-            ],
-            [
-              "array/map",
-              [
-                "array/slice",
-                "claimable_tasks",
-                0,
-                35
-              ],
-              [
-                "lambda",
-                [
-                  "t"
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "tid",
-                    [
-                      "object/get",
-                      "t",
-                      [
-                        "quote",
-                        "id"
-                      ]
-                    ]
-                  ],
-                  {
-                    "label": [
-                      "string/concat",
-                      "tid",
-                      [
-                        "quote",
-                        " ["
-                      ],
-                      [
-                        "object/get",
-                        "t",
-                        [
-                          "quote",
-                          "magnitude"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "]"
-                      ]
-                    ],
-                    "value": "tid"
-                  }
                 ]
               ]
             ]
@@ -8857,42 +8690,6 @@
                     [
                       "quote",
                       "high"
-                    ]
-                  ]
-                }
-              ],
-              [
-                "ui/select",
-                {
-                  "id": [
-                    "quote",
-                    "ops-w-task"
-                  ],
-                  "label": [
-                    "quote",
-                    "Target Task / Prefix"
-                  ],
-                  "onChange": {
-                    "field": [
-                      "quote",
-                      "workerTaskFilter"
-                    ],
-                    "type": [
-                      "quote",
-                      "update-draft"
-                    ]
-                  },
-                  "options": "task_filter_opts",
-                  "value": [
-                    "object/get",
-                    "d",
-                    [
-                      "quote",
-                      "workerTaskFilter"
-                    ],
-                    [
-                      "quote",
-                      ""
                     ]
                   ]
                 }

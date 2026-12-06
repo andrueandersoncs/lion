@@ -17,7 +17,7 @@ import { acquireSharedWriteLock, isTransientWalFenceError, openRepoBrain, releas
 import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, matchesWorkTaskFilter, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput, type WorkTaskFilter } from "./work-queue.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
@@ -272,22 +272,16 @@ export const compactSharedQueue = async (repoRoot: string = REPOSITORY, override
   return { afterBytes, beforeBytes, "checkpointRevision": res.checkpointRevision, "deletedBlocks": res.deletedBlocks, "deletedManifests": res.deletedManifests, "deletedWalObjects": res.deletedWalObjects, "storePath": res.storePath };
 };
 
-/** Claims the next unblocked claimable task matching optional WorkTaskFilter with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session. */
-export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly filter?: WorkTaskFilter | undefined; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly taskFilter?: string | undefined; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
+/** Claims the oldest unblocked claimable task from the top of the FIFO queue with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session. */
+export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
   const attempts = clampOccRetries((req.maxRetries ?? 4));
   const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const allClaimable = await queryClaimableWork(session);
-    const claimable = allClaimable.filter(((c) => matchesWorkTaskFilter(c, req.filter)));
+    const claimable = await queryClaimableWork(session);
     if (claimable.length === 0) {
       return undefined;
     }
-    const rawFilter = (typeof req.taskFilter) === "string" ? req.taskFilter.trim() : "";
-    const filteredClaimable = rawFilter.length > 0 ? claimable.filter(((c) => (c.taskId === rawFilter) || c.taskId.startsWith(rawFilter) || c.taskId.includes(rawFilter) || c.title.includes(rawFilter))) : claimable;
-    if (filteredClaimable.length === 0) {
-      return undefined;
-    }
-    for (const candidate of filteredClaimable) {
+    for (const candidate of claimable) {
       const candidateLocks = [...((req.scopeLocks ?? [])), ...(parseScopeSpecs(extractTaskScopeSpecs(candidate.title)))];
       try {
         return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": candidateLocks, "taskId": candidate.taskId, ttlMs });

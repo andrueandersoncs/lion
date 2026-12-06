@@ -367,10 +367,13 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       expect(parsed.unknownFlags).toEqual([]);
       expect(parseOpsArgs([`--bogus-${slug}`]).unknownFlags).toHaveLength(1);
 
-      const wParsed = parseWorkerArgs(["--task", `task-${slug}`, "--watch"]);
-      expect(wParsed.taskId).toBe(`task-${slug}`);
+      const wParsed = parseWorkerArgs(["--watch"]);
       expect(wParsed.watch).toBe(true);
       expect(wParsed.unknownFlags).toEqual([]);
+      expect(
+        parseWorkerArgs(["--task", `task-${slug}`]).unknownFlags
+      ).toContain("task");
+      expect(isAllowedOpsAction("run-task")).toBe(false);
 
       expect(
         shouldTriggerScheduledResearch(0, 0, 0, 1200, 0, 10_000, 9_999_999)

@@ -60,10 +60,9 @@
             "and",
             ["string/includes", "entry", ["quote", "auto-workers"]],
             ["string/includes", "entry", ["quote", "autonomy"]],
-            ["string/includes", "entry", ["quote", "worker-run"]],
             ["string/includes", "entry", ["quote", "research-interval"]],
             ["repo/includes-tokens?", "kern", ["quote", ["export const clampAutoWorkerCount", "export const shouldAutoDrainWorkers", "export const computeAutoDrainSlots"]]],
-            ["repo/includes-tokens?", "srv", ["quote", ["shouldAutoDrainWorkers", "computeAutoDrainSlots", "workerRunFilter"]]]
+            ["repo/includes-tokens?", "srv", ["quote", ["shouldAutoDrainWorkers", "computeAutoDrainSlots"]]]
           ],
           ["quote", "supported"]
         ],

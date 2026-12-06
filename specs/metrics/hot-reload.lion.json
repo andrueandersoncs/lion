@@ -216,8 +216,7 @@
                   "lastTriggeredAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastTriggeredAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastTriggeredAtMs"]], "number"], [".", "defaults", "lastTriggeredAtMs"]],
                   "mergeSweepIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "mergeSweepIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "mergeSweepIntervalMin"]], "number"], [".", "defaults", "mergeSweepIntervalMin"]],
                   "researchIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "researchIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "researchIntervalMin"]], "number"], [".", "defaults", "researchIntervalMin"]],
-                  "selfEvalIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "selfEvalIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "selfEvalIntervalMin"]], "number"], ["??", [".", "defaults", "selfEvalIntervalMin"], 60]],
-                  "workerRunFilter": ["if", ["=", ["typeof", ["index", "raw", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "workerRunFilter"]], "string"], [".", "defaults", "workerRunFilter"]]
+                  "selfEvalIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "selfEvalIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "selfEvalIntervalMin"]], "number"], ["??", [".", "defaults", "selfEvalIntervalMin"], 60]]
                 }
               ]
             ]
@@ -261,7 +260,7 @@
         ["preserveToken", "boolean"],
         ["statePath", "string | undefined"],
         ["baseState", "OpsUiState"],
-        ["overrides", "{ readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly autoWorkers?: number | undefined; readonly researchIntervalMin?: number | undefined; readonly workerRunFilter?: string | undefined }"]
+        ["overrides", "{ readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly autoWorkers?: number | undefined; readonly researchIntervalMin?: number | undefined }"]
       ],
       "returns": "{ readonly stateFilePath: string; readonly uiState: OpsUiState }",
       "runtimeOnly": true,
@@ -273,7 +272,6 @@
         ["if", ["=", [".", "overrides", "autoPushMain"], false], ["set!", "auto", ["object/spread", "auto", { "autoPushMain": false }]]],
         ["if", ["=", [".", "overrides", "autoUpgradeOnCodeChange"], false], ["set!", "auto", ["object/spread", "auto", { "autoUpgradeOnCodeChange": false }]]],
         ["if", ["!=", [".", "overrides", "researchIntervalMin"], ["undefined"]], ["set!", "auto", ["object/spread", "auto", { "researchIntervalMin": [".", "overrides", "researchIntervalMin"] }]]],
-        ["if", ["!=", [".", "overrides", "workerRunFilter"], ["undefined"]], ["set!", "auto", ["object/spread", "auto", { "workerRunFilter": [".", "overrides", "workerRunFilter"] }]]],
         ["let", "sfPath", ["quote", ""], "string"],
         [
           "if",
@@ -356,8 +354,7 @@
                       "block",
                       ["define", "rawAw", ["ts/call", ["global", "Number"], ["??", ["??", ["index", "action", ["quote", "autoWorkers"]], "value"], 0]]],
                       ["define", "aw", ["clampAutoWorkerCount", ["if", [".call", ["global", "Number"], "isFinite", "rawAw"], [".call", ["global", "Math"], "floor", "rawAw"], 0]]],
-                      ["define", "nextRf", ["if", ["=", ["typeof", ["index", "action", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "workerRunFilter"]], "string"], [".", "auto", "workerRunFilter"]]],
-                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainWorkers": ["number/greaterThan", "aw", 0], "workerRunFilter": "nextRf" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "workerConcurrency": ["if", ["number/greaterThan", "aw", 0], ["ts/call", ["global", "String"], "aw"], [".", [".", "uiState", "drafts"], "workerConcurrency"]] }] }]],
+                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainWorkers": ["number/greaterThan", "aw", 0] }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "workerConcurrency": ["if", ["number/greaterThan", "aw", 0], ["ts/call", ["global", "String"], "aw"], [".", [".", "uiState", "drafts"], "workerConcurrency"]] }] }]],
                       ["set!", "msg", ["if", ["number/greaterThan", "aw", 0], ["template", ["quote", "Enabled auto-drain worker waves (concurrency="], "aw", ["quote", ")"]], ["quote", "Paused auto-drain worker waves"]]]
                     ],
                     [

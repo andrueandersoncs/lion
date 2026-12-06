@@ -6,6 +6,8 @@
  * - [prove] nextLeaseEpoch is always >= 1 and strictly greater than non-negative currentEpoch (proved: true, proof/valid?: true)
  * - [prove] computeLeaseExpiry is always strictly greater than nowMs for every integer TTL (proved: true, proof/valid?: true)
  * - [prove] isLeaseExpired holds iff expiresAtMs <= nowMs (proved: true, proof/valid?: true)
+ * - [prove] compareClaimableTasksFifo strictly orders older createdAt before newer createdAt regardless of lexical taskId (proved: true, proof/valid?: true)
+ * - [prove] compareClaimableTasksFifo tie-breaks identical timestamps deterministically by taskId and returns 0 when identical (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -25,6 +27,7 @@ export interface WorkTaskInput {
 }
 
 export interface WorkClaimableTask {
+  readonly createdAt: number;
   readonly magnitude: string;
   readonly taskId: string;
   readonly title: string;
@@ -123,12 +126,6 @@ export interface WorkWorkerHeartbeatInput {
   readonly pid: number;
   readonly taskId: string;
   readonly updatedAtMs?: number;
-}
-
-export interface WorkTaskFilter {
-  readonly matchPattern?: string | undefined;
-  readonly runFilter?: string | undefined;
-  readonly taskIds?: readonly string[] | undefined;
 }
 
 export interface WorkMergeSettleRequest {
@@ -338,14 +335,31 @@ export const advanceWorkClock = async (session: LionRuntimeSession, nowMs: numbe
   return Number((res.revision ?? session.revision));
 };
 
-/** Returns all currently claimable unblocked tasks without an active lease, sorted by taskId. */
+/** Strict oldest-first FIFO comparator over (createdAt, taskId): older createdAt always sorts first regardless of taskId, with deterministic lexicographic taskId tie-breaking for identical timestamps. */
+export const compareClaimableTasksFifo = (aCreatedAt: number, aTaskId: string, bCreatedAt: number, bTaskId: string): number => {
+  if (aCreatedAt < bCreatedAt) {
+    return -1;
+  }
+  if (aCreatedAt > bCreatedAt) {
+    return 1;
+  }
+  if (aTaskId < bTaskId) {
+    return -1;
+  }
+  if (aTaskId > bTaskId) {
+    return 1;
+  }
+  return 0;
+};
+
+/** Returns all currently claimable unblocked tasks without an active lease, ordered strictly oldest-first FIFO (createdAt ASC, taskId ASC tie-break). */
 export const queryClaimableWork = async (session: LionRuntimeSession): Promise<readonly WorkClaimableTask[]> => {
-  const rows = await queryRows(session, ["query", ["work/claimable", "?id", "?title", "?mag"]]);
+  const rows = await queryRows(session, ["query", ["and", ["work/claimable", "?id", "?title", "?mag"], ["work/task", "?id", "?_t", "?_m", "?_s", "?created"]]]);
   const out: WorkClaimableTask[] = [];
   for (const row of rows) {
-    out.push({ "magnitude": String((row.mag ?? "")), "taskId": String((row.id ?? "")), "title": String((row.title ?? "")) });
+    out.push({ "createdAt": Number((row.created ?? 0)), "magnitude": String((row.mag ?? "")), "taskId": String((row.id ?? "")), "title": String((row.title ?? "")) });
   }
-  out.sort(((a, b) => a.taskId.localeCompare(b.taskId)));
+  out.sort(((a, b) => compareClaimableTasksFifo(a.createdAt, a.taskId, b.createdAt, b.taskId)));
   return out;
 };
 
@@ -433,24 +447,28 @@ const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkComplet
   return Number((res.revision ?? session.revision));
 };
 
-/** Returns true iff a claimable task matches optional runFilter ([run] title prefix), explicit taskIds allowlist, and substring matchPattern. */
-export const matchesWorkTaskFilter = (task: WorkClaimableTask, filter: WorkTaskFilter | undefined = undefined): boolean => {
-  if (filter === undefined) {
-    return true;
+/** Reopens a failed, claimed, or quarantined work/task back to open while preserving its original created_at (oldest-first FIFO position) and monotonic Kleppmann lease epoch, expiring any lease and retracting stale scope locks. */
+export const reopenWorkTaskForRetry = async (session: LionRuntimeSession, taskId: string): Promise<number> => {
+  const baseRev = session.revision;
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
+  const taskRow = taskRows[0];
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
+    return baseRev;
   }
-  const tids = filter.taskIds;
-  if ((tids !== undefined) && (tids.length > 0) && !(tids.includes(task.taskId))) {
-    return false;
+  const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
+  const leases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
+  const forms: unknown[] = [];
+  for (const lock of locks) {
+    forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
   }
-  const rf = filter.runFilter;
-  if ((rf !== undefined) && (rf.length > 0) && !((task.title.startsWith(`[${rf}]`) || task.title.includes(`research/runs/${rf}/`)))) {
-    return false;
+  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), Number((taskRow.created ?? 0))]];
+  const leaseRow = leases[0];
+  if (leaseRow !== undefined) {
+    facts.push(["work/lease", qStr(taskId), qStr(String((leaseRow.agent ?? "operator"))), Number((leaseRow.ep ?? 1)), 0]);
   }
-  const mp = filter.matchPattern;
-  if ((mp !== undefined) && (mp.length > 0) && !((task.taskId.includes(mp) || task.title.includes(mp)))) {
-    return false;
-  }
-  return true;
+  forms.push(["fact", ...(facts)]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return Number((res.revision ?? session.revision));
 };
 
 /** Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`). */
