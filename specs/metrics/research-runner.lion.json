@@ -45,7 +45,7 @@
     "StageBranchResult": "{\n  readonly branchName: string;\n  readonly digestPath: string;\n  readonly dryRun: boolean;\n  readonly mergeCommand: string;\n  readonly staged: boolean;\n  readonly worktreePath: string;\n}",
     "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
     "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
-    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
+    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly autoLand: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
   },
   "constants": [
     {
@@ -56,7 +56,7 @@
     {
       "name": "RUNNER_KNOWN_FLAGS",
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "deep-review"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
+      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "deep-review"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "no-auto-land"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
     },
     {
       "name": "SLUG_SANITIZE_RE",
@@ -142,6 +142,7 @@
           "return",
           {
             "allStage1": [".call", "args", "flag", ["quote", "all-stage1"]],
+            "autoLand": ["not", [".call", "args", "flag", ["quote", "no-auto-land"]]],
             "branchName": [".call", "args", "option", ["quote", "branch"]],
             "cadence": ["as", "rawCadence", "\"daily\" | \"weekly\""],
             "candidateIds": "candidateIds",
@@ -913,7 +914,7 @@
                   "block",
                   ["define", "rawInbox", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly items?: readonly Record<string, unknown>[] }"]],
                   ["define", "inboxItems", ["??", [".", "rawInbox", "items"], ["array/make"]]],
-                  ["define", "picked", ["if", ["number/greaterThan", [".", "targetLeadId", "length"], 0], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "targetLeadId"]]], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "staged"]]]]]],
+                  ["define", "picked", ["if", ["number/greaterThan", [".", "targetLeadId", "length"], 0], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "targetLeadId"]]], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["and", ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "staged"]], ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "queued"]], ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "merged"]]]]]]],
                   [
                     "if",
                     ["!=", "picked", ["undefined"]],
@@ -957,6 +958,7 @@
                 [
                   "executeAutonomousResearchLead",
                   {
+                    "autoLand": [".", "options", "autoLand"],
                     "charter": "charter",
                     "dateCompact": "dc",
                     "deepReview": [".", "options", "deepReview"],
@@ -983,7 +985,7 @@
               "if",
               [".", "options", "json"],
               ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "execRep", null, 2]]],
-              ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Autonomous research run "], [".", "execRep", "slug"], ["quote", " ("], [".", "execRep", "branchName"], ["quote", "): ok="], [".", "execRep", "ok"], ["quote", " gates="], [".", [".", [".", "execRep", "audit"], "scorecard"], "passedCount"], ["quote", "/"], [".", [".", [".", "execRep", "audit"], "scorecard"], "totalCount"], ["quote", " | merge: "], [".", "execRep", "mergeCommand"]]]]
+              ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Autonomous research run "], [".", "execRep", "slug"], ["quote", " ("], [".", "execRep", "branchName"], ["quote", "): ok="], [".", "execRep", "ok"], ["quote", " phase="], ["??", [".", "execRep", "phase"], ["quote", "unknown"]], ["quote", " gates="], [".", [".", [".", "execRep", "audit"], "scorecard"], "passedCount"], ["quote", "/"], [".", [".", [".", "execRep", "audit"], "scorecard"], "totalCount"], ["if", [".", "execRep", "merged"], ["template", ["quote", " | merged: "], [".call", ["??", [".", "execRep", "mergedSha"], ["quote", "main"]], "slice", 0, 8]], ["template", ["quote", " | merge: "], [".", "execRep", "mergeCommand"]]]]]]
             ],
             ["return"]
           ]

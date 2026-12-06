@@ -177,6 +177,11 @@
 - add modular policy invariant policy/invariants/wal-relation-arity-evolution.json and spec-extracted collector packages/metrics/src/policy/wal-relation-arity-evolution.ts enforcing locked WAL relation arities, cross-file arity consistency, internal rule/fact arity checks, and mcp-repo guard presence (`policy-wal-relation-arity-evolution-enforced` is `supported`)
 - integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches (`wal-schema-evolution-guard-in-mcp-repo` is `supported`)
 - ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety (`wal-schema-evolution-tla-and-docs-verified` is `supported`)
+- merge-queue-recovery (`merge-queue-research-coverage-and-prune` is `supported`)
+- ops-snapshot, ops-server, and Mission Control UI (`ops-auto-integrate-and-ui-lifecycle` is `supported`)
+- Lion formal proofs, TLA+ models, and property-based tests (`ops-auto-integrate-formal-and-tla-proofs` is `supported`)
+- research-execute, research-runner (`research-execute-auto-land-and-cleanup` is `supported`)
+- research-runner-kernel (`research-runner-kernel-auto-land-cleanup` is `supported`)
 
 ### Documentation
 
@@ -278,6 +283,7 @@
 - Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant (`spec-unused-private-types-and-classes-design`: `unified-private-const-function-class-type-liveness-fixpoint` over `separate-class-and-type-dead-code-pass`, `naive-raw-key-token-scanning`)
 - Add a standalone modular policy invariant (policy/invariants/spec-unused-private-types.json + formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json + auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests) flagging unused private: type aliases and interfaces across all specs/**/*.lion.json. (`spec-unused-private-types-design`: `modular-policy-spec-unused-private-types` over `treat-private-types-as-roots-or-regex-ts`, `underscore-exemption-for-private-types`)
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (`wal-relation-arity-evolution-guard-design`: `verified-wal-arity-guard-and-policy-invariant` over `name-only-strip-and-manual-discipline`, `destructive-wal-reset`)
+- 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control (`auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup` over `manual-staged-hitl-merge-and-manual-branch-cleanup`, `direct-execution-on-main`)
 
 ### Rules
 
@@ -387,6 +393,7 @@
 - Dead non-exported classes and dead private: interfaces/types — including generic/extends headers, self-recursive or mutually recursive dead cycles across classes, types, functions, constants, and imports — fail closed in both bun run extract and bun run policy (rule `spec-unused-private-types-and-classes-invariant-rule`)
 - Every specs/**/*.lion.json module is checked by bun run policy for unused private: type aliases (spec-unused-private-type) and unused private: interfaces (spec-unused-private-interface) (rule `spec-unused-private-types-invariant`)
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (rule `wal-relation-arity-evolution-guard-invariant`)
+- 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control (rule `auto-integrate-research-branches-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

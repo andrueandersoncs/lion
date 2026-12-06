@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 629 questions have been decided, 385 records explain them, and of what the records assert, 1987 hold when Lion is run, 0 are broken, 804 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 630 questions have been decided, 386 records explain them, and of what the records assert, 1993 hold when Lion is run, 0 are broken, 805 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -635,6 +635,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-private-types-and-classes-design`](#spec-unused-private-types-and-classes-design) | `unified-private-const-function-class-type-liveness-fixpoint` | [Enforce no unused non-exported classes or private: types/interfaces across Lion specs](#spec-unused-private-types-and-classes) |
 | 2026-12-06 | [`spec-unused-private-types-design`](#spec-unused-private-types-design) | `modular-policy-spec-unused-private-types` | [Enforce no unused private: type aliases and interfaces across Lion specs](#spec-unused-private-types) |
 | 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
+| 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
 
 <a id="program-representation"></a>
 
@@ -16095,3 +16096,38 @@ Recorded 2026-12-06 in `history/notes/wal-relation-arity-evolution-guard.json`.
 - Holds when Lion is run: `wal-schema-evolution-guard-in-mcp-repo` is `supported`. "integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches"
 - Holds when Lion is run: `policy-wal-relation-arity-evolution-enforced` is `supported`. "add modular policy invariant policy/invariants/wal-relation-arity-evolution.json and spec-extracted collector packages/metrics/src/policy/wal-relation-arity-evolution.ts enforcing locked WAL relation arities, cross-file arity consistency, internal rule/fact arity checks, and mcp-repo guard presence"
 - Holds when Lion is run: `wal-schema-evolution-tla-and-docs-verified` is `supported`. "ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety"
+
+<a id="auto-integrate-research-branches-design"></a>
+
+## auto-integrate-research-branches-design
+
+Now: `automatic-research-branch-integration-and-cleanup`.
+
+- 2026-12-06 `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup` over `manual-staged-hitl-merge-and-manual-branch-cleanup`, `direct-execution-on-main`: "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control" (`auto-integrate-research-branches.json`)
+
+<a id="auto-integrate-research-branches"></a>
+
+### Automatically integrate, merge, and clean up verified research branches
+
+Recorded 2026-12-06 in `history/notes/auto-integrate-research-branches.json`.
+
+**Context.** Even with allowAutoMergeToMain=true in research/charter.json, verified research/auto/* branches still appeared as 'Staged Research Branches' in Mission Control and lingered unmerged or undeleted due to five coupled gaps: (1) executeAutonomousResearchLead only enqueued a merge item without running merge-queue and hardcoded phase='staged', (2) isResearchRunCoveredOnTarget checked only target:research/runs/<slug>/report.md existence and falsely marked follow-up runs on the same slug as merged without merging them, (3) pruneSupersededWorkerBranches ignored refs/heads/research/auto/* so already-merged branches were never deleted, (4) ops-snapshot listed 0-ahead merged research branches as pending and ops-server never auto-enqueued stranded verified research branches, and (5) Mission Control UI still presented 'Staged Research Branches' / '4. Staged' as the normal end-state.
+
+**Decision.** Upgrade the entire research landing lifecycle across research-runner-kernel, merge-queue-recovery, research-execute, research-runner, ops-snapshot, ops-server, and Mission Control UI so 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control—backed by Lion formal proofs, TLA+ models, and property-based tests.
+
+**Consequences.** Eliminates the entire problem class of lingering staged research/auto/* branches and silent follow-up slug drops while keeping failing runs strictly isolated off main and adding 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Leave verified research/auto/* branches staged until a human clicks Enqueue Merge and manually deletes local branches. Leaves already-merged research/auto/* branches cluttering git and Mission Control as 'Staged Research Branches', strands CLI-executed 12/12 runs unmerged, and lets follow-up runs on the same slug get silently marked merged by the naive report.md existence check.
+- Run research agents directly on main without isolated worktrees. Violates assertBranchIsolatedSafety: failing or partial research runs could pollute main before passing all 12 quality gates and kernel comprehensiveness proofs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup`. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Holds when Lion is run: rule `auto-integrate-research-branches-invariant` holds. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Holds when Lion is run: `research-runner-kernel-auto-land-cleanup` is `supported`. "research-runner-kernel"
+- Holds when Lion is run: `merge-queue-research-coverage-and-prune` is `supported`. "merge-queue-recovery"
+- Holds when Lion is run: `research-execute-auto-land-and-cleanup` is `supported`. "research-execute, research-runner"
+- Holds when Lion is run: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
+- Holds when Lion is run: `ops-auto-integrate-formal-and-tla-proofs` is `supported`. "Lion formal proofs, TLA+ models, and property-based tests"

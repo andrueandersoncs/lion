@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { assertBranchIsolatedSafety, isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch } from "./research-runner-kernel.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 
 export interface MergeQueueBranchState {
@@ -45,9 +46,10 @@ export const normalizeBranchSlug = (branch: string): string => {
   return clean.length > 0 ? clean : "branch";
 };
 
-/** Returns true iff branch is a research/auto/<date>-<slug> branch whose research/runs/<slug>/report.md is already landed on targetBranch. */
+/** Returns true iff branch is a strictly isolated research/auto/<date>-<slug> branch whose report.md landed on targetBranch after merge-base and every newly added research/ file on branch already exists on targetBranch (never falsely dropping follow-up runs on the same slug). */
 export const isResearchRunCoveredOnTarget = (repoRoot: string, targetBranch: string, branch: string): boolean => {
-  if (!(branch.startsWith("research/auto/"))) {
+  const isSafe = assertBranchIsolatedSafety(branch, true);
+  if (!(isSafe)) {
     return false;
   }
   const rawSlug = branch.slice(14);
@@ -55,8 +57,37 @@ export const isResearchRunCoveredOnTarget = (repoRoot: string, targetBranch: str
   if (slug.length === 0) {
     return false;
   }
-  const catRes = gitExec(repoRoot, ["cat-file", "-e", `${targetBranch}:research/runs/${slug}/report.md`]);
-  return catRes.ok;
+  const reportRel = `research/runs/${slug}/report.md`;
+  const catRes = gitExec(repoRoot, ["cat-file", "-e", `${targetBranch}:${reportRel}`]);
+  if (!(catRes.ok)) {
+    return false;
+  }
+  const mbRes = gitExec(repoRoot, ["merge-base", targetBranch, branch]);
+  const mbSha = mbRes.ok ? mbRes.stdout.trim() : "";
+  const reportAtMergeBase = (mbSha.length === 0) || (gitExec(repoRoot, ["cat-file", "-e", `${mbSha}:${reportRel}`])).ok;
+  if (reportAtMergeBase) {
+    return false;
+  }
+  const addRes = gitExec(repoRoot, ["diff", "--name-only", "--diff-filter=A", `${targetBranch}...${branch}`, "--", "research/"]);
+  let allAddedOnTarget: boolean = addRes.ok;
+  if (allAddedOnTarget) {
+    for (const rawPath of addRes.stdout.split("\n")) {
+      {
+        const p = rawPath.trim();
+        if (p.length === 0) {
+          continue;
+        }
+        const chk = gitExec(repoRoot, ["cat-file", "-e", `${targetBranch}:${p}`]);
+        if (!(chk.ok)) {
+          {
+            allAddedOnTarget = false;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return isResearchBranchCoveredByTarget(isSafe, catRes.ok, reportAtMergeBase, allAddedOnTarget);
 };
 
 /** Acquires a PID-fenced lockfile beside the shared queue store, automatically reclaiming locks left behind by dead processes. */
@@ -288,7 +319,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   for (const doneTid of tasksToComplete) {
     taskStatusById.set(doneTid, "done");
   }
-  const prunedBranches = lockHeld ? pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById) : ([] as readonly string[]);
+  const prunedBranches = lockHeld ? [...(pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById)), ...(pruneMergedResearchBranches(repoRoot, targetBranch))] : ([] as readonly string[]);
   return { closedReconciles, prunedBranches, prunedPhantoms, recoveredTesting, supersededMerged };
 };
 
@@ -368,6 +399,47 @@ export const pruneSupersededWorkerBranches = (repoRoot: string, targetBranch: st
   return pruned;
 };
 
+/** Safely deletes local research/auto/* branches that are not checked out in any active worktree and are verified merged into targetBranch (ancestor) or strictly covered on targetBranch. */
+export const pruneMergedResearchBranches = (repoRoot: string, targetBranch: string): readonly string[] => {
+  const pruned = [] as string[];
+  const listRes = gitExec(repoRoot, ["for-each-ref", "--format=%(refname:short)", "refs/heads/research/auto/"]);
+  if (!(listRes.ok) || (listRes.stdout.length === 0)) {
+    return pruned;
+  }
+  const branches = ((listRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => assertBranchIsolatedSafety(l, true)));
+  if (branches.length === 0) {
+    return pruned;
+  }
+  const activeWtBranches = new Set<string>();
+  const wtRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (wtRes.ok) {
+    for (const rawLine of wtRes.stdout.split("\n")) {
+      {
+        const line = rawLine.trim();
+        if (line.startsWith("branch refs/heads/")) {
+          activeWtBranches.add(line.slice(18));
+        }
+      }
+    }
+  }
+  for (const br of branches) {
+    {
+      const hasActiveWorktree = activeWtBranches.has(br);
+      const bState = inspectBranchState(repoRoot, targetBranch, br);
+      const isCovered = bState.mergedIntoTarget ? false : isResearchRunCoveredOnTarget(repoRoot, targetBranch, br);
+      if (shouldPruneMergedResearchBranch(assertBranchIsolatedSafety(br, true), hasActiveWorktree, bState.mergedIntoTarget, isCovered)) {
+        {
+          const delRes = gitExec(repoRoot, ["branch", "-D", br]);
+          if (delRes.ok) {
+            pruned.push(br);
+          }
+        }
+      }
+    }
+  }
+  return pruned;
+};
+
 /** Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs), auto-closes open reconcile-<slug>-r* tasks, and safely prunes superseded/merged local worker/* branches. */
 export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: string | undefined, mergedBranches: readonly string[], targetBranch = "main"): Promise<{ readonly closedReconciles: readonly string[]; readonly prunedBranches: readonly string[]; readonly supersededItems: readonly string[] }> => {
   const closedReconciles = [] as string[];
@@ -432,7 +504,7 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
     }
   }
 }));
-  const prunedBranches = pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById);
+  const prunedBranches = [...(pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById)), ...(pruneMergedResearchBranches(repoRoot, targetBranch))];
   return { closedReconciles, prunedBranches, supersededItems };
 };
 

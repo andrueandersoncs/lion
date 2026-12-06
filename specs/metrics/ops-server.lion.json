@@ -148,6 +148,7 @@
     {
       "from": "./ops-server-helpers.ts",
       "names": [
+        "autoIntegratePendingResearchBranches",
         "handleOpsHttpApiRoute",
         "runOpsBranchAction",
         "runOpsQueueAndInboxActions",
@@ -6429,6 +6430,46 @@
                       "set!",
                       "uiDirty",
                       true
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "ts/await",
+                      [
+                        "autoIntegratePendingResearchBranches",
+                        "repoRoot",
+                        "storePath",
+                        "latestSnap",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "uiState",
+                            "autonomy"
+                          ],
+                          "autoLandBranches"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "set!",
+                        "latestSnap",
+                        [
+                          "ts/await",
+                          [
+                            "ts/call",
+                            "buildCurrentSnapshot"
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "uiDirty",
+                        true
+                      ]
                     ]
                   ],
                   [

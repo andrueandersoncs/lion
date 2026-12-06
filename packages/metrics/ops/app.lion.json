@@ -3049,11 +3049,30 @@
             ],
             [
               [
-                "=",
-                "srr_phase",
+                "or",
                 [
-                  "quote",
-                  "staged"
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "queued"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "staged"
+                  ]
                 ]
               ],
               [
@@ -3077,16 +3096,41 @@
             "cond",
             [
               [
-                "=",
-                "srr_phase",
+                "or",
                 [
-                  "quote",
-                  "staged"
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ],
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "staged"
+                  ]
                 ]
               ],
               [
                 "quote",
                 "ok"
+              ]
+            ],
+            [
+              [
+                "=",
+                "srr_phase",
+                [
+                  "quote",
+                  "queued"
+                ]
+              ],
+              [
+                "quote",
+                "accent"
               ]
             ],
             [
@@ -3252,8 +3296,42 @@
                     "ops-rr-pass-alert"
                   ],
                   "title": [
-                    "quote",
-                    "All 12 Quality Gates Passed (Auto-Land Ready)"
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "srr_phase",
+                        [
+                          "quote",
+                          "merged"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "All 12 Quality Gates Passed — Merged onto main"
+                      ]
+                    ],
+                    [
+                      [
+                        "=",
+                        "srr_phase",
+                        [
+                          "quote",
+                          "queued"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "All 12 Quality Gates Passed — Auto-Merging onto main"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "All 12 Quality Gates Passed (Auto-Land Ready)"
+                      ]
+                    ]
                   ],
                   "tone": [
                     "quote",
@@ -3496,10 +3574,38 @@
                   ]
                 ],
                 [
+                  [
+                    "=",
+                    "srr_phase",
+                    [
+                      "quote",
+                      "merged"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "4. Merged"
+                  ]
+                ],
+                [
+                  [
+                    "=",
+                    "srr_phase",
+                    [
+                      "quote",
+                      "queued"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "4. Merging"
+                  ]
+                ],
+                [
                   "else",
                   [
                     "quote",
-                    "4. Staged"
+                    "4. Ready"
                   ]
                 ]
               ]
@@ -3621,6 +3727,33 @@
             [
               "cond",
               [
+                [
+                  "=",
+                  "srr_phase",
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ],
+                [
+                  "ui/badge",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-rr-merged-badge"
+                    ],
+                    "tone": [
+                      "quote",
+                      "ok"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "Merged onto main"
+                  ]
+                ]
+              ],
+              [
                 "srr_ok",
                 [
                   "ui/button",
@@ -3638,7 +3771,7 @@
                     ],
                     "label": [
                       "quote",
-                      "Enqueue Branch for Merge"
+                      "Merge Now"
                     ],
                     "tone": [
                       "quote",
@@ -3657,32 +3790,49 @@
               ]
             ],
             [
-              "ui/button",
-              {
-                "action": {
-                  "branchName": "srr_br",
-                  "type": [
+              "cond",
+              [
+                [
+                  "=",
+                  "srr_phase",
+                  [
                     "quote",
-                    "discard-research-branch"
+                    "merged"
                   ]
-                },
-                "id": [
-                  "quote",
-                  "ops-rr-discard"
                 ],
-                "label": [
-                  "quote",
-                  "Discard Branch"
-                ],
-                "tone": [
-                  "quote",
-                  "error"
-                ],
-                "variant": [
-                  "quote",
-                  "ghost"
+                null
+              ],
+              [
+                "else",
+                [
+                  "ui/button",
+                  {
+                    "action": {
+                      "branchName": "srr_br",
+                      "type": [
+                        "quote",
+                        "discard-research-branch"
+                      ]
+                    },
+                    "id": [
+                      "quote",
+                      "ops-rr-discard"
+                    ],
+                    "label": [
+                      "quote",
+                      "Discard Branch"
+                    ],
+                    "tone": [
+                      "quote",
+                      "error"
+                    ],
+                    "variant": [
+                      "quote",
+                      "ghost"
+                    ]
+                  }
                 ]
-              }
+              ]
             ],
             [
               "cond",
@@ -12517,11 +12667,22 @@
                               "cond",
                               [
                                 [
-                                  "=",
-                                  "it_st",
+                                  "or",
                                   [
-                                    "quote",
-                                    "staged"
+                                    "=",
+                                    "it_st",
+                                    [
+                                      "quote",
+                                      "merged"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    "it_st",
+                                    [
+                                      "quote",
+                                      "staged"
+                                    ]
                                   ]
                                 ],
                                 [
@@ -16629,13 +16790,13 @@
               ],
               "subtitle": [
                 "quote",
-                "12-gate verified research/auto/* branches auto-enqueue into the speculative merge queue, land on main, and auto-promote examined Stage-1 candidates into work/task (allowAutoMergeToMain = true)."
+                "12-gate verified research/auto/* branches automatically merge onto main, delete their temporary branch, and promote Stage-1 candidates into work/task (allowAutoMergeToMain = true). Only in-flight, queued, or unverified branches appear here."
               ],
               "title": [
                 "string/concat",
                 [
                   "quote",
-                  "Staged Research Branches ("
+                  "Pending Research Branches ("
                 ],
                 [
                   "number/toString",
@@ -16675,7 +16836,7 @@
                   },
                   [
                     "quote",
-                    "No staged research/auto/* branches waiting."
+                    "All verified research runs are integrated onto main — no pending research/auto/* branches."
                   ]
                 ]
               ],
