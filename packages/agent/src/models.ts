@@ -13,7 +13,7 @@ import { createSubquadratic } from "@ai-sdk/subquadratic";
 import { generateText, type LanguageModel, type ModelMessage, tool, type ToolSet } from "ai";
 import { Effect, Semaphore } from "effect";
 import { z } from "zod";
-import { computeBackoffMs, estimateMessagesTokens, extractEncryptedReasoning, extractUsage, isRetryableSubqError, toModelPrompt } from "./model-helpers.ts";
+import { computeBackoffMs, estimateMessagesTokens, extractEncryptedReasoning, extractUsage, formatResourceMeterLine, isRetryableSubqError, toModelPrompt } from "./model-helpers.ts";
 import { type AtifTrajectoryDiff as AtifTrajectoryDiffSpec, type RecordedModelTurn as RecordedModelTurnSpec, type RecordingModelAdapter as RecordingModelAdapterSpec, ReplayDriftError as ReplayDriftErrorImpl, type ReplayModelAdapter as ReplayModelAdapterSpec, type ReplayModelAdapterOptions as ReplayModelAdapterOptionsSpec } from "./replay.ts";
 import { type AgentAutoCompactMode, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentToolCall, estimateTokens, type ModelAdapter } from "./runtime.ts";
 
@@ -521,6 +521,80 @@ export const parseAgyStreamJsonOutput = (rawStdout: string): AgyCliJsonEnvelope 
   return { conversationId, durationMs, "result": (hasFinalResult ? finalResult : accumText), status, "usage": { cachedTokens, completionTokens, promptTokens, reasoningTokens } };
 };
 
+/** Formats a Lion AgentModelRequest into a lossless CLI prompt preserving compactionSummary, session memory/L0 guardrails, assistant toolCalls, tool names/call IDs, memory deltas, codelets, harness warnings, and resource meter. */
+export const formatCliModelPromptBody = (req: AgentModelRequest): string => {
+  const sections = [] as string[];
+  if ((req.compactionSummary !== undefined) && ((req.compactionSummary.trim()).length > 0)) {
+    sections.push(`COMPACTED CONVERSATION SUMMARY:\n${req.compactionSummary}`);
+  }
+  const baseMemory = req.frozenMemory ?? { "decisions": req.decisions, "notes": req.notes };
+  const l0Entries = req.l0Entries ?? [];
+  if ((baseMemory.decisions.length > 0) || (baseMemory.notes.length > 0) || (l0Entries.length > 0)) {
+    sections.push(`SESSION MEMORY:\n${JSON.stringify({ "active_decisions": baseMemory.decisions, "l0_entries": l0Entries, "notes": baseMemory.notes })}`);
+  }
+  const convLines = ["CONVERSATION:"] as string[];
+  for (const m of req.messages) {
+    if (m.role === "assistant") {
+      {
+        const toolSuffix = (m.toolCalls !== undefined) && (m.toolCalls.length > 0) ? `\nTool calls requested: ${JSON.stringify(m.toolCalls)}` : "";
+        convLines.push(`[assistant (prior step)] ${m.content}${toolSuffix}`);
+      }
+    } else if (m.role === "tool") {
+      convLines.push(`[tool:${m.toolName ?? "tool"} call=${m.toolCallId ?? String(m.seq)}] ${m.content}`);
+    } else {
+      convLines.push(`[${m.role}] ${m.content}`);
+    }
+  }
+  sections.push(convLines.join("\n\n"));
+  if ((req.memoryDelta !== undefined) && ((req.memoryDelta.decisions.length > 0) || (req.memoryDelta.notes.length > 0))) {
+    sections.push(`SESSION MEMORY UPDATE:\n${JSON.stringify(req.memoryDelta)}`);
+  }
+  if ((req.codelets !== undefined) && (req.codelets.length > 0)) {
+    sections.push(`ACTIVE CODELETS:\n${JSON.stringify(req.codelets)}`);
+  }
+  if ((req.tailWarnings !== undefined) && (req.tailWarnings.length > 0)) {
+    {
+      const warnLines = [] as string[];
+      for (const w of req.tailWarnings) {
+        if ((w.trim()).length > 0) {
+          warnLines.push(w);
+        }
+      }
+      if (warnLines.length > 0) {
+        sections.push(`HARNESS WARNINGS:\n${warnLines.join("\n")}`);
+      }
+    }
+  }
+  if (req.resourceMeter !== undefined) {
+    sections.push(formatResourceMeterLine(req.resourceMeter));
+  }
+  sections.push("NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}.");
+  return sections.join("\n\n");
+};
+
+/** Deterministic lossless-task fallback compaction digest preserving the first user prompt and recent message excerpts whenever CLI summarization is unavailable or empty. */
+export const buildFallbackCompactionSummary = (msgs: readonly { readonly content: string; readonly role: string }[]): string => {
+  const parts = [] as string[];
+  let firstUser: string = "";
+  for (const m of msgs) {
+    if ((firstUser.length === 0) && (m.role === "user") && ((m.content.trim()).length > 0)) {
+      firstUser = m.content.slice(0, 1600);
+    }
+  }
+  if (firstUser.length > 0) {
+    parts.push(`ORIGINAL TASK:\n${firstUser}`);
+  }
+  const recent = msgs.slice(-4);
+  const recentLines = [] as string[];
+  for (const r of recent) {
+    if ((r.content.trim()).length > 0) {
+      recentLines.push(`[${r.role}] ${r.content.slice(0, 400)}`);
+    }
+  }
+  parts.push(`RECENT CONTEXT (${msgs.length} prior messages compacted):\n${recentLines.join("\n")}`);
+  return parts.join("\n\n");
+};
+
 const buildCliBackedModelAdapter = (cfg: {
   readonly callIdPrefix: string;
   readonly enableShellExec: boolean;
@@ -529,18 +603,13 @@ const buildCliBackedModelAdapter = (cfg: {
   readonly onCost?: ((costUsd: number) => void) | undefined;
   readonly systemPrompt?: string | undefined;
 }): ModelAdapter => {
-  const toolProtocol = `LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in ${cfg.hostLabel} tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {"thought": "brief plan", "toolCalls": [{"id": "c1", "tool": "<tool-name>", "args": {...}}]}\n2) {"answer": "final concise summary when the task is fully complete"}\n\nAVAILABLE LION TOOLS:\n- glob-files: {"pattern": "**/*.ts", "path": ".", "maxResults": 100}\n- grep-files: {"pattern": "regex-or-literal", "path": ".", "maxMatches": 50}\n- read-directory: {"path": "."}\n- read-file: {"path": "relative/path"}\n- edit-file: {"path": "relative/path", "old-string": "exact unique snippet", "new-string": "replacement"}\n- multi-edit: {"path": "relative/path", "edits": [{"oldString": "exact snippet 1", "newString": "replacement 1"}]}\n- write-file: {"path": "relative/path", "content": "full utf8 content"}\n- lion-check: {"programJson": "[...]", "applyFixes": false}\n- lion-eval: {"programJson": "[...]"}\n- memory-query: {"programJson": "[...]"}\n- memory-commit: {"programJson": "[...]"}\n- log-search: {"query": "terms", "limit": 5, "relation": "message"}\n- log-read: {"fromSeq": 1, "toSeq": 10, "limit": 10}${cfg.enableShellExec ? "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}" : ""}`;
+  const toolProtocol = `LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in ${cfg.hostLabel} tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {"thought": "brief plan", "toolCalls": [{"id": "c1", "tool": "<tool-name>", "args": {...}}]}\n2) {"answer": "final concise summary when the task is fully complete"}\n\nAVAILABLE LION TOOLS:\n- glob-files: {"pattern": "**/*.ts", "path": ".", "maxResults": 100}\n- grep-files: {"pattern": "regex-or-literal", "path": ".", "maxMatches": 50}\n- read-directory: {"path": "."}\n- read-file: {"path": "relative/path"}\n- edit-file: {"path": "relative/path", "old-string": "exact unique snippet", "new-string": "replacement"}\n- multi-edit: {"path": "relative/path", "edits": [{"oldString": "exact snippet 1", "newString": "replacement 1"}]}\n- write-file: {"path": "relative/path", "content": "full utf8 content"}\n- lion-check: {"programJson": "[...]", "applyFixes": false}\n- lion-eval: {"programJson": "[...]"}\n- memory-query: {"programJson": "[...]"}\n- memory-commit: {"programJson": "[...]"}\n- memory-preview: {"changesJson": "[...]", "goalJson": "[...]"}\n- context-curate: {"action": "omit|replace|restore", "seqs": [1], "reason": null, "summary": null}\n- log-search: {"query": "terms", "limit": 5, "relation": "message"}\n- log-read: {"fromSeq": 1, "toSeq": 10, "limit": 10}\n- board-post: {"body": "message", "channel": "coordination", "kind": "note", "mentions": null, "taskId": null}\n- board-eval: {"programJson": "[...]"}\n- board-commit: {"programJson": "[...]"}\n- subagent-invoke: {"task": "subtask prompt", "instructions": null, "maxSteps": 12}${cfg.enableShellExec ? "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}" : ""}`;
   let turnCounter: number = 0;
   return { "generate": ((req: AgentModelRequest) => Effect.tryPromise({ "catch": toError, "try": (async () => {
   turnCounter += 1;
   const sys = (req.systemPrompt ?? cfg.systemPrompt) ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const fullSys = `${sys}\n\n${toolProtocol}`;
-  const lines = ["CONVERSATION:"] as string[];
-  for (const m of req.messages) {
-    lines.push(`[${m.role === "assistant" ? "assistant (prior step)" : m.role}] ${m.content}`);
-  }
-  lines.push("NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}.");
-  const promptBody = lines.join("\n\n");
+  const promptBody = formatCliModelPromptBody(req);
   const envRes = await cfg.invokeOnce(fullSys, promptBody);
   let turn: AgentModelResponse = parseAgyStructuredTurn(envRes.result);
   let totalCost: number = envRes.costUsd;
@@ -561,7 +630,22 @@ const buildCliBackedModelAdapter = (cfg: {
     cfg.onCost.call(undefined, totalCost);
   }
   return { ...(turn), usage };
-}) })), "summarize": ((msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.succeed(`Compacted ${msgs.length} prior messages.`)) };
+}) })), "summarize": ((msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.tryPromise({ "catch": toError, "try": (async () => {
+  const fallback = buildFallbackCompactionSummary(msgs);
+  const transcript = (msgs.map(((m) => `[${m.role}] ${m.content.slice(0, 2000)}`))).join("\n\n");
+  try {
+    {
+      const sumRes = await cfg.invokeOnce("Summarize the agent conversation concisely as plain text. You MUST preserve: (1) the exact original user task, requirements, and target files, (2) files already read/edited and key findings, (3) verification status and remaining steps. Do NOT call tools.", `CONVERSATION TO COMPACT:\n\n${transcript.slice(0, 32_000)}`);
+      const cleanSummary = sumRes.result.trim();
+      if (cleanSummary.length > 20) {
+        return cleanSummary;
+      }
+      return fallback;
+    }
+  } catch (_sumErr) {
+    return fallback;
+  }
+}) })) };
 };
 
 /** Builds conflict-free headless `agy --output-format stream-json` CLI arguments, omitting `--effort` when `modelId` already embeds an effort suffix (`-low`/`-medium`/`-high`/`-xhigh`/`-max`). */
@@ -582,7 +666,7 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   const agyBin = options.agyBin ?? (process.env.LION_AGENT_BIN ?? defaultBin);
   const modelId = options.modelId ?? AGY_DEFAULT_MODEL_ID;
   const effort = options.effort;
-  const timeoutMs = Math.max(10_000, Math.floor((options.timeoutMs ?? 180_000)));
+  const timeoutMs = Math.max(10_000, Math.floor((options.timeoutMs ?? 300_000)));
   const enableShell = options.enableShellExec !== false;
   const invokeOnce = (sysPromptText: string, promptText: string) => new Promise<{ readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }>(((resolve: (v: { readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void, reject: (e: Error) => void) => {
   const rawCombined = `${sysPromptText}\n\n${promptText}`;

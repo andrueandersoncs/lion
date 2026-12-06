@@ -178,6 +178,8 @@
 - integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches (`wal-schema-evolution-guard-in-mcp-repo` is `supported`)
 - ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety (`wal-schema-evolution-tla-and-docs-verified` is `supported`)
 - Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json (`worker-anti-starvation-and-followup-depth-kernel` is `supported`)
+- Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-ready` is `supported`)
+- Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix. (`lion-agent-dogfood-formal-and-tla-verified` is `supported`)
 
 ### Documentation
 
@@ -280,6 +282,7 @@
 - Add a standalone modular policy invariant (policy/invariants/spec-unused-private-types.json + formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json + auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests) flagging unused private: type aliases and interfaces across all specs/**/*.lion.json. (`spec-unused-private-types-design`: `modular-policy-spec-unused-private-types` over `treat-private-types-as-roots-or-regex-ts`, `underscore-exemption-for-private-types`)
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (`wal-relation-arity-evolution-guard-design`: `verified-wal-arity-guard-and-policy-invariant` over `name-only-strip-and-manual-discipline`, `destructive-wal-reset`)
 - Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post. (`worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler` over `lexicographical-unbounded-followup-chains`, `static-priority-without-aging`)
+- Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`)
 
 ### Rules
 
@@ -390,6 +393,7 @@
 - Every specs/**/*.lion.json module is checked by bun run policy for unused private: type aliases (spec-unused-private-type) and unused private: interfaces (spec-unused-private-interface) (rule `spec-unused-private-types-invariant`)
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (rule `wal-relation-arity-evolution-guard-invariant`)
 - Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs. (rule `worker-anti-starvation-and-followup-depth-invariant`)
+- Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks. (rule `lion-agent-cli-context-and-step-preservation-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

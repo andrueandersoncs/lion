@@ -4116,6 +4116,35 @@
                           "seedMemoryForms": [
                             "buildSeedMemoryFormsForLionAgent",
                             "preloadedGuardrails"
+                          ],
+                          "agentId": "agentId",
+                          "boardStorePath": "storePath",
+                          "onLogChunk": [
+                            "lambda",
+                            [
+                              [
+                                "stream",
+                                "\"stderr\" | \"stdout\""
+                              ],
+                              [
+                                "chunk",
+                                "string"
+                              ]
+                            ],
+                            [
+                              "for-of",
+                              "ln",
+                              [
+                                "formatAgentStreamLogLines",
+                                "stream",
+                                "chunk"
+                              ],
+                              [
+                                "appendWorkerLogLine",
+                                "workerLogPath",
+                                "ln"
+                              ]
+                            ]
                           ]
                         }
                       ]

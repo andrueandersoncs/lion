@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 630 questions have been decided, 386 records explain them, and of what the records assert, 1990 hold when Lion is run, 0 are broken, 805 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 631 questions have been decided, 387 records explain them, and of what the records assert, 1993 hold when Lion is run, 0 are broken, 806 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -636,6 +636,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-private-types-design`](#spec-unused-private-types-design) | `modular-policy-spec-unused-private-types` | [Enforce no unused private: type aliases and interfaces across Lion specs](#spec-unused-private-types) |
 | 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
 | 2026-12-06 | [`worker-anti-starvation-and-followup-depth-design`](#worker-anti-starvation-and-followup-depth-design) | `depth-1-followups-and-fifo-aging-scheduler` | [Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler](#worker-anti-starvation-and-followup-depth) |
+| 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
 
 <a id="program-representation"></a>
 
@@ -16128,3 +16129,34 @@ Recorded 2026-12-06 in `history/notes/worker-anti-starvation-and-followup-depth.
 - Holds when Lion is run: rule `worker-anti-starvation-and-followup-depth-invariant` holds. "Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs."
 - Holds when Lion is run: `worker-anti-starvation-and-followup-depth-kernel` is `supported`. "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json"
 - Holds when Lion is run: `worker-anti-starvation-and-followup-depth-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="lion-agent-cli-context-and-step-preservation-design"></a>
+
+## lion-agent-cli-context-and-step-preservation-design
+
+Now: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds`.
+
+- 2026-12-06 `lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`: "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds" (`lion-agent-cli-context-and-step-preservation.json`)
+
+<a id="lion-agent-cli-context-and-step-preservation"></a>
+
+### Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits
+
+Recorded 2026-12-06 in `history/notes/lion-agent-cli-context-and-step-preservation.json`.
+
+**Context.** During live dogfooding of bun run worker --runner lion on res-df-profiler-query-stats-and-autofix-dogfooding, Turn 1 tool outputs crossed harness.json 4,000-token compact_threshold. Because runLionAgentWorktreeTask omitted autoCompactMode, compactThreshold, contextLimit, and submitUserMessage maxSteps, harness.json auto-compacted Turn 1 through buildCliBackedModelAdapter dummy summarize stub while buildCliBackedModelAdapter.generate dropped compactionSummary, toolCalls, toolName/toolCallId, l0Entries/notes/decisions, and tailWarnings, leaving Turn 2 with an empty CONVERSATION.
+
+**Decision.** Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (clampDogfoodMaxTurns, clampDogfoodBudgetCents, computeDogfoodReconcileMaxSteps), lossless formatCliModelPromptBody and buildFallbackCompactionSummary plus semantic CLI summarize in specs/agent/models.lion.json, and self-repair logging/board forwarding in specs/metrics/worker-cli.lion.json. Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks.
+
+**Consequences.** Eliminates the entire CLI-adapter context-amnesia and step-truncation failure class across bun run worker --runner lion, lion-agent -p, and self-repair passes. Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix.
+
+**Alternatives considered.**
+
+- Only bump compact_threshold globally in harness.json. Changing harness.json default compact_threshold would break existing unit-tested threshold compaction contracts and leave buildCliBackedModelAdapter dropping compactionSummary, toolCalls, memory/L0, and stubbing summarize, as well as leaving dogfood-runner capped at 16 reconciliation steps.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds`. "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds"
+- Holds when Lion is run: rule `lion-agent-cli-context-and-step-preservation-invariant` holds. "Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks."
+- Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds"
+- Holds when Lion is run: `lion-agent-dogfood-formal-and-tla-verified` is `supported`. "Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix."
