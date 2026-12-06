@@ -819,4 +819,135 @@ describe("findBareUndefinedOrNullStrings lambda parameter default validation", (
     },
     OPTIONS
   );
+
+  it.prop(
+    "skips non-expression type-arg slot in ts/call-t and binding metadata/type-annotation slots in define-destr/let-destr while still checking callee, call args, and initializer expressions",
+    {
+      argIdent: safeIdentArb,
+      bareNullish: Arbitrary.schema(Schema.Literals(["undefined", "null"])),
+      calleeIdent: safeIdentArb,
+      destrHead: Arbitrary.schema(
+        Schema.Literals(["define-destr", "let-destr"])
+      ),
+      localA: safeIdentArb,
+      localB: safeIdentArb,
+      whereLabel: safeIdentArb,
+    },
+    ({
+      argIdent,
+      bareNullish,
+      calleeIdent,
+      destrHead,
+      localA,
+      localB,
+      whereLabel,
+    }) => {
+      const otherNullish = bareNullish === "undefined" ? "null" : "undefined";
+      const expectedDiag = `${whereLabel}: bare string "${bareNullish}" compiles as a string literal (use ["${bareNullish}"] or ["quote", "${bareNullish}"])`;
+      const expectedOtherDiag = `${whereLabel}: bare string "${otherNullish}" compiles as a string literal (use ["${otherNullish}"] or ["quote", "${otherNullish}"])`;
+
+      // 1. ts/call-t skips node[2] type args (zero args, multiple safe args, compound callee)
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["ts/call-t", calleeIdent, bareNullish],
+          whereLabel
+        )
+      ).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "ts/call-t",
+            [".", calleeIdent, "run"],
+            bareNullish,
+            argIdent,
+            [bareNullish],
+            ["quote", otherNullish],
+          ],
+          whereLabel
+        )
+      ).toEqual([]);
+
+      // 2. ts/call-t still validates node[1] callee and node[3..] call arguments (ignoring node[2])
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "ts/call-t",
+            ["??", calleeIdent, bareNullish],
+            otherNullish,
+            argIdent,
+            { nested: otherNullish },
+          ],
+          whereLabel
+        )
+      ).toEqual([expectedDiag, expectedOtherDiag]);
+
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["ts/call-t", bareNullish, otherNullish, argIdent],
+          whereLabel
+        )
+      ).toEqual([expectedDiag]);
+
+      // 3. define-destr/let-destr skips node[1] pattern, node[2] bound-locals metadata, and optional node[4] type annotation
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            destrHead,
+            bareNullish,
+            [bareNullish, otherNullish, localA],
+            [bareNullish],
+          ],
+          whereLabel
+        )
+      ).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            destrHead,
+            `[${localA}, ${localB}]`,
+            [bareNullish, otherNullish],
+            ["array/make", [bareNullish], ["quote", otherNullish]],
+            bareNullish,
+          ],
+          whereLabel
+        )
+      ).toEqual([]);
+
+      // 4. define-destr/let-destr still validates node[3] initializer expression (direct and nested)
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            destrHead,
+            otherNullish,
+            [otherNullish, localA],
+            bareNullish,
+            otherNullish,
+          ],
+          whereLabel
+        )
+      ).toEqual([expectedDiag]);
+
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            destrHead,
+            `{ ${localA}, ${localB} }`,
+            [bareNullish, localB],
+            ["ts/call-t", calleeIdent, otherNullish, { fallback: bareNullish }],
+            otherNullish,
+          ],
+          whereLabel
+        )
+      ).toEqual([expectedDiag]);
+
+      // 5. Truncated define-destr/let-destr without node[3] does not throw or flag metadata slots
+      expect(
+        findBareUndefinedOrNullStrings(
+          [destrHead, bareNullish, [bareNullish, otherNullish]],
+          whereLabel
+        )
+      ).toEqual([]);
+    },
+    OPTIONS
+  );
 });
