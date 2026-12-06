@@ -5,15 +5,6 @@
   "description": "Loopback-only HTTP+SSE control plane server for Lion Mission Control (bun run ops) serving @lionlang/ui live-shell, live OpsSnapshot JSON, SSE updates, SQLite WAL mutations, inbox/roadmap promotion, and managed worker/researcher subprocess supervision.",
   "imports": [
     {
-      "from": "node:child_process",
-      "names": [
-        "spawn"
-      ],
-      "typeNames": [
-        "ChildProcess"
-      ]
-    },
-    {
       "from": "node:crypto",
       "names": [
         "randomBytes"
@@ -69,19 +60,13 @@
       ]
     },
     {
-      "from": "./git-env.ts",
-      "names": [
-        "cleanGitEnv"
-      ]
-    },
-    {
       "from": "./hot-reload.ts",
       "names": [
+        "OPS_WATCHED_PATHS",
         "applyOpsAutonomyAction",
         "computeCodeFingerprint",
         "evaluateOpsHotReloadTick",
         "loadOrPreserveOpsToken",
-        "OPS_WATCHED_PATHS",
         "restoreOpsBootAutonomy",
         "savePersistedOpsAutonomy",
         "syncOpsRoadmapIfChanged"
@@ -104,9 +89,11 @@
     {
       "from": "./ops-conductor.ts",
       "names": [
+        "formatOpsSelfEvalToast",
         "readOpsConductorStatus",
         "releaseOpsConductorLease",
         "runOpsSelfEvalCycle",
+        "shouldLaunchOpsScheduledSelfEval",
         "tryAcquireOrRenewOpsConductor"
       ],
       "typeNames": [
@@ -117,18 +104,16 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
+        "HOT_RELOAD_EXIT_CODE",
         "clampOpsPort",
         "computeAutoDrainSlots",
-        "HOT_RELOAD_EXIT_CODE",
         "isAllowedOpsAction",
         "isLoopbackHost",
         "shouldAdvanceWorkClock",
         "shouldAutoDrainWorkers",
         "shouldAutoLandMergeQueue",
         "shouldRunConductorAutonomy",
-        "shouldRunScheduledSelfEval",
-        "shouldTriggerScheduledResearch",
-        "validateInboxUrl"
+        "shouldTriggerScheduledResearch"
       ]
     },
     {
@@ -156,16 +141,12 @@
         "handleOpsMergeItemAction",
         "handleOpsTeamworkAction",
         "normalizeOpsTabValue",
-        "parseOpsQueryTab",
         "persistOpsTokenFile",
-        "readOpsRequestBody as readRequestBody",
-        "resolveOpsActionMeta",
         "runOpsFormalVerification",
         "runOpsFormalVerificationAsync",
         "sendOpsAdmissionRejection",
         "sendOpsJson as sendJson",
-        "tryServeOpsStaticGet",
-        "writeOpsSseHandshake"
+        "tryServeOpsStaticGet"
       ],
       "typeNames": [
         "OpsProofCheckResult",
@@ -175,9 +156,13 @@
     {
       "from": "./ops-server-helpers.ts",
       "names": [
-        "applyOpsViewAction",
+        "handleOpsHttpApiRoute",
         "runOpsBranchAction",
-        "runOpsDataAction"
+        "runOpsQueueAndInboxActions",
+        "spawnOpsManagedProcess"
+      ],
+      "typeNames": [
+        "ManagedProcRecord"
       ]
     },
     {
@@ -188,12 +173,6 @@
       ],
       "typeNames": [
         "SharedQueueSessionHandle"
-      ]
-    },
-    {
-      "from": "./research-execute.ts",
-      "names": [
-        "hydrateResearchLeadMetadata"
       ]
     },
     {
@@ -226,8 +205,7 @@
   ],
   "interfaces": {
     "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly autoWorkers?: number | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly passiveMirror?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n  readonly workerRunFilter?: string | undefined;\n}",
-    "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
-    "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
+    "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}"
   },
   "constants": [],
   "functions": [
@@ -507,10 +485,66 @@
             "OPS_WATCHED_PATHS"
           ]
         ],
-        ["define", "bootHeadRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]]]],
-        ["define", "bootHeadSha", ["if", [".", "bootHeadRes", "ok"], [".", "bootHeadRes", "stdout"], ["quote", ""]]],
-        ["let", "passiveMirrorMode", ["=", [".", "options", "passiveMirror"], true], "boolean"],
-        ["let", "selfEvalInFlight", false, "boolean"],
+        [
+          "define",
+          "bootHeadRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "HEAD"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bootHeadSha",
+          [
+            "if",
+            [
+              ".",
+              "bootHeadRes",
+              "ok"
+            ],
+            [
+              ".",
+              "bootHeadRes",
+              "stdout"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "let",
+          "passiveMirrorMode",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "passiveMirror"
+            ],
+            true
+          ],
+          "boolean"
+        ],
+        [
+          "let",
+          "selfEvalInFlight",
+          false,
+          "boolean"
+        ],
         [
           "let",
           "lastClockedExpiredSig",
@@ -549,7 +583,16 @@
             "storePath"
           ]
         ],
-        ["let", "conductorStatus", ["readOpsConductorStatus", "repoRoot", "storePath"], "OpsConductorStatus"],
+        [
+          "let",
+          "conductorStatus",
+          [
+            "readOpsConductorStatus",
+            "repoRoot",
+            "storePath"
+          ],
+          "OpsConductorStatus"
+        ],
         [
           "define",
           "pollMs",
@@ -839,25 +882,91 @@
             "ts/async-lambda",
             [],
             [
-              "begin",
+              "try",
               [
-                "let",
-                "rawSnap",
-                ["as", ["undefined"], "OpsSnapshot | undefined"],
-                "OpsSnapshot | undefined"
-              ],
-              [
-                "try",
-                ["set!", "rawSnap", ["ts/await", ["collectOpsSnapshot", { "cachedRoadmap": "cachedRoadmap", "handle": "replicaHandle", "processes": ["ts/call", "snapshotProcs"], "repoRoot": "repoRoot", "storePath": "storePath" }]]],
-                "syncErr",
+                "return",
                 [
-                  "block",
-                  ["try", ["ts/call", [".", "replicaHandle", "close"]], "closeErr", ["undefined"]],
-                  ["set!", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
-                  ["set!", "rawSnap", ["ts/await", ["collectOpsSnapshot", { "cachedRoadmap": "cachedRoadmap", "handle": "replicaHandle", "processes": ["ts/call", "snapshotProcs"], "repoRoot": "repoRoot", "storePath": "storePath" }]]]
+                  "object/spread",
+                  [
+                    "ts/await",
+                    [
+                      "collectOpsSnapshot",
+                      {
+                        "cachedRoadmap": "cachedRoadmap",
+                        "handle": "replicaHandle",
+                        "processes": [
+                          "ts/call",
+                          "snapshotProcs"
+                        ],
+                        "repoRoot": "repoRoot",
+                        "storePath": "storePath"
+                      }
+                    ]
+                  ],
+                  {
+                    "conductor": "conductorStatus"
+                  }
                 ]
               ],
-              ["return", ["object/spread", ["as", "rawSnap", "OpsSnapshot"], { "conductor": "conductorStatus" }]]
+              "syncErr",
+              [
+                "begin",
+                [
+                  "try",
+                  [
+                    "ts/call",
+                    [
+                      ".",
+                      "replicaHandle",
+                      "close"
+                    ]
+                  ],
+                  "closeErr",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "set!",
+                  "replicaHandle",
+                  [
+                    "ts/await",
+                    [
+                      "openSharedQueueSession",
+                      "repoRoot",
+                      "storePath",
+                      {
+                        "readOnly": true
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "ts/await",
+                      [
+                        "collectOpsSnapshot",
+                        {
+                          "cachedRoadmap": "cachedRoadmap",
+                          "handle": "replicaHandle",
+                          "processes": [
+                            "ts/call",
+                            "snapshotProcs"
+                          ],
+                          "repoRoot": "repoRoot",
+                          "storePath": "storePath"
+                        }
+                      ]
+                    ],
+                    {
+                      "conductor": "conductorStatus"
+                    }
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -922,17 +1031,55 @@
           "snapFingerprint",
           [
             "lambda",
-            [["s", "OpsSnapshot"]],
+            [
+              [
+                "s",
+                "OpsSnapshot"
+              ]
+            ],
             [
               ".call",
-              ["global", "JSON"],
+              [
+                "global",
+                "JSON"
+              ],
               "stringify",
               [
                 "object/spread",
                 "s",
                 {
-                  "conductor": ["if", ["=", [".", "s", "conductor"], ["undefined"]], ["undefined"], ["object/spread", [".", "s", "conductor"], { "expiresAtMs": 0 }]],
-                  "updatedAt": ["quote", ""]
+                  "conductor": [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "s",
+                        "conductor"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ],
+                    [
+                      "object/spread",
+                      [
+                        ".",
+                        "s",
+                        "conductor"
+                      ],
+                      {
+                        "expiresAtMs": 0
+                      }
+                    ]
+                  ],
+                  "updatedAt": [
+                    "quote",
+                    ""
+                  ]
                 }
               ]
             ]
@@ -1133,7 +1280,7 @@
             [
               [
                 "kind",
-                "\"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\""
+                "ManagedProcRecord[\"kind\"]"
               ],
               [
                 "args",
@@ -1141,567 +1288,213 @@
               ]
             ],
             [
-              "begin",
-              [
-                "set!",
-                "procSeq",
-                [
-                  "number/add",
-                  "procSeq",
-                  1
-                ]
-              ],
-              [
-                "define",
-                "id",
-                [
-                  "template",
-                  "kind",
-                  [
-                    "quote",
-                    "-"
-                  ],
-                  "procSeq"
-                ]
-              ],
-              [
-                "define",
-                "cmdText",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "bun "
-                  ],
-                  [
-                    ".call",
-                    "args",
-                    "join",
-                    [
-                      "quote",
-                      " "
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "child",
-                [
-                  "spawn",
-                  [
-                    "quote",
-                    "bun"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "spread",
-                      "args"
-                    ]
-                  ],
-                  {
-                    "cwd": "repoRoot",
-                    "env": [
-                      "cleanGitEnv"
-                    ],
-                    "stdio": [
-                      "array/make",
-                      [
-                        "quote",
-                        "ignore"
-                      ],
-                      [
-                        "quote",
-                        "pipe"
-                      ],
-                      [
-                        "quote",
-                        "pipe"
-                      ]
-                    ]
-                  }
-                ]
-              ],
-              [
-                "define",
-                "rec",
-                [
-                  "as",
-                  {
-                    "child": "child",
-                    "command": "cmdText",
-                    "exitCode": [
-                      "null"
-                    ],
-                    "id": "id",
-                    "kind": "kind",
-                    "logLines": [
-                      "array/make",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "[started] "
-                        ],
-                        "cmdText"
-                      ]
-                    ],
-                    "pid": [
-                      ".",
-                      "child",
-                      "pid"
-                    ],
-                    "startedAt": [
-                      ".call",
-                      [
-                        "new",
-                        "Date"
-                      ],
-                      "toISOString"
-                    ],
-                    "status": [
-                      "quote",
-                      "running"
-                    ]
-                  },
-                  "ManagedProcRecord"
-                ]
-              ],
-              [
-                ".call",
-                "procs",
-                "unshift",
-                "rec"
-              ],
-              [
-                "if",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "procs",
-                    "length"
-                  ],
-                  20
-                ],
-                [
-                  ".call",
-                  "procs",
-                  "pop"
-                ]
-              ],
-              [
-                ".call",
-                "osc7501",
-                "reportSubagent",
-                "id",
-                [
-                  "quote",
-                  "inferring"
-                ],
-                "cmdText"
-              ],
-              [
-                "let",
-                "chunkTimer",
-                [
-                  "null"
-                ],
-                "ReturnType<typeof setTimeout> | null"
-              ],
-              [
-                "define",
-                "scheduleLogBroadcast",
-                [
+              "spawnOpsManagedProcess",
+              {
+                "broadcastUi": [
                   "lambda",
                   [],
                   [
-                    "if",
-                    [
-                      "=",
-                      "chunkTimer",
-                      [
-                        "null"
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "chunkTimer",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "setTimeout"
-                        ],
-                        [
-                          "lambda",
-                          [],
-                          [
-                            "begin",
-                            [
-                              "set!",
-                              "chunkTimer",
-                              [
-                                "null"
-                              ]
-                            ],
-                            [
-                              "set!",
-                              "latestSnap",
-                              [
-                                "object/spread",
-                                "latestSnap",
-                                {
-                                  "processes": [
-                                    "ts/call",
-                                    "snapshotProcs"
-                                  ]
-                                }
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              "broadcastUi"
-                            ]
-                          ]
-                        ],
-                        120
-                      ]
-                    ]
+                    "ts/call",
+                    "broadcastUi"
                   ]
-                ]
-              ],
-              [
-                "define",
-                "appendChunk",
-                [
+                ],
+                "buildCurrentSnapshot": "buildCurrentSnapshot",
+                "getLatestSnap": [
+                  "lambda",
+                  [],
+                  "latestSnap"
+                ],
+                "nextProcId": [
                   "lambda",
                   [
                     [
-                      "chunk",
-                      "Buffer"
+                      "k",
+                      "ManagedProcRecord[\"kind\"]"
                     ]
                   ],
                   [
                     "begin",
                     [
-                      "for-of",
-                      "line",
+                      "set!",
+                      "procSeq",
                       [
-                        ".call",
-                        [
-                          ".call",
-                          "chunk",
-                          "toString",
-                          [
-                            "quote",
-                            "utf8"
-                          ]
-                        ],
-                        "split",
+                        "number/add",
+                        "procSeq",
+                        1
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "template",
+                        "k",
                         [
                           "quote",
-                          "\n"
+                          "-"
+                        ],
+                        "procSeq"
+                      ]
+                    ]
+                  ]
+                ],
+                "procs": "procs",
+                "repoRoot": "repoRoot",
+                "reportSubagent": [
+                  "lambda",
+                  [
+                    [
+                      "id",
+                      "string"
+                    ],
+                    [
+                      "st",
+                      "\"completed\" | \"error\" | \"inferring\""
+                    ],
+                    [
+                      "lbl",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "osc7501",
+                    "reportSubagent",
+                    "id",
+                    "st",
+                    "lbl"
+                  ]
+                ],
+                "setLatestSnap": [
+                  "lambda",
+                  [
+                    [
+                      "s",
+                      "OpsSnapshot"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "latestSnap",
+                    "s"
+                  ]
+                ],
+                "snapshotProcs": "snapshotProcs",
+                "sseClients": "sseClients"
+              },
+              "kind",
+              "args"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "startSelfEval",
+          [
+            "lambda",
+            [
+              [
+                "withToast",
+                "boolean"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "selfEvalInFlight",
+                true
+              ],
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      "runOpsSelfEvalCycle",
+                      "repoRoot",
+                      "storePath"
+                    ],
+                    "then",
+                    [
+                      "ts/async-lambda",
+                      [
+                        [
+                          "ev",
+                          "OpsSelfEvalEntry"
                         ]
                       ],
                       [
                         "if",
                         [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            [
-                              ".call",
-                              "line",
-                              "trim"
-                            ],
-                            "length"
-                          ],
-                          0
+                          "not",
+                          "closed"
                         ],
                         [
                           "block",
                           [
-                            ".call",
+                            "define",
+                            "nextAuto",
                             [
-                              ".",
-                              "rec",
-                              "logLines"
-                            ],
-                            "push",
-                            "line"
-                          ],
-                          [
-                            "if",
-                            [
-                              "number/greaterThan",
+                              "object/spread",
                               [
                                 ".",
-                                [
-                                  ".",
-                                  "rec",
-                                  "logLines"
+                                "uiState",
+                                "autonomy"
+                              ],
+                              {
+                                "lastSelfEvalAtMs": [
+                                  ".call",
+                                  [
+                                    "global",
+                                    "Date"
+                                  ],
+                                  "now"
                                 ],
-                                "length"
-                              ],
-                              80
-                            ],
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "rec",
-                                "logLines"
-                              ],
-                              "shift"
+                                "lastSelfEvalHeadSha": [
+                                  ".",
+                                  "ev",
+                                  "headSha"
+                                ]
+                              }
                             ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "sseClients",
-                          "size"
-                        ],
-                        0
-                      ],
-                      [
-                        "ts/call",
-                        "scheduleLogBroadcast"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  [
-                    ".",
-                    "child",
-                    "stdout"
-                  ],
-                  [
-                    "null"
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    "child",
-                    "stdout"
-                  ],
-                  "on",
-                  [
-                    "quote",
-                    "data"
-                  ],
-                  "appendChunk"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  [
-                    ".",
-                    "child",
-                    "stderr"
-                  ],
-                  [
-                    "null"
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    "child",
-                    "stderr"
-                  ],
-                  "on",
-                  [
-                    "quote",
-                    "data"
-                  ],
-                  "appendChunk"
-                ]
-              ],
-              [
-                ".call",
-                "child",
-                "on",
-                [
-                  "quote",
-                  "close"
-                ],
-                [
-                  "lambda",
-                  [
-                    [
-                      "code",
-                      "number | null"
-                    ]
-                  ],
-                  [
-                    "begin",
-                    [
-                      "if",
-                      [
-                        "!=",
-                        "chunkTimer",
-                        [
-                          "null"
-                        ]
-                      ],
-                      [
-                        "block",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "clearTimeout"
-                          ],
-                          "chunkTimer"
-                        ],
-                        [
-                          "set!",
-                          "chunkTimer",
-                          [
-                            "null"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      [
-                        ".",
-                        "rec",
-                        "child"
-                      ],
-                      [
-                        "null"
-                      ]
-                    ],
-                    [
-                      "set!",
-                      [
-                        ".",
-                        "rec",
-                        "exitCode"
-                      ],
-                      "code"
-                    ],
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "rec",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "running"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        [
-                          ".",
-                          "rec",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "exited"
-                        ]
-                      ]
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "rec",
-                        "logLines"
-                      ],
-                      "push",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "[exited code="
-                        ],
-                        [
-                          "??",
-                          "code",
-                          -1
-                        ],
-                        [
-                          "quote",
-                          "]"
-                        ]
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "osc7501",
-                      "reportSubagent",
-                      "id",
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            "code",
-                            0
                           ],
                           [
-                            "quote",
-                            "completed"
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "quote",
-                            "error"
-                          ]
-                        ]
-                      ],
-                      "cmdText"
-                    ],
-                    [
-                      ".call",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ],
-                      "then",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "s",
-                            "OpsSnapshot"
-                          ]
-                        ],
-                        [
-                          "begin",
+                            "set!",
+                            "uiState",
+                            [
+                              "if",
+                              "withToast",
+                              [
+                                "object/spread",
+                                "uiState",
+                                {
+                                  "autonomy": "nextAuto",
+                                  "toast": [
+                                    "formatOpsSelfEvalToast",
+                                    "ev"
+                                  ]
+                                }
+                              ],
+                              [
+                                "object/spread",
+                                "uiState",
+                                {
+                                  "autonomy": "nextAuto"
+                                }
+                              ]
+                            ]
+                          ],
                           [
                             "set!",
                             "latestSnap",
-                            "s"
+                            [
+                              "ts/await",
+                              [
+                                "ts/call",
+                                "buildCurrentSnapshot"
+                              ]
+                            ]
                           ],
                           [
                             "ts/call",
@@ -1710,12 +1503,26 @@
                         ]
                       ]
                     ]
+                  ],
+                  "catch",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                "finally",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "set!",
+                    "selfEvalInFlight",
+                    false
                   ]
                 ]
-              ],
-              [
-                "return",
-                "rec"
               ]
             ]
           ]
@@ -1788,36 +1595,512 @@
                   ]
                 ]
               ],
-              ["define", "viewRes", ["applyOpsViewAction", "uiState", "type", "action", "value"]],
               [
                 "if",
-                ["!=", "viewRes", ["undefined"]],
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "take-conductor"
+                  ]
+                ],
                 [
                   "block",
-                  ["set!", "uiState", [".", "viewRes", "uiState"]],
-                  ["return", [".", "viewRes", "message"]]
+                  [
+                    "set!",
+                    "passiveMirrorMode",
+                    false
+                  ],
+                  [
+                    "set!",
+                    "conductorStatus",
+                    [
+                      "tryAcquireOrRenewOpsConductor",
+                      "repoRoot",
+                      "storePath",
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "pid"
+                      ],
+                      "boundPort",
+                      true
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "latestSnap",
+                    [
+                      "object/spread",
+                      "latestSnap",
+                      {
+                        "conductor": "conductorStatus"
+                      }
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Acquired active Mission Control conductor lease"
+                    ]
+                  ]
                 ]
               ],
               [
                 "if",
-                ["=", "type", ["quote", "take-conductor"]],
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "run-self-eval"
+                  ]
+                ],
                 [
                   "block",
-                  ["set!", "passiveMirrorMode", false],
-                  ["set!", "conductorStatus", ["tryAcquireOrRenewOpsConductor", "repoRoot", "storePath", [".", ["global", "process"], "pid"], "boundPort", true]],
-                  ["set!", "latestSnap", ["object/spread", "latestSnap", { "conductor": "conductorStatus" }]],
-                  ["return", ["quote", "Acquired active Mission Control conductor lease"]]
+                  [
+                    "if",
+                    "selfEvalInFlight",
+                    [
+                      "return",
+                      [
+                        "quote",
+                        "Self-improvement evaluation is already running"
+                      ]
+                    ]
+                  ],
+                  [
+                    "ts/call",
+                    "startSelfEval",
+                    true
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Started self-improvement evaluation cycle (quality + proc-eval)"
+                    ]
+                  ]
                 ]
               ],
               [
                 "if",
-                ["=", "type", ["quote", "run-self-eval"]],
                 [
-                  "block",
-                  ["if", "selfEvalInFlight", ["return", ["quote", "Self-improvement evaluation is already running"]]],
-                  ["set!", "selfEvalInFlight", true],
-                  [".call", [".call", [".call", ["runOpsSelfEvalCycle", "repoRoot", "storePath"], "then", ["ts/async-lambda", [["ev", "OpsSelfEvalEntry"]], ["if", ["not", "closed"], ["block", ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "lastSelfEvalAtMs": [".call", ["global", "Date"], "now"], "lastSelfEvalHeadSha": [".", "ev", "headSha"] }], "toast": { "message": ["if", [".", "ev", "regressionDetected"], ["template", ["quote", "Self-eval regression detected: "], [".", "ev", "regressionSummary"]], ["template", ["quote", "Self-eval healthy: quality="], [".call", [".", "ev", "healthPct"], "toFixed", 1], ["quote", "% proc="], [".call", [".", "ev", "procPassPct"], "toFixed", 1], ["quote", "%"]]], "tone": ["if", [".", "ev", "regressionDetected"], ["quote", "warn"], ["quote", "ok"]] } }]], ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]], ["ts/call", "broadcastUi"]]]]], "catch", ["lambda", [], ["undefined"]]], "finally", ["lambda", [], ["set!", "selfEvalInFlight", false]]],
-                  ["return", ["quote", "Started self-improvement evaluation cycle (quality + proc-eval)"]]
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "set-tab"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "nextTab",
+                    [
+                      "as",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "??",
+                            [
+                              "index",
+                              "action",
+                              [
+                                "quote",
+                                "tab"
+                              ]
+                            ],
+                            "value"
+                          ],
+                          [
+                            "quote",
+                            "overview"
+                          ]
+                        ]
+                      ],
+                      "OpsUiState[\"activeTab\"]"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "keepToast",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "uiState",
+                            "toast"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "uiState",
+                              "toast"
+                            ],
+                            "tone"
+                          ],
+                          [
+                            "quote",
+                            "error"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".",
+                        "uiState",
+                        "toast"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "activeTab": "nextTab",
+                        "toast": "keepToast"
+                      }
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Switched view"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "update-draft"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "field",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "action",
+                          [
+                            "quote",
+                            "field"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "nextDrafts",
+                    [
+                      "as",
+                      [
+                        "object/spread",
+                        [
+                          ".",
+                          "uiState",
+                          "drafts"
+                        ],
+                        {}
+                      ],
+                      "Record<string, unknown>"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    [
+                      "index",
+                      "nextDrafts",
+                      "field"
+                    ],
+                    "value"
+                  ],
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "drafts": [
+                          "as",
+                          [
+                            "as",
+                            "nextDrafts",
+                            "unknown"
+                          ],
+                          "OpsUiState[\"drafts\"]"
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Updated draft"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "select-research-run"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "nextRunId",
+                    [
+                      ".call",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "action",
+                            [
+                              "quote",
+                              "runId"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ],
+                      "trim"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "activeTab": [
+                          "quote",
+                          "researchers"
+                        ],
+                        "selectedResearchRunId": [
+                          "if",
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "nextRunId",
+                              "length"
+                            ],
+                            0
+                          ],
+                          "nextRunId",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "nextRunId",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "quote",
+                        "Opened autonomous research report"
+                      ],
+                      [
+                        "quote",
+                        "Closed research report"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "select-run"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "activeTab": [
+                          "quote",
+                          "workers"
+                        ],
+                        "selectedRunId": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "action",
+                              [
+                                "quote",
+                                "runId"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Selected run report"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "select-live-worker"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "activeTab": [
+                          "quote",
+                          "workers"
+                        ],
+                        "selectedLiveWorkerId": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "action",
+                              [
+                                "quote",
+                                "workerKey"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Opened live worker log"
+                    ]
+                  ]
                 ]
               ],
               [
@@ -2301,6 +2584,63 @@
                   "type",
                   [
                     "quote",
+                    "select-process"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "activeTab": [
+                          "quote",
+                          "workers"
+                        ],
+                        "selectedProcessId": [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "action",
+                              [
+                                "quote",
+                                "processId"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Opened process log"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
                     "clear-toast"
                   ]
                 ],
@@ -2558,146 +2898,84 @@
                   ]
                 ]
               ],
-              ["define", "dataRes", ["ts/await", ["runOpsDataAction", "repoRoot", "storePath", "uiState", "type", "action"]]],
               [
-                "if",
-                ["!=", "dataRes", ["undefined"]],
+                "define",
+                "qiRes",
                 [
-                  "block",
-                  ["set!", "uiState", [".", "dataRes", "uiState"]],
-                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", [".", "dataRes", "message"]]
+                  "ts/await",
+                  [
+                    "runOpsQueueAndInboxActions",
+                    {
+                      "drafts": [
+                        ".",
+                        "uiState",
+                        "drafts"
+                      ],
+                      "repoRoot": "repoRoot",
+                      "storePath": "storePath"
+                    },
+                    "type",
+                    "action"
+                  ]
                 ]
               ],
               [
                 "if",
                 [
-                  "=",
-                  "type",
+                  "!=",
+                  "qiRes",
                   [
-                    "quote",
-                    "autofill-inbox-url"
+                    "undefined"
                   ]
                 ],
                 [
                   "block",
                   [
-                    "define",
-                    "d",
-                    [
-                      ".",
-                      "uiState",
-                      "drafts"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rawUrl",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "d",
-                        "inboxUrl"
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
                     "if",
                     [
-                      "not",
+                      "!=",
                       [
-                        "validateInboxUrl",
-                        "rawUrl"
+                        ".",
+                        "qiRes",
+                        "drafts"
+                      ],
+                      [
+                        "undefined"
                       ]
                     ],
                     [
-                      "throw",
+                      "set!",
+                      "uiState",
                       [
-                        "new",
-                        "Error",
-                        [
-                          "quote",
-                          "Enter a valid http:// or https:// URL before auto-filling metadata."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "meta",
-                    [
-                      "ts/await",
-                      [
-                        "hydrateResearchLeadMetadata",
-                        "rawUrl",
-                        [
-                          "quote",
-                          ""
-                        ],
-                        [
-                          ".",
-                          "d",
-                          "inboxDomain"
-                        ],
-                        [
-                          ".",
-                          "d",
-                          "inboxLevel"
-                        ]
+                        "object/spread",
+                        "uiState",
+                        {
+                          "drafts": [
+                            ".",
+                            "qiRes",
+                            "drafts"
+                          ]
+                        }
                       ]
                     ]
                   ],
                   [
                     "set!",
-                    "uiState",
+                    "latestSnap",
                     [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "drafts": [
-                          "object/spread",
-                          "d",
-                          {
-                            "inboxDomain": [
-                              ".",
-                              "meta",
-                              "domain"
-                            ],
-                            "inboxLevel": [
-                              ".",
-                              "meta",
-                              "level"
-                            ],
-                            "inboxTitle": [
-                              ".",
-                              "meta",
-                              "title"
-                            ],
-                            "inboxUrl": [
-                              ".",
-                              "meta",
-                              "url"
-                            ]
-                          }
-                        ]
-                      }
+                      "ts/await",
+                      [
+                        "ts/call",
+                        "buildCurrentSnapshot"
+                      ]
                     ]
                   ],
                   [
                     "return",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "Auto-filled metadata: "
-                      ],
-                      [
-                        ".",
-                        "meta",
-                        "title"
-                      ]
+                      ".",
+                      "qiRes",
+                      "message"
                     ]
                   ]
                 ]
@@ -4527,620 +4805,89 @@
                     ]
                   ],
                   [
-                    "if",
+                    "ts/await",
                     [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "GET"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/snapshot"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "latestSnap",
-                        [
-                          "ts/await",
-                          [
-                            "ts/call",
-                            "buildCurrentSnapshot"
-                          ]
-                        ]
-                      ],
-                      [
-                        "sendJson",
-                        "res",
-                        200,
-                        "latestSnap",
-                        "corsHeaderOrigin"
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "GET"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/ui"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "reqTab",
-                        [
-                          "??",
-                          [
-                            "parseOpsQueryTab",
-                            "rawUrl"
-                          ],
-                          [
-                            ".",
-                            "uiState",
-                            "activeTab"
-                          ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "latestSnap",
-                        [
-                          "ts/await",
-                          [
-                            "ts/call",
-                            "buildCurrentSnapshot"
-                          ]
-                        ]
-                      ],
-                      [
-                        "sendJson",
-                        "res",
-                        200,
-                        {
-                          "activeTab": "reqTab",
-                          "rev": "rev",
-                          "tree": [
-                            "ts/call",
-                            "renderForTab",
-                            "reqTab"
-                          ]
-                        },
-                        "corsHeaderOrigin"
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "GET"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/events"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "clientTab",
-                        [
-                          "??",
-                          [
-                            "parseOpsQueryTab",
-                            "rawUrl"
-                          ],
-                          [
-                            ".",
-                            "uiState",
-                            "activeTab"
-                          ]
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "sseClients",
-                        "set",
-                        "res",
-                        "clientTab"
-                      ],
-                      [
-                        "writeOpsSseHandshake",
-                        "res",
-                        "clientTab",
-                        "rev",
-                        [
-                          "ts/call",
-                          "renderForTab",
-                          "clientTab"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "req",
-                        "on",
-                        [
-                          "quote",
-                          "close"
-                        ],
-                        [
+                      "handleOpsHttpApiRoute",
+                      {
+                        "broadcastUi": "broadcastUi",
+                        "buildCurrentSnapshot": "buildCurrentSnapshot",
+                        "getRev": [
                           "lambda",
                           [],
+                          "rev"
+                        ],
+                        "getUiState": [
+                          "lambda",
+                          [],
+                          "uiState"
+                        ],
+                        "handleAction": "handleAction",
+                        "renderForTab": "renderForTab",
+                        "setLatestSnap": [
+                          "lambda",
                           [
-                            ".call",
-                            "sseClients",
-                            "delete",
-                            "res"
-                          ]
-                        ]
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "POST"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/action"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "if",
-                        [
-                          "!=",
-                          [
-                            "index",
                             [
-                              ".",
-                              "req",
-                              "headers"
-                            ],
-                            [
-                              "quote",
-                              "x-lion-ops"
+                              "s",
+                              "OpsSnapshot"
                             ]
                           ],
                           [
-                            "quote",
-                            "1"
+                            "set!",
+                            "latestSnap",
+                            "s"
                           ]
                         ],
-                        [
-                          "block",
+                        "setToast": [
+                          "lambda",
                           [
-                            "sendJson",
-                            "res",
-                            403,
-                            {
-                              "error": [
-                                "quote",
-                                "Missing X-Lion-Ops: 1 CSRF header."
-                              ]
-                            },
-                            "corsHeaderOrigin"
-                          ],
-                          [
-                            "return"
-                          ]
-                        ]
-                      ],
-                      [
-                        "define",
-                        "queryTab",
-                        [
-                          "parseOpsQueryTab",
-                          "rawUrl"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "rawBody",
-                        [
-                          "ts/await",
-                          [
-                            "readRequestBody",
-                            "req"
-                          ]
-                        ]
-                      ],
-                      [
-                        "define",
-                        "parsed",
-                        [
-                          "as",
-                          [
-                            ".call",
                             [
-                              "global",
-                              "JSON"
-                            ],
-                            "parse",
-                            "rawBody"
-                          ],
-                          "{ readonly action?: Record<string, unknown>; readonly value?: unknown }"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "act",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "parsed",
-                            "action"
-                          ],
-                          {}
-                        ]
-                      ],
-                      [
-                        "define",
-                        "actType",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "act",
-                              [
-                                "quote",
-                                "type"
-                              ]
+                              "m",
+                              "string"
                             ],
                             [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "try",
-                        [
-                          "block",
-                          [
-                            "define",
-                            "msg",
-                            [
-                              "ts/await",
-                              [
-                                "ts/call",
-                                "handleAction",
-                                "act",
-                                [
-                                  ".",
-                                  "parsed",
-                                  "value"
-                                ]
-                              ]
+                              "t",
+                              "\"error\" | \"ok\""
                             ]
                           ],
                           [
-                            "if",
+                            "begin",
                             [
-                              "and",
+                              "set!",
+                              "toastSetAtMs",
                               [
-                                "=",
-                                "actType",
-                                [
-                                  "quote",
-                                  "update-draft"
-                                ]
-                              ],
-                              [
-                                "=",
-                                [
-                                  "index",
-                                  "act",
-                                  [
-                                    "quote",
-                                    "debounce"
-                                  ]
-                                ],
-                                true
-                              ]
-                            ],
-                            [
-                              "block",
-                              [
-                                "sendJson",
-                                "res",
-                                200,
-                                {
-                                  "message": "msg",
-                                  "ok": true,
-                                  "rev": "rev"
-                                },
-                                "corsHeaderOrigin"
-                              ],
-                              [
-                                "return"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "meta",
-                            [
-                              "resolveOpsActionMeta",
-                              "actType",
-                              "queryTab",
-                              [
-                                ".",
-                                "uiState",
-                                "activeTab"
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              ".",
-                              "meta",
-                              "showToast"
-                            ],
-                            [
-                              "block",
-                              [
-                                "set!",
-                                "toastSetAtMs",
-                                [
-                                  ".call",
-                                  [
-                                    "global",
-                                    "Date"
-                                  ],
-                                  "now"
-                                ]
-                              ],
-                              [
-                                "set!",
-                                "uiState",
-                                [
-                                  "object/spread",
-                                  "uiState",
-                                  {
-                                    "toast": {
-                                      "message": "msg",
-                                      "tone": [
-                                        "quote",
-                                        "ok"
-                                      ]
-                                    }
-                                  }
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "responseTab",
-                            [
-                              ".",
-                              "meta",
-                              "responseTab"
-                            ]
-                          ],
-                          [
-                            "define",
-                            "tree",
-                            [
-                              "if",
-                              [
-                                "=",
-                                "actType",
-                                [
-                                  "quote",
-                                  "set-tab"
-                                ]
-                              ],
-                              [
-                                "ts/call",
-                                "renderForTab",
-                                "responseTab"
-                              ],
-                              [
-                                "ts/call",
-                                "broadcastUi",
-                                "responseTab"
-                              ]
-                            ]
-                          ],
-                          [
-                            "sendJson",
-                            "res",
-                            200,
-                            {
-                              "activeTab": "responseTab",
-                              "message": "msg",
-                              "ok": true,
-                              "rev": "rev",
-                              "tree": "tree"
-                            },
-                            "corsHeaderOrigin"
-                          ]
-                        ],
-                        "actErr",
-                        [
-                          "block",
-                          [
-                            "define",
-                            "errText",
-                            [
-                              "if",
-                              [
-                                "instanceof",
-                                "actErr",
-                                "Error"
-                              ],
-                              [
-                                ".",
-                                "actErr",
-                                "message"
-                              ],
-                              [
-                                "ts/call",
+                                ".call",
                                 [
                                   "global",
-                                  "String"
+                                  "Date"
                                 ],
-                                "actErr"
+                                "now"
                               ]
-                            ]
-                          ],
-                          [
-                            "set!",
-                            "toastSetAtMs",
+                            ],
                             [
-                              ".call",
-                              [
-                                "global",
-                                "Date"
-                              ],
-                              "now"
-                            ]
-                          ],
-                          [
-                            "set!",
-                            "uiState",
-                            [
-                              "object/spread",
+                              "set!",
                               "uiState",
-                              {
-                                "toast": {
-                                  "message": "errText",
-                                  "tone": [
-                                    "quote",
-                                    "error"
-                                  ]
-                                }
-                              }
-                            ]
-                          ],
-                          [
-                            "define",
-                            "errTab",
-                            [
-                              "??",
-                              "queryTab",
                               [
-                                ".",
+                                "object/spread",
                                 "uiState",
-                                "activeTab"
+                                {
+                                  "toast": {
+                                    "message": "m",
+                                    "tone": "t"
+                                  }
+                                }
                               ]
                             ]
-                          ],
-                          [
-                            "define",
-                            "tree",
-                            [
-                              "ts/call",
-                              "broadcastUi",
-                              "errTab"
-                            ]
-                          ],
-                          [
-                            "sendJson",
-                            "res",
-                            400,
-                            {
-                              "activeTab": "errTab",
-                              "error": "errText",
-                              "ok": false,
-                              "rev": "rev",
-                              "tree": "tree"
-                            },
-                            "corsHeaderOrigin"
                           ]
-                        ]
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "sendJson",
-                    "res",
-                    404,
-                    {
-                      "error": [
-                        "template",
-                        [
-                          "quote",
-                          "Not found: "
                         ],
-                        "pathOnly"
-                      ]
-                    },
-                    "corsHeaderOrigin"
+                        "sseClients": "sseClients"
+                      },
+                      "req",
+                      "res",
+                      "rawUrl",
+                      "pathOnly",
+                      "reqMethod",
+                      "corsHeaderOrigin"
+                    ]
                   ]
                 ],
                 "reqErr",
@@ -5889,21 +5636,351 @@
             [],
             [
               "begin",
-              ["for-of", "b", ["??", [".", [".", "latestSnap", "branches"], "workerBranchDetails"], ["array/make"]], ["if", ["and", ["=", [".", "b", "status"], ["quote", "orphan"]], ["=", [".", "b", "ahead"], 0]], ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-d"], [".", "b", "branch"]]]]],
-              ["define", "autoCfg", [".", "uiState", "autonomy"]],
-              ["if", ["not", [".", "autoCfg", "autoLandBranches"]], ["return", false]],
-              ["define", "queuedCount", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", "OpsSnapshot[\"mergeItems\"][number]"]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
-              ["define", "runningMerge", ["number/add", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"], ["if", ["isExternalMergeQueueLockActive", "repoRoot", "storePath"], 1, 0]]],
-              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
-              ["define", "cooldownMs", 30000],
-              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoLandAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoLandAtMs"]]]],
-              ["if", ["not", ["shouldAutoLandMergeQueue", [".", "autoCfg", "autoLandBranches"], "queuedCount", "runningMerge", "elapsedMs", "cooldownMs"]], ["return", false]],
-              ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"], ["quote", "--auto-resolve-conflicts"]]],
-              ["if", [".", "autoCfg", "autoPushMain"], [".call", "mqArgs", "push", ["quote", "--auto-push"]]],
-              ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-              ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
-              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
-              ["return", true]
+              [
+                "for-of",
+                "b",
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "latestSnap",
+                      "branches"
+                    ],
+                    "workerBranchDetails"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "b",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "orphan"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "b",
+                        "ahead"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "gitExec",
+                    "repoRoot",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        "-d"
+                      ],
+                      [
+                        ".",
+                        "b",
+                        "branch"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "autoCfg",
+                [
+                  ".",
+                  "uiState",
+                  "autonomy"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "autoCfg",
+                    "autoLandBranches"
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "define",
+                "queuedCount",
+                [
+                  ".",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "latestSnap",
+                      "mergeItems"
+                    ],
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "m",
+                          "OpsSnapshot[\"mergeItems\"][number]"
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "m",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          "queued"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "runningMerge",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "procs",
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "p",
+                            "ManagedProcRecord"
+                          ]
+                        ],
+                        [
+                          "and",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "p",
+                              "status"
+                            ],
+                            [
+                              "quote",
+                              "running"
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "p",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "merge-queue"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "length"
+                  ],
+                  [
+                    "if",
+                    [
+                      "isExternalMergeQueueLockActive",
+                      "repoRoot",
+                      "storePath"
+                    ],
+                    1,
+                    0
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "nowMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
+              [
+                "define",
+                "cooldownMs",
+                30000
+              ],
+              [
+                "define",
+                "elapsedMs",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastAutoLandAtMs"
+                    ],
+                    0
+                  ],
+                  "cooldownMs",
+                  [
+                    "number/subtract",
+                    "nowMs",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastAutoLandAtMs"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "shouldAutoLandMergeQueue",
+                    [
+                      ".",
+                      "autoCfg",
+                      "autoLandBranches"
+                    ],
+                    "queuedCount",
+                    "runningMerge",
+                    "elapsedMs",
+                    "cooldownMs"
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "define",
+                "mqArgs",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "run"
+                  ],
+                  [
+                    "quote",
+                    "merge-queue"
+                  ],
+                  [
+                    "quote",
+                    "--drain-all"
+                  ],
+                  [
+                    "quote",
+                    "--auto-resolve-conflicts"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".",
+                  "autoCfg",
+                  "autoPushMain"
+                ],
+                [
+                  ".call",
+                  "mqArgs",
+                  "push",
+                  [
+                    "quote",
+                    "--auto-push"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "storePath",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  "mqArgs",
+                  "push",
+                  [
+                    "quote",
+                    "--store"
+                  ],
+                  "storePath"
+                ]
+              ],
+              [
+                "ts/call",
+                "spawnManaged",
+                [
+                  "quote",
+                  "merge-queue"
+                ],
+                "mqArgs"
+              ],
+              [
+                "set!",
+                "uiState",
+                [
+                  "object/spread",
+                  "uiState",
+                  {
+                    "autonomy": [
+                      "object/spread",
+                      "autoCfg",
+                      {
+                        "lastAutoLandAtMs": "nowMs"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              [
+                "return",
+                true
+              ]
             ]
           ]
         ],
@@ -6226,8 +6303,47 @@
                   true
                 ]
               ],
-              ["set!", "conductorStatus", ["if", "passiveMirrorMode", ["readOpsConductorStatus", "repoRoot", "storePath"], ["tryAcquireOrRenewOpsConductor", "repoRoot", "storePath", [".", ["global", "process"], "pid"], "boundPort", false]]],
-              ["define", "isActiveConductor", ["shouldRunConductorAutonomy", [".", "conductorStatus", "isConductor"], "passiveMirrorMode"]],
+              [
+                "set!",
+                "conductorStatus",
+                [
+                  "if",
+                  "passiveMirrorMode",
+                  [
+                    "readOpsConductorStatus",
+                    "repoRoot",
+                    "storePath"
+                  ],
+                  [
+                    "tryAcquireOrRenewOpsConductor",
+                    "repoRoot",
+                    "storePath",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "pid"
+                    ],
+                    "boundPort",
+                    false
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "isActiveConductor",
+                [
+                  "shouldRunConductorAutonomy",
+                  [
+                    ".",
+                    "conductorStatus",
+                    "isConductor"
+                  ],
+                  "passiveMirrorMode"
+                ]
+              ],
               [
                 "if",
                 "isActiveConductor",
@@ -6235,44 +6351,346 @@
                   "block",
                   [
                     "if",
-                    ["not", [".call", "procs", "some", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]]],
-                    ["try", ["ts/await", ["reconcileMergeQueueInRepo", "repoRoot", "storePath", ["quote", "main"]]], "recErr", ["undefined"]]
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "procs",
+                        "some",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "p",
+                              "ManagedProcRecord"
+                            ]
+                          ],
+                          [
+                            "and",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "p",
+                                "status"
+                              ],
+                              [
+                                "quote",
+                                "running"
+                              ]
+                            ],
+                            [
+                              "=",
+                              [
+                                ".",
+                                "p",
+                                "kind"
+                              ],
+                              [
+                                "quote",
+                                "merge-queue"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "try",
+                      [
+                        "ts/await",
+                        [
+                          "reconcileMergeQueueInRepo",
+                          "repoRoot",
+                          "storePath",
+                          [
+                            "quote",
+                            "main"
+                          ]
+                        ]
+                      ],
+                      "recErr",
+                      [
+                        "undefined"
+                      ]
+                    ]
                   ],
-                  ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
-                  ["if", ["ts/call", "maybeAutoDrainWorkers"], ["set!", "uiDirty", true]],
-                  ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
-                  ["define", "evAuto", [".", "uiState", "autonomy"]],
-                  ["define", "evIvMin", ["??", [".", "evAuto", "selfEvalIntervalMin"], 60]],
-                  ["define", "curHead", [".", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]]], "stdout"]],
-                  ["define", "evElapsedMs", ["if", ["=", ["??", [".", "evAuto", "lastSelfEvalAtMs"], 0], 0], 0, ["number/subtract", "tickNowMs", ["??", [".", "evAuto", "lastSelfEvalAtMs"], 0]]]],
                   [
                     "if",
-                    ["and", ["not", "selfEvalInFlight"], ["existsSync", ["join", "repoRoot", ["quote", "package.json"]]], ["shouldRunScheduledSelfEval", "evIvMin", 0, ["and", ["number/greaterThan", [".", "curHead", "length"], 0], ["!=", "curHead", ["??", [".", "evAuto", "lastSelfEvalHeadSha"], ["quote", ""]]]], "evElapsedMs"]],
                     [
-                      "block",
-                      ["set!", "selfEvalInFlight", true],
-                      [".call", [".call", [".call", ["runOpsSelfEvalCycle", "repoRoot", "storePath"], "then", ["ts/async-lambda", [["ev", "OpsSelfEvalEntry"]], ["if", ["not", "closed"], ["block", ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "lastSelfEvalAtMs": [".call", ["global", "Date"], "now"], "lastSelfEvalHeadSha": [".", "ev", "headSha"] }] }]], ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]], ["ts/call", "broadcastUi"]]]]], "catch", ["lambda", [], ["undefined"]]], "finally", ["lambda", [], ["set!", "selfEvalInFlight", false]]]
+                      "ts/call",
+                      "maybeTriggerScheduledResearch"
+                    ],
+                    [
+                      "set!",
+                      "uiDirty",
+                      true
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "ts/call",
+                      "maybeAutoDrainWorkers"
+                    ],
+                    [
+                      "set!",
+                      "uiDirty",
+                      true
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "ts/call",
+                      "maybeAutoLandMergeQueue"
+                    ],
+                    [
+                      "set!",
+                      "uiDirty",
+                      true
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "shouldLaunchOpsScheduledSelfEval",
+                      "repoRoot",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "uiState",
+                          "autonomy"
+                        ],
+                        "selfEvalIntervalMin"
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "uiState",
+                          "autonomy"
+                        ],
+                        "lastSelfEvalAtMs"
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "uiState",
+                          "autonomy"
+                        ],
+                        "lastSelfEvalHeadSha"
+                      ],
+                      "tickNowMs",
+                      "selfEvalInFlight"
+                    ],
+                    [
+                      "ts/call",
+                      "startSelfEval",
+                      false
                     ]
                   ]
                 ]
               ],
-              ["define", "runningProcs", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["=", [".", "p", "status"], ["quote", "running"]]]], "length"]],
-              ["define", "hrCheck", ["evaluateOpsHotReloadTick", "repoRoot", "bootFingerprint", "bootHeadSha", "runningProcs", [".", [".", "uiState", "autonomy"], "autoUpgradeOnCodeChange"], ["=", [".", "options", "exitOnHotReload"], true]]],
+              [
+                "define",
+                "runningProcs",
+                [
+                  ".",
+                  [
+                    ".call",
+                    "procs",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "p",
+                          "ManagedProcRecord"
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "p",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          "running"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "hrCheck",
+                [
+                  "evaluateOpsHotReloadTick",
+                  "repoRoot",
+                  "bootFingerprint",
+                  "bootHeadSha",
+                  "runningProcs",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "uiState",
+                      "autonomy"
+                    ],
+                    "autoUpgradeOnCodeChange"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "exitOnHotReload"
+                    ],
+                    true
+                  ]
+                ]
+              ],
               [
                 "if",
-                [".", "hrCheck", "shouldReload"],
+                [
+                  ".",
+                  "hrCheck",
+                  "shouldReload"
+                ],
                 [
                   "block",
-                  ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "uiState", "autonomy"]]],
-                  ["set!", "preserveTokenOnClose", true],
-                  [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[ops] Host code upgrade detected — hot-reloading cleanly...\n"]],
-                  ["if", ["!=", "closeServerRef", ["undefined"]], ["ts/await", ["ts/call", "closeServerRef"]]],
-                  [".call", ["global", "process"], "exit", "HOT_RELOAD_EXIT_CODE"]
+                  [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "stateFilePath",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "savePersistedOpsAutonomy",
+                      "stateFilePath",
+                      [
+                        ".",
+                        "uiState",
+                        "autonomy"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "preserveTokenOnClose",
+                    true
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "stderr"
+                    ],
+                    "write",
+                    [
+                      "quote",
+                      "[ops] Host code upgrade detected — hot-reloading cleanly...\n"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "closeServerRef",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        "ts/call",
+                        "closeServerRef"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "exit",
+                    "HOT_RELOAD_EXIT_CODE"
+                  ]
                 ],
                 [
                   "if",
-                  ["and", [".", "hrCheck", "codeChanged"], ["=", [".", "options", "exitOnHotReload"], true], [".", [".", "uiState", "autonomy"], "autoUpgradeOnCodeChange"]],
-                  ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": ["template", ["quote", "Code upgrade ready — waiting for "], "runningProcs", ["quote", " active run(s) to finish before seamless reload"]], "tone": ["quote", "warn"] } }]]
+                  [
+                    "and",
+                    [
+                      ".",
+                      "hrCheck",
+                      "codeChanged"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "options",
+                        "exitOnHotReload"
+                      ],
+                      true
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "uiState",
+                        "autonomy"
+                      ],
+                      "autoUpgradeOnCodeChange"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "toast": {
+                          "message": [
+                            "template",
+                            [
+                              "quote",
+                              "Code upgrade ready — waiting for "
+                            ],
+                            "runningProcs",
+                            [
+                              "quote",
+                              " active run(s) to finish before seamless reload"
+                            ]
+                          ],
+                          "tone": [
+                            "quote",
+                            "warn"
+                          ]
+                        }
+                      }
+                    ]
+                  ]
                 ]
               ],
               [
@@ -6685,8 +7103,45 @@
           "boundPort",
           "actualPort"
         ],
-        ["set!", "conductorStatus", ["if", "passiveMirrorMode", ["readOpsConductorStatus", "repoRoot", "storePath"], ["tryAcquireOrRenewOpsConductor", "repoRoot", "storePath", [".", ["global", "process"], "pid"], "actualPort", false]]],
-        ["set!", "latestSnap", ["object/spread", "latestSnap", { "conductor": "conductorStatus" }]],
+        [
+          "set!",
+          "conductorStatus",
+          [
+            "if",
+            "passiveMirrorMode",
+            [
+              "readOpsConductorStatus",
+              "repoRoot",
+              "storePath"
+            ],
+            [
+              "tryAcquireOrRenewOpsConductor",
+              "repoRoot",
+              "storePath",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "pid"
+              ],
+              "actualPort",
+              false
+            ]
+          ]
+        ],
+        [
+          "set!",
+          "latestSnap",
+          [
+            "object/spread",
+            "latestSnap",
+            {
+              "conductor": "conductorStatus"
+            }
+          ]
+        ],
         [
           "define",
           "defaultTokenPath",
@@ -7050,7 +7505,26 @@
                 "closed",
                 true
               ],
-              ["if", ["not", "passiveMirrorMode"], ["releaseOpsConductorLease", "repoRoot", "storePath", [".", ["global", "process"], "pid"]]],
+              [
+                "if",
+                [
+                  "not",
+                  "passiveMirrorMode"
+                ],
+                [
+                  "releaseOpsConductorLease",
+                  "repoRoot",
+                  "storePath",
+                  [
+                    ".",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "pid"
+                  ]
+                ]
+              ],
               [
                 "if",
                 [

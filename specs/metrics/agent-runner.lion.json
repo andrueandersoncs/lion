@@ -700,6 +700,14 @@
                         "tName",
                         [
                           "quote",
+                          "multi-edit"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
                           "write-file"
                         ]
                       ]

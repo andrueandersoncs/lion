@@ -692,8 +692,11 @@ const walkSetPropForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>
 };
 
 const walkNullishCoalesceForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
-  if (expr.length > 2) {
-    checkBareNullishLiteral(expr[2], ctx);
+  if (expr.length < 3) {
+    ctx.errors.push(`${ctx.where}: "??" requires at least 2 operands, got ${expr.length - 1}.`);
+  }
+  for (let i = 2; i < expr.length; i += 1) {
+    checkBareNullishLiteral(expr[i], ctx);
   }
   walkSlice(expr, 1, shadowed, ctx, false);
 };

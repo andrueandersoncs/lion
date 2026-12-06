@@ -946,8 +946,16 @@ const compileInteropCall = (
   switch (head) {
     case "as":
       return `(${compileExpr(args[0], env)} as ${String(args[1])})`;
-    case "??":
-      return `(${compileExpr(args[0], env)} ?? ${compileExpr(args[1], env)})`;
+    case "??": {
+      if (args.length < 2) {
+        throw new Error(`"??" takes at least 2 arguments, got ${args.length}`);
+      }
+      let acc = compileExpr(args[0], env);
+      for (let i = 1; i < args.length; i += 1) {
+        acc = `(${acc} ?? ${compileExpr(args[i], env)})`;
+      }
+      return acc;
+    }
     case "in-op":
       return `(${compileExpr(args[0], env)} in ${compileExpr(args[1], env)})`;
     case "instanceof":

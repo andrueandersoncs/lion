@@ -8842,20 +8842,64 @@
         [
           "if",
           [
-            "number/greaterThan",
+            "number/lessThan",
             [
               ".",
               "expr",
               "length"
             ],
-            2
+            3
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "ctx",
+              "errors"
+            ],
+            "push",
+            [
+              "template",
+              [
+                ".",
+                "ctx",
+                "where"
+              ],
+              [
+                "quote",
+                ": \"??\" requires at least 2 operands, got "
+              ],
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                1
+              ],
+              [
+                "quote",
+                "."
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          2,
+          [
+            ".",
+            "expr",
+            "length"
           ],
           [
             "checkBareNullishLiteral",
             [
               "index",
               "expr",
-              2
+              "i"
             ],
             "ctx"
           ]

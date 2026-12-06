@@ -10,7 +10,7 @@ import type { AgentBoardAdapter } from "./board.ts";
 import { createSqliteSharedBoard } from "./board-sqlite.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
 import { computeBlockedToolsForFork } from "./meta-optimize.ts";
-import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, CLAUDE_CLI_DEFAULT_MODEL_ID, CLAUDE_CLI_DEFAULT_PRICING, createAgyModelAdapter, createClaudeCliModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
+import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
 import { type AgentModelPricing, createAgentHost, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 
 export interface LionAgentWorktreeTaskOptions {
@@ -20,7 +20,6 @@ export interface LionAgentWorktreeTaskOptions {
   readonly blockedTools?: readonly string[] | undefined;
   readonly board?: AgentBoardAdapter | undefined;
   readonly boardStorePath?: string | undefined;
-  readonly claudeBin?: string | undefined;
   readonly cwd: string;
   readonly effort?: string | undefined;
   readonly enableShellExec?: boolean | undefined;
@@ -31,7 +30,7 @@ export interface LionAgentWorktreeTaskOptions {
   readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
   readonly pricingPerMillionTokens?: AgentModelPricing | undefined;
   readonly prompt: string;
-  readonly provider?: "agy" | "claude" | "fireworks" | "subq" | undefined;
+  readonly provider?: "agy" | "fireworks" | "subq" | undefined;
   readonly quarantined?: boolean | undefined;
   readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly shell?: ShellAdapter | undefined;
@@ -51,7 +50,7 @@ export interface LionAgentWorktreeTaskResult {
   readonly turns: number;
 }
 
-const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions, costTracker: { totalCostUsd: number }): { readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined } => {
+const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined } => {
   if (options.modelAdapter !== undefined) {
     return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
   }
@@ -63,11 +62,6 @@ const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions, costT
   if (prov === "fireworks") {
     return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...(options.modelId !== undefined ? { "modelId": options.modelId } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": options.pricingPerMillionTokens };
   }
-  if (prov === "claude") {
-    return { "model": createClaudeCliModelAdapter({ ...(options.claudeBin !== undefined ? { "claudeBin": options.claudeBin } : {}), "cwd": options.cwd, "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? CLAUDE_CLI_DEFAULT_MODEL_ID, "onCost": (usd: number) => {
-  costTracker.totalCostUsd = costTracker.totalCostUsd + usd;
-}, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": (options.pricingPerMillionTokens ?? CLAUDE_CLI_DEFAULT_PRICING) };
-  }
   return { "model": createAgyModelAdapter({ ...(options.agyBin !== undefined ? { "agyBin": options.agyBin } : {}), "cwd": options.cwd, ...(options.effort !== undefined ? { "effort": options.effort } : {}), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
 };
 
@@ -76,8 +70,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const maxTurns = Math.max(1, Math.min(60, Math.floor((options.maxTurns ?? 20))));
   const maxBudgetUsd = Math.max(0.05, Math.min(25, (options.maxBudgetUsd ?? 2)));
   const budgetPool = createBudgetPool({ "maxCalls": (maxTurns * 2), "maxCostUsd": maxBudgetUsd });
-  const costTracker = { "totalCostUsd": 0 };
-  const resolved = resolveDogfoodModelAdapter(options, costTracker);
+  const resolved = resolveDogfoodModelAdapter(options);
   const toolCalls = [] as string[];
   const emitLog = options.onLogChunk;
   const hooks = [{ "name": "dogfood-tool-telemetry", "onEvent": ((ctx: HookContext) => {
@@ -152,7 +145,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   }
   const snap = budgetPool.getSnapshot();
   const tokens = snap.promptTokens + snap.completionTokens + snap.cachedTokens;
-  const costUsd = costTracker.totalCostUsd > 0 ? costTracker.totalCostUsd : snap.usedCostUsd;
+  const costUsd = snap.usedCostUsd;
   const turns = Math.max(1, snap.usedCalls);
   return { atif, "budgetSnapshot": snap, costUsd, ...(errMsg !== undefined ? { "error": errMsg } : {}), finalText, ok, tokens, toolCalls, turns };
 };

@@ -50,7 +50,8 @@
     "StoredToolResultRow": "{\n  readonly call_id: string;\n  readonly content: string;\n  readonly seq: number;\n  readonly status: string;\n  readonly tool: string;\n}",
     "StoredReasoningRow": "{\n  readonly format: string;\n  readonly trace: string;\n  readonly turn_seq: number;\n}",
     "FrozenMemoryEpoch": "{\n  readonly cutoff: number;\n  readonly decisionKeys: ReadonlyMap<string, string>;\n  readonly noteKeys: ReadonlyMap<string, string>;\n  readonly snapshot: AgentMemorySnapshot;\n}",
-    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}"
+    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}",
+    "MultiEditOperation": "{\n  readonly newString: string;\n  readonly oldString: string;\n}"
   },
   "constants": [
     {
@@ -652,6 +653,39 @@
           ]
         ],
         ["return", ["cond", [["=", [".", "allHits", "length"], 0], ["quote", "No matches found."]], ["else", [".call", "allHits", "join", ["quote", "\n"]]]]]
+      ]
+    },
+    {
+      "name": "applyMultiEditOperations",
+      "export": true,
+      "doc": "Atomically applies an ordered list of exact-match replacements to UTF-8 text; validates every edit matches uniquely before returning the updated content so partial edits never occur on error.",
+      "params": [
+        ["contents", "string"],
+        ["edits", "readonly MultiEditOperation[]"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "edits", "length"], 0], ["throw", ["new", "Error", ["quote", "multi-edit requires at least one edit operation."]]]],
+        ["let", "current", "contents", "string"],
+        [
+          "for-range",
+          "ei",
+          0,
+          [".", "edits", "length"],
+          [
+            "block",
+            ["define", "op", ["index", "edits", "ei"]],
+            ["if", ["=", "op", ["undefined"]], ["continue"]],
+            ["define", "oldStr", [".", "op", "oldString"]],
+            ["if", ["=", [".", "oldStr", "length"], 0], ["throw", ["new", "Error", ["template", ["quote", "multi-edit["], "ei", ["quote", "]: oldString must be non-empty."]]]]],
+            ["define", "parts", [".call", "current", "split", "oldStr"]],
+            ["if", ["!=", [".", "parts", "length"], 2], ["throw", ["new", "Error", ["template", ["quote", "multi-edit["], "ei", ["quote", "]: expected exactly 1 match for oldString (found "], ["number/subtract", [".", "parts", "length"], 1], ["quote", ")."]]]]],
+            ["set!", "current", ["template", ["??", ["index", "parts", 0], ["quote", ""]], [".", "op", "newString"], ["??", ["index", "parts", 1], ["quote", ""]]]]
+          ]
+        ],
+        ["return", "current"]
       ]
     },
     {

@@ -1532,6 +1532,131 @@
               ]
             }
           ]
+        ],
+        "multiEdit": [
+          "lambda",
+          [
+            [
+              "path",
+              "string"
+            ],
+            [
+              "edits",
+              "readonly MultiEditOperation[]"
+            ]
+          ],
+          [
+            ".call",
+            "Effect",
+            "try",
+            {
+              "catch": [
+                "lambda",
+                [
+                  [
+                    "err",
+                    "unknown"
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "instanceof",
+                      "err",
+                      "Error"
+                    ],
+                    "err"
+                  ],
+                  [
+                    "else",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "err"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "try": [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "resolved",
+                    [
+                      "resolveConfinedPath",
+                      "rootDir",
+                      "path"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "contents",
+                    [
+                      ".call",
+                      "fs",
+                      "readFileSync",
+                      "resolved",
+                      [
+                        "quote",
+                        "utf8"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "updated",
+                    [
+                      "applyMultiEditOperations",
+                      "contents",
+                      "edits"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "fs",
+                    "writeFileSync",
+                    "resolved",
+                    "updated",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "Applied "
+                      ],
+                      [
+                        ".",
+                        "edits",
+                        "length"
+                      ],
+                      [
+                        "quote",
+                        " edit(s) to "
+                      ],
+                      "path"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ]
         ]
       },
       "export": true,
@@ -7125,6 +7250,216 @@
                             "edit-file"
                           ],
                           "updated"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "multi-edit"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "options",
+                            "workspace"
+                          ],
+                          "multiEdit"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "Error",
+                            [
+                              "quote",
+                              "multi-edit is not supported by the configured WorkspaceAdapter."
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "rawEdits",
+                      [
+                        "if",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          [
+                            ".",
+                            "args",
+                            "edits"
+                          ]
+                        ],
+                        [
+                          "as",
+                          [
+                            ".",
+                            "args",
+                            "edits"
+                          ],
+                          "readonly Record<string, unknown>[]"
+                        ],
+                        [
+                          "as",
+                          [
+                            "array/make"
+                          ],
+                          "readonly Record<string, unknown>[]"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "ops",
+                      [
+                        ".call",
+                        "rawEdits",
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "it",
+                              "Record<string, unknown>"
+                            ]
+                          ],
+                          {
+                            "newString": [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "it",
+                                  "newString"
+                                ],
+                                [
+                                  "index",
+                                  "it",
+                                  [
+                                    "quote",
+                                    "new-string"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            "oldString": [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "it",
+                                  "oldString"
+                                ],
+                                [
+                                  "index",
+                                  "it",
+                                  [
+                                    "quote",
+                                    "old-string"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "map",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "options",
+                            "workspace"
+                          ],
+                          "multiEdit",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "args",
+                                "path"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          "ops"
+                        ],
+                        [
+                          "lambda",
+                          [
+                            [
+                              "updated",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "capAndSpillOutput",
+                            [
+                              "quote",
+                              "multi-edit"
+                            ],
+                            "updated"
+                          ]
                         ]
                       ]
                     ]
@@ -15322,14 +15657,15 @@
     {
       "from": "./runtime-helpers.ts",
       "names": [
-        "compileSearchRegExp",
         "DEFAULT_QUERY_LIMITS",
+        "IGNORED_SEARCH_DIRS",
+        "MAX_GREP_FILE_BYTES",
+        "applyMultiEditOperations",
+        "compileSearchRegExp",
         "filterShellEnv as filterShellEnvImpl",
         "globPatternToRegExp",
         "grepTextLines",
-        "IGNORED_SEARCH_DIRS",
         "isJournalStore",
-        "MAX_GREP_FILE_BYTES",
         "resolveOsSandboxSpawnArgs",
         "truncateMiddleWithSpill as truncateMiddleWithSpillImpl"
       ],
@@ -15352,6 +15688,7 @@
         "ConsolidationVariant",
         "ContextCurationRequest",
         "ContextCurationResult",
+        "MultiEditOperation",
         "OsSandboxMode",
         "ShellEnvironmentPolicy",
         "ShellExecResult"
@@ -15462,6 +15799,7 @@
     {
       "from": "./runtime-helpers.ts",
       "names": [
+        "applyMultiEditOperations",
         "resolveOsSandboxSpawnArgs"
       ],
       "typeNames": [
@@ -15488,6 +15826,7 @@
         "ContextCurationRequest",
         "ContextCurationResult",
         "MiddleTruncateOptions",
+        "MultiEditOperation",
         "OsSandboxMode",
         "ShellEnvironmentPolicy",
         "ShellExecResult"
@@ -15578,7 +15917,7 @@
     }
   ],
   "interfaces": {
-    "WorkspaceAdapter": "{\n  readonly editFile: (\n    path: string,\n    oldString: string,\n    newString: string\n  ) => Effect.Effect<string, Error>;\n  readonly globFiles?: (\n    pattern: string,\n    path?: string,\n    maxResults?: number\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly grepFiles?: (\n    pattern: string,\n    path?: string,\n    maxMatches?: number\n  ) => Effect.Effect<string, Error>;\n  readonly readDirectory: (\n    path: string\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly readFile: (path: string) => Effect.Effect<string, Error>;\n  readonly writeFile?: (\n    path: string,\n    content: string\n  ) => Effect.Effect<string, Error>;\n}",
+    "WorkspaceAdapter": "{\n  readonly editFile: (\n    path: string,\n    oldString: string,\n    newString: string\n  ) => Effect.Effect<string, Error>;\n  readonly globFiles?: (\n    pattern: string,\n    path?: string,\n    maxResults?: number\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly grepFiles?: (\n    pattern: string,\n    path?: string,\n    maxMatches?: number\n  ) => Effect.Effect<string, Error>;\n  readonly multiEdit?: (\n    path: string,\n    edits: readonly MultiEditOperation[]\n  ) => Effect.Effect<string, Error>;\n  readonly readDirectory: (\n    path: string\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly readFile: (path: string) => Effect.Effect<string, Error>;\n  readonly writeFile?: (\n    path: string,\n    content: string\n  ) => Effect.Effect<string, Error>;\n}",
     "CodeletAdapter": "{\n  readonly runReflex: (\n    request: CodeletReflexRequest\n  ) => Effect.Effect<CodeletReflexResponse, Error>;\n}",
     "ShellAdapter": "{\n  readonly defaultTimeoutS: number;\n  readonly exec: (\n    command: string,\n    timeoutS: number\n  ) => Effect.Effect<ShellExecResult, Error>;\n  readonly maxTimeoutS: number;\n  readonly preExec?: (command: string) => string | undefined;\n}",
     "ModelAdapter": "{\n  readonly generate: (\n    request: AgentModelRequest\n  ) => Effect.Effect<AgentModelResponse, Error>;\n  readonly summarize: (\n    messages: readonly AgentContextMessage[]\n  ) => Effect.Effect<string, Error>;\n}",

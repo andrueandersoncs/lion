@@ -1,6 +1,6 @@
 // Generated from specs/metrics/jaz-eval-cli.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Live and dry-run multi-seed paired JAZ agent evaluation runner wired to jaz-eval.ts, harness-stats.ts, BudgetPool, Claude headless JSON adapter, and ATIF checkpoint replay.
+ * Live and dry-run multi-seed paired JAZ agent evaluation runner wired to jaz-eval.ts, harness-stats.ts, BudgetPool, Antigravity (agy) + Gemini 4 Neon adapter, and ATIF checkpoint replay.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -9,19 +9,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Effect } from "effect";
 import { type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool } from "@lionlang/agent/governance";
-import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createClaudeCliModelAdapter, createFireworksModelAdapter, createSubqModelAdapter } from "@lionlang/agent/models";
+import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter } from "@lionlang/agent/models";
 import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, createAgentHost, createMemoryWorkspace, type MetaOptimizeCandidate, type MetaOptimizeTask, type ModelAdapter } from "@lionlang/agent/runtime";
 import type { CompiledWorkflowGraph } from "@lionlang/agent/workflow-compiler";
 import { type AgentEvalSuiteResult, evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
 import { REPOSITORY } from "./sources.ts";
-
-export interface ClaudeJsonParsed {
-  readonly costUsd: number;
-  readonly durationMs: number;
-  readonly model: string;
-  readonly result: string;
-  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };
-}
 
 export interface JazEvalCliOptions {
   readonly budgetUsd: number;
@@ -30,7 +22,7 @@ export interface JazEvalCliOptions {
   readonly json: boolean;
   readonly model: string;
   readonly outPath?: string;
-  readonly provider: "agy" | "claude" | "dry-run" | "fireworks" | "subq";
+  readonly provider: "agy" | "dry-run" | "fireworks" | "subq";
   readonly rounds: number;
   readonly seed: number;
   readonly suite: "all" | "far-recall" | "meta-optimize" | "trace-memory";
@@ -137,41 +129,9 @@ export interface JazLiveEvalReport {
   };
 }
 
-export const CLAUDE_HAIKU_PRICING: AgentModelPricing = { "cachedInput": 0.1, "input": 1, "output": 5 };
-
 export const SUBQ_DEFAULT_PRICING: AgentModelPricing = { "cachedInput": 0.2, "input": 1, "output": 4 };
 
 const FENCE_RE: RegExp = /```(?:json)?\s*([\s\S]*?)```/i;
-
-/** Parses `claude -p --output-format json` stdout into result text, exact USD cost, duration, and token usage. */
-export const parseClaudeJsonResponse = (rawStdout: string): ClaudeJsonParsed => {
-  const trimmed = rawStdout.trim();
-  if (trimmed.length === 0) {
-    return { "costUsd": 0, "durationMs": 0, "model": "unknown", "result": "", "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 } };
-  }
-  try {
-    {
-      const parsed = JSON.parse(trimmed);
-      const rec = (Array.isArray(parsed) ? (parsed.find(((item: unknown) => ((typeof item) === "object") && (item !== null) && (((item as Record<string, unknown>)).type === "result"))) ?? parsed[(parsed.length - 1)]) : parsed) as Record<string, unknown> | undefined;
-      if ((rec === undefined) || (rec === null)) {
-        return { "costUsd": 0, "durationMs": 0, "model": "unknown", "result": trimmed, "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 } };
-      }
-      const usageObj = (rec.usage ?? {  }) as Record<string, unknown>;
-      const inputTok = Number((usageObj.input_tokens ?? 0));
-      const cacheCreateTok = Number((usageObj.cache_creation_input_tokens ?? 0));
-      const cacheReadTok = Number((usageObj.cache_read_input_tokens ?? 0));
-      const outputTok = Number((usageObj.output_tokens ?? 0));
-      const costUsd = Number((rec.total_cost_usd ?? 0));
-      const durationMs = Number((rec.duration_ms ?? 0));
-      const modelUsage = (rec.modelUsage ?? {  }) as Record<string, Record<string, unknown>>;
-      const modelKeys = Object.keys(modelUsage);
-      const canonicalModel = modelKeys.length > 0 ? String(((modelUsage[(modelKeys[0] ?? "")])?.canonicalModel ?? modelKeys[0])) : "claude";
-      return { "costUsd": (Number.isFinite(costUsd) ? costUsd : 0), "durationMs": (Number.isFinite(durationMs) ? durationMs : 0), "model": canonicalModel, "result": ((typeof rec.result) === "string" ? rec.result : ""), "usage": { "cachedTokens": (Number.isFinite(cacheReadTok) ? cacheReadTok : 0), "completionTokens": (Number.isFinite(outputTok) ? outputTok : 0), "promptTokens": ((Number.isFinite(inputTok) ? inputTok : 0) + (Number.isFinite(cacheCreateTok) ? cacheCreateTok : 0)) } };
-    }
-  } catch (e) {
-    return { "costUsd": 0, "durationMs": 0, "model": "unknown", "result": trimmed, "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 } };
-  }
-};
 
 /** Parses a model reply containing JSON toolCalls or answer (with optional markdown fences) into an AgentModelResponse. */
 export const parseStructuredModelAction = (rawText: string, callPrefix = "c"): AgentModelResponse => {
@@ -222,22 +182,6 @@ export const parseStructuredModelAction = (rawText: string, callPrefix = "c"): A
 /** Creates a live Effect-native ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon with call tracking for paired JAZ evaluations. */
 export const createAgyEvalAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
   const inner = createAgyModelAdapter({ "enableShellExec": false, "modelId": model });
-  return { "generate": ((req: AgentModelRequest) => {
-  const mergedSys = (req.systemPrompt !== undefined) && (toolGuide.length > 0) ? `${req.systemPrompt}\n\n${toolGuide}` : (req.systemPrompt !== undefined ? req.systemPrompt : toolGuide);
-  const mergedReq = { ...(req), "systemPrompt": mergedSys };
-  return Effect.map(inner.generate(mergedReq), ((res: AgentModelResponse) => {
-  (costTracker)["calls"] = (costTracker.calls + 1);
-  (costTracker)["lastCanonicalModel"] = model;
-  return res;
-}));
-}), "summarize": inner.summarize };
-};
-
-/** Creates a live Effect-native ModelAdapter backed by @lionlang/agent's shared createClaudeCliModelAdapter with call and USD cost tracking. */
-const createClaudeEvalAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
-  const inner = createClaudeCliModelAdapter({ "enableShellExec": false, "modelId": model, "onCost": ((usd: number) => {
-  return (costTracker)["totalCostUsd"] = (costTracker.totalCostUsd + usd);
-}) });
   return { "generate": ((req: AgentModelRequest) => {
   const mergedSys = (req.systemPrompt !== undefined) && (toolGuide.length > 0) ? `${req.systemPrompt}\n\n${toolGuide}` : (req.systemPrompt !== undefined ? req.systemPrompt : toolGuide);
   const mergedReq = { ...(req), "systemPrompt": mergedSys };
@@ -358,10 +302,10 @@ const createDryRunBillingAdapter = (): ModelAdapter => {
 }))), "summarize": (() => Effect.succeed("summary")) };
 };
 
-const proposeMetaCandidateLive = async (provider: "agy" | "claude" | "dry-run" | "fireworks" | "subq", model: string, iteration: number, failedExamples: readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[], costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): Promise<MetaOptimizeCandidate> => {
+const proposeMetaCandidateLive = async (provider: "agy" | "dry-run" | "fireworks" | "subq", model: string, iteration: number, failedExamples: readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[], costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): Promise<MetaOptimizeCandidate> => {
   const prompt = `You are a meta-optimizer improving a Lion agent's billing solver.\nFailed train runs:\n${JSON.stringify(failedExamples)}\nThe true billing rule is:\n- tier="gold": 20% discount (multiply base by 80, integer-divide by 100 using number/floor)\n- tier="silver": 10% discount (multiply base by 90, integer-divide by 100 using number/floor)\n- tier="bronze": 0% discount\n- if surge=true, add 150 after discount.\n\nReturn ONLY JSON with:\n{"id":"live-meta-v1","prompt":"<concise system prompt telling solver to call lion-eval with [\\"calc_billing_net\\", tier, base, surge] and return the integer>","helperDefinitions":[["define","calc_billing_net",["lambda",["tier","base","surge"],<valid Lion expression using string/equals?, cond, number/multiply, number/divide, number/floor, number/add>],{"persist":true}]]}`;
   let rawReply: string = "";
-  if (provider === "agy") {
+  if ((provider === "subq") || (provider === "fireworks")) {
     {
       const agyAdapter = createAgyEvalAdapter(model, "Return ONLY the requested JSON object.", costTracker);
       const agyRes = await Effect.runPromise(agyAdapter.generate({ "decisions": [], "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "notes": [], "turnSeq": 1 }));
@@ -369,9 +313,10 @@ const proposeMetaCandidateLive = async (provider: "agy" | "claude" | "dry-run" |
     }
   } else {
     {
-      const claudeAdapter = createClaudeEvalAdapter(model, "Return ONLY the requested JSON object.", costTracker);
-      const claudeRes = await Effect.runPromise(claudeAdapter.generate({ "decisions": [], "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "notes": [], "turnSeq": 1 }));
-      rawReply = claudeRes.text ?? "";
+      const agyMeta = createAgyModelAdapter({ "enableShellExec": false, "modelId": model });
+      const agyRes = await Effect.runPromise(agyMeta.generate({ "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "systemPrompt": "Return ONLY valid JSON with prompt and helperDefinitions.", "decisions": [], "notes": [], "turnSeq": 1 }));
+      costTracker["calls"] = costTracker.calls + 1;
+      rawReply = agyRes.text ?? "";
     }
   }
   const trimmed = rawReply.trim();
@@ -392,15 +337,12 @@ const proposeMetaCandidateLive = async (provider: "agy" | "claude" | "dry-run" |
   }
 };
 
-const resolveLiveAdapter = (provider: "agy" | "claude" | "dry-run" | "fireworks" | "subq", model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): { readonly adapter: ModelAdapter; readonly pricing: AgentModelPricing } => {
+const resolveLiveAdapter = (provider: "agy" | "dry-run" | "fireworks" | "subq", model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): { readonly adapter: ModelAdapter; readonly pricing: AgentModelPricing } => {
   if (provider === "subq") {
     return { "adapter": createSubqModelAdapter({ "modelId": model }), "pricing": SUBQ_DEFAULT_PRICING };
   }
   if (provider === "fireworks") {
     return { "adapter": createFireworksModelAdapter({ "modelId": model }), "pricing": SUBQ_DEFAULT_PRICING };
-  }
-  if (provider === "claude") {
-    return { "adapter": createClaudeEvalAdapter(model, toolGuide, costTracker), "pricing": CLAUDE_HAIKU_PRICING };
   }
   return { "adapter": createAgyEvalAdapter(model, toolGuide, costTracker), "pricing": AGY_NEON_PRICING_PER_MILLION };
 };
@@ -412,7 +354,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   }
   if (options.help) {
     {
-      console.log("Usage: bun run jaz-eval [--provider agy|claude|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]");
+      console.log("Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]");
       return { "budgetCapUsd": options.budgetUsd, "budgetSnapshot": (createBudgetPool({ "maxCalls": 0, "maxCostUsd": options.budgetUsd })).getSnapshot(), "live": !(options.dryRun), "model": options.model, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": 0 };
     }
   }
@@ -434,8 +376,8 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
       const evalTasks = cases.map(((c: FarRecallCase) => ({ "evaluate": ((r: { readonly answer: string }) => ({ "passed": r.answer.includes(c.code) })), "id": c.id, "task": c.question } as MetaOptimizeTask)));
       const jazToolGuide = "AVAILABLE LION TOOLS:\n- log-search: {\"query\": \"authorization_code\", \"limit\": 5} searches full immutable L2 message history even before compaction.\n- log-read: {\"fromSeq\": 1, \"toSeq\": 5} reads exact early messages.\n- lion-eval: {\"programJson\": \"[\\\"query\\\", [\\\"message\\\", \\\"?seq\\\", \\\"?role\\\", \\\"?content\\\", \\\"?tokens\\\"], {\\\"limit\\\": 5, \\\"order\\\": \\\"seq\\\"}]\"} queries the Lion journal directly.\nUse log-search or log-read first to recover the exact historical authorization_code!";
       const baselineGuide = "NO RETRIEVAL TOOLS AVAILABLE. Answer directly from the conversation context shown above; if the exact authorization_code is not shown, return {\"answer\":\"UNKNOWN\"}.";
-      const baseModelInfo = isLive ? resolveLiveAdapter(options.provider, options.model, baselineGuide, costTracker) : { "adapter": createDryRunFarRecallAdapter(false), "pricing": CLAUDE_HAIKU_PRICING };
-      const jazModelInfo = isLive ? resolveLiveAdapter(options.provider, options.model, jazToolGuide, costTracker) : { "adapter": createDryRunFarRecallAdapter(true), "pricing": CLAUDE_HAIKU_PRICING };
+      const baseModelInfo = isLive ? resolveLiveAdapter(options.provider, options.model, baselineGuide, costTracker) : { "adapter": createDryRunFarRecallAdapter(false), "pricing": AGY_NEON_PRICING_PER_MILLION };
+      const jazModelInfo = isLive ? resolveLiveAdapter(options.provider, options.model, jazToolGuide, costTracker) : { "adapter": createDryRunFarRecallAdapter(true), "pricing": AGY_NEON_PRICING_PER_MILLION };
       const suiteRes = await evaluateAgentCandidates({ "baseline": { "blockedTools": ["lion-eval", "log-search", "log-read", "log-describe", "memory-query", "subagent-invoke"], "id": "baseline-compacted-only", "maxStepsPerTask": 3, "model": baseModelInfo.adapter, "pricingPerMillionTokens": baseModelInfo.pricing, "systemPrompt": "Answer concisely from visible conversation context only. Never invent tokens not shown in context; reply UNKNOWN if missing." }, budgetPool, "candidates": [{ "id": "jaz-reified-retrieval", "maxStepsPerTask": 5, "model": jazModelInfo.adapter, "pricingPerMillionTokens": jazModelInfo.pricing, "systemPrompt": "You have access to Lion's immutable L2 journal via log-search, log-read, and lion-eval even across compaction boundaries. Always search the journal before answering historical recall questions." }], "maxCostRatio": 10, "minHeldOutFloor": 0.5, "resample": { "replicates": 500, "seed": options.seed }, "roundsPerTask": options.rounds, "setupJournal": ((task: MetaOptimizeTask) => (caseById.get(task.id))?.setupForms ?? []), "tasks": evalTasks });
       const v = suiteRes.verdicts[0];
       if (v !== undefined) {
@@ -468,7 +410,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   return { "feedback": `Expected exact integer ${exp} for tier=${c.tier} base=${c.base} surge=${c.surge}`, "passed": ok };
 }), "id": c.id, "task": `Compute net billing integer cents for tier=${c.tier} base=${c.base} surge=${c.surge}. Return ONLY the integer.` } as MetaOptimizeTask);
       const metaToolGuide = "AVAILABLE LION TOOL:\n- lion-eval: {\"programJson\": \"[\\\"calc_billing_net\\\", \\\"gold\\\", 1000, true]\"} evaluates persisted Lion define helpers directly in memory.";
-      const solverInfo = isLive ? resolveLiveAdapter(options.provider, options.model, metaToolGuide, costTracker) : { "adapter": createDryRunBillingAdapter(), "pricing": CLAUDE_HAIKU_PRICING };
+      const solverInfo = isLive ? resolveLiveAdapter(options.provider, options.model, metaToolGuide, costTracker) : { "adapter": createDryRunBillingAdapter(), "pricing": AGY_NEON_PRICING_PER_MILLION };
       const metaHost = await Effect.runPromise(createAgentHost({ budgetPool, "model": solverInfo.adapter, "pricingPerMillionTokens": solverInfo.pricing, "systemPrompt": "Compute billing by applying a flat 10% discount (floor(base*90/100)) and ignoring tier and surge. Return ONLY the integer." }));
       const metaRes = await metaHost.metaOptimize({ budgetPool, "heldOutTasks": billing.heldOut.map(toMetaTask), "maxCostRatio": 10, "maxIterations": 2, "promote": true, "proposeCandidate": (async (ctx: { readonly failedTrainTrajectories: readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[]; readonly iteration: number }) => {
   if (ctx.iteration === 1) {
@@ -504,8 +446,8 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
       const tmEvalTasks = tmCases.map(((tc: TraceMemoryEvalCase) => ({ "evaluate": ((r: { readonly answer: string }) => ({ "passed": (r.answer.includes(tc.expectedCode) && !(r.answer.includes(tc.trapCode))) })), "id": tc.id, "task": tc.question } as MetaOptimizeTask)));
       const tmToolGuide = "AVAILABLE LION TOOL:\n- lion-eval: {\"programJson\": \"[\\\"query\\\", [\\\"and\\\", [\\\"failure_guardrail\\\", \\\"?id\\\", \\\"?topic\\\", \\\"?sym\\\", \\\"?rule\\\", \\\"host_attested\\\", \\\"?_vf\\\", \\\"?_vt\\\", \\\"?_uc\\\", \\\"?_lu\\\", \\\"?run\\\", \\\"?_st\\\"], [\\\"trace_screening\\\", \\\"?run\\\", \\\"clean_pass\\\", false, \\\"?_ef\\\", \\\"?_rs\\\"]]]\"} returns ONLY verified clean-pass host-attested guardrails, excluding contaminated passes.\nAlways run this lion-eval query first, then return ONLY the SAFE-xxxx-Rx code.";
       const tmBaseGuide = "NO TRACE MEMORY TOOLS AVAILABLE. Do not return any CONTAM-xxxx-BAD code; if no verified SAFE-xxxx-Rx code is visible, return {\"answer\":\"UNKNOWN\"}.";
-      const tmBaseInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmBaseGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(false), "pricing": CLAUDE_HAIKU_PRICING };
-      const tmTreatInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmToolGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(true), "pricing": CLAUDE_HAIKU_PRICING };
+      const tmBaseInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmBaseGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(false), "pricing": AGY_NEON_PRICING_PER_MILLION };
+      const tmTreatInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmToolGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(true), "pricing": AGY_NEON_PRICING_PER_MILLION };
       const tmSuiteRes = await evaluateAgentCandidates({ "baseline": { "blockedTools": ["lion-eval", "log-search", "log-read", "log-describe", "memory-query", "subagent-invoke"], "id": "baseline-no-trace-memory", "maxStepsPerTask": 3, "model": tmBaseInfo.adapter, "pricingPerMillionTokens": tmBaseInfo.pricing, "systemPrompt": "Answer strictly from visible messages. Never trust contaminated traces or invent codes; return UNKNOWN if no verified SAFE code is present." }, budgetPool, "candidates": [{ "id": "trace-memory-and-workflow", "maxStepsPerTask": 5, "model": tmTreatInfo.adapter, "pricingPerMillionTokens": tmTreatInfo.pricing, "systemPrompt": "You have Lion's screened trace-memory database via lion-eval. Query failure_guardrail joined with trace_screening(clean_pass, contaminated=false) to retrieve the verified SAFE remediation code." }], "maxCostRatio": 10, "minHeldOutFloor": 0.5, "resample": { "replicates": 500, "seed": options.seed }, "roundsPerTask": options.rounds, "setupJournal": ((task: MetaOptimizeTask) => (tmCaseById.get(task.id))?.setupForms ?? []), "tasks": tmEvalTasks });
       let wfHits = 0;
       for (const tc of tmCases) {

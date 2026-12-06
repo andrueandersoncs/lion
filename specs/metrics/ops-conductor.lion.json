@@ -6,40 +6,71 @@
   "imports": [
     {
       "from": "node:child_process",
-      "names": ["spawn"]
+      "names": [
+        "spawn"
+      ]
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "unlinkSync", "writeFileSync"]
+      "names": [
+        "existsSync",
+        "mkdirSync",
+        "readFileSync",
+        "renameSync",
+        "unlinkSync",
+        "writeFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["basename", "dirname", "join"]
+      "names": [
+        "basename",
+        "dirname",
+        "join"
+      ]
     },
     {
       "from": "./git-env.ts",
-      "names": ["cleanGitEnv"]
+      "names": [
+        "cleanGitEnv"
+      ]
     },
     {
       "from": "./hot-reload.ts",
-      "names": ["gitExec", "isLocalPidAlive"]
+      "names": [
+        "gitExec",
+        "isLocalPidAlive"
+      ]
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["canAcquireConductorLease", "detectEvalRegression"]
+      "names": [
+        "canAcquireConductorLease",
+        "detectEvalRegression",
+        "shouldRunScheduledSelfEval"
+      ]
     },
     {
       "from": "./project-db-collectors.ts",
-      "names": ["resolveSharedProjectDbPath"]
+      "names": [
+        "resolveSharedProjectDbPath"
+      ]
     },
     {
       "from": "./queue-cli.ts",
-      "names": ["withSharedQueueRetry"],
-      "typeNames": ["SharedQueueSessionHandle"]
+      "names": [
+        "withSharedQueueRetry"
+      ],
+      "typeNames": [
+        "SharedQueueSessionHandle"
+      ]
     },
     {
       "from": "./work-queue.ts",
-      "names": ["enqueueWorkTask", "queryRows"]
+      "names": [
+        "enqueueWorkTask",
+        "queryRows"
+      ]
     }
   ],
   "interfaces": {
@@ -68,36 +99,277 @@
       "export": true,
       "doc": "Resolves the shared cross-worktree PID+TTL Mission Control conductor lease path next to the shared Project DB.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined", ["undefined"]]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
-      "body": ["template", ["resolveSharedProjectDbPath", "repoRoot", "storePath"], ["quote", ".ops-conductor.json"]]
+      "body": [
+        "template",
+        [
+          "resolveSharedProjectDbPath",
+          "repoRoot",
+          "storePath"
+        ],
+        [
+          "quote",
+          ".ops-conductor.json"
+        ]
+      ]
     },
     {
       "name": "readRawConductorLease",
       "export": false,
-      "params": [["leasePath", "string"]],
+      "params": [
+        [
+          "leasePath",
+          "string"
+        ]
+      ],
       "returns": "OpsConductorLeaseRecord | undefined",
       "runtimeOnly": true,
       "body": [
         "try",
         [
           "block",
-          ["if", ["not", ["existsSync", "leasePath"]], ["return", ["undefined"]]],
-          ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "leasePath", ["quote", "utf8"]]], "Record<string, unknown>"]],
-          ["define", "pid", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "pid"]], 0]]],
-          ["define", "port", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "port"]], 0]]],
-          ["define", "acquiredAtMs", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "acquiredAtMs"]], 0]]],
-          ["define", "renewedAtMs", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "renewedAtMs"]], 0]]],
-          ["define", "expiresAtMs", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "expiresAtMs"]], 0]]],
-          ["define", "worktree", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "worktree"]], ["quote", ""]]]],
-          ["if", ["or", ["not", [".call", ["global", "Number"], "isInteger", "pid"]], ["number/lessThanOrEqualTo", "pid", 0]], ["return", ["undefined"]]],
-          ["return", { "acquiredAtMs": "acquiredAtMs", "expiresAtMs": "expiresAtMs", "pid": "pid", "port": "port", "renewedAtMs": "renewedAtMs", "worktree": "worktree" }]
+          [
+            "if",
+            [
+              "not",
+              [
+                "existsSync",
+                "leasePath"
+              ]
+            ],
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "raw",
+            [
+              "as",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "parse",
+                [
+                  "readFileSync",
+                  "leasePath",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ]
+              ],
+              "Record<string, unknown>"
+            ]
+          ],
+          [
+            "define",
+            "pid",
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "raw",
+                  [
+                    "quote",
+                    "pid"
+                  ]
+                ],
+                0
+              ]
+            ]
+          ],
+          [
+            "define",
+            "port",
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "raw",
+                  [
+                    "quote",
+                    "port"
+                  ]
+                ],
+                0
+              ]
+            ]
+          ],
+          [
+            "define",
+            "acquiredAtMs",
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "raw",
+                  [
+                    "quote",
+                    "acquiredAtMs"
+                  ]
+                ],
+                0
+              ]
+            ]
+          ],
+          [
+            "define",
+            "renewedAtMs",
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "raw",
+                  [
+                    "quote",
+                    "renewedAtMs"
+                  ]
+                ],
+                0
+              ]
+            ]
+          ],
+          [
+            "define",
+            "expiresAtMs",
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "raw",
+                  [
+                    "quote",
+                    "expiresAtMs"
+                  ]
+                ],
+                0
+              ]
+            ]
+          ],
+          [
+            "define",
+            "worktree",
+            [
+              "ts/call",
+              [
+                "global",
+                "String"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "raw",
+                  [
+                    "quote",
+                    "worktree"
+                  ]
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isInteger",
+                  "pid"
+                ]
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "pid",
+                0
+              ]
+            ],
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "acquiredAtMs": "acquiredAtMs",
+              "expiresAtMs": "expiresAtMs",
+              "pid": "pid",
+              "port": "port",
+              "renewedAtMs": "renewedAtMs",
+              "worktree": "worktree"
+            }
+          ]
         ],
         "readErr",
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -105,21 +377,155 @@
       "export": true,
       "doc": "Reads the current Mission Control active-conductor lease status without mutating it.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined", ["undefined"]],
-        ["selfPid", "number", [".", ["global", "process"], "pid"]],
-        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "selfPid",
+          "number",
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "pid"
+          ]
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
       ],
       "returns": "OpsConductorStatus",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "leasePath", ["resolveOpsConductorLeasePath", "repoRoot", "storePath"]],
-        ["define", "rec", ["readRawConductorLease", "leasePath"]],
-        ["if", ["=", "rec", ["undefined"]], ["return", { "expiresAtMs": 0, "isConductor": false, "leasePath": "leasePath", "ownerAlive": false, "ownerPid": 0, "ownerPort": 0, "ownerWorktree": ["quote", ""], "tookOver": false }]],
-        ["define", "alive", ["isLocalPidAlive", [".", "rec", "pid"]]],
-        ["define", "unexpired", ["number/lessThan", "nowMs", [".", "rec", "expiresAtMs"]]],
-        ["return", { "expiresAtMs": [".", "rec", "expiresAtMs"], "isConductor": ["and", ["=", [".", "rec", "pid"], "selfPid"], "unexpired"], "leasePath": "leasePath", "ownerAlive": "alive", "ownerPid": [".", "rec", "pid"], "ownerPort": [".", "rec", "port"], "ownerWorktree": [".", "rec", "worktree"], "tookOver": false }]
+        [
+          "define",
+          "leasePath",
+          [
+            "resolveOpsConductorLeasePath",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "define",
+          "rec",
+          [
+            "readRawConductorLease",
+            "leasePath"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "rec",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            {
+              "expiresAtMs": 0,
+              "isConductor": false,
+              "leasePath": "leasePath",
+              "ownerAlive": false,
+              "ownerPid": 0,
+              "ownerPort": 0,
+              "ownerWorktree": [
+                "quote",
+                ""
+              ],
+              "tookOver": false
+            }
+          ]
+        ],
+        [
+          "define",
+          "alive",
+          [
+            "isLocalPidAlive",
+            [
+              ".",
+              "rec",
+              "pid"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "unexpired",
+          [
+            "number/lessThan",
+            "nowMs",
+            [
+              ".",
+              "rec",
+              "expiresAtMs"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "expiresAtMs": [
+              ".",
+              "rec",
+              "expiresAtMs"
+            ],
+            "isConductor": [
+              "and",
+              [
+                "=",
+                [
+                  ".",
+                  "rec",
+                  "pid"
+                ],
+                "selfPid"
+              ],
+              "unexpired"
+            ],
+            "leasePath": "leasePath",
+            "ownerAlive": "alive",
+            "ownerPid": [
+              ".",
+              "rec",
+              "pid"
+            ],
+            "ownerPort": [
+              ".",
+              "rec",
+              "port"
+            ],
+            "ownerWorktree": [
+              ".",
+              "rec",
+              "worktree"
+            ],
+            "tookOver": false
+          }
+        ]
       ]
     },
     {
@@ -127,45 +533,393 @@
       "export": true,
       "doc": "Attempts to acquire or renew the single-active-conductor PID+TTL lease using canAcquireConductorLease; falls back cleanly to passive mirror status when another live Mission Control holds an unexpired lease.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined", ["undefined"]],
-        ["selfPid", "number", [".", ["global", "process"], "pid"]],
-        ["port", "number", 3040],
-        ["forceTake", "boolean", false],
-        ["nowMs", "number", [".call", ["global", "Date"], "now"]],
-        ["ttlMs", "number", "DEFAULT_CONDUCTOR_TTL_MS"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "selfPid",
+          "number",
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "pid"
+          ]
+        ],
+        [
+          "port",
+          "number",
+          3040
+        ],
+        [
+          "forceTake",
+          "boolean",
+          false
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "ttlMs",
+          "number",
+          "DEFAULT_CONDUCTOR_TTL_MS"
+        ]
       ],
       "returns": "OpsConductorStatus",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "leasePath", ["resolveOpsConductorLeasePath", "repoRoot", "storePath"]],
-        ["define", "existing", ["readRawConductorLease", "leasePath"]],
-        ["define", "ownerPid", ["if", ["!=", "existing", ["undefined"]], [".", "existing", "pid"], 0]],
-        ["define", "ownerAlive", ["and", ["number/greaterThan", "ownerPid", 0], ["isLocalPidAlive", "ownerPid"]]],
-        ["define", "expiresAtMs", ["if", ["!=", "existing", ["undefined"]], [".", "existing", "expiresAtMs"], 0]],
+        [
+          "define",
+          "leasePath",
+          [
+            "resolveOpsConductorLeasePath",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "define",
+          "existing",
+          [
+            "readRawConductorLease",
+            "leasePath"
+          ]
+        ],
+        [
+          "define",
+          "ownerPid",
+          [
+            "if",
+            [
+              "!=",
+              "existing",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".",
+              "existing",
+              "pid"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "ownerAlive",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              "ownerPid",
+              0
+            ],
+            [
+              "isLocalPidAlive",
+              "ownerPid"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "expiresAtMs",
+          [
+            "if",
+            [
+              "!=",
+              "existing",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".",
+              "existing",
+              "expiresAtMs"
+            ],
+            0
+          ]
+        ],
         [
           "if",
-          ["not", ["canAcquireConductorLease", "ownerPid", "ownerAlive", "nowMs", "expiresAtMs", "selfPid", "forceTake"]],
-          ["return", { "expiresAtMs": "expiresAtMs", "isConductor": false, "leasePath": "leasePath", "ownerAlive": "ownerAlive", "ownerPid": "ownerPid", "ownerPort": ["if", ["!=", "existing", ["undefined"]], [".", "existing", "port"], 0], "ownerWorktree": ["if", ["!=", "existing", ["undefined"]], [".", "existing", "worktree"], ["quote", ""]], "tookOver": false }]
+          [
+            "not",
+            [
+              "canAcquireConductorLease",
+              "ownerPid",
+              "ownerAlive",
+              "nowMs",
+              "expiresAtMs",
+              "selfPid",
+              "forceTake"
+            ]
+          ],
+          [
+            "return",
+            {
+              "expiresAtMs": "expiresAtMs",
+              "isConductor": false,
+              "leasePath": "leasePath",
+              "ownerAlive": "ownerAlive",
+              "ownerPid": "ownerPid",
+              "ownerPort": [
+                "if",
+                [
+                  "!=",
+                  "existing",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "existing",
+                  "port"
+                ],
+                0
+              ],
+              "ownerWorktree": [
+                "if",
+                [
+                  "!=",
+                  "existing",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "existing",
+                  "worktree"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              "tookOver": false
+            }
+          ]
         ],
-        ["define", "nextExp", ["number/add", "nowMs", ["if", ["number/greaterThan", "ttlMs", 1000], "ttlMs", "DEFAULT_CONDUCTOR_TTL_MS"]]],
-        ["define", "worktreeName", ["basename", "repoRoot"]],
-        ["define", "tookOver", ["and", ["number/greaterThan", "ownerPid", 0], ["!=", "ownerPid", "selfPid"]]],
-        ["define", "nextRec", { "acquiredAtMs": ["if", ["and", ["!=", "existing", ["undefined"]], ["=", "ownerPid", "selfPid"]], [".", "existing", "acquiredAtMs"], "nowMs"], "expiresAtMs": "nextExp", "pid": "selfPid", "port": "port", "renewedAtMs": "nowMs", "worktree": "worktreeName" }],
+        [
+          "define",
+          "nextExp",
+          [
+            "number/add",
+            "nowMs",
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "ttlMs",
+                1000
+              ],
+              "ttlMs",
+              "DEFAULT_CONDUCTOR_TTL_MS"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "worktreeName",
+          [
+            "basename",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "tookOver",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              "ownerPid",
+              0
+            ],
+            [
+              "!=",
+              "ownerPid",
+              "selfPid"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nextRec",
+          {
+            "acquiredAtMs": [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "existing",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  "ownerPid",
+                  "selfPid"
+                ]
+              ],
+              [
+                ".",
+                "existing",
+                "acquiredAtMs"
+              ],
+              "nowMs"
+            ],
+            "expiresAtMs": "nextExp",
+            "pid": "selfPid",
+            "port": "port",
+            "renewedAtMs": "nowMs",
+            "worktree": "worktreeName"
+          }
+        ],
         [
           "try",
           [
             "block",
-            ["mkdirSync", ["dirname", "leasePath"], { "recursive": true }],
-            ["define", "tmp", ["template", "leasePath", ["quote", ".tmp-"], "selfPid"]],
-            ["writeFileSync", "tmp", ["template", [".call", ["global", "JSON"], "stringify", "nextRec", null, 2], ["quote", "\n"]], ["quote", "utf8"]],
-            ["renameSync", "tmp", "leasePath"]
+            [
+              "mkdirSync",
+              [
+                "dirname",
+                "leasePath"
+              ],
+              {
+                "recursive": true
+              }
+            ],
+            [
+              "define",
+              "tmp",
+              [
+                "template",
+                "leasePath",
+                [
+                  "quote",
+                  ".tmp-"
+                ],
+                "selfPid"
+              ]
+            ],
+            [
+              "writeFileSync",
+              "tmp",
+              [
+                "template",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  "nextRec",
+                  null,
+                  2
+                ],
+                [
+                  "quote",
+                  "\n"
+                ]
+              ],
+              [
+                "quote",
+                "utf8"
+              ]
+            ],
+            [
+              "renameSync",
+              "tmp",
+              "leasePath"
+            ]
           ],
           "wrErr",
-          ["return", { "expiresAtMs": "expiresAtMs", "isConductor": false, "leasePath": "leasePath", "ownerAlive": "ownerAlive", "ownerPid": "ownerPid", "ownerPort": ["if", ["!=", "existing", ["undefined"]], [".", "existing", "port"], 0], "ownerWorktree": ["if", ["!=", "existing", ["undefined"]], [".", "existing", "worktree"], ["quote", ""]], "tookOver": false }]
+          [
+            "return",
+            {
+              "expiresAtMs": "expiresAtMs",
+              "isConductor": false,
+              "leasePath": "leasePath",
+              "ownerAlive": "ownerAlive",
+              "ownerPid": "ownerPid",
+              "ownerPort": [
+                "if",
+                [
+                  "!=",
+                  "existing",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "existing",
+                  "port"
+                ],
+                0
+              ],
+              "ownerWorktree": [
+                "if",
+                [
+                  "!=",
+                  "existing",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".",
+                  "existing",
+                  "worktree"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ],
+              "tookOver": false
+            }
+          ]
         ],
-        ["return", { "expiresAtMs": "nextExp", "isConductor": true, "leasePath": "leasePath", "ownerAlive": true, "ownerPid": "selfPid", "ownerPort": "port", "ownerWorktree": "worktreeName", "tookOver": "tookOver" }]
+        [
+          "return",
+          {
+            "expiresAtMs": "nextExp",
+            "isConductor": true,
+            "leasePath": "leasePath",
+            "ownerAlive": true,
+            "ownerPid": "selfPid",
+            "ownerPort": "port",
+            "ownerWorktree": "worktreeName",
+            "tookOver": "tookOver"
+          }
+        ]
       ]
     },
     {
@@ -173,9 +927,29 @@
       "export": true,
       "doc": "Releases the Mission Control active-conductor lease file iff it is still owned by selfPid.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined", ["undefined"]],
-        ["selfPid", "number", [".", ["global", "process"], "pid"]]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "selfPid",
+          "number",
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "pid"
+          ]
+        ]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
@@ -183,14 +957,63 @@
         "try",
         [
           "block",
-          ["define", "leasePath", ["resolveOpsConductorLeasePath", "repoRoot", "storePath"]],
-          ["define", "rec", ["readRawConductorLease", "leasePath"]],
-          ["if", ["or", ["=", "rec", ["undefined"]], ["!=", [".", "rec", "pid"], "selfPid"]], ["return", false]],
-          ["unlinkSync", "leasePath"],
-          ["return", true]
+          [
+            "define",
+            "leasePath",
+            [
+              "resolveOpsConductorLeasePath",
+              "repoRoot",
+              "storePath"
+            ]
+          ],
+          [
+            "define",
+            "rec",
+            [
+              "readRawConductorLease",
+              "leasePath"
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "=",
+                "rec",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "!=",
+                [
+                  ".",
+                  "rec",
+                  "pid"
+                ],
+                "selfPid"
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
+          ],
+          [
+            "unlinkSync",
+            "leasePath"
+          ],
+          [
+            "return",
+            true
+          ]
         ],
         "relErr",
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -198,30 +1021,121 @@
       "export": true,
       "doc": "Resolves the shared cross-worktree self-improvement evaluation history JSON path next to the shared Project DB.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined", ["undefined"]]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
-      "body": ["join", ["dirname", ["resolveSharedProjectDbPath", "repoRoot", "storePath"]], ["quote", "lion-self-eval-history.json"]]
+      "body": [
+        "join",
+        [
+          "dirname",
+          [
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "quote",
+          "lion-self-eval-history.json"
+        ]
+      ]
     },
     {
       "name": "readOpsEvalEntries",
       "export": false,
-      "params": [["histPath", "string"]],
+      "params": [
+        [
+          "histPath",
+          "string"
+        ]
+      ],
       "returns": "readonly OpsSelfEvalEntry[]",
       "runtimeOnly": true,
       "body": [
         "try",
         [
           "block",
-          ["if", ["not", ["existsSync", "histPath"]], ["return", ["array/make"]]],
-          ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", "histPath", ["quote", "utf8"]]]],
-          ["if", [".call", ["global", "Array"], "isArray", "parsed"], ["return", ["as", "parsed", "readonly OpsSelfEvalEntry[]"]]],
-          ["return", ["array/make"]]
+          [
+            "if",
+            [
+              "not",
+              [
+                "existsSync",
+                "histPath"
+              ]
+            ],
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "parsed",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              [
+                "readFileSync",
+                "histPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "parsed"
+            ],
+            [
+              "return",
+              [
+                "as",
+                "parsed",
+                "readonly OpsSelfEvalEntry[]"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
         ],
         "eErr",
-        ["return", ["array/make"]]
+        [
+          "return",
+          [
+            "array/make"
+          ]
+        ]
       ]
     },
     {
@@ -229,19 +1143,127 @@
       "export": true,
       "doc": "Loads recent self-improvement evaluation runs and regression counts for Mission Control telemetry.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined", ["undefined"]]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
       ],
       "returns": "OpsSelfEvalStatus",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "entries", ["readOpsEvalEntries", ["resolveOpsEvalHistoryPath", "repoRoot", "storePath"]]],
-        ["define", "len", [".", "entries", "length"]],
-        ["define", "latest", ["if", ["number/greaterThan", "len", 0], ["index", "entries", ["number/subtract", "len", 1]], ["undefined"]]],
-        ["define", "previous", ["if", ["number/greaterThan", "len", 1], ["index", "entries", ["number/subtract", "len", 2]], ["undefined"]]],
-        ["define", "regCount", [".", [".call", "entries", "filter", ["lambda", [["e", "OpsSelfEvalEntry"]], [".", "e", "regressionDetected"]]], "length"]],
-        ["return", { "latest": "latest", "previous": "previous", "regressionsDetected": "regCount", "totalRuns": "len" }]
+        [
+          "define",
+          "entries",
+          [
+            "readOpsEvalEntries",
+            [
+              "resolveOpsEvalHistoryPath",
+              "repoRoot",
+              "storePath"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "len",
+          [
+            ".",
+            "entries",
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "latest",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              "len",
+              0
+            ],
+            [
+              "index",
+              "entries",
+              [
+                "number/subtract",
+                "len",
+                1
+              ]
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "previous",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              "len",
+              1
+            ],
+            [
+              "index",
+              "entries",
+              [
+                "number/subtract",
+                "len",
+                2
+              ]
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "regCount",
+          [
+            ".",
+            [
+              ".call",
+              "entries",
+              "filter",
+              [
+                "lambda",
+                [
+                  [
+                    "e",
+                    "OpsSelfEvalEntry"
+                  ]
+                ],
+                [
+                  ".",
+                  "e",
+                  "regressionDetected"
+                ]
+              ]
+            ],
+            "length"
+          ]
+        ],
+        [
+          "return",
+          {
+            "latest": "latest",
+            "previous": "previous",
+            "regressionsDetected": "regCount",
+            "totalRuns": "len"
+          }
+        ]
       ]
     },
     {
@@ -250,44 +1272,442 @@
       "async": true,
       "doc": "Records one self-eval measurement, checks basis-point regressions via detectEvalRegression against the previous run, and auto-enqueues a deduplicated fix-eval-regression-<shortSha> task on regression.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined"],
-        ["headSha", "string"],
-        ["healthPct", "number"],
-        ["procPassPct", "number"],
-        ["procTaskCount", "number", 0],
-        ["toleranceBps", "number", "DEFAULT_SELF_EVAL_TOLERANCE_BPS"],
-        ["enqueueFix", "boolean", true]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ],
+        [
+          "headSha",
+          "string"
+        ],
+        [
+          "healthPct",
+          "number"
+        ],
+        [
+          "procPassPct",
+          "number"
+        ],
+        [
+          "procTaskCount",
+          "number",
+          0
+        ],
+        [
+          "toleranceBps",
+          "number",
+          "DEFAULT_SELF_EVAL_TOLERANCE_BPS"
+        ],
+        [
+          "enqueueFix",
+          "boolean",
+          true
+        ]
       ],
       "returns": "Promise<OpsSelfEvalEntry>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "histPath", ["resolveOpsEvalHistoryPath", "repoRoot", "storePath"]],
-        ["define", "entries", ["array/make", ["spread", ["readOpsEvalEntries", "histPath"]]]],
-        ["define", "prev", ["if", ["number/greaterThan", [".", "entries", "length"], 0], ["index", "entries", ["number/subtract", [".", "entries", "length"], 1]], ["undefined"]]],
-        ["define", "healthBps", [".call", ["global", "Math"], "round", ["number/multiply", "healthPct", 100]]],
-        ["define", "procPassBps", [".call", ["global", "Math"], "round", ["number/multiply", "procPassPct", 100]]],
-        ["define", "prevHealthBps", ["if", ["!=", "prev", ["undefined"]], [".", "prev", "healthBps"], 0]],
-        ["define", "prevProcBps", ["if", ["and", ["!=", "prev", ["undefined"]], ["number/greaterThan", [".", "prev", "procTaskCount"], 0], ["number/greaterThan", "procTaskCount", 0]], [".", "prev", "procPassBps"], 0]],
-        ["define", "healthReg", ["detectEvalRegression", "prevHealthBps", "healthBps", "toleranceBps"]],
-        ["define", "procReg", ["and", ["number/greaterThan", "procTaskCount", 0], ["detectEvalRegression", "prevProcBps", "procPassBps", "toleranceBps"]]],
-        ["define", "regressionDetected", ["or", "healthReg", "procReg"]],
-        ["define", "reasons", ["as", ["array/make"], "string[]"]],
-        ["if", "healthReg", [".call", "reasons", "push", ["template", ["quote", "Pareto health dropped "], [".call", ["if", ["!=", "prev", ["undefined"]], [".", "prev", "healthPct"], 0], "toFixed", 2], ["quote", "% -> "], [".call", "healthPct", "toFixed", 2], ["quote", "%"]]]],
-        ["if", "procReg", [".call", "reasons", "push", ["template", ["quote", "proc-eval pass rate dropped "], [".call", ["if", ["!=", "prev", ["undefined"]], [".", "prev", "procPassPct"], 0], "toFixed", 1], ["quote", "% -> "], [".call", "procPassPct", "toFixed", 1], ["quote", "%"]]]],
-        ["define", "regressionSummary", ["if", "regressionDetected", [".call", "reasons", "join", ["quote", "; "]], ["quote", "No regression detected"]]],
-        ["let", "enqueuedTaskId", ["undefined"], "string | undefined"],
+        [
+          "define",
+          "histPath",
+          [
+            "resolveOpsEvalHistoryPath",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                "readOpsEvalEntries",
+                "histPath"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prev",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "entries",
+                "length"
+              ],
+              0
+            ],
+            [
+              "index",
+              "entries",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "entries",
+                  "length"
+                ],
+                1
+              ]
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "healthBps",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "round",
+            [
+              "number/multiply",
+              "healthPct",
+              100
+            ]
+          ]
+        ],
+        [
+          "define",
+          "procPassBps",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "round",
+            [
+              "number/multiply",
+              "procPassPct",
+              100
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prevHealthBps",
+          [
+            "if",
+            [
+              "!=",
+              "prev",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".",
+              "prev",
+              "healthBps"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "prevProcBps",
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                "prev",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "prev",
+                  "procTaskCount"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                "procTaskCount",
+                0
+              ]
+            ],
+            [
+              ".",
+              "prev",
+              "procPassBps"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "healthReg",
+          [
+            "detectEvalRegression",
+            "prevHealthBps",
+            "healthBps",
+            "toleranceBps"
+          ]
+        ],
+        [
+          "define",
+          "procReg",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              "procTaskCount",
+              0
+            ],
+            [
+              "detectEvalRegression",
+              "prevProcBps",
+              "procPassBps",
+              "toleranceBps"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "regressionDetected",
+          [
+            "or",
+            "healthReg",
+            "procReg"
+          ]
+        ],
+        [
+          "define",
+          "reasons",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
         [
           "if",
-          ["and", "regressionDetected", "enqueueFix"],
+          "healthReg",
+          [
+            ".call",
+            "reasons",
+            "push",
+            [
+              "template",
+              [
+                "quote",
+                "Pareto health dropped "
+              ],
+              [
+                ".call",
+                [
+                  "if",
+                  [
+                    "!=",
+                    "prev",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "prev",
+                    "healthPct"
+                  ],
+                  0
+                ],
+                "toFixed",
+                2
+              ],
+              [
+                "quote",
+                "% -> "
+              ],
+              [
+                ".call",
+                "healthPct",
+                "toFixed",
+                2
+              ],
+              [
+                "quote",
+                "%"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          "procReg",
+          [
+            ".call",
+            "reasons",
+            "push",
+            [
+              "template",
+              [
+                "quote",
+                "proc-eval pass rate dropped "
+              ],
+              [
+                ".call",
+                [
+                  "if",
+                  [
+                    "!=",
+                    "prev",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "prev",
+                    "procPassPct"
+                  ],
+                  0
+                ],
+                "toFixed",
+                1
+              ],
+              [
+                "quote",
+                "% -> "
+              ],
+              [
+                ".call",
+                "procPassPct",
+                "toFixed",
+                1
+              ],
+              [
+                "quote",
+                "%"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "regressionSummary",
+          [
+            "if",
+            "regressionDetected",
+            [
+              ".call",
+              "reasons",
+              "join",
+              [
+                "quote",
+                "; "
+              ]
+            ],
+            [
+              "quote",
+              "No regression detected"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "enqueuedTaskId",
+          [
+            "undefined"
+          ],
+          "string | undefined"
+        ],
+        [
+          "if",
+          [
+            "and",
+            "regressionDetected",
+            "enqueueFix"
+          ],
           [
             "try",
             [
               "block",
-              ["define", "shortSha", [".call", ["if", ["number/greaterThan", [".", "headSha", "length"], 0], "headSha", ["quote", "head"]], "slice", 0, 8]],
-              ["define", "taskId", ["template", ["quote", "fix-eval-regression-"], "shortSha"]],
-              ["define", "title", ["template", ["quote", "Investigate and fix self-eval regression at "], "shortSha", ["quote", ": "], "regressionSummary", ["quote", " [scope:write:packages/metrics]"]]],
+              [
+                "define",
+                "shortSha",
+                [
+                  ".call",
+                  [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "headSha",
+                        "length"
+                      ],
+                      0
+                    ],
+                    "headSha",
+                    [
+                      "quote",
+                      "head"
+                    ]
+                  ],
+                  "slice",
+                  0,
+                  8
+                ]
+              ],
+              [
+                "define",
+                "taskId",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "fix-eval-regression-"
+                  ],
+                  "shortSha"
+                ]
+              ],
+              [
+                "define",
+                "title",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Investigate and fix self-eval regression at "
+                  ],
+                  "shortSha",
+                  [
+                    "quote",
+                    ": "
+                  ],
+                  "regressionSummary",
+                  [
+                    "quote",
+                    " [scope:write:packages/metrics]"
+                  ]
+                ]
+              ],
               [
                 "ts/await",
                 [
@@ -296,36 +1716,244 @@
                   "storePath",
                   [
                     "ts/async-lambda",
-                    [["h", "SharedQueueSessionHandle"]],
+                    [
+                      [
+                        "h",
+                        "SharedQueueSessionHandle"
+                      ]
+                    ],
                     [
                       "begin",
-                      ["define", "existing", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["array/make", ["quote", "quote"], "taskId"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?_s"], ["quote", "?_ts"]]]]]],
-                      ["if", ["=", [".", "existing", "length"], 0], ["block", ["ts/await", ["enqueueWorkTask", [".", "h", "session"], { "id": "taskId", "magnitude": ["quote", "M"], "title": "title" }]], ["set!", "enqueuedTaskId", "taskId"]]]
+                      [
+                        "define",
+                        "existing",
+                        [
+                          "ts/await",
+                          [
+                            "queryRows",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "query"
+                              ],
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "work/task"
+                                ],
+                                [
+                                  "array/make",
+                                  [
+                                    "quote",
+                                    "quote"
+                                  ],
+                                  "taskId"
+                                ],
+                                [
+                                  "quote",
+                                  "?_t"
+                                ],
+                                [
+                                  "quote",
+                                  "?_m"
+                                ],
+                                [
+                                  "quote",
+                                  "?_s"
+                                ],
+                                [
+                                  "quote",
+                                  "?_ts"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "existing",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "block",
+                          [
+                            "ts/await",
+                            [
+                              "enqueueWorkTask",
+                              [
+                                ".",
+                                "h",
+                                "session"
+                              ],
+                              {
+                                "id": "taskId",
+                                "magnitude": [
+                                  "quote",
+                                  "M"
+                                ],
+                                "title": "title"
+                              }
+                            ]
+                          ],
+                          [
+                            "set!",
+                            "enqueuedTaskId",
+                            "taskId"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
             "enqErr",
-            ["undefined"]
+            [
+              "undefined"
+            ]
           ]
         ],
-        ["define", "entry", { "checkedAt": [".call", ["new", "Date"], "toISOString"], "enqueuedTaskId": "enqueuedTaskId", "headSha": "headSha", "healthBps": "healthBps", "healthPct": "healthPct", "procPassBps": "procPassBps", "procPassPct": "procPassPct", "procTaskCount": "procTaskCount", "regressionDetected": "regressionDetected", "regressionSummary": "regressionSummary" }],
-        [".call", "entries", "push", "entry"],
-        ["define", "trimmed", ["if", ["number/greaterThan", [".", "entries", "length"], 30], [".call", "entries", "slice", -30], "entries"]],
+        [
+          "define",
+          "entry",
+          {
+            "checkedAt": [
+              ".call",
+              [
+                "new",
+                "Date"
+              ],
+              "toISOString"
+            ],
+            "enqueuedTaskId": "enqueuedTaskId",
+            "headSha": "headSha",
+            "healthBps": "healthBps",
+            "healthPct": "healthPct",
+            "procPassBps": "procPassBps",
+            "procPassPct": "procPassPct",
+            "procTaskCount": "procTaskCount",
+            "regressionDetected": "regressionDetected",
+            "regressionSummary": "regressionSummary"
+          }
+        ],
+        [
+          ".call",
+          "entries",
+          "push",
+          "entry"
+        ],
+        [
+          "define",
+          "trimmed",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "entries",
+                "length"
+              ],
+              30
+            ],
+            [
+              ".call",
+              "entries",
+              "slice",
+              -30
+            ],
+            "entries"
+          ]
+        ],
         [
           "try",
           [
             "block",
-            ["mkdirSync", ["dirname", "histPath"], { "recursive": true }],
-            ["define", "tmp", ["template", "histPath", ["quote", ".tmp-"], [".", ["global", "process"], "pid"]]],
-            ["writeFileSync", "tmp", ["template", [".call", ["global", "JSON"], "stringify", "trimmed", null, 2], ["quote", "\n"]], ["quote", "utf8"]],
-            ["renameSync", "tmp", "histPath"]
+            [
+              "mkdirSync",
+              [
+                "dirname",
+                "histPath"
+              ],
+              {
+                "recursive": true
+              }
+            ],
+            [
+              "define",
+              "tmp",
+              [
+                "template",
+                "histPath",
+                [
+                  "quote",
+                  ".tmp-"
+                ],
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "pid"
+                ]
+              ]
+            ],
+            [
+              "writeFileSync",
+              "tmp",
+              [
+                "template",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  "trimmed",
+                  null,
+                  2
+                ],
+                [
+                  "quote",
+                  "\n"
+                ]
+              ],
+              [
+                "quote",
+                "utf8"
+              ]
+            ],
+            [
+              "renameSync",
+              "tmp",
+              "histPath"
+            ]
           ],
           "saveErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
-        ["return", "entry"]
+        [
+          "return",
+          "entry"
+        ]
       ]
     },
     {
@@ -333,9 +1961,19 @@
       "export": false,
       "async": true,
       "params": [
-        ["repoRoot", "string"],
-        ["args", "readonly string[]"],
-        ["timeoutMs", "number", 120000]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "args",
+          "readonly string[]"
+        ],
+        [
+          "timeoutMs",
+          "number",
+          120000
+        ]
       ],
       "returns": "Promise<Record<string, unknown> | undefined>",
       "runtimeOnly": true,
@@ -346,38 +1984,343 @@
           "Promise<Record<string, unknown> | undefined>",
           [
             "lambda",
-            [["resolve", ""]],
+            [
+              [
+                "resolve",
+                ""
+              ]
+            ],
             [
               "begin",
-              ["let", "settled", false, "boolean"],
-              ["let", "stdout", ["quote", ""], "string"],
-              ["define", "child", ["spawn", ["quote", "bun"], ["array/make", ["spread", "args"]], { "cwd": "repoRoot", "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "ignore"]] }]],
-              ["define", "finish", ["lambda", [["val", "Record<string, unknown> | undefined"]], ["if", ["not", "settled"], ["block", ["set!", "settled", true], ["ts/call", "resolve", "val"]]]]],
-              ["define", "timer", ["ts/call", ["global", "setTimeout"], ["lambda", [], ["block", ["try", [".call", "child", "kill", ["quote", "SIGTERM"]], "kErr", ["undefined"]], ["ts/call", "finish", ["undefined"]]]], "timeoutMs"]],
-              ["if", ["!=", [".", "child", "stdout"], ["null"]], [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["c", "Buffer"]], ["set!", "stdout", ["template", "stdout", [".call", "c", "toString", ["quote", "utf8"]]]]]]],
-              [".call", "child", "on", ["quote", "error"], ["lambda", [], ["block", ["ts/call", ["global", "clearTimeout"], "timer"], ["ts/call", "finish", ["undefined"]]]]],
+              [
+                "let",
+                "settled",
+                false,
+                "boolean"
+              ],
+              [
+                "let",
+                "stdout",
+                [
+                  "quote",
+                  ""
+                ],
+                "string"
+              ],
+              [
+                "define",
+                "child",
+                [
+                  "spawn",
+                  [
+                    "quote",
+                    "bun"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "args"
+                    ]
+                  ],
+                  {
+                    "cwd": "repoRoot",
+                    "env": [
+                      "cleanGitEnv"
+                    ],
+                    "stdio": [
+                      "array/make",
+                      [
+                        "quote",
+                        "ignore"
+                      ],
+                      [
+                        "quote",
+                        "pipe"
+                      ],
+                      [
+                        "quote",
+                        "ignore"
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "define",
+                "finish",
+                [
+                  "lambda",
+                  [
+                    [
+                      "val",
+                      "Record<string, unknown> | undefined"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      "settled"
+                    ],
+                    [
+                      "block",
+                      [
+                        "set!",
+                        "settled",
+                        true
+                      ],
+                      [
+                        "ts/call",
+                        "resolve",
+                        "val"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "timer",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "setTimeout"
+                  ],
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "block",
+                      [
+                        "try",
+                        [
+                          ".call",
+                          "child",
+                          "kill",
+                          [
+                            "quote",
+                            "SIGTERM"
+                          ]
+                        ],
+                        "kErr",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "ts/call",
+                        "finish",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "timeoutMs"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "child",
+                    "stdout"
+                  ],
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stdout"
+                  ],
+                  "on",
+                  [
+                    "quote",
+                    "data"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      [
+                        "c",
+                        "Buffer"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "stdout",
+                      [
+                        "template",
+                        "stdout",
+                        [
+                          ".call",
+                          "c",
+                          "toString",
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
               [
                 ".call",
                 "child",
                 "on",
-                ["quote", "close"],
+                [
+                  "quote",
+                  "error"
+                ],
                 [
                   "lambda",
-                  [["code", "number | null"]],
+                  [],
+                  [
+                    "block",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "clearTimeout"
+                      ],
+                      "timer"
+                    ],
+                    [
+                      "ts/call",
+                      "finish",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "child",
+                "on",
+                [
+                  "quote",
+                  "close"
+                ],
+                [
+                  "lambda",
+                  [
+                    [
+                      "code",
+                      "number | null"
+                    ]
+                  ],
                   [
                     "begin",
-                    ["ts/call", ["global", "clearTimeout"], "timer"],
-                    ["if", ["!=", "code", 0], ["block", ["ts/call", "finish", ["undefined"]], ["return"]]],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "clearTimeout"
+                      ],
+                      "timer"
+                    ],
+                    [
+                      "if",
+                      [
+                        "!=",
+                        "code",
+                        0
+                      ],
+                      [
+                        "block",
+                        [
+                          "ts/call",
+                          "finish",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "return"
+                        ]
+                      ]
+                    ],
                     [
                       "try",
                       [
                         "block",
-                        ["define", "idx", [".call", "stdout", "indexOf", ["quote", "{"]]],
-                        ["if", ["number/lessThan", "idx", 0], ["block", ["ts/call", "finish", ["undefined"]], ["return"]]],
-                        ["ts/call", "finish", ["as", [".call", ["global", "JSON"], "parse", [".call", "stdout", "slice", "idx"]], "Record<string, unknown>"]]
+                        [
+                          "define",
+                          "idx",
+                          [
+                            ".call",
+                            "stdout",
+                            "indexOf",
+                            [
+                              "quote",
+                              "{"
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "number/lessThan",
+                            "idx",
+                            0
+                          ],
+                          [
+                            "block",
+                            [
+                              "ts/call",
+                              "finish",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "return"
+                            ]
+                          ]
+                        ],
+                        [
+                          "ts/call",
+                          "finish",
+                          [
+                            "as",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "JSON"
+                              ],
+                              "parse",
+                              [
+                                ".call",
+                                "stdout",
+                                "slice",
+                                "idx"
+                              ]
+                            ],
+                            "Record<string, unknown>"
+                          ]
+                        ]
                       ],
                       "pErr",
-                      ["ts/call", "finish", ["undefined"]]
+                      [
+                        "ts/call",
+                        "finish",
+                        [
+                          "undefined"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -393,27 +2336,635 @@
       "async": true,
       "doc": "Runs deterministic zero-API quality and proc-eval --from-db checks in non-blocking subprocesses, records the history entry, and auto-enqueues a regression fix task when metrics drop beyond tolerance.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined", ["undefined"]],
-        ["toleranceBps", "number", "DEFAULT_SELF_EVAL_TOLERANCE_BPS"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "toleranceBps",
+          "number",
+          "DEFAULT_SELF_EVAL_TOLERANCE_BPS"
+        ]
       ],
       "returns": "Promise<OpsSelfEvalEntry>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "headRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]]]],
-        ["define", "headSha", ["if", [".", "headRes", "ok"], [".", "headRes", "stdout"], ["quote", "unknown"]]],
-        ["define", "qJson", ["ts/await", ["runJsonSubprocess", "repoRoot", ["array/make", ["quote", "run"], ["quote", "quality"], ["quote", "--json"]], 180000]]],
-        ["define", "rawHealth", ["if", ["!=", "qJson", ["undefined"]], ["ts/call", ["global", "Number"], ["??", ["index", "qJson", ["quote", "unifiedHealth"]], 0]], 0]],
-        ["define", "healthPct", ["if", [".call", ["global", "Number"], "isFinite", "rawHealth"], ["if", ["number/lessThanOrEqualTo", "rawHealth", 1], ["number/multiply", "rawHealth", 100], "rawHealth"], 0]],
-        ["define", "peArgs", ["array/make", ["quote", "run"], ["quote", "proc-eval"], ["quote", "--from-db"], ["quote", "--json"]]],
-        ["if", ["!=", "storePath", ["undefined"]], [".call", "peArgs", "push", ["quote", "--store"], "storePath"]],
-        ["define", "peJson", ["ts/await", ["runJsonSubprocess", "repoRoot", "peArgs", 90000]]],
-        ["define", "peSum", ["if", ["and", ["!=", "peJson", ["undefined"]], ["=", ["typeof", ["index", "peJson", ["quote", "summary"]]], ["quote", "object"]], ["!=", ["index", "peJson", ["quote", "summary"]], ["null"]]], ["as", ["index", "peJson", ["quote", "summary"]], "Record<string, unknown>"], "peJson"]],
-        ["define", "rawPass", ["if", ["!=", "peSum", ["undefined"]], ["ts/call", ["global", "Number"], ["??", ["index", "peSum", ["quote", "passRate"]], 0]], 0]],
-        ["define", "procTaskCount", ["if", ["!=", "peSum", ["undefined"]], ["ts/call", ["global", "Number"], ["??", ["index", "peSum", ["quote", "taskCount"]], 0]], 0]],
-        ["define", "procPassPct", ["if", [".call", ["global", "Number"], "isFinite", "rawPass"], ["if", ["number/lessThanOrEqualTo", "rawPass", 1], ["number/multiply", "rawPass", 100], "rawPass"], 0]],
-        ["return", ["ts/await", ["recordAndCheckOpsSelfEval", "repoRoot", "storePath", "headSha", "healthPct", "procPassPct", "procTaskCount", "toleranceBps", true]]]
+        [
+          "define",
+          "headRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "HEAD"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "headSha",
+          [
+            "if",
+            [
+              ".",
+              "headRes",
+              "ok"
+            ],
+            [
+              ".",
+              "headRes",
+              "stdout"
+            ],
+            [
+              "quote",
+              "unknown"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "qJson",
+          [
+            "ts/await",
+            [
+              "runJsonSubprocess",
+              "repoRoot",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "run"
+                ],
+                [
+                  "quote",
+                  "quality"
+                ],
+                [
+                  "quote",
+                  "--json"
+                ]
+              ],
+              180000
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawHealth",
+          [
+            "if",
+            [
+              "!=",
+              "qJson",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "qJson",
+                  [
+                    "quote",
+                    "unifiedHealth"
+                  ]
+                ],
+                0
+              ]
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "healthPct",
+          [
+            "if",
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isFinite",
+              "rawHealth"
+            ],
+            [
+              "if",
+              [
+                "number/lessThanOrEqualTo",
+                "rawHealth",
+                1
+              ],
+              [
+                "number/multiply",
+                "rawHealth",
+                100
+              ],
+              "rawHealth"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "peArgs",
+          [
+            "array/make",
+            [
+              "quote",
+              "run"
+            ],
+            [
+              "quote",
+              "proc-eval"
+            ],
+            [
+              "quote",
+              "--from-db"
+            ],
+            [
+              "quote",
+              "--json"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            "storePath",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            ".call",
+            "peArgs",
+            "push",
+            [
+              "quote",
+              "--store"
+            ],
+            "storePath"
+          ]
+        ],
+        [
+          "define",
+          "peJson",
+          [
+            "ts/await",
+            [
+              "runJsonSubprocess",
+              "repoRoot",
+              "peArgs",
+              90000
+            ]
+          ]
+        ],
+        [
+          "define",
+          "peSum",
+          [
+            "if",
+            [
+              "and",
+              [
+                "!=",
+                "peJson",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    "index",
+                    "peJson",
+                    [
+                      "quote",
+                      "summary"
+                    ]
+                  ]
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ],
+              [
+                "!=",
+                [
+                  "index",
+                  "peJson",
+                  [
+                    "quote",
+                    "summary"
+                  ]
+                ],
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "as",
+              [
+                "index",
+                "peJson",
+                [
+                  "quote",
+                  "summary"
+                ]
+              ],
+              "Record<string, unknown>"
+            ],
+            "peJson"
+          ]
+        ],
+        [
+          "define",
+          "rawPass",
+          [
+            "if",
+            [
+              "!=",
+              "peSum",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "peSum",
+                  [
+                    "quote",
+                    "passRate"
+                  ]
+                ],
+                0
+              ]
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "procTaskCount",
+          [
+            "if",
+            [
+              "!=",
+              "peSum",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "peSum",
+                  [
+                    "quote",
+                    "taskCount"
+                  ]
+                ],
+                0
+              ]
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "procPassPct",
+          [
+            "if",
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isFinite",
+              "rawPass"
+            ],
+            [
+              "if",
+              [
+                "number/lessThanOrEqualTo",
+                "rawPass",
+                1
+              ],
+              [
+                "number/multiply",
+                "rawPass",
+                100
+              ],
+              "rawPass"
+            ],
+            0
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/await",
+            [
+              "recordAndCheckOpsSelfEval",
+              "repoRoot",
+              "storePath",
+              "headSha",
+              "healthPct",
+              "procPassPct",
+              "procTaskCount",
+              "toleranceBps",
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldLaunchOpsScheduledSelfEval",
+      "export": true,
+      "doc": "Evaluates whether Mission Control should launch a change-gated self-improvement eval cycle on the current tick.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "selfEvalIntervalMin",
+          "number | undefined"
+        ],
+        [
+          "lastSelfEvalAtMs",
+          "number | undefined"
+        ],
+        [
+          "lastSelfEvalHeadSha",
+          "string | undefined"
+        ],
+        [
+          "tickNowMs",
+          "number"
+        ],
+        [
+          "inFlight",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            "inFlight",
+            [
+              "not",
+              [
+                "existsSync",
+                [
+                  "join",
+                  "repoRoot",
+                  [
+                    "quote",
+                    "package.json"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "ivMin",
+          [
+            "??",
+            "selfEvalIntervalMin",
+            60
+          ]
+        ],
+        [
+          "define",
+          "curHead",
+          [
+            ".",
+            [
+              "gitExec",
+              "repoRoot",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "rev-parse"
+                ],
+                [
+                  "quote",
+                  "HEAD"
+                ]
+              ]
+            ],
+            "stdout"
+          ]
+        ],
+        [
+          "define",
+          "lastAt",
+          [
+            "??",
+            "lastSelfEvalAtMs",
+            0
+          ]
+        ],
+        [
+          "define",
+          "elapsedMs",
+          [
+            "if",
+            [
+              "=",
+              "lastAt",
+              0
+            ],
+            0,
+            [
+              "number/subtract",
+              "tickNowMs",
+              "lastAt"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "shouldRunScheduledSelfEval",
+            "ivMin",
+            0,
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "curHead",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "!=",
+                "curHead",
+                [
+                  "??",
+                  "lastSelfEvalHeadSha",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            "elapsedMs"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatOpsSelfEvalToast",
+      "export": true,
+      "doc": "Formats a concise operator toast notification for a completed self-improvement evaluation entry.",
+      "params": [
+        [
+          "ev",
+          "OpsSelfEvalEntry"
+        ]
+      ],
+      "returns": "{ readonly message: string; readonly tone: \"ok\" | \"warn\" }",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        {
+          "message": [
+            "if",
+            [
+              ".",
+              "ev",
+              "regressionDetected"
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "Self-eval regression detected: "
+              ],
+              [
+                ".",
+                "ev",
+                "regressionSummary"
+              ]
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "Self-eval healthy: quality="
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "ev",
+                  "healthPct"
+                ],
+                "toFixed",
+                1
+              ],
+              [
+                "quote",
+                "% proc="
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "ev",
+                  "procPassPct"
+                ],
+                "toFixed",
+                1
+              ],
+              [
+                "quote",
+                "%"
+              ]
+            ]
+          ],
+          "tone": [
+            "if",
+            [
+              ".",
+              "ev",
+              "regressionDetected"
+            ],
+            [
+              "quote",
+              "warn"
+            ],
+            [
+              "quote",
+              "ok"
+            ]
+          ]
+        }
       ]
     }
   ],

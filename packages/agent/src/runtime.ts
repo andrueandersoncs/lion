@@ -33,7 +33,7 @@ import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelper
 import { computeL0Context, computeResourceMeter, computeUsageSummary, createAgentProtocol, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./replay.ts";
 import { resolveForkedChildShell } from "./rex-shell-wiring.ts";
-import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, compileSearchRegExp, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, globPatternToRegExp, grepTextLines, IGNORED_SEARCH_DIRS, isJournalStore, MAX_GREP_FILE_BYTES, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
+import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, applyMultiEditOperations, type CodeletReflexRequest, type CodeletReflexResponse, compileSearchRegExp, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, globPatternToRegExp, grepTextLines, IGNORED_SEARCH_DIRS, isJournalStore, MAX_GREP_FILE_BYTES, type MultiEditOperation, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
 import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
 import { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
 import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
@@ -43,7 +43,7 @@ import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWork
 export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText, redactSessionNonce } from "./diagnostics.ts";
 export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
 export type { GroundingAuditOptions, GroundingAuditResult, GroundingTag, SentenceGroundingRecord } from "./grounding.ts";
-export { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentMemorySnapshot, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentModelUsage, type AgentResourceMeter, type AgentToolCall, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ConsolidationVariantScore, type ContextCurationRequest, type ContextCurationResult, type MiddleTruncateOptions, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult } from "./runtime-helpers.ts";
+export { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentMemorySnapshot, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentModelUsage, type AgentResourceMeter, type AgentToolCall, type AgentUsageSummary, applyMultiEditOperations, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ConsolidationVariantScore, type ContextCurationRequest, type ContextCurationResult, type MiddleTruncateOptions, type MultiEditOperation, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult } from "./runtime-helpers.ts";
 export { canNonHumanMutateHostRelation, isBoardPostCountWithinCap, isTaskStalledAt, resolvePermissionDecisionRank } from "./harness-permissions-kernel.ts";
 export { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 export { makeAgentBindings, makeAgentModule } from "./context-helpers.ts";
@@ -67,6 +67,10 @@ export interface WorkspaceAdapter {
     pattern: string,
     path?: string,
     maxMatches?: number
+  ) => Effect.Effect<string, Error>;
+  readonly multiEdit?: (
+    path: string,
+    edits: readonly MultiEditOperation[]
   ) => Effect.Effect<string, Error>;
   readonly readDirectory: (
     path: string
@@ -858,6 +862,12 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
     }
   }
   return allHits.length === 0 ? "No matches found." : allHits.join("\n");
+}) })), "multiEdit": ((path: string, edits: readonly MultiEditOperation[]) => Effect.try({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const resolved = resolveConfinedPath(rootDir, path);
+  const contents = fs.readFileSync(resolved, "utf8");
+  const updated = applyMultiEditOperations(contents, edits);
+  fs.writeFileSync(resolved, updated, "utf8");
+  return `Applied ${edits.length} edit(s) to ${path}`;
 }) })) });
 
 export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
@@ -1279,6 +1289,15 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return Effect.map(options.workspace.readDirectory(String((args.path ?? "."))), ((entries) => capAndSpillOutput("read-directory", entries)));
     case "edit-file":
       return Effect.map(options.workspace.editFile(String((args.path ?? "")), String(((args["old-string"] ?? args.oldString) ?? "")), String(((args["new-string"] ?? args.newString) ?? ""))), ((updated) => capAndSpillOutput("edit-file", updated)));
+    case "multi-edit":
+      {
+        if (options.workspace.multiEdit === undefined) {
+          return Effect.fail(new Error("multi-edit is not supported by the configured WorkspaceAdapter."));
+        }
+        const rawEdits = Array.isArray(args.edits) ? (args.edits as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
+        const ops = rawEdits.map(((it: Record<string, unknown>) => ({ "newString": String(((it.newString ?? it["new-string"]) ?? "")), "oldString": String(((it.oldString ?? it["old-string"]) ?? "")) })));
+        return Effect.map(options.workspace.multiEdit(String((args.path ?? "")), ops), ((updated: string) => capAndSpillOutput("multi-edit", updated)));
+      }
     case "write-file":
       return options.workspace.writeFile === undefined ? Effect.fail(new Error("write-file is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.writeFile(String((args.path ?? "")), String((args.content ?? ""))), ((written) => capAndSpillOutput("write-file", written)));
     case "glob-files":

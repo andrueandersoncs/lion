@@ -58,25 +58,24 @@
         "AGENT_TOOL_SCHEMAS",
         "AGY_DEFAULT_MODEL_ID",
         "AGY_NEON_PRICING_PER_MILLION",
-        "CLAUDE_CLI_DEFAULT_MODEL_ID",
-        "CLAUDE_CLI_DEFAULT_PRICING",
         "createAgyModelAdapter",
-        "createClaudeCliModelAdapter",
         "createFireworksModelAdapter",
         "createSubqModelAdapter",
         "DEFAULT_AGENT_SYSTEM_PROMPT",
+        "parseAgyStreamJsonOutput",
+        "parseAgyStructuredTurn",
         "resolveAgentModelFromEnv",
         "SUBQ_SAVANT_PRICING_PER_MILLION"
       ],
       "typeNames": [
         "AgentModelProvider",
-        "AgyCliModelAdapterOptions",
-        "ClaudeCliModelAdapterOptions"
+        "AgyCliModelAdapterOptions"
       ]
     },
     {
       "from": "./runtime.ts",
       "names": [
+        "applyMultiEditOperations",
         "createAgentHost",
         "createMemoryWorkspace",
         "createNodeShellAdapter",
@@ -90,6 +89,7 @@
         "MetaOptimizeCandidate",
         "MetaOptimizeTask",
         "ModelAdapter",
+        "MultiEditOperation",
         "ShellAdapter",
         "WorkspaceAdapter"
       ]

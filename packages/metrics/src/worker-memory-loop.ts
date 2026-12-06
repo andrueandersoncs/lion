@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "../../cli/src/mcp-memory-tools.ts";
 import { hybridSearchMemoryRows } from "../../cli/src/memory-vector-index.ts";
-import { clampPromptMemoryLimit, shouldAutoPromoteWorkerGuardrail, shouldStageWorkerProcedureProposal } from "./worker-memory-loop-kernel.ts";
+import { clampPromptMemoryLimit, shouldAutoPromoteWorkerGuardrail, shouldStageMetaOptimizeProposal, shouldStageWorkerProcedureProposal } from "./worker-memory-loop-kernel.ts";
 
 export interface PromptMemoryGuardrailItem {
   readonly id: string;
@@ -44,6 +44,27 @@ export interface WorkerAutoDistillOutput {
   readonly program: readonly unknown[];
   readonly proposalId?: string | undefined;
   readonly wroteFacts: boolean;
+}
+
+export interface MetaOptimizeProposalInput {
+  readonly baselinePassRate: number;
+  readonly candidateId: string;
+  readonly deltaPassRate: number;
+  readonly guidance: string;
+  readonly helperNames?: readonly string[] | undefined;
+  readonly isHostAttested?: boolean | undefined;
+  readonly model?: string | undefined;
+  readonly promotionAllowed: boolean;
+  readonly sourceRunId: string;
+  readonly suite: string;
+  readonly treatmentPassRate: number;
+}
+
+export interface MetaOptimizeProposalOutput {
+  readonly memoryId?: string | undefined;
+  readonly program: readonly unknown[];
+  readonly proposalId?: string | undefined;
+  readonly staged: boolean;
 }
 
 /** Selects top active, uncontaminated, approved/host-attested failure_guardrail and procedural_memory entries from a LogicDatabase using hybrid BM25 + RaBitQ ANN search over queryText, sorted by ascending ID for prompt-cache stability. */
@@ -190,6 +211,34 @@ export const buildAutoDistilledWorkerMemoryProgram = (input: WorkerAutoDistillIn
     }
   }
   return { ...(guardrailId !== undefined ? { guardrailId } : {}), "program": ["begin", ...(forms)], ...(proposalId !== undefined ? { proposalId } : {}), "wroteFacts": true };
+};
+
+/** Stages a held-out-verified metaOptimize/jaz-eval winner into a pending human-gated Mission Control curation_proposal (allowAutoApply = false) gated by the kernel-proved shouldStageMetaOptimizeProposal predicate. */
+export const buildMetaOptimizeProposalProgram = (input: MetaOptimizeProposalInput, existingRelations: ReadonlySet<string> | undefined = undefined): MetaOptimizeProposalOutput => {
+  const cid = input.candidateId.trim();
+  const deltaBps = Math.round((input.deltaPassRate * 10_000));
+  const isHost = input.isHostAttested !== false;
+  const allowStage = shouldStageMetaOptimizeProposal(input.promotionAllowed, deltaBps, (cid.length > 0), isHost);
+  if (!(allowStage)) {
+    return { "program": ["begin"], "staged": false };
+  }
+  const forms = [] as unknown[];
+  for (const decl of MEMORY_SURFACE_SCHEMA_FORMS) {
+    if (Array.isArray(decl)) {
+      const relName = decl[1];
+      if (((typeof relName) === "string") && ((existingRelations === undefined) || !(existingRelations.has(relName)))) {
+        forms.push(decl);
+      }
+    }
+  }
+  const nowMs = Date.now();
+  const memoryId = `proc:meta:${cid}`;
+  const proposalId = `prop:${memoryId}`;
+  const topic = `meta-optimize:${input.suite}`;
+  const helpers = input.helperNames ?? [];
+  forms.push(["fact", ["procedural_memory", quoteData(memoryId), quoteData(topic), quoteData("meta_optimize_winner"), quoteData(topic), quoteData(input.guidance), quoteData("verified_user"), nowMs, null, 0, nowMs, quoteData(input.sourceRunId), quoteData([0])]]);
+  forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(`meta-optimize:${memoryId}`), quoteData("procedural_memory"), quoteData({ "baselinePassRate": input.baselinePassRate, "candidateId": cid, "deltaPassRate": input.deltaPassRate, "helperNames": helpers, memoryId, "model": (input.model ?? "gemini-4-neon-medium"), "sourceRunId": input.sourceRunId, "suite": input.suite, "treatmentPassRate": input.treatmentPassRate, "trustTier": "verified_user" }), 0, "pending", false]]);
+  return { memoryId, "program": ["begin", ...(forms)], proposalId, "staged": true };
 };
 
 /** Applies a CSRF-authenticated Mission Control approve-proposal or reject-proposal action via planMemoryApproveForSurface and commits the resulting host-only memory_approval or proposal_rejection program. */

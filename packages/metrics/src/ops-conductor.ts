@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { basename, dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
-import { canAcquireConductorLease, detectEvalRegression } from "./ops-kernel.ts";
+import { canAcquireConductorLease, detectEvalRegression, shouldRunScheduledSelfEval } from "./ops-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
@@ -303,4 +303,21 @@ export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | 
   const procTaskCount = peSum !== undefined ? Number((peSum["taskCount"] ?? 0)) : 0;
   const procPassPct = Number.isFinite(rawPass) ? (rawPass <= 1 ? (rawPass * 100) : rawPass) : 0;
   return await recordAndCheckOpsSelfEval(repoRoot, storePath, headSha, healthPct, procPassPct, procTaskCount, toleranceBps, true);
+};
+
+/** Evaluates whether Mission Control should launch a change-gated self-improvement eval cycle on the current tick. */
+export const shouldLaunchOpsScheduledSelfEval = (repoRoot: string, selfEvalIntervalMin: number | undefined, lastSelfEvalAtMs: number | undefined, lastSelfEvalHeadSha: string | undefined, tickNowMs: number, inFlight: boolean): boolean => {
+  if (inFlight || !(existsSync(join(repoRoot, "package.json")))) {
+    return false;
+  }
+  const ivMin = selfEvalIntervalMin ?? 60;
+  const curHead = (gitExec(repoRoot, ["rev-parse", "HEAD"])).stdout;
+  const lastAt = lastSelfEvalAtMs ?? 0;
+  const elapsedMs = lastAt === 0 ? 0 : (tickNowMs - lastAt);
+  return shouldRunScheduledSelfEval(ivMin, 0, ((curHead.length > 0) && (curHead !== (lastSelfEvalHeadSha ?? ""))), elapsedMs);
+};
+
+/** Formats a concise operator toast notification for a completed self-improvement evaluation entry. */
+export const formatOpsSelfEvalToast = (ev: OpsSelfEvalEntry): { readonly message: string; readonly tone: "ok" | "warn" } => {
+  return { "message": (ev.regressionDetected ? `Self-eval regression detected: ${ev.regressionSummary}` : `Self-eval healthy: quality=${ev.healthPct.toFixed(1)}% proc=${ev.procPassPct.toFixed(1)}%`), "tone": (ev.regressionDetected ? "warn" : "ok") };
 };
