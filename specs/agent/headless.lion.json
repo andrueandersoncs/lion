@@ -8,9 +8,6 @@
       "from": "./dogfood-runner.ts",
       "names": [
         "runLionAgentWorktreeTask"
-      ],
-      "typeNames": [
-        "LionAgentWorktreeTaskResult"
       ]
     },
     {

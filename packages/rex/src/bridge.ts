@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { createRexClient, defaultRexSocketPath, removeRexLuaConfig, type RexClient, setupRexLuaConfig, verifyRexLiveContracts, verifyRexSocketOwnership } from "./client.ts";
 import { type RexCanvasEdgeFact, type RexCanvasTileFact, RexWorkspaceConductor } from "./conductor.ts";
-import { type RexEventSubscription, streamRexEvents } from "./events.ts";
+import { streamRexEvents } from "./events.ts";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode } from "./loopback-http-kernel.ts";
 import { renderLionRexLuaPlugin } from "./lua-kernel.ts";
 import { chooseRexAttachmentTier, isControlFrameWithinCeiling, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";

@@ -1,0 +1,162 @@
+{
+  "module": "metrics-policy-spec-unused-symbols",
+  "target": "packages/metrics/src/policy/spec-unused-symbols.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension flagging unused value/type/default imports, non-exported constants, and non-exported helper functions across all specs/**/*.lion.json via the shared Lion-verified spec-unused-symbols analyzer.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../spec-unused-symbols.ts",
+      "fromSpec": "specs/metrics/spec-unused-symbols.lion.json",
+      "names": ["findUnusedSpecSymbols", "formatUnusedSpecSymbolDiagnostic"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "SpecUnusedSymbolRecord": "{\n  readonly detail: string;\n  readonly specRef: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "specUnusedSymbolsExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          [["repoRoot", "string"]],
+          [
+            ".call",
+            ["collectSpecUnusedSymbols", "repoRoot"],
+            "map",
+            [
+              "lambda",
+              ["rec"],
+              [
+                "array/make",
+                ["quote", "spec_unused_symbol"],
+                ["array/make", ["quote", "quote"], [".", "rec", "specRef"]],
+                ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
+              ]
+            ]
+          ]
+        ],
+        "formatHint": [
+          "lambda",
+          [["violation", "PolicyViolationHintInput"]],
+          [
+            "cond",
+            [
+              ["value/equals?", [".", "violation", "kind"], ["quote", "spec-unused-symbol"]],
+              [
+                "template",
+                ["quote", "prune or use the unused symbol in "],
+                [".", "violation", "subject"],
+                ["quote", " ("],
+                [".", "violation", "detail"],
+                ["quote", ") and re-run `bun run extract --changed`"]
+              ]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        "name": ["quote", "spec-unused-symbols"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "walkSpecFiles",
+      "export": false,
+      "params": [
+        ["dir", "string"],
+        ["relPrefix", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return"]],
+        ["define", "entries", ["readdirSync", "dir", { "withFileTypes": true }]],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            [
+              "define",
+              "rel",
+              [
+                "cond",
+                [["value/equals?", "relPrefix", ["quote", ""]], [".", "entry", "name"]],
+                ["else", ["template", "relPrefix", ["quote", "/"], [".", "entry", "name"]]]
+              ]
+            ],
+            ["if", [".call", "entry", "isDirectory"], ["walkSpecFiles", ["join", "dir", [".", "entry", "name"]], "rel", "out"]],
+            ["if", ["and", [".call", "entry", "isFile"], [".call", [".", "entry", "name"], "endsWith", ["quote", ".lion.json"]]], ["array/push!", "out", "rel"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectSpecUnusedSymbols",
+      "doc": "Walks all specs/**/*.lion.json under repoRoot and returns records for every unused import, unused non-exported constant, or unused non-exported helper function found.",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly SpecUnusedSymbolRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "specsDir", ["join", "repoRoot", ["quote", "specs"]]],
+        ["define", "files", ["as", ["array/make"], "string[]"]],
+        ["walkSpecFiles", "specsDir", ["quote", ""], "files"],
+        [".call", "files", "sort"],
+        ["define", "records", ["as", ["array/make"], "SpecUnusedSymbolRecord[]"]],
+        [
+          "for-of",
+          "rel",
+          "files",
+          [
+            "block",
+            ["let-decl", "parsed", "unknown"],
+            [
+              "try",
+              ["set!", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "specsDir", "rel"], ["quote", "utf8"]]]],
+              "_err",
+              ["continue"]
+            ],
+            ["define", "hits", ["findUnusedSpecSymbols", "parsed"]],
+            [
+              "for-of",
+              "hit",
+              "hits",
+              [
+                "array/push!",
+                "records",
+                {
+                  "detail": ["formatUnusedSpecSymbolDiagnostic", "hit"],
+                  "specRef": ["template", ["quote", "specs/"], "rel"]
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", "records"]
+      ]
+    }
+  ],
+  "theorems": []
+}

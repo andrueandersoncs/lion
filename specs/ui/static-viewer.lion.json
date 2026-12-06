@@ -70,16 +70,10 @@
     "ViewerPagePayload": "{\n  readonly base?: string | undefined;\n  readonly edges?: readonly Record<string, unknown>[] | undefined;\n  readonly groups?: readonly Record<string, unknown>[] | undefined;\n  readonly head?: string | undefined;\n  readonly nodes?: readonly Record<string, unknown>[] | undefined;\n  readonly title?: string | undefined;\n}",
     "ViewerEnvelope": "{\n  readonly format: number;\n  readonly lion: string;\n  readonly page: ViewerPagePayload;\n}"
   },
+  "statements": [
+    ["autoBootStaticViewer"]
+  ],
   "constants": [
-    {
-      "name": "STATIC_VIEWER_BOOTED",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "autoBootStaticViewer"
-      ]
-    },
     {
       "name": "DEMO_PAGE",
       "export": true,

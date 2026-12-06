@@ -9,7 +9,7 @@
  * - [prove] portYPosition stays inside [y, y + h] for single-port, endpoints, and interior slots across all non-negative heights and arbitrary padding (proved: true, proof/valid?: true)
  */
 
-import { boxContainsBox, clampNumber, computeFitScale } from "./viewport-kernel.ts";
+import { clampNumber } from "./viewport-kernel.ts";
 
 export { boxContainsBox, clampNumber, computeFitScale } from "./viewport-kernel.ts";
 

@@ -705,8 +705,8 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
         description: "unified fn block body parity test",
         functions: [
           {
-            body: ["return", 0],
-            export: false,
+            body: ["return", "mut"],
+            export: true,
             name: "f",
             params: [],
             returns: "number",

@@ -12,7 +12,7 @@ import { compileHead } from "@/evaluation/base-forms/primitive";
 import { andThen, compile, compileAll, type Compiled, Pending, registerApplyIn, returned, runAll, toEffect } from "@/evaluation/compiled";
 import type { Environment, Scope } from "@/evaluation/environment";
 import { enter, lambdaOf, suspendArguments } from "@/evaluation/special-forms/lambda";
-import { DeferredCall, isData, isForm, isLogicFunction, isQuestion, isWaiting, isWaitingForm, lambdaInfo, type LionFunction, LogicValue, mentioned, relationOf, show, termVariables } from "@/logic/terms";
+import { DeferredCall, isData, isForm, isLogicFunction, isQuestion, isWaiting, isWaitingForm, lambdaInfo, type LionFunction, LogicValue, mentioned, relationOf, termVariables } from "@/logic/terms";
 import type { FunctionCallFormSchema } from "@/schemas/evaluation";
 import type { EvaluateResult, EvaluationError } from "@/types/evaluation";
 

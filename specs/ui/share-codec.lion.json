@@ -7,11 +7,9 @@
     {
       "from": "./share-contract-kernel.ts",
       "names": [
-        "exceedsShareUrlBudget",
         "isShareableFormatVersion",
         "isValidShareWord",
-        "SHARE_LINK_FORMAT",
-        "SHARE_LINK_MAX_BYTES"
+        "SHARE_LINK_FORMAT"
       ]
     },
     {

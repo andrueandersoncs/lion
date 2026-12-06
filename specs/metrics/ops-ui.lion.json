@@ -120,9 +120,7 @@
       ],
       "typeNames": [
         "OpsInboxItem",
-        "OpsManagedProcess",
-        "OpsSnapshot",
-        "OpsTaskItem"
+        "OpsSnapshot"
       ]
     },
     {

@@ -6,7 +6,6 @@
  */
 
 import { Effect } from "effect";
-import { expectsField, logicError } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
 import { buildSymbolicState, combineForm, decodeWitnessPair, decodeWitnessState, dischargeObligation, evalSymbolicFormula, optionalFunctionField, proofSpecError, requireFunctionField, validateVarsSpec } from "@/logic/bmc";
@@ -14,7 +13,7 @@ import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { numCall, type PdrOps, resolveNumericOps } from "@/logic/pdr";
 import { checkSymbolicLivenessCertificate as checkSymbolicLivenessKernel } from "@/logic/temporal-kernel";
-import { isPlainObject, LogicForm, optionalField, show } from "@/logic/terms";
+import { isPlainObject, LogicForm, optionalField } from "@/logic/terms";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 

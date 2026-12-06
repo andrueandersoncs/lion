@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { type ArchCatalogMessage, type ArchCatalogSnapshot, type ArchDiffChangeRecord, type ArchitectureDiffBlastRadiusReport, checkDirectionalSchemaCompat, computeArchitectureDiffBlastRadius, renderArchitectureDiffMarkdown, type SchemaCompatCheckResult } from "./arch-diff.ts";
+import { type ArchCatalogSnapshot, type ArchitectureDiffBlastRadiusReport, checkDirectionalSchemaCompat, computeArchitectureDiffBlastRadius, renderArchitectureDiffMarkdown, type SchemaCompatCheckResult } from "./arch-diff.ts";
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
 import { buildShareEnvelopeJson, exceedsShareUrlBudget, extractShareFragmentPayload, formatShareUrl, fromBase64Url, isValidShareWord, toBase64Url, validateShareEnvelope } from "@lionlang/ui/share-codec";
 

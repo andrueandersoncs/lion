@@ -26,8 +26,15 @@
         "SKIP_SPEC_HEADS",
         "bindingsFromDecl",
         "extractBoundNames",
-        "findBareUndefinedOrNullStrings",
         "findConstReassignments"
+      ]
+    },
+    {
+      "from": "./spec-unused-symbols.ts",
+      "fromSpec": "specs/metrics/spec-unused-symbols.lion.json",
+      "names": [
+        "findUnusedSpecSymbols",
+        "formatUnusedSpecSymbolDiagnostic"
       ]
     }
   ],
@@ -9699,6 +9706,23 @@
                 "push",
                 "ce"
               ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "unused",
+          [
+            "findUnusedSpecSymbols",
+            "spec"
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            [
+              "formatUnusedSpecSymbolDiagnostic",
+              "unused"
             ]
           ]
         ],

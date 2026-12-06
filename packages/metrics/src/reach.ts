@@ -11,7 +11,6 @@ import { join, resolve } from "node:path";
 import type { Reached, ReachMap } from "./affected.ts";
 import { plainName } from "./functions.ts";
 import { gitEnvForCwd } from "./git-env.ts";
-import type { ReachIsolationViolation, StragglerBudget, TestStraggler } from "./reach-health.ts";
 import { mergeOrderForMaps, shouldPreserveReachEntry, shouldPruneOnRefresh } from "./reach-map-merge-kernel.ts";
 import { findUntracedTests as findUntracedTestsImpl, knownFilesForMap as knownFilesForMapImpl, type MapFileStat, parseOnlyTargets as parseOnlyTargetsImpl, partitionPickedForAutoTrace as partitionPickedForAutoTraceImpl, selectNewestMapPath as selectNewestMapPathImpl, sortReachedEntries, unionReachMaps as unionReachMapsImpl } from "./reach-map-ops.ts";
 import { type PackageCheckpoint, type PackageTestSpec, partitionPackageTasks as partitionPackageTasksImpl, reachedOfWithHelpers, repositoryPath as repositoryPathImpl, selectPackagesToTrace as selectPackagesToTraceImpl, sourceOf as sourceOfImpl, testScript as testScriptImpl, touchesRepositoryWithCanonical, type Traced } from "./reach-targeting.ts";

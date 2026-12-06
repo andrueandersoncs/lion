@@ -5372,15 +5372,6 @@
       ]
     },
     {
-      "from": "./reach-health.ts",
-      "names": [],
-      "typeNames": [
-        "ReachIsolationViolation",
-        "StragglerBudget",
-        "TestStraggler"
-      ]
-    },
-    {
       "from": "./reach-map-merge-kernel.ts",
       "names": [
         "mergeOrderForMaps",

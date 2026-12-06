@@ -16,7 +16,7 @@ import { type PersistedHelperInfo, readLatestSystemPromptEpoch } from "./meta-op
 import { buildCurationForms } from "./protocol-and-consolidation.ts";
 import { applyMultiEditOperations, globMemoryFiles, grepMemoryFiles, listMemoryEntries, type MultiEditOperation } from "./runtime-helpers.ts";
 import { estimateTokenCountFromLength, shouldEmitContextWindowWarning } from "./runtime-kernel.ts";
-import type { AgentApprovalAction, AgentContextMessage, AgentHostOptions, AgentModelPricing, AgentModelResponse, AgentPendingApproval, AgentResourceMeter, AgentStatus, AgentUsageSummary, ChildPendingApproval, ContextCurationRequest, ContextCurationResult, ExportDiagnosticBundleOptions, ShellAdapter, WorkspaceAdapter } from "./runtime.ts";
+import type { AgentApprovalAction, AgentContextMessage, AgentHostOptions, AgentModelPricing, AgentModelResponse, AgentPendingApproval, AgentResourceMeter, AgentStatus, AgentUsageSummary, ContextCurationRequest, ContextCurationResult, ExportDiagnosticBundleOptions, ShellAdapter, WorkspaceAdapter } from "./runtime.ts";
 
 export interface AgentCommitSummary {
   readonly error?: string;

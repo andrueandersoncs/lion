@@ -7,13 +7,19 @@
     {
       "from": "./viewport-kernel.ts",
       "fromSpec": "specs/ui/viewport-kernel.lion.json",
-      "names": ["boxContainsBox", "clampNumber", "computeFitScale"]
+      "names": [
+        "clampNumber"
+      ]
     }
   ],
   "reExports": [
     {
       "from": "./viewport-kernel.ts",
-      "names": ["boxContainsBox", "clampNumber", "computeFitScale"]
+      "names": [
+        "boxContainsBox",
+        "clampNumber",
+        "computeFitScale"
+      ]
     }
   ],
   "functions": [
@@ -21,33 +27,100 @@
       "name": "axisMatchesLock",
       "doc": "Returns true iff lockedAxis is non-empty and matches wireAxis exactly.",
       "params": [
-        ["wireAxis", "string"],
-        ["lockedAxis", "string"]
+        [
+          "wireAxis",
+          "string"
+        ],
+        [
+          "lockedAxis",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", ["value/equals?", "lockedAxis", ""]],
-        ["value/equals?", "wireAxis", "lockedAxis"]
+        [
+          "not",
+          [
+            "value/equals?",
+            "lockedAxis",
+            ""
+          ]
+        ],
+        [
+          "value/equals?",
+          "wireAxis",
+          "lockedAxis"
+        ]
       ]
     },
     {
       "name": "chamferCutSize",
       "doc": "Computes a safe chamfer cut size bounded to at most one-third of the box's smaller dimension.",
       "params": [
-        ["w", "number"],
-        ["h", "number"],
-        ["desired", "number"]
+        [
+          "w",
+          "number"
+        ],
+        [
+          "h",
+          "number"
+        ],
+        [
+          "desired",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "small", ["cond", [["number/lessThan", "w", "h"], "w"], ["else", "h"]]],
-        ["define", "limit", ["number/divide", "small", 3]],
+        [
+          "define",
+          "small",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "w",
+                "h"
+              ],
+              "w"
+            ],
+            [
+              "else",
+              "h"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "limit",
+          [
+            "number/divide",
+            "small",
+            3
+          ]
+        ],
         [
           "cond",
-          [["number/lessThanOrEqualTo", "limit", 0], 0],
-          ["else", ["clampNumber", "desired", 0, "limit"]]
+          [
+            [
+              "number/lessThanOrEqualTo",
+              "limit",
+              0
+            ],
+            0
+          ],
+          [
+            "else",
+            [
+              "clampNumber",
+              "desired",
+              0,
+              "limit"
+            ]
+          ]
         ]
       ]
     },
@@ -55,55 +128,231 @@
       "name": "portBandLow",
       "doc": "Computes the clamped lower port-band boundary y + clamp(pad, 0, max(0, h) / 2).",
       "params": [
-        ["y", "number"],
-        ["h", "number"],
-        ["pad", "number"]
+        [
+          "y",
+          "number"
+        ],
+        [
+          "h",
+          "number"
+        ],
+        [
+          "pad",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "safeH", ["cond", [["number/lessThan", "h", 0], 0], ["else", "h"]]],
-        ["define", "effectivePad", ["clampNumber", "pad", 0, ["number/divide", "safeH", 2]]],
-        ["number/add", "y", "effectivePad"]
+        [
+          "define",
+          "safeH",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "h",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              "h"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "effectivePad",
+          [
+            "clampNumber",
+            "pad",
+            0,
+            [
+              "number/divide",
+              "safeH",
+              2
+            ]
+          ]
+        ],
+        [
+          "number/add",
+          "y",
+          "effectivePad"
+        ]
       ]
     },
     {
       "name": "portBandHigh",
       "doc": "Computes the clamped upper port-band boundary (y + max(0, h)) - clamp(pad, 0, max(0, h) / 2).",
       "params": [
-        ["y", "number"],
-        ["h", "number"],
-        ["pad", "number"]
+        [
+          "y",
+          "number"
+        ],
+        [
+          "h",
+          "number"
+        ],
+        [
+          "pad",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "safeH", ["cond", [["number/lessThan", "h", 0], 0], ["else", "h"]]],
-        ["define", "effectivePad", ["clampNumber", "pad", 0, ["number/divide", "safeH", 2]]],
-        ["number/subtract", ["number/add", "y", "safeH"], "effectivePad"]
+        [
+          "define",
+          "safeH",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "h",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              "h"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "effectivePad",
+          [
+            "clampNumber",
+            "pad",
+            0,
+            [
+              "number/divide",
+              "safeH",
+              2
+            ]
+          ]
+        ],
+        [
+          "number/subtract",
+          [
+            "number/add",
+            "y",
+            "safeH"
+          ],
+          "effectivePad"
+        ]
       ]
     },
     {
       "name": "portYPosition",
       "doc": "Distributes port index (0-based) evenly across total ports inside [y, y + h] with vertical padding, clamping padding and interior interpolation to prevent IEEE-754 overshoot.",
       "params": [
-        ["y", "number"],
-        ["h", "number"],
-        ["index", "number"],
-        ["total", "number"],
-        ["pad", "number"]
+        [
+          "y",
+          "number"
+        ],
+        [
+          "h",
+          "number"
+        ],
+        [
+          "index",
+          "number"
+        ],
+        [
+          "total",
+          "number"
+        ],
+        [
+          "pad",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "safeH", ["cond", [["number/lessThan", "h", 0], 0], ["else", "h"]]],
-        ["define", "low", ["portBandLow", "y", "safeH", "pad"]],
-        ["define", "high", ["portBandHigh", "y", "safeH", "pad"]],
+        [
+          "define",
+          "safeH",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "h",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              "h"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "low",
+          [
+            "portBandLow",
+            "y",
+            "safeH",
+            "pad"
+          ]
+        ],
+        [
+          "define",
+          "high",
+          [
+            "portBandHigh",
+            "y",
+            "safeH",
+            "pad"
+          ]
+        ],
         [
           "cond",
-          [["number/lessThanOrEqualTo", "total", 1], ["number/add", "y", ["number/divide", "safeH", 2]]],
-          [["number/lessThanOrEqualTo", "index", 0], "low"],
-          [["number/greaterThanOrEqualTo", "index", ["number/subtract", "total", 1]], "high"],
+          [
+            [
+              "number/lessThanOrEqualTo",
+              "total",
+              1
+            ],
+            [
+              "number/add",
+              "y",
+              [
+                "number/divide",
+                "safeH",
+                2
+              ]
+            ]
+          ],
+          [
+            [
+              "number/lessThanOrEqualTo",
+              "index",
+              0
+            ],
+            "low"
+          ],
+          [
+            [
+              "number/greaterThanOrEqualTo",
+              "index",
+              [
+                "number/subtract",
+                "total",
+                1
+              ]
+            ],
+            "high"
+          ],
           [
             "else",
             [
@@ -113,8 +362,20 @@
                 "low",
                 [
                   "number/divide",
-                  ["number/multiply", "index", ["number/subtract", "high", "low"]],
-                  ["number/subtract", "total", 1]
+                  [
+                    "number/multiply",
+                    "index",
+                    [
+                      "number/subtract",
+                      "high",
+                      "low"
+                    ]
+                  ],
+                  [
+                    "number/subtract",
+                    "total",
+                    1
+                  ]
                 ]
               ],
               "low",
@@ -128,9 +389,18 @@
       "name": "cubicWireControlOffset",
       "doc": "Computes horizontal cubic Bezier handle offset for a wire spanning dx = x2 - x1.",
       "params": [
-        ["dx", "number"],
-        ["minHandle", "number"],
-        ["maxHandle", "number"]
+        [
+          "dx",
+          "number"
+        ],
+        [
+          "minHandle",
+          "number"
+        ],
+        [
+          "maxHandle",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
@@ -138,9 +408,36 @@
         [
           "define",
           "absDx",
-          ["cond", [["number/lessThan", "dx", 0], ["number/subtract", 0, "dx"]], ["else", "dx"]]
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "dx",
+                0
+              ],
+              [
+                "number/subtract",
+                0,
+                "dx"
+              ]
+            ],
+            [
+              "else",
+              "dx"
+            ]
+          ]
         ],
-        ["clampNumber", ["number/multiply", "absDx", 0.45], "minHandle", "maxHandle"]
+        [
+          "clampNumber",
+          [
+            "number/multiply",
+            "absDx",
+            0.45
+          ],
+          "minHandle",
+          "maxHandle"
+        ]
       ]
     }
   ],
@@ -149,9 +446,33 @@
       "name": "axisMatchesLock is false for empty lock and true for matching non-empty axis",
       "goal": [
         "and",
-        ["=", ["axisMatchesLock", "m", ""], false],
-        ["=", ["axisMatchesLock", "w", "w"], true],
-        ["=", ["axisMatchesLock", "m", "w"], false]
+        [
+          "=",
+          [
+            "axisMatchesLock",
+            "m",
+            ""
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "axisMatchesLock",
+            "w",
+            "w"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "axisMatchesLock",
+            "m",
+            "w"
+          ],
+          false
+        ]
       ]
     },
     {
@@ -160,17 +481,55 @@
         "not",
         [
           "exists",
-          ["?w", "?h", "?d"],
+          [
+            "?w",
+            "?h",
+            "?d"
+          ],
           [
             "and",
-            ["schema/fits?", "?w", "value/integer?"],
-            ["schema/fits?", "?h", "value/integer?"],
-            ["schema/fits?", "?d", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?d", 0],
+            [
+              "schema/fits?",
+              "?w",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?h",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?d",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?d",
+              0
+            ],
             [
               "or",
-              ["number/lessThan", ["chamferCutSize", "?w", "?h", "?d"], 0],
-              ["number/greaterThan", ["chamferCutSize", "?w", "?h", "?d"], "?d"]
+              [
+                "number/lessThan",
+                [
+                  "chamferCutSize",
+                  "?w",
+                  "?h",
+                  "?d"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "chamferCutSize",
+                  "?w",
+                  "?h",
+                  "?d"
+                ],
+                "?d"
+              ]
             ]
           ]
         ]
@@ -182,18 +541,74 @@
         "not",
         [
           "exists",
-          ["?y", "?h", "?p"],
+          [
+            "?y",
+            "?h",
+            "?p"
+          ],
           [
             "and",
-            ["schema/fits?", "?y", "value/integer?"],
-            ["schema/fits?", "?h", "value/integer?"],
-            ["schema/fits?", "?p", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?h", 0],
+            [
+              "schema/fits?",
+              "?y",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?h",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?h",
+              0
+            ],
             [
               "or",
-              ["number/lessThan", ["portBandLow", "?y", "?h", "?p"], "?y"],
-              ["number/greaterThan", ["portBandLow", "?y", "?h", "?p"], ["portBandHigh", "?y", "?h", "?p"]],
-              ["number/greaterThan", ["portBandHigh", "?y", "?h", "?p"], ["number/add", "?y", "?h"]]
+              [
+                "number/lessThan",
+                [
+                  "portBandLow",
+                  "?y",
+                  "?h",
+                  "?p"
+                ],
+                "?y"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "portBandLow",
+                  "?y",
+                  "?h",
+                  "?p"
+                ],
+                [
+                  "portBandHigh",
+                  "?y",
+                  "?h",
+                  "?p"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "portBandHigh",
+                  "?y",
+                  "?h",
+                  "?p"
+                ],
+                [
+                  "number/add",
+                  "?y",
+                  "?h"
+                ]
+              ]
             ]
           ]
         ]
@@ -205,21 +620,119 @@
         "not",
         [
           "exists",
-          ["?y", "?h", "?p"],
+          [
+            "?y",
+            "?h",
+            "?p"
+          ],
           [
             "and",
-            ["schema/fits?", "?y", "value/integer?"],
-            ["schema/fits?", "?h", "value/integer?"],
-            ["schema/fits?", "?p", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?h", 0],
+            [
+              "schema/fits?",
+              "?y",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?h",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?h",
+              0
+            ],
             [
               "or",
-              ["number/lessThan", ["portYPosition", "?y", "?h", 0, 1, "?p"], "?y"],
-              ["number/greaterThan", ["portYPosition", "?y", "?h", 0, 1, "?p"], ["number/add", "?y", "?h"]],
-              ["number/lessThan", ["portYPosition", "?y", "?h", 0, 8, "?p"], "?y"],
-              ["number/greaterThan", ["portYPosition", "?y", "?h", 7, 8, "?p"], ["number/add", "?y", "?h"]],
-              ["number/lessThan", ["portYPosition", "?y", "?h", 3, 8, "?p"], "?y"],
-              ["number/greaterThan", ["portYPosition", "?y", "?h", 3, 8, "?p"], ["number/add", "?y", "?h"]]
+              [
+                "number/lessThan",
+                [
+                  "portYPosition",
+                  "?y",
+                  "?h",
+                  0,
+                  1,
+                  "?p"
+                ],
+                "?y"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "portYPosition",
+                  "?y",
+                  "?h",
+                  0,
+                  1,
+                  "?p"
+                ],
+                [
+                  "number/add",
+                  "?y",
+                  "?h"
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "portYPosition",
+                  "?y",
+                  "?h",
+                  0,
+                  8,
+                  "?p"
+                ],
+                "?y"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "portYPosition",
+                  "?y",
+                  "?h",
+                  7,
+                  8,
+                  "?p"
+                ],
+                [
+                  "number/add",
+                  "?y",
+                  "?h"
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "portYPosition",
+                  "?y",
+                  "?h",
+                  3,
+                  8,
+                  "?p"
+                ],
+                "?y"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "portYPosition",
+                  "?y",
+                  "?h",
+                  3,
+                  8,
+                  "?p"
+                ],
+                [
+                  "number/add",
+                  "?y",
+                  "?h"
+                ]
+              ]
             ]
           ]
         ]

@@ -55,68 +55,6 @@
   },
   "constants": [
     {
-      "name": "SENSITIVE_ENV_KEY_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)",
-        "i"
-      ]
-    },
-    {
-      "name": "CORE_SHELL_ENV_KEYS",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set",
-        [
-          "array/make",
-          [
-            "quote",
-            "HOME"
-          ],
-          [
-            "quote",
-            "LANG"
-          ],
-          [
-            "quote",
-            "LC_ALL"
-          ],
-          [
-            "quote",
-            "PATH"
-          ],
-          [
-            "quote",
-            "PWD"
-          ],
-          [
-            "quote",
-            "SHELL"
-          ],
-          [
-            "quote",
-            "TERM"
-          ],
-          [
-            "quote",
-            "TMPDIR"
-          ],
-          [
-            "quote",
-            "TZ"
-          ],
-          [
-            "quote",
-            "USER"
-          ]
-        ]
-      ]
-    },
-    {
       "name": "DEFAULT_QUERY_LIMITS",
       "export": true,
       "type": "ExecutionLimits",
@@ -138,11 +76,26 @@
         "Set",
         [
           "array/make",
-          ["quote", ".git"],
-          ["quote", ".next"],
-          ["quote", ".turbo"],
-          ["quote", "dist"],
-          ["quote", "node_modules"]
+          [
+            "quote",
+            ".git"
+          ],
+          [
+            "quote",
+            ".next"
+          ],
+          [
+            "quote",
+            ".turbo"
+          ],
+          [
+            "quote",
+            "dist"
+          ],
+          [
+            "quote",
+            "node_modules"
+          ]
         ]
       ]
     },
@@ -236,174 +189,6 @@
       ]
     },
     {
-      "name": "buildMiddleTextPreview",
-      "export": false,
-      "params": [
-        [
-          "serialized",
-          "string"
-        ],
-        [
-          "maxChars",
-          "number"
-        ],
-        [
-          "spillRef",
-          "string"
-        ],
-        [
-          "keepBudget",
-          "number"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "budget",
-          [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "max",
-            0,
-            "keepBudget"
-          ]
-        ],
-        [
-          "define",
-          "headLen",
-          [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "ceil",
-            [
-              "number/divide",
-              "budget",
-              2
-            ]
-          ]
-        ],
-        [
-          "define",
-          "tailLen",
-          [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "floor",
-            [
-              "number/divide",
-              "budget",
-              2
-            ]
-          ]
-        ],
-        [
-          "define",
-          "removed",
-          [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "max",
-            0,
-            [
-              "number/subtract",
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "serialized",
-                  "length"
-                ],
-                "headLen"
-              ],
-              "tailLen"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "marker",
-          [
-            "template",
-            [
-              "quote",
-              "\n…["
-            ],
-            "removed",
-            [
-              "quote",
-              " chars truncated"
-            ],
-            "spillRef",
-            [
-              "quote",
-              "]…\n"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "budget",
-            0
-          ],
-          [
-            "return",
-            [
-              ".call",
-              "marker",
-              "slice",
-              0,
-              "maxChars"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "template",
-            [
-              ".call",
-              "serialized",
-              "slice",
-              0,
-              "headLen"
-            ],
-            "marker",
-            [
-              ".call",
-              "serialized",
-              "slice",
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "serialized",
-                  "length"
-                ],
-                "tailLen"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "isJournalStore",
       "export": true,
       "doc": "Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions.",
@@ -468,42 +253,372 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "cleaned", [".call", [".call", [".call", "pattern", "trim"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]], "replace", ["regex", "^\\.\\/+", ""], ["quote", ""]]],
-        ["define", "effective", ["cond", [["=", [".", "cleaned", "length"], 0], ["quote", "*"]], ["else", "cleaned"]]],
-        ["define", "hasSlash", [".call", "effective", "includes", ["quote", "/"]]],
-        ["let", "re", ["quote", ""], "string"],
-        ["let", "i", 0, "number"],
+        [
+          "define",
+          "cleaned",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                "pattern",
+                "trim"
+              ],
+              "replace",
+              [
+                "regex",
+                "\\\\",
+                "g"
+              ],
+              [
+                "quote",
+                "/"
+              ]
+            ],
+            "replace",
+            [
+              "regex",
+              "^\\.\\/+",
+              ""
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "effective",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "cleaned",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "quote",
+                "*"
+              ]
+            ],
+            [
+              "else",
+              "cleaned"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasSlash",
+          [
+            ".call",
+            "effective",
+            "includes",
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "re",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "let",
+          "i",
+          0,
+          "number"
+        ],
         [
           "while",
-          ["number/lessThan", "i", [".", "effective", "length"]],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "effective",
+              "length"
+            ]
+          ],
           [
             "begin",
-            ["define", "ch", ["index", "effective", "i"]],
+            [
+              "define",
+              "ch",
+              [
+                "index",
+                "effective",
+                "i"
+              ]
+            ],
             [
               "if",
-              ["and", ["=", "ch", ["quote", "*"]], ["=", ["index", "effective", ["number/add", "i", 1]], ["quote", "*"]]],
               [
-                "if",
-                ["=", ["index", "effective", ["number/add", "i", 2]], ["quote", "/"]],
-                ["block", ["set!", "re", ["template", "re", ["quote", "(?:.+/)?"]]], ["set!", "i", ["number/add", "i", 3]]],
-                ["block", ["set!", "re", ["template", "re", ["quote", ".*"]]], ["set!", "i", ["number/add", "i", 2]]]
+                "and",
+                [
+                  "=",
+                  "ch",
+                  [
+                    "quote",
+                    "*"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    "effective",
+                    [
+                      "number/add",
+                      "i",
+                      1
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "*"
+                  ]
+                ]
               ],
               [
                 "if",
-                ["=", "ch", ["quote", "*"]],
-                ["block", ["set!", "re", ["template", "re", ["quote", "[^/]*"]]], ["set!", "i", ["number/add", "i", 1]]],
+                [
+                  "=",
+                  [
+                    "index",
+                    "effective",
+                    [
+                      "number/add",
+                      "i",
+                      2
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "/"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "re",
+                    [
+                      "template",
+                      "re",
+                      [
+                        "quote",
+                        "(?:.+/)?"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "i",
+                    [
+                      "number/add",
+                      "i",
+                      3
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "re",
+                    [
+                      "template",
+                      "re",
+                      [
+                        "quote",
+                        ".*"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "i",
+                    [
+                      "number/add",
+                      "i",
+                      2
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "ch",
+                  [
+                    "quote",
+                    "*"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "re",
+                    [
+                      "template",
+                      "re",
+                      [
+                        "quote",
+                        "[^/]*"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "i",
+                    [
+                      "number/add",
+                      "i",
+                      1
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["=", "ch", ["quote", "?"]],
-                  ["block", ["set!", "re", ["template", "re", ["quote", "[^/]"]]], ["set!", "i", ["number/add", "i", 1]]],
-                  ["block", ["set!", "re", ["template", "re", [".call", ["??", "ch", ["quote", ""]], "replace", ["regex", "[.+^${}()|[\\]\\\\]", "g"], ["quote", "\\$&"]]]], ["set!", "i", ["number/add", "i", 1]]]
+                  [
+                    "=",
+                    "ch",
+                    [
+                      "quote",
+                      "?"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "re",
+                      [
+                        "template",
+                        "re",
+                        [
+                          "quote",
+                          "[^/]"
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "i",
+                      [
+                        "number/add",
+                        "i",
+                        1
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "set!",
+                      "re",
+                      [
+                        "template",
+                        "re",
+                        [
+                          ".call",
+                          [
+                            "??",
+                            "ch",
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ],
+                          "replace",
+                          [
+                            "regex",
+                            "[.+^${}()|[\\]\\\\]",
+                            "g"
+                          ],
+                          [
+                            "quote",
+                            "\\$&"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "i",
+                      [
+                        "number/add",
+                        "i",
+                        1
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "anchored", ["cond", ["hasSlash", ["template", ["quote", "^"], "re", ["quote", "$"]]], ["else", ["template", ["quote", "(?:^|/)"], "re", ["quote", "$"]]]]],
-        ["return", ["new", "RegExp", "anchored"]]
+        [
+          "define",
+          "anchored",
+          [
+            "cond",
+            [
+              "hasSlash",
+              [
+                "template",
+                [
+                  "quote",
+                  "^"
+                ],
+                "re",
+                [
+                  "quote",
+                  "$"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "template",
+                [
+                  "quote",
+                  "(?:^|/)"
+                ],
+                "re",
+                [
+                  "quote",
+                  "$"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "new",
+            "RegExp",
+            "anchored"
+          ]
+        ]
       ]
     },
     {
@@ -520,9 +635,44 @@
       "runtimeOnly": true,
       "body": [
         "try",
-        ["return", ["new", "RegExp", "pattern", ["quote", "i"]]],
+        [
+          "return",
+          [
+            "new",
+            "RegExp",
+            "pattern",
+            [
+              "quote",
+              "i"
+            ]
+          ]
+        ],
         "_err",
-        ["return", ["new", "RegExp", [".call", "pattern", "replace", ["regex", "[.*+?^${}()|[\\]\\\\]", "g"], ["quote", "\\$&"]], ["quote", "i"]]]
+        [
+          "return",
+          [
+            "new",
+            "RegExp",
+            [
+              ".call",
+              "pattern",
+              "replace",
+              [
+                "regex",
+                "[.*+?^${}()|[\\]\\\\]",
+                "g"
+              ],
+              [
+                "quote",
+                "\\$&"
+              ]
+            ],
+            [
+              "quote",
+              "i"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -530,48 +680,232 @@
       "export": true,
       "doc": "Matches lines in a single text file against a search RegExp and formats `path:line: snippet` hits up to maxRemaining.",
       "params": [
-        ["relPath", "string"],
-        ["content", "string"],
-        ["matcher", "RegExp"],
-        ["maxRemaining", "number"]
+        [
+          "relPath",
+          "string"
+        ],
+        [
+          "content",
+          "string"
+        ],
+        [
+          "matcher",
+          "RegExp"
+        ],
+        [
+          "maxRemaining",
+          "number"
+        ]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "hits", ["as", ["array/make"], "string[]"]],
-        ["if", ["number/lessThanOrEqualTo", "maxRemaining", 0], ["return", "hits"]],
-        ["define", "lines", [".call", "content", "split", ["quote", "\n"]]],
+        [
+          "define",
+          "hits",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/lessThanOrEqualTo",
+            "maxRemaining",
+            0
+          ],
+          [
+            "return",
+            "hits"
+          ]
+        ],
+        [
+          "define",
+          "lines",
+          [
+            ".call",
+            "content",
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ],
         [
           "for-range",
           "li",
           0,
-          [".", "lines", "length"],
+          [
+            ".",
+            "lines",
+            "length"
+          ],
           [
             "block",
-            ["if", ["number/greaterThanOrEqualTo", [".", "hits", "length"], "maxRemaining"], ["break"]],
-            ["define", "line", ["??", ["index", "lines", "li"], ["quote", ""]]],
             [
               "if",
-              [".call", "matcher", "test", "line"],
-              [".call", "hits", "push", ["template", "relPath", ["quote", ":"], ["number/add", "li", 1], ["quote", ": "], [".call", "line", "slice", 0, 240]]]
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "hits",
+                  "length"
+                ],
+                "maxRemaining"
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
+              "define",
+              "line",
+              [
+                "??",
+                [
+                  "index",
+                  "lines",
+                  "li"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "matcher",
+                "test",
+                "line"
+              ],
+              [
+                ".call",
+                "hits",
+                "push",
+                [
+                  "template",
+                  "relPath",
+                  [
+                    "quote",
+                    ":"
+                  ],
+                  [
+                    "number/add",
+                    "li",
+                    1
+                  ],
+                  [
+                    "quote",
+                    ": "
+                  ],
+                  [
+                    ".call",
+                    "line",
+                    "slice",
+                    0,
+                    240
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "hits"]
+        [
+          "return",
+          "hits"
+        ]
       ]
     },
     {
       "name": "normalizeSearchPrefix",
       "export": false,
-      "params": [["prefix", "string"]],
+      "params": [
+        [
+          "prefix",
+          "string"
+        ]
+      ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "clean", [".call", [".call", [".call", "prefix", "trim"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]], "replace", ["regex", "^\\.\\/+|\\/$", "g"], ["quote", ""]]],
-        ["if", ["or", ["=", "clean", ["quote", ""]], ["=", "clean", ["quote", "."]]], ["return", ["quote", ""]]],
-        ["return", "clean"]
+        [
+          "define",
+          "clean",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                "prefix",
+                "trim"
+              ],
+              "replace",
+              [
+                "regex",
+                "\\\\",
+                "g"
+              ],
+              [
+                "quote",
+                "/"
+              ]
+            ],
+            "replace",
+            [
+              "regex",
+              "^\\.\\/+|\\/$",
+              "g"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "clean",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "=",
+              "clean",
+              [
+                "quote",
+                "."
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "return",
+          "clean"
+        ]
       ]
     },
     {
@@ -579,38 +913,263 @@
       "export": true,
       "doc": "Lists in-memory workspace paths under an optional prefix matching a glob pattern.",
       "params": [
-        ["files", "ReadonlyMap<string, string>"],
-        ["pattern", "string"],
-        ["prefix", "string", ["quote", "."]],
-        ["maxResults", "number", 100]
+        [
+          "files",
+          "ReadonlyMap<string, string>"
+        ],
+        [
+          "pattern",
+          "string"
+        ],
+        [
+          "prefix",
+          "string",
+          [
+            "quote",
+            "."
+          ]
+        ],
+        [
+          "maxResults",
+          "number",
+          100
+        ]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "normPrefix", ["normalizeSearchPrefix", "prefix"]],
-        ["define", "re", ["globPatternToRegExp", "pattern"]],
-        ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 500, [".call", ["global", "Math"], "floor", "maxResults"]]]],
-        ["define", "sorted", [".call", [".call", ["global", "Array"], "from", [".call", "files", "keys"]], "sort"]],
-        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "define",
+          "normPrefix",
+          [
+            "normalizeSearchPrefix",
+            "prefix"
+          ]
+        ],
+        [
+          "define",
+          "re",
+          [
+            "globPatternToRegExp",
+            "pattern"
+          ]
+        ],
+        [
+          "define",
+          "limit",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "min",
+              500,
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                "maxResults"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sorted",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "from",
+              [
+                ".call",
+                "files",
+                "keys"
+              ]
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
         [
           "for-of",
           "key",
           "sorted",
           [
             "block",
-            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "limit"], ["break"]],
-            ["define", "normKey", [".call", "key", "replace", ["regex", "^\\.\\/+", ""], ["quote", ""]]],
             [
               "if",
-              ["and", ["number/greaterThan", [".", "normPrefix", "length"], 0], ["not", ["or", ["=", "normKey", "normPrefix"], [".call", "normKey", "startsWith", ["template", "normPrefix", ["quote", "/"]]]]]],
-              ["continue"]
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "out",
+                  "length"
+                ],
+                "limit"
+              ],
+              [
+                "break"
+              ]
             ],
-            ["define", "rel", ["cond", [["number/greaterThan", [".", "normPrefix", "length"], 0], ["cond", [["=", "normKey", "normPrefix"], "normKey"], ["else", [".call", "normKey", "slice", ["number/add", [".", "normPrefix", "length"], 1]]]]], ["else", "normKey"]]],
-            ["if", [".call", "re", "test", "rel"], [".call", "out", "push", "normKey"]]
+            [
+              "define",
+              "normKey",
+              [
+                ".call",
+                "key",
+                "replace",
+                [
+                  "regex",
+                  "^\\.\\/+",
+                  ""
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "normPrefix",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "normKey",
+                      "normPrefix"
+                    ],
+                    [
+                      ".call",
+                      "normKey",
+                      "startsWith",
+                      [
+                        "template",
+                        "normPrefix",
+                        [
+                          "quote",
+                          "/"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "rel",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "normPrefix",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "normKey",
+                        "normPrefix"
+                      ],
+                      "normKey"
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        "normKey",
+                        "slice",
+                        [
+                          "number/add",
+                          [
+                            ".",
+                            "normPrefix",
+                            "length"
+                          ],
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  "normKey"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "re",
+                "test",
+                "rel"
+              ],
+              [
+                ".call",
+                "out",
+                "push",
+                "normKey"
+              ]
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -618,41 +1177,298 @@
       "export": true,
       "doc": "Searches in-memory workspace file contents under an optional prefix with a regex or substring pattern.",
       "params": [
-        ["files", "ReadonlyMap<string, string>"],
-        ["pattern", "string"],
-        ["prefix", "string", ["quote", "."]],
-        ["maxMatches", "number", 50]
+        [
+          "files",
+          "ReadonlyMap<string, string>"
+        ],
+        [
+          "pattern",
+          "string"
+        ],
+        [
+          "prefix",
+          "string",
+          [
+            "quote",
+            "."
+          ]
+        ],
+        [
+          "maxMatches",
+          "number",
+          50
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", [".", [".call", "pattern", "trim"], "length"], 0], ["return", ["quote", "No matches found."]]],
-        ["define", "normPrefix", ["normalizeSearchPrefix", "prefix"]],
-        ["define", "matcher", ["compileSearchRegExp", "pattern"]],
-        ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 250, [".call", ["global", "Math"], "floor", "maxMatches"]]]],
-        ["define", "sorted", [".call", [".call", ["global", "Array"], "from", [".call", "files", "keys"]], "sort"]],
-        ["define", "allHits", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              [
+                ".call",
+                "pattern",
+                "trim"
+              ],
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "quote",
+              "No matches found."
+            ]
+          ]
+        ],
+        [
+          "define",
+          "normPrefix",
+          [
+            "normalizeSearchPrefix",
+            "prefix"
+          ]
+        ],
+        [
+          "define",
+          "matcher",
+          [
+            "compileSearchRegExp",
+            "pattern"
+          ]
+        ],
+        [
+          "define",
+          "limit",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "min",
+              250,
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                "maxMatches"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sorted",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "from",
+              [
+                ".call",
+                "files",
+                "keys"
+              ]
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "define",
+          "allHits",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
         [
           "for-of",
           "key",
           "sorted",
           [
             "block",
-            ["define", "remaining", ["number/subtract", "limit", [".", "allHits", "length"]]],
-            ["if", ["number/lessThanOrEqualTo", "remaining", 0], ["break"]],
-            ["define", "normKey", [".call", "key", "replace", ["regex", "^\\.\\/+", ""], ["quote", ""]]],
+            [
+              "define",
+              "remaining",
+              [
+                "number/subtract",
+                "limit",
+                [
+                  ".",
+                  "allHits",
+                  "length"
+                ]
+              ]
+            ],
             [
               "if",
-              ["and", ["number/greaterThan", [".", "normPrefix", "length"], 0], ["not", ["or", ["=", "normKey", "normPrefix"], [".call", "normKey", "startsWith", ["template", "normPrefix", ["quote", "/"]]]]]],
-              ["continue"]
+              [
+                "number/lessThanOrEqualTo",
+                "remaining",
+                0
+              ],
+              [
+                "break"
+              ]
             ],
-            ["define", "text", ["??", [".call", "files", "get", "key"], ["quote", ""]]],
-            ["define", "hits", ["grepTextLines", "normKey", "text", "matcher", "remaining"]],
-            ["for-of", "h", "hits", [".call", "allHits", "push", "h"]]
+            [
+              "define",
+              "normKey",
+              [
+                ".call",
+                "key",
+                "replace",
+                [
+                  "regex",
+                  "^\\.\\/+",
+                  ""
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "normPrefix",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "normKey",
+                      "normPrefix"
+                    ],
+                    [
+                      ".call",
+                      "normKey",
+                      "startsWith",
+                      [
+                        "template",
+                        "normPrefix",
+                        [
+                          "quote",
+                          "/"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "text",
+              [
+                "??",
+                [
+                  ".call",
+                  "files",
+                  "get",
+                  "key"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hits",
+              [
+                "grepTextLines",
+                "normKey",
+                "text",
+                "matcher",
+                "remaining"
+              ]
+            ],
+            [
+              "for-of",
+              "h",
+              "hits",
+              [
+                ".call",
+                "allHits",
+                "push",
+                "h"
+              ]
+            ]
           ]
         ],
-        ["return", ["cond", [["=", [".", "allHits", "length"], 0], ["quote", "No matches found."]], ["else", [".call", "allHits", "join", ["quote", "\n"]]]]]
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "allHits",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "quote",
+                "No matches found."
+              ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "allHits",
+                "join",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -660,32 +1476,217 @@
       "export": true,
       "doc": "Atomically applies an ordered list of exact-match replacements to UTF-8 text; validates every edit matches uniquely before returning the updated content so partial edits never occur on error.",
       "params": [
-        ["contents", "string"],
-        ["edits", "readonly MultiEditOperation[]"]
+        [
+          "contents",
+          "string"
+        ],
+        [
+          "edits",
+          "readonly MultiEditOperation[]"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", [".", "edits", "length"], 0], ["throw", ["new", "Error", ["quote", "multi-edit requires at least one edit operation."]]]],
-        ["let", "current", "contents", "string"],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "edits",
+              "length"
+            ],
+            0
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "quote",
+                "multi-edit requires at least one edit operation."
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "current",
+          "contents",
+          "string"
+        ],
         [
           "for-range",
           "ei",
           0,
-          [".", "edits", "length"],
+          [
+            ".",
+            "edits",
+            "length"
+          ],
           [
             "block",
-            ["define", "op", ["index", "edits", "ei"]],
-            ["if", ["=", "op", ["undefined"]], ["continue"]],
-            ["define", "oldStr", [".", "op", "oldString"]],
-            ["if", ["=", [".", "oldStr", "length"], 0], ["throw", ["new", "Error", ["template", ["quote", "multi-edit["], "ei", ["quote", "]: oldString must be non-empty."]]]]],
-            ["define", "parts", [".call", "current", "split", "oldStr"]],
-            ["if", ["!=", [".", "parts", "length"], 2], ["throw", ["new", "Error", ["template", ["quote", "multi-edit["], "ei", ["quote", "]: expected exactly 1 match for oldString (found "], ["number/subtract", [".", "parts", "length"], 1], ["quote", ")."]]]]],
-            ["set!", "current", ["template", ["??", ["index", "parts", 0], ["quote", ""]], [".", "op", "newString"], ["??", ["index", "parts", 1], ["quote", ""]]]]
+            [
+              "define",
+              "op",
+              [
+                "index",
+                "edits",
+                "ei"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "op",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "oldStr",
+              [
+                ".",
+                "op",
+                "oldString"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "oldStr",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "multi-edit["
+                    ],
+                    "ei",
+                    [
+                      "quote",
+                      "]: oldString must be non-empty."
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "parts",
+              [
+                ".call",
+                "current",
+                "split",
+                "oldStr"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                [
+                  ".",
+                  "parts",
+                  "length"
+                ],
+                2
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "multi-edit["
+                    ],
+                    "ei",
+                    [
+                      "quote",
+                      "]: expected exactly 1 match for oldString (found "
+                    ],
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "parts",
+                        "length"
+                      ],
+                      1
+                    ],
+                    [
+                      "quote",
+                      ")."
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "current",
+              [
+                "template",
+                [
+                  "??",
+                  [
+                    "index",
+                    "parts",
+                    0
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  ".",
+                  "op",
+                  "newString"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "parts",
+                    1
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", "current"]
+        [
+          "return",
+          "current"
+        ]
       ]
     },
     {
@@ -693,37 +1694,112 @@
       "export": true,
       "doc": "Builds optional OS-level process sandbox spawn command and args (macOS sandbox-exec Seatbelt, Linux bwrap, or unshare) for NodeShellAdapter.",
       "params": [
-        ["mode", "OsSandboxMode | undefined"],
-        ["platform", "string"],
-        ["shellBin", "string"],
-        ["command", "string"],
-        ["cwd", "string"]
+        [
+          "mode",
+          "OsSandboxMode | undefined"
+        ],
+        [
+          "platform",
+          "string"
+        ],
+        [
+          "shellBin",
+          "string"
+        ],
+        [
+          "command",
+          "string"
+        ],
+        [
+          "cwd",
+          "string"
+        ]
       ],
       "returns": "{ readonly args: readonly string[]; readonly command: string; readonly sandbox: string }",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "effective", ["??", "mode", ["quote", "none"]]],
+        [
+          "define",
+          "effective",
+          [
+            "??",
+            "mode",
+            [
+              "quote",
+              "none"
+            ]
+          ]
+        ],
         [
           "define",
           "chosen",
           [
             "cond",
             [
-              ["value/equals?", "effective", ["quote", "auto"]],
+              [
+                "value/equals?",
+                "effective",
+                [
+                  "quote",
+                  "auto"
+                ]
+              ],
               [
                 "cond",
-                [["value/equals?", "platform", ["quote", "darwin"]], ["quote", "sandbox-exec"]],
-                [["value/equals?", "platform", ["quote", "linux"]], ["quote", "bwrap"]],
-                ["else", ["quote", "none"]]
+                [
+                  [
+                    "value/equals?",
+                    "platform",
+                    [
+                      "quote",
+                      "darwin"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "sandbox-exec"
+                  ]
+                ],
+                [
+                  [
+                    "value/equals?",
+                    "platform",
+                    [
+                      "quote",
+                      "linux"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "bwrap"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "none"
+                  ]
+                ]
               ]
             ],
-            ["else", "effective"]
+            [
+              "else",
+              "effective"
+            ]
           ]
         ],
         [
           "if",
-          ["value/equals?", "chosen", ["quote", "sandbox-exec"]],
+          [
+            "value/equals?",
+            "chosen",
+            [
+              "quote",
+              "sandbox-exec"
+            ]
+          ],
           [
             "block",
             [
@@ -731,10 +1807,28 @@
               "escapedCwd",
               [
                 ".call",
-                [".call", "cwd", "replaceAll", ["quote", "\\"], ["quote", "\\\\"]],
+                [
+                  ".call",
+                  "cwd",
+                  "replaceAll",
+                  [
+                    "quote",
+                    "\\"
+                  ],
+                  [
+                    "quote",
+                    "\\\\"
+                  ]
+                ],
                 "replaceAll",
-                ["quote", "\""],
-                ["quote", "\\\""]
+                [
+                  "quote",
+                  "\""
+                ],
+                [
+                  "quote",
+                  "\\\""
+                ]
               ]
             ],
             [
@@ -742,24 +1836,56 @@
               "profile",
               [
                 "template",
-                ["quote", "(version 1)(allow default)(deny network*)(deny file-write* (subpath \"/\"))(allow file-write* (subpath \""],
+                [
+                  "quote",
+                  "(version 1)(allow default)(deny network*)(deny file-write* (subpath \"/\"))(allow file-write* (subpath \""
+                ],
                 "escapedCwd",
-                ["quote", "\") (subpath \"/tmp\") (subpath \"/private/tmp\") (subpath \"/var/folders\") (subpath \"/dev/null\"))"]
+                [
+                  "quote",
+                  "\") (subpath \"/tmp\") (subpath \"/private/tmp\") (subpath \"/var/folders\") (subpath \"/dev/null\"))"
+                ]
               ]
             ],
             [
               "return",
               {
-                "args": ["array/make", ["quote", "-p"], "profile", "shellBin", ["quote", "-lc"], "command"],
-                "command": ["quote", "/usr/bin/sandbox-exec"],
-                "sandbox": ["quote", "sandbox-exec"]
+                "args": [
+                  "array/make",
+                  [
+                    "quote",
+                    "-p"
+                  ],
+                  "profile",
+                  "shellBin",
+                  [
+                    "quote",
+                    "-lc"
+                  ],
+                  "command"
+                ],
+                "command": [
+                  "quote",
+                  "/usr/bin/sandbox-exec"
+                ],
+                "sandbox": [
+                  "quote",
+                  "sandbox-exec"
+                ]
               }
             ]
           ]
         ],
         [
           "if",
-          ["value/equals?", "chosen", ["quote", "bwrap"]],
+          [
+            "value/equals?",
+            "chosen",
+            [
+              "quote",
+              "bwrap"
+            ]
+          ],
           [
             "block",
             [
@@ -767,43 +1893,120 @@
               {
                 "args": [
                   "array/make",
-                  ["quote", "--unshare-net"],
-                  ["quote", "--die-with-parent"],
-                  ["quote", "--ro-bind"],
-                  ["quote", "/"],
-                  ["quote", "/"],
-                  ["quote", "--bind"],
+                  [
+                    "quote",
+                    "--unshare-net"
+                  ],
+                  [
+                    "quote",
+                    "--die-with-parent"
+                  ],
+                  [
+                    "quote",
+                    "--ro-bind"
+                  ],
+                  [
+                    "quote",
+                    "/"
+                  ],
+                  [
+                    "quote",
+                    "/"
+                  ],
+                  [
+                    "quote",
+                    "--bind"
+                  ],
                   "cwd",
                   "cwd",
-                  ["quote", "--dev"],
-                  ["quote", "/dev"],
-                  ["quote", "--proc"],
-                  ["quote", "/proc"],
-                  ["quote", "--tmpfs"],
-                  ["quote", "/tmp"],
-                  ["quote", "--chdir"],
+                  [
+                    "quote",
+                    "--dev"
+                  ],
+                  [
+                    "quote",
+                    "/dev"
+                  ],
+                  [
+                    "quote",
+                    "--proc"
+                  ],
+                  [
+                    "quote",
+                    "/proc"
+                  ],
+                  [
+                    "quote",
+                    "--tmpfs"
+                  ],
+                  [
+                    "quote",
+                    "/tmp"
+                  ],
+                  [
+                    "quote",
+                    "--chdir"
+                  ],
                   "cwd",
                   "shellBin",
-                  ["quote", "-lc"],
+                  [
+                    "quote",
+                    "-lc"
+                  ],
                   "command"
                 ],
-                "command": ["quote", "bwrap"],
-                "sandbox": ["quote", "bwrap"]
+                "command": [
+                  "quote",
+                  "bwrap"
+                ],
+                "sandbox": [
+                  "quote",
+                  "bwrap"
+                ]
               }
             ]
           ]
         ],
         [
           "if",
-          ["value/equals?", "chosen", ["quote", "unshare"]],
+          [
+            "value/equals?",
+            "chosen",
+            [
+              "quote",
+              "unshare"
+            ]
+          ],
           [
             "block",
             [
               "return",
               {
-                "args": ["array/make", ["quote", "--net"], ["quote", "--map-root-user"], "shellBin", ["quote", "-lc"], "command"],
-                "command": ["quote", "unshare"],
-                "sandbox": ["quote", "unshare"]
+                "args": [
+                  "array/make",
+                  [
+                    "quote",
+                    "--net"
+                  ],
+                  [
+                    "quote",
+                    "--map-root-user"
+                  ],
+                  "shellBin",
+                  [
+                    "quote",
+                    "-lc"
+                  ],
+                  "command"
+                ],
+                "command": [
+                  "quote",
+                  "unshare"
+                ],
+                "sandbox": [
+                  "quote",
+                  "unshare"
+                ]
               }
             ]
           ]
@@ -811,9 +2014,19 @@
         [
           "return",
           {
-            "args": ["array/make", ["quote", "-lc"], "command"],
+            "args": [
+              "array/make",
+              [
+                "quote",
+                "-lc"
+              ],
+              "command"
+            ],
             "command": "shellBin",
-            "sandbox": ["quote", "none"]
+            "sandbox": [
+              "quote",
+              "none"
+            ]
           }
         ]
       ]

@@ -774,31 +774,31 @@
                 ]
               ]
             ],
-          [
-            "return",
             [
-              "vnodeToHtml",
+              "return",
               [
-                "lowerUiToVNode",
-                {
-                  "$ui": [
-                    "quote",
-                    "prose"
-                  ],
-                  "children": [
-                    "array/make"
-                  ],
-                  "props": {
-                    "inline": true,
-                    "text": "paragraphs"
+                "vnodeToHtml",
+                [
+                  "lowerUiToVNode",
+                  {
+                    "$ui": [
+                      "quote",
+                      "prose"
+                    ],
+                    "children": [
+                      "array/make"
+                    ],
+                    "props": {
+                      "inline": true,
+                      "text": "paragraphs"
+                    }
+                  },
+                  {
+                    "unstyled": true
                   }
-                },
-                {
-                  "unstyled": true
-                }
+                ]
               ]
             ]
-          ]
           ]
         ],
         [
