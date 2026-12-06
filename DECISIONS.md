@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 633 questions have been decided, 389 records explain them, and of what the records assert, 2005 hold when Lion is run, 0 are broken, 808 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 633 questions have been decided, 389 records explain them, and of what the records assert, 2009 hold when Lion is run, 0 are broken, 808 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -637,7 +637,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
 | 2026-12-06 | [`worker-anti-starvation-and-followup-depth-design`](#worker-anti-starvation-and-followup-depth-design) | `depth-1-followups-and-fifo-aging-scheduler` | [Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler](#worker-anti-starvation-and-followup-depth) |
 | 2026-12-06 | [`autonomous-fleet-scheduler-compaction-and-sse-design`](#autonomous-fleet-scheduler-compaction-and-sse-design) | `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard` | [Fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE caching, and auto-scout ceiling guard](#autonomous-fleet-scheduler-compaction-and-sse) |
-| 2026-12-06 | [`prod-db-test-guard-and-merge-hygiene-design`](#prod-db-test-guard-and-merge-hygiene-design) | `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` | [Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning](#prod-db-test-guard-and-merge-hygiene) |
+| 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
 
 <a id="program-representation"></a>
@@ -16173,36 +16173,40 @@ Recorded 2026-12-06 in `history/notes/autonomous-fleet-scheduler-compaction-and-
 - Holds when Lion is run: rule `auto-scout-inbox-refill-and-ceiling-headroom-guard-rule` holds. "ops-kernel.ts proves shouldAutoHarvestResearchInbox and shouldEnqueueCeilingSplitTask, ops-server.ts auto-harvests uncovered frontier leads when the inbox drains within charter spend caps, and ops-conductor.ts checks policy --budget during self-eval to enqueue deduplicated fix-ceiling-* modularization tasks."
 - Holds when Lion is run: `auto-scout-inbox-refill-and-ceiling-headroom-guard` is `supported`. "ops-kernel.ts proves shouldAutoHarvestResearchInbox and shouldEnqueueCeilingSplitTask, ops-server.ts auto-harvests uncovered frontier leads when the inbox drains within charter spend caps, and ops-conductor.ts checks policy --budget during self-eval to enqueue deduplicated fix-ceiling-* modularization tasks."
 
-<a id="prod-db-test-guard-and-merge-hygiene-design"></a>
+<a id="auto-integrate-research-branches-design"></a>
 
-## prod-db-test-guard-and-merge-hygiene-design
+## auto-integrate-research-branches-design
 
-Now: `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning`.
+Now: `automatic-research-branch-integration-and-cleanup`.
 
-- 2026-12-06 `prod-db-test-guard-and-merge-hygiene-design`: `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` over `manual-test-storepath-discipline`, `block-all-readonly-test-access`: "We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation." (`prod-db-test-guard-and-merge-hygiene.json`)
+- 2026-12-06 `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup` over `manual-staged-hitl-merge-and-manual-branch-cleanup`, `direct-execution-on-main`: "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control" (`auto-integrate-research-branches.json`)
 
-<a id="prod-db-test-guard-and-merge-hygiene"></a>
+<a id="auto-integrate-research-branches"></a>
 
-### Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning
+### Automatically integrate, merge, and clean up verified research branches
 
-Recorded 2026-12-06 in `history/notes/prod-db-test-guard-and-merge-hygiene.json`.
+Recorded 2026-12-06 in `history/notes/auto-integrate-research-branches.json`.
 
-**Context.** Synthetic vitest branches (worker/resolve-ok-*-e1) previously leaked into <git-common-dir>/lion-project.sqlite whenever a test called shared queue or merge-queue APIs without an isolated storePath, and an orphaned work/merge_rejection row remained in SQLite after its merge item was cleared.
+**Context.** Even with allowAutoMergeToMain=true in research/charter.json, verified research/auto/* branches still appeared as 'Staged Research Branches' in Mission Control and lingered unmerged or undeleted due to five coupled gaps: (1) executeAutonomousResearchLead only enqueued a merge item without running merge-queue and hardcoded phase='staged', (2) isResearchRunCoveredOnTarget checked only target:research/runs/<slug>/report.md existence and falsely marked follow-up runs on the same slug as merged without merging them, (3) pruneSupersededWorkerBranches ignored refs/heads/research/auto/* so already-merged branches were never deleted, (4) ops-snapshot listed 0-ahead merged research branches as pending and ops-server never auto-enqueued stranded verified research branches, and (5) Mission Control UI still presented 'Staged Research Branches' / '4. Staged' as the normal end-state.
 
-**Decision.** We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation. Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows.
+**Decision.** Upgrade the entire research landing lifecycle across research-runner-kernel, merge-queue-recovery, research-execute, research-runner, ops-snapshot, ops-server, and Mission Control UI so 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control—backed by Lion formal proofs, TLA+ models, and property-based tests.
 
-**Consequences.** Eliminates test-to-production SQLite pollution at the runtime boundary with 11/11 verified theorems in merge-queue-lock-kernel, 123/123 Mission Control formal proofs & TLA+ checks, property-based tests in prod-db-test-guard.test.ts, and zero @lionlang/core LOC.
+**Consequences.** Eliminates the entire problem class of lingering staged research/auto/* branches and silent follow-up slug drops while keeping failing runs strictly isolated off main and adding 0 @lionlang/core LOC.
 
 **Alternatives considered.**
 
-- Rely on individual tests remembering to pass an isolated storePath and manually dismissing leaked rows from lion-project.sqlite. Any single test omitting storePath silently corrupts the live shared SQLite WAL and leaks synthetic work/merge_item rows into Mission Control.
-- Block all access (including read-only) to lion-project.sqlite under VITEST. Breaks legitimate read-only snapshot, policy, and queue-inspection tests that never acquire a writer epoch or mutate WAL state.
+- Leave verified research/auto/* branches staged until a human clicks Enqueue Merge and manually deletes local branches. Leaves already-merged research/auto/* branches cluttering git and Mission Control as 'Staged Research Branches', strands CLI-executed 12/12 runs unmerged, and lets follow-up runs on the same slug get silently marked merged by the naive report.md existence check.
+- Run research agents directly on main without isolated worktrees. Violates assertBranchIsolatedSafety: failing or partial research runs could pollute main before passing all 12 quality gates and kernel comprehensiveness proofs.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `prod-db-test-guard-and-merge-hygiene-design`: `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning`. "We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation."
-- Holds when Lion is run: rule `prod-db-test-guard-and-merge-hygiene-invariant` holds. "Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows."
-- Holds when Lion is run: `prod-db-test-guard-and-merge-hygiene-ready` is `supported`. "Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows."
+- Stated, not checked by running Lion: decided `auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup`. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Holds when Lion is run: rule `auto-integrate-research-branches-invariant` holds. "12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control"
+- Holds when Lion is run: `research-runner-kernel-auto-land-cleanup` is `supported`. "research-runner-kernel"
+- Holds when Lion is run: `merge-queue-research-coverage-and-prune` is `supported`. "merge-queue-recovery"
+- Holds when Lion is run: `research-execute-auto-land-and-cleanup` is `supported`. "research-execute, research-runner"
+- Holds when Lion is run: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
+- Holds when Lion is run: `ops-auto-integrate-formal-and-tla-proofs` is `supported`. "Lion formal proofs, TLA+ models, and property-based tests"
 
 <a id="lion-agent-cli-context-and-step-preservation-design"></a>
 

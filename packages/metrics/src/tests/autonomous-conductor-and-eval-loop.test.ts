@@ -22,6 +22,7 @@ import { acquireSharedWriteLock as mcpAcquireWriteLock } from "../mcp-repo.ts";
 import { gitExec, resolveGitSha } from "../merge-queue-cli.ts";
 import {
   isResearchRunCoveredOnTarget,
+  pruneMergedResearchBranches,
   recoverStaleMergeQueueItems,
 } from "../merge-queue-recovery.ts";
 import {
@@ -40,9 +41,10 @@ import {
   shouldRunScheduledSelfEval,
 } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
+import { autoIntegratePendingResearchBranches } from "../ops-server-helpers.ts";
 import {
   clearOpsBranchCache,
-  type collectOpsSnapshot,
+  collectOpsSnapshot,
   readOpsBranches,
 } from "../ops-snapshot.ts";
 import {
@@ -454,6 +456,109 @@ describe("autonomous conductor, git-ref auto-ff, worker auto-push & self-eval lo
       );
       expect(rec.prunedPhantoms).toContain("mq-phantom-1");
       expect(rec.supersededMerged).toContain("mq-res-covered-1");
+      expect(rec.prunedBranches).toContain(
+        "research/auto/20261205-covered-topic"
+      );
+
+      // Follow-up research run on an existing slug (report.md already present at merge-base + new notes file)
+      // MUST NOT be falsely marked covered or pruned before merging!
+      expect(
+        gitExec(dir, ["checkout", "-b", "research/auto/20261206-covered-topic"])
+          .ok
+      ).toBe(true);
+      gitCommitFile(
+        dir,
+        "research/notes/20261206-followup.json",
+        '{"followup": true}\n',
+        "docs(research): follow-up deep dive (12/12 gates)"
+      );
+      expect(gitExec(dir, ["checkout", "main"]).ok).toBe(true);
+      expect(
+        isResearchRunCoveredOnTarget(
+          dir,
+          "main",
+          "research/auto/20261206-covered-topic"
+        )
+      ).toBe(false);
+      expect(pruneMergedResearchBranches(dir, "main")).toEqual([]);
+      clearOpsBranchCache();
+      const pendingOverview = readOpsBranches(dir, [], []);
+      expect(pendingOverview.researchBranches).toContain(
+        "research/auto/20261206-covered-topic"
+      );
+
+      // Once actually merged into main, readOpsBranches hides the 0-ahead branch and pruneMergedResearchBranches deletes it.
+      expect(
+        gitExec(dir, [
+          "merge",
+          "--no-ff",
+          "-m",
+          "merge followup",
+          "research/auto/20261206-covered-topic",
+        ]).ok
+      ).toBe(true);
+      clearOpsBranchCache();
+      const mergedOverview = readOpsBranches(dir, [], []);
+      expect(mergedOverview.researchBranches).not.toContain(
+        "research/auto/20261206-covered-topic"
+      );
+      expect(pruneMergedResearchBranches(dir, "main")).toContain(
+        "research/auto/20261206-covered-topic"
+      );
+
+      // Stranded unmerged 12/12 research branch is automatically enqueued by Mission Control conductor helper.
+      expect(
+        gitExec(dir, [
+          "checkout",
+          "-b",
+          "research/auto/20261206-stranded-verified",
+        ]).ok
+      ).toBe(true);
+      gitCommitFile(
+        dir,
+        "research/runs/stranded-verified/report.md",
+        "# Stranded verified report\n",
+        "docs(research): autonomous deep dive on stranded-verified (12/12 gates)"
+      );
+      expect(gitExec(dir, ["checkout", "main"]).ok).toBe(true);
+      clearOpsBranchCache();
+      const snapBefore = await collectOpsSnapshot({
+        includeRoadmap: false,
+        processes: [],
+        repoRoot: dir,
+        storePath,
+      });
+      const changed = await autoIntegratePendingResearchBranches(
+        dir,
+        storePath,
+        snapBefore,
+        true
+      );
+      expect(changed).toBe(true);
+      const afterRows = await withSharedQueueRetry(
+        dir,
+        storePath,
+        async (h) =>
+          await queryRows(h.session, [
+            "query",
+            [
+              "work/merge_item",
+              "?id",
+              "?branch",
+              "?base",
+              "?head",
+              "?epoch",
+              "?status",
+            ],
+          ])
+      );
+      expect(
+        afterRows.some(
+          (r) =>
+            String(r.branch) === "research/auto/20261206-stranded-verified" &&
+            String(r.status) === "queued"
+        )
+      ).toBe(true);
 
       const rows = await withSharedQueueRetry(
         dir,

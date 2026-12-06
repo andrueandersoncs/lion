@@ -27,7 +27,7 @@
       "begin",
       ["define", "ch", ["repo/json", "research/charter.json"]],
       ["define", "rk", ["repo/read", "packages/metrics/src/research-runner-kernel.ts"]],
-      ["define", "re", ["repo/read", "packages/metrics/src/research-execute.ts"]],
+      ["define", "re", ["repo/read-closure", "packages/metrics/src/research-execute.ts"]],
       ["define", "mq", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
       [
         "cond",
