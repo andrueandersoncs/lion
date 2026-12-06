@@ -21,6 +21,10 @@
         "../../docs-model/**",
         "../../history/releases/**",
         "../../packages/cli/src/**",
+        "../../packages/examples/**",
+        "../../policy/invariants/**",
+        "../../research/**",
+        "../../specs/**",
         "../../packages/*/package.json"
       ],
       "outputs": [
