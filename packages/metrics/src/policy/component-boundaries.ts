@@ -12,7 +12,7 @@ import { analyzeTypeScriptCorpus } from "../quality-analysis.ts";
 import { listNonTestPackageTs } from "../quality-inventory.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
-/** Collects component_surface_violation and component_new_cycle Lion fact atoms from .lion/model.json and the non-test workspace runtime import graph. */
+/** Collects component_surface_violation, component_new_cycle, and component_stale_cycle_baseline Lion fact atoms from .lion/model.json and the non-test workspace runtime import graph. */
 export const collectComponentBoundariesAtoms = (repoRoot: string): readonly unknown[] => {
   const atoms = [] as unknown[];
   const root = resolve(repoRoot);
@@ -49,6 +49,9 @@ export const collectComponentBoundariesAtoms = (repoRoot: string): readonly unkn
   for (const comp of cohesion.unbaselinedCycleComponents) {
     atoms.push(["component_new_cycle", ["quote", comp], ["quote", (sccByComp.get(comp) ?? comp)]]);
   }
+  for (const comp of cohesion.staleCycleBaselineComponents) {
+    atoms.push(["component_stale_cycle_baseline", ["quote", comp]]);
+  }
   return atoms;
 };
 
@@ -58,6 +61,9 @@ const formatComponentBoundariesHint = (violation: PolicyViolationHintInput): str
   }
   if (violation.kind === "component-new-cycle") {
     return `break the new intra-package component cycle involving ${violation.subject} (${violation.detail})`;
+  }
+  if (violation.kind === "component-stale-cycle-baseline") {
+    return `remove stale comp_cycle_baseline entry ${violation.subject} from .lion/model.json because it is no longer in an intra-package component cycle`;
   }
   return undefined;
 };

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 608 questions have been decided, 364 records explain them, and of what the records assert, 1890 hold when Lion is run, 0 are broken, 782 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 610 questions have been decided, 366 records explain them, and of what the records assert, 1897 hold when Lion is run, 0 are broken, 784 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -611,9 +611,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
 | 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
+| 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
-| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
+| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
 
@@ -15272,6 +15274,39 @@ Recorded 2026-12-05 in `history/notes/metrics-root-policy-acyclicity.json`.
 - Holds when Lion is run: rule `metrics-component-acyclicity-policy-gate` holds. "Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts)"
 - Holds when Lion is run: rule `metrics-component-acyclicity-blog-published` holds. "Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/"
 
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene-design"></a>
+
+## ops-merge-rejection-ux-and-reconcile-hygiene-design
+
+Now: `verified-merge-rejection-disposition-and-reconcile-hygiene`.
+
+- 2026-12-05 `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene` over `unconditional-rejected-autoresolve-button`: "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs." (`ops-merge-rejection-ux-and-reconcile-hygiene.json`)
+
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene"></a>
+
+### Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections
+
+Recorded 2026-12-05 in `history/notes/ops-merge-rejection-ux-and-reconcile-hygiene.json`.
+
+**Context.** In live Mission Control, the Speculative Merge Queue rendered red rejected badges and active Auto-Resolve & Merge buttons on every work/merge_item with status=rejected—including deleted test fixtures, already-landed branches, and duplicate mq-* rows superseded by branch:<name> merges—with no explanation of why each item was rejected.
+
+**Decision.** Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs. Specifically: ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items. ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed. merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning.
+
+**Consequences.** Operators immediately see why a merge item was rejected, only actionable conflicted branches with unmerged commits show Auto-Resolve & Merge, historical deleted or already-landed rows show muted closed/landed badges with one-click Prune Closed, and auto-resolved merges no longer leave duplicate rejected rows or obsolete reconcile tasks behind.
+
+**Alternatives considered.**
+
+- Leave Auto-Resolve & Merge unconditionally rendered on all rejected work/merge_item rows and manually edit SQLite rows without fixing merge-queue ID splitting. Misleading red rejected badges and broken Auto-Resolve & Merge buttons would immediately reappear whenever a rejected branch is later merged via --branches (creating a duplicate branch:<name> row) or pruned, and obsolete reconcile-* tasks would keep piling up.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene`. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
+- Holds when Lion is run: `ops-kernel-merge-rejection-classifier` is `supported`. "ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items."
+- Holds when Lion is run: `ops-snapshot-and-ui-gated-autoresolve` is `supported`. "ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed."
+- Holds when Lion is run: `merge-queue-id-reuse-and-reconcile-hygiene` is `supported`. "merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery."
+- Holds when Lion is run: `ops-merge-rejection-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning."
+- Holds when Lion is run: rule `ops-merge-rejection-ux-and-reconcile-hygiene-invariant` holds. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
+
 <a id="fast-write-time-mirrors-and-git-migration-advice-design"></a>
 
 ## fast-write-time-mirrors-and-git-migration-advice-design
@@ -15305,37 +15340,35 @@ Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-
 - Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 
-<a id="eventcatalog-research-dogfooding-design"></a>
+<a id="stale-comp-cycle-baseline-shrink-design"></a>
 
-## eventcatalog-research-dogfooding-design
+## stale-comp-cycle-baseline-shrink-design
 
-Now: `eventcatalog-verified-research-and-dogfood-hardening`.
+Now: `policy-enforced-stale-cycle-baseline-shrink`.
 
-- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+- 2026-12-05 `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink` over `manual-cycle-baseline-pruning`: "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs" (`stale-comp-cycle-baseline-shrink.json`)
 
-<a id="eventcatalog-research-dogfooding"></a>
+<a id="stale-comp-cycle-baseline-shrink"></a>
 
-### EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo
+### Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy
 
-Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
+Recorded 2026-12-05 in `history/notes/stale-comp-cycle-baseline-shrink.json`.
 
-**Context.** Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.
+**Context.** When metrics/(root) <-> metrics/policy was broken, its entries remained in .lion/model.json comp_cycle_baseline until a separate manual follow-up task removed them. Without an invariant flagging stale comp_cycle_baseline entries, broken cycles do not automatically lock in the shrink.
 
-**Decision.** Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.
+**Decision.** We will enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs so broken component cycles immediately require tightening the shrink-only baseline.
 
-**Consequences.** Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.
+**Consequences.** Adds 0 @lionlang/core LOC, 1 new kernel-verified theorem (7/7 total in component-boundaries-kernel), 2 new TLA+ checks (stale_cycle_baseline_tightening_invariant + stale_baseline_injected_bug_bmc) in component-boundaries-tla.lion.json, Datalog stale_comp_cycle_baseline in .lion/model.json, and component-stale-cycle-baseline enforcement in bun run policy; also fixes cap-poco-loopback-http-guard probe path drift to check ops-ui.ts alongside ops-server.ts.
 
 **Alternatives considered.**
 
-- Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants. Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open.
+- Rely on manual follow-up tasks to prune comp_cycle_baseline after a component cycle is broken. Leaves stale comp_cycle_baseline entries in .lion/model.json indefinitely, silently allowing a broken intra-package component cycle to be re-introduced without tripping bun run policy.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: rule `eventcatalog-dogfooding-and-spec-return-invariant` holds. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Stated, not checked by running Lion: decided `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: rule `stale-comp-cycle-baseline-shrink-invariant` holds. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: `stale-comp-cycle-baseline-shrink-ready` is `supported`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
 
 <a id="merge-queue-cas-conflict-resolve-design"></a>
 
@@ -15368,3 +15401,35 @@ Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
 - Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="eventcatalog-research-dogfooding-design"></a>
+
+## eventcatalog-research-dogfooding-design
+
+Now: `eventcatalog-verified-research-and-dogfood-hardening`.
+
+- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+
+<a id="eventcatalog-research-dogfooding"></a>
+
+### EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
+
+**Context.** Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.
+
+**Decision.** Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.
+
+**Consequences.** Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.
+
+**Alternatives considered.**
+
+- Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants. Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: rule `eventcatalog-dogfooding-and-spec-return-invariant` holds. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."

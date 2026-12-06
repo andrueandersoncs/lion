@@ -5,6 +5,16 @@
       "rejected": "Split-brain rejections and mid-validation crashes permanently strand work/task in merging and work/merge_item in testing, and 24/7 research + worker execution stalls whenever no separate watch daemon is started."
     }
   ],
+  "commits": [
+    {
+      "commit": "1ed5ae7",
+      "quote": "feat(metrics): add atomic merge settlement, stuck-state reconciler, and single-command 24/7 ops autonomy"
+    },
+    {
+      "commit": "1337da3",
+      "quote": "fix(metrics,ops): guard reconciler and ops auto-land with external merge-queue PID lock"
+    }
+  ],
   "claims": [
     {
       "quote": "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control.",

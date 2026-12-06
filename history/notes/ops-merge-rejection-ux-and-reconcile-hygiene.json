@@ -1,0 +1,85 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave Auto-Resolve & Merge unconditionally rendered on all rejected work/merge_item rows and manually edit SQLite rows without fixing merge-queue ID splitting",
+      "rejected": "Misleading red rejected badges and broken Auto-Resolve & Merge buttons would immediately reappear whenever a rejected branch is later merged via --branches (creating a duplicate branch:<name> row) or pruned, and obsolete reconcile-* tasks would keep piling up."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs.",
+      "says": {
+        "area": "metrics",
+        "because": "Rejected merge items include both actionable conflicted branches and historical deleted or already-landed rows; gating actions on git-verified live commits and fixing duplicate merge-item IDs eliminates the entire bug class.",
+        "chose": "verified-merge-rejection-disposition-and-reconcile-hygiene",
+        "decision": "ops-merge-rejection-ux-and-reconcile-hygiene-design",
+        "over": [
+          "unconditional-rejected-autoresolve-button"
+        ]
+      }
+    },
+    {
+      "quote": "ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-kernel-merge-rejection-classifier",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-snapshot-and-ui-gated-autoresolve",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery.",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-id-reuse-and-reconcile-hygiene",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-merge-rejection-formal-tla-and-docs",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-kernel-merge-rejection-classifier",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-snapshot-and-ui-gated-autoresolve",
+            "is": "supported"
+          },
+          {
+            "behavior": "merge-queue-id-reuse-and-reconcile-hygiene",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-merge-rejection-formal-tla-and-docs",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-merge-rejection-ux-and-reconcile-hygiene-invariant",
+        "statement": "Mission Control gates Auto-Resolve & Merge strictly on kernel-verified live unmerged branches with visible rejection reasons and safe closed-item pruning, while merge-queue reuses item IDs, supersedes sibling rows on merge, closes obsolete reconcile tasks, and passes formal/TLA+ proofs and updated docs."
+      }
+    }
+  ],
+  "consequences": "Operators immediately see why a merge item was rejected, only actionable conflicted branches with unmerged commits show Auto-Resolve & Merge, historical deleted or already-landed rows show muted closed/landed badges with one-click Prune Closed, and auto-resolved merges no longer leave duplicate rejected rows or obsolete reconcile tasks behind.",
+  "context": "In live Mission Control, the Speculative Merge Queue rendered red rejected badges and active Auto-Resolve & Merge buttons on every work/merge_item with status=rejected—including deleted test fixtures, already-landed branches, and duplicate mq-* rows superseded by branch:<name> merges—with no explanation of why each item was rejected.",
+  "decision": "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs. Specifically: ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items. ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed. merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning.",
+  "title": "Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections"
+}

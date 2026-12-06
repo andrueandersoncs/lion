@@ -424,3 +424,79 @@ export const resolveMergeLockDir = (repoRoot: string, storePath: string | undefi
   }
   return join(repoRoot, ".cache/project-db");
 };
+
+/** Loads existing non-merged work/merge_item rows indexed by branch so explicit --branches merge runs reuse existing item IDs instead of minting duplicate branch:<name> rows. */
+export const loadExistingMergeItemsByBranch = async (repoRoot: string, storePath: string | undefined): Promise<Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>> => {
+  const existingMergeByBranch = new Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>();
+  const exHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  try {
+    {
+      const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
+      exHandle.close();
+      for (const mRow of allMergeRows) {
+        {
+          const mBr = String((mRow["branch"] ?? ""));
+          const mId = String((mRow["id"] ?? ""));
+          const mSt = String((mRow["status"] ?? ""));
+          const mEp = Number((mRow["epoch"] ?? 1));
+          if ((mBr.length === 0) || (mId.length === 0) || (mSt === "merged")) {
+            continue;
+          }
+          const prev = existingMergeByBranch.get(mBr);
+          if ((prev === undefined) || (mSt === "queued") || ((mSt === "testing") && (prev.status !== "queued")) || ((mSt === "rejected") && mId.startsWith("mq-") && !(prev.id.startsWith("mq-")))) {
+            existingMergeByBranch.set(mBr, { "epoch": mEp, "id": mId, "status": mSt });
+          }
+        }
+      }
+    }
+  } catch (exErr) {
+    {
+      exHandle.close();
+      throw exErr;
+    }
+  }
+  return existingMergeByBranch;
+};
+
+/** Finds the worktree directory (primary or sibling) that currently has refs/heads/<targetBranch> checked out, if any. */
+export const findCheckedOutBranchWorktree = (repoRoot: string, targetBranch: string): string | undefined => {
+  const res = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (!(res.ok)) {
+    return undefined;
+  }
+  const wantRef = `branch refs/heads/${targetBranch}`;
+  let currentWt: string | undefined = undefined;
+  for (const line of res.stdout.split("\n")) {
+    {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("worktree ")) {
+        currentWt = trimmed.slice(9);
+      } else if ((trimmed === wantRef) && (currentWt !== undefined)) {
+        return currentWt;
+      }
+    }
+  }
+  return undefined;
+};
+
+/** Atomically advances refs/heads/<targetBranch> from expectedOldSha to newSha using git update-ref compare-and-swap, verifying cleanliness and synchronizing whichever worktree has targetBranch checked out. */
+export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newSha: string, expectedOldSha: string): void => {
+  const ref = `refs/heads/${targetBranch}`;
+  const checkedOutWt = findCheckedOutBranchWorktree(repoRoot, targetBranch);
+  if (checkedOutWt !== undefined) {
+    {
+      const dirty = gitExec(checkedOutWt, ["status", "--porcelain", "--untracked-files=no"]);
+      if (dirty.ok && (dirty.stdout.length > 0)) {
+        throw new Error(`Refusing CAS update-ref for ${ref}: checked-out worktree ${checkedOutWt} has uncommitted changes.`);
+      }
+    }
+  }
+  const upd = gitExec(repoRoot, ["update-ref", ref, newSha, expectedOldSha]);
+  if (!(upd.ok)) {
+    throw new Error(`Atomic CAS git update-ref failed for ${ref}: ${upd.stderr}`);
+  }
+  if (checkedOutWt !== undefined) {
+    gitExec(checkedOutWt, ["reset", "--hard", newSha]);
+  }
+  return;
+};
