@@ -1450,6 +1450,54 @@
                 ]
               ]
             ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "modelAdapter"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "resolved",
+                    "model"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "resolved",
+                  "model"
+                ],
+                "close"
+              ],
+              "call",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [

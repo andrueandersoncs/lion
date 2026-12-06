@@ -11,7 +11,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 161 of its 171 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (595 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 161 of its 171 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (599 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -85,7 +85,7 @@ bun run pairs && bun run stale                         # interop pairs & stale r
 bun run research-scout status && bun run research-runner run --url <url> # autonomous 12-gate research & frontier
 bun run capability [--agents --budget 25]              # capability corpus grading
 bun run proc-eval [--from-db|--agents --concurrency 3 --compare-baseline --compare-v2 --gepa-step --shared --rex]
-bun run jaz-eval [--provider agy|subq|fireworks|dry-run --budget 10] # multi-seed paired agent harness eval
+bun run jaz-eval [--provider agy|subq|fireworks|dry-run --stage-proposals --budget 10] # paired agent eval & curation
 bun run quality --proof && bun run measure --against main && bun run bench --against main && bun run scale --against main
 bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check [--changed|--changed-packages]
 bun run mutate [--affected|--in <files>]               # mutation testing

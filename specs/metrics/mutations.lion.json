@@ -22947,6 +22947,122 @@
               "src/tests/policy-mutated-source-parse-errors.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-agy-session-kernel: computeAgyUsageDelta skips non-negative clamp"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/agy-session-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "curr > prev ? (curr - prev) : 0;"
+          ],
+          "replace": [
+            "quote",
+            "curr - prev;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-models: buildAgyPersistentArgs drops json-schema flag"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/models.ts"
+          ],
+          "find": [
+            "quote",
+            "  if (shouldIncludeAgyJsonSchema((jsonSchema !== undefined), ((jsonSchema ?? \"\")).length)) {\n    args.push(\"--json-schema\", (jsonSchema ?? \"\"));\n  }\n  return args;\n};\n\n/** Creates a zero-API-key"
+          ],
+          "replace": [
+            "quote",
+            "  return args;\n};\n\n/** Creates a zero-API-key"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-jaz-eval-cli: stageMetaOptimizeProposalToStore skips commit"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/jaz-eval-cli.ts"
+          ],
+          "find": [
+            "quote",
+            "  await Effect.runPromise(h.session.commit(built.program));"
+          ],
+          "replace": [
+            "quote",
+            "  void built.program;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/jaz-eval.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-agent-runner: resolveRunnerKind still accepts claude"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/agent-runner.ts"
+          ],
+          "find": [
+            "quote",
+            "  if (raw === \"cmd\") {\n    return \"cmd\";\n  }"
+          ],
+          "replace": [
+            "quote",
+            "  if (raw === \"claude\") {\n    return \"claude\" as AgentRunnerKind;\n  }\n  if (raw === \"cmd\") {\n    return \"cmd\";\n  }"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/unified-lion-agent-runner.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true
