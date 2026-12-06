@@ -14,6 +14,15 @@
       ]
     },
     {
+      "from": "./dynamic-doc-workbench",
+      "names": [
+        "buildDynamicDocDialogUi"
+      ],
+      "typeNames": [
+        "DynamicDocWorkbenchState"
+      ]
+    },
+    {
       "from": "./live-server-panel",
       "names": [
         "buildLiveServerDialogUi"
@@ -59,7 +68,7 @@
     "MutationDialogState": "{\n  readonly key: string;\n  readonly mode: \"insert\" | \"replace\";\n  readonly needsPropertyKey: boolean;\n  readonly source: string;\n}",
     "PaletteCommandItem": "{\n  readonly disabledReason?: string;\n  readonly group: \"Document\" | \"Edit\" | \"Navigate\" | \"Run\";\n  readonly id: string;\n  readonly label: string;\n  readonly shortcut?: string;\n}",
     "ReplToastState": "{\n  readonly id: string;\n  readonly message: string;\n  readonly tone: \"error\" | \"muted\" | \"ok\" | \"warn\";\n}",
-    "ReplUiState": "{\n  readonly conflictOpen: boolean;\n  readonly deleteOpen: boolean;\n  readonly editor: EditorStateSnapshot;\n  readonly jevKeyError: string | null;\n  readonly jevKeyInput: string;\n  readonly jevKeyOpen: boolean;\n  readonly liveServer: LiveServerStateSnapshot;\n  readonly mutation: MutationDialogState | null;\n  readonly mutationError: string | null;\n  readonly paletteCommands: readonly PaletteCommandItem[];\n  readonly paletteOpen: boolean;\n  readonly paletteQuery: string;\n  readonly proofTraceStep: number;\n  readonly runAfterJevKey: boolean;\n  readonly serverOpen: boolean;\n  readonly serverPanel: LiveServerPanelUiState;\n  readonly toast: ReplToastState | null;\n  readonly unsavedOpen: boolean;\n}",
+    "ReplUiState": "{\n  readonly conflictOpen: boolean;\n  readonly deleteOpen: boolean;\n  readonly dynamicDoc?: DynamicDocWorkbenchState | undefined;\n  readonly dynamicDocOpen?: boolean | undefined;\n  readonly editor: EditorStateSnapshot;\n  readonly jevKeyError: string | null;\n  readonly jevKeyInput: string;\n  readonly jevKeyOpen: boolean;\n  readonly liveServer: LiveServerStateSnapshot;\n  readonly mutation: MutationDialogState | null;\n  readonly mutationError: string | null;\n  readonly paletteCommands: readonly PaletteCommandItem[];\n  readonly paletteOpen: boolean;\n  readonly paletteQuery: string;\n  readonly proofTraceStep: number;\n  readonly runAfterJevKey: boolean;\n  readonly serverOpen: boolean;\n  readonly serverPanel: LiveServerPanelUiState;\n  readonly toast: ReplToastState | null;\n  readonly unsavedOpen: boolean;\n}",
     "private:JevAnswerLike": "{\n  readonly choice?: string;\n  readonly confidence?: number;\n  readonly legend?: Readonly<Record<string, string>>;\n  readonly noul?: number;\n  readonly probabilities?: Readonly<Record<string, number>>;\n  readonly score?: number;\n  readonly type?: string;\n}",
     "private:JevResultLike": "{\n  readonly answers: Readonly<Record<string, JevAnswerLike>>;\n  readonly model: string;\n  readonly usage?: {\n    readonly input_tokens?: number;\n    readonly output_tokens?: number;\n  };\n}"
   },
@@ -3322,6 +3331,39 @@
                 ".",
                 "state",
                 "serverPanel"
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "state",
+                  "dynamicDoc"
+                ],
+                [
+                  "buildDynamicDocDialogUi",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "state",
+                      "dynamicDocOpen"
+                    ],
+                    true
+                  ],
+                  [
+                    ".",
+                    "state",
+                    "dynamicDoc"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
               ]
             ],
             [

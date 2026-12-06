@@ -1,0 +1,90 @@
+{
+  "alternatives": [
+    {
+      "option": "Add fuzzy natural-language parsing directly into @lionlang/core evaluation primitives",
+      "rejected": "Violates Lion's core minimality and exact deterministic JSON-Lisp invariants; our moldable-ux research explicitly requires 0 @lionlang/core LOC and marks text parsing ambiguity as an inherent limit."
+    },
+    {
+      "option": "Auto-commit regex-extracted facts silently into the active Lion document without suggestion review",
+      "rejected": "Fails the mux-c-text-parsing-ambiguity mitigation from Potluck research by allowing ambiguous or overlapping prose matches to corrupt exact deterministic Lion JSON programs."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.",
+      "says": {
+        "area": "editor",
+        "because": "Keeping prose-extracted facts as editable structured suggestions with a formally verified ambiguity gate mitigates mux-c-text-parsing-ambiguity while keeping committed Lion JSON programs exact and deterministic outside @lionlang/core.",
+        "chose": "editable-suggestion-gradual-enrichment",
+        "decision": "gradual-enrichment-dynamic-documents-design",
+        "over": [
+          "core-embedded-prose-parsing",
+          "silent-auto-commit-extraction"
+        ]
+      }
+    },
+    {
+      "quote": "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "dynamic-document-kernel-safety",
+            "is": "supported"
+          },
+          {
+            "behavior": "dynamic-document-ui-engine",
+            "is": "supported"
+          },
+          {
+            "behavior": "dynamic-document-repl-wiring",
+            "is": "supported"
+          },
+          {
+            "behavior": "dynamic-document-formal-and-tla-models",
+            "is": "supported"
+          }
+        ],
+        "rule": "gradual-enrichment-dynamic-documents-invariant",
+        "statement": "Freeform notes in @lionlang/ui and @lionlang/repl extract live structured fact suggestions and inline computed annotations strictly outside @lionlang/core, gating ambiguous or unreviewed suggestions so only explicitly accepted or edited facts enter committed Lion JSON programs."
+      }
+    },
+    {
+      "quote": "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.",
+      "says": {
+        "area": "editor",
+        "behavior": "dynamic-document-kernel-safety",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.",
+      "says": {
+        "area": "editor",
+        "behavior": "dynamic-document-ui-engine",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.",
+      "says": {
+        "area": "editor",
+        "behavior": "dynamic-document-repl-wiring",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.",
+      "says": {
+        "area": "editor",
+        "behavior": "dynamic-document-formal-and-tla-models",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Promotes moldable-ux research candidate gradual-enrichment-dynamic-documents to built status (flipping live capability probe cap-mux-dynamic-document-annotations automatically) with zero @lionlang/core changes, formally verified @lionlang/ui lowering, editable-suggestion ambiguity gating, Lion formal-spec and TLA+ models, and property-based test coverage.",
+  "context": "Our moldable-ux research run identified Ink & Switch's Potluck gradual-enrichment dynamic document workflow (live pattern searches, formulas, and inline computed annotations) as a Stage-1 UX adoption for @lionlang/ui and @lionlang/repl, gated on mux-c-text-parsing-ambiguity so extracted facts remain editable structured suggestions and committed Lion JSON programs stay exact and deterministic.",
+  "decision": "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.",
+  "title": "Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl"
+}
