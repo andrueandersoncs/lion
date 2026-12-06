@@ -23,7 +23,7 @@
     [
       "friction_lesson",
       "global-snapshot-fingerprint-sse-rerender-storm",
-      "human",
+      "agent",
       "metrics",
       "promoted",
       "history/notes/autonomous-fleet-scheduler-compaction-and-sse.json",
@@ -32,7 +32,7 @@
     [
       "friction_lesson",
       "empty-inbox-research-stall-and-reactive-ceiling-bounces",
-      "human",
+      "agent",
       "metrics",
       "promoted",
       "history/notes/autonomous-fleet-scheduler-compaction-and-sse.json",
