@@ -3032,8 +3032,35 @@
       ]
     },
     {
+      "name": "isExternalMergeQueueLockActive",
+      "doc": "Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string", "REPOSITORY"],
+        ["storePath", "string | undefined", ["undefined"]]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lockPath", ["template", ["resolveSharedProjectDbPath", "repoRoot", "storePath"], ["quote", ".merge.lock"]]],
+        ["if", ["not", ["existsSync", "lockPath"]], ["return", false]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]], "{ readonly pid?: unknown }"]],
+            ["define", "pid", ["if", ["=", ["typeof", [".", "parsed", "pid"]], ["quote", "number"]], ["as", [".", "parsed", "pid"], "number"], -1]],
+            ["return", ["and", ["number/greaterThan", "pid", 0], ["!=", "pid", [".", ["global", "process"], "pid"]], ["isProcessAlive", "pid"]]]
+          ],
+          "lockErr",
+          ["return", false]
+        ]
+      ]
+    },
+    {
       "name": "reconcileMergeQueueInRepo",
-      "doc": "Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks live merge-queue compute slots before touching testing rows, and prunes stale worktrees safely.",
+      "doc": "Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks both live merge-queue compute slots and external merge PID locks before touching testing rows, and prunes stale worktrees safely.",
       "export": true,
       "async": true,
       "params": [
@@ -3049,7 +3076,7 @@
         "begin",
         ["define", "empty", { "completedTasks": ["as", ["array/make"], "string[]"], "quarantinedTasks": ["as", ["array/make"], "string[]"], "reopenedTasks": ["as", ["array/make"], "string[]"], "requeuedItems": ["as", ["array/make"], "string[]"], "settledMergedItems": ["as", ["array/make"], "string[]"], "settledRejectedItems": ["as", ["array/make"], "string[]"] }],
         ["define", "effSlotDir", ["??", "slotDir", ["resolveComputeSlotDir", ["?.", [".", ["reachMapStatus", "repoRoot"], "shared"], "path"], "repoRoot"]]],
-        ["define", "activeRunner", ["number/greaterThan", ["countActiveLabeledComputeSlots", "effSlotDir", ["quote", "merge-queue"]], 0]],
+        ["define", "activeRunner", ["or", ["number/greaterThan", ["countActiveLabeledComputeSlots", "effSlotDir", ["quote", "merge-queue"]], 0], ["isExternalMergeQueueLockActive", "repoRoot", "storePath"]]],
         ["let", "needsWork", false, "boolean"],
         ["define", "ro", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
         [

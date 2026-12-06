@@ -143,16 +143,16 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/merge-queue-cli.ts"],
-          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reconcileMergeQueueInRepo"]],
-          ["quote", "merge-queue-cli must advance checked-out worktrees safely, reconcile stuck states, and settle work/merge_item + work/task atomically"],
+          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"]],
+          ["quote", "merge-queue-cli must advance checked-out worktrees safely, guard external merge locks, reconcile stuck states, and settle work/merge_item + work/task atomically"],
           "findings"
         ],
         [
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/ops-server.ts"],
-          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"]],
-          ["quote", "ops-server must reconcile stuck merge states and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots"],
+          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"]],
+          ["quote", "ops-server must guard external merge locks, reconcile stuck merge states, and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots"],
           "findings"
         ],
         [

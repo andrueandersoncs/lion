@@ -49,7 +49,7 @@
     },
     {
       "from": "./merge-queue-cli.ts",
-      "names": ["gitExec", "reconcileMergeQueueInRepo"]
+      "names": ["gitExec", "isExternalMergeQueueLockActive", "reconcileMergeQueueInRepo"]
     },
     {
       "from": "./ops-kernel.ts",
@@ -1097,7 +1097,7 @@
               ["define", "autoCfg", [".", "uiState", "autonomy"]],
               ["if", ["not", [".", "autoCfg", "autoLandBranches"]], ["return", false]],
               ["define", "queuedCount", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", "OpsSnapshot[\"mergeItems\"][number]"]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
-              ["define", "runningMerge", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"]],
+              ["define", "runningMerge", ["number/add", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"], ["if", ["isExternalMergeQueueLockActive", "repoRoot", "storePath"], 1, 0]]],
               ["define", "nowMs", [".call", ["global", "Date"], "now"]],
               ["define", "cooldownMs", 30000],
               ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoLandAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoLandAtMs"]]]],

@@ -874,11 +874,26 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   return { closedReconciles, "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, prunedPhantoms, pushError, pushed, recoveredTesting, "skippedBusy": false, supersededMerged, targetBranch };
 };
 
-/** Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks live merge-queue compute slots before touching testing rows, and prunes stale worktrees safely. */
+/** Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns. */
+export const isExternalMergeQueueLockActive = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): boolean => {
+  const lockPath = `${resolveSharedProjectDbPath(repoRoot, storePath)}.merge.lock`;
+  if (!(existsSync(lockPath))) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown };
+    const pid = (typeof parsed.pid) === "number" ? (parsed.pid as number) : -1;
+    return (pid > 0) && (pid !== process.pid) && isProcessAlive(pid);
+  } catch (lockErr) {
+    return false;
+  }
+};
+
+/** Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks both live merge-queue compute slots and external merge PID locks before touching testing rows, and prunes stale worktrees safely. */
 export const reconcileMergeQueueInRepo = async (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined, targetBranch = "main", slotDir: string | undefined = undefined, maxAttempts = 3): Promise<ReconcileStuckMergeResult> => {
   const empty = { "completedTasks": ([] as string[]), "quarantinedTasks": ([] as string[]), "reopenedTasks": ([] as string[]), "requeuedItems": ([] as string[]), "settledMergedItems": ([] as string[]), "settledRejectedItems": ([] as string[]) };
   const effSlotDir = slotDir ?? resolveComputeSlotDir(((reachMapStatus(repoRoot)).shared)?.path, repoRoot);
-  const activeRunner = countActiveLabeledComputeSlots(effSlotDir, "merge-queue") > 0;
+  const activeRunner = (countActiveLabeledComputeSlots(effSlotDir, "merge-queue") > 0) || isExternalMergeQueueLockActive(repoRoot, storePath);
   let needsWork: boolean = false;
   const ro = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   try {
