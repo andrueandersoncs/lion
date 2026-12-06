@@ -1,0 +1,90 @@
+{
+  "alternatives": [
+    {
+      "option": "Add an external npm YAML dependency (e.g. js-yaml) to @lionlang/cli",
+      "rejected": "Duplicates Lion's existing spec-extracted parseYaml in specs/cli/ossie.lion.json and adds third-party parser surface."
+    },
+    {
+      "option": "Keep zoom and swimlanes as TypeScript library functions only without interactive viewer toolbar controls or CLI flags",
+      "rejected": "Leaves users unable to use contract ingestion, directional contract diffing, --scope-domain isolation, or progressive zoom/swimlanes directly from lion CLI and offline HTML viewers."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.",
+      "says": {
+        "area": "cli",
+        "because": "Reusing and extending Lion's spec-extracted parseYaml, adding symlink-safe root-contained local $ref resolution, wiring CLI flags (--contract, contract-diff, --scope-domain) and interactive viewer zoom/swimlane toolbar controls, and isolating probes.test.ts against shared .git churn closes every operational follow-up cleanly at the root with 0 core LOC.",
+        "chose": "eventcatalog-cli-viewer-polish",
+        "decision": "eventcatalog-cli-viewer-polish-design",
+        "over": [
+          "external-yaml-dependency",
+          "library-only-without-cli-or-viewer-ux"
+        ]
+      }
+    },
+    {
+      "quote": "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.",
+      "says": {
+        "area": "cli",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "contract-ingest-yaml-and-safe-local-ref-supported",
+            "is": "supported"
+          },
+          {
+            "behavior": "cli-contract-ingest-diff-and-scope-domain-wired",
+            "is": "supported"
+          },
+          {
+            "behavior": "static-viewer-zoom-and-swimlanes-toolbar-wired",
+            "is": "supported"
+          },
+          {
+            "behavior": "history-probes-fingerprint-test-isolated",
+            "is": "supported"
+          }
+        ],
+        "rule": "eventcatalog-cli-viewer-polish-invariant",
+        "statement": "Contract ingestion supports YAML and root-contained local $ref safely, CLI exposes --contract, contract-diff, and --scope-domain, the offline viewer exposes interactive zoom and swimlane controls, and probes.test.ts isolates historyQueryFingerprint from live .git churn."
+      }
+    },
+    {
+      "quote": "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.",
+      "says": {
+        "area": "cli",
+        "behavior": "contract-ingest-yaml-and-safe-local-ref-supported",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.",
+      "says": {
+        "area": "cli",
+        "behavior": "cli-contract-ingest-diff-and-scope-domain-wired",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "behavior": "static-viewer-zoom-and-swimlanes-toolbar-wired",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "behavior": "history-probes-fingerprint-test-isolated",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Users can ingest JSON or YAML AsyncAPI/OpenAPI/Avro contracts with root-contained local $ref resolution via lion ingest --contract, gate breaking changes in CI with lion contract-diff, pin MCP/HTTP servers to a domain via --scope-domain, switch Overview/Services/Full zoom and Owner/Domain/System swimlanes live in offline viewers, and run probes.test.ts without cross-worktree flakes.",
+  "context": "After landing the four EventCatalog v5 Stage-1 outer-package adoptions as verified library and MCP-protocol APIs, follow-up QA identified four concrete polish items: CLI command/flag wiring, interactive viewer zoom/swimlane toolbar controls, YAML + symlink-safe local $ref contract ingestion, and isolating probes.test.ts from concurrent multi-worktree .git churn.",
+  "decision": "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.",
+  "title": "EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests"
+}

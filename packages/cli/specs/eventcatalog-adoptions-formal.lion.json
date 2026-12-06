@@ -212,6 +212,19 @@
     ]
   ],
   [
+    "define",
+    "root_containment_prefix_spoof_safety",
+    [
+      "proof/prove",
+      [
+        "and",
+        ["=", ["string/startsWith", "/repo/schemas/a.yaml", ["string/concat", "/repo", "/"]], true],
+        ["=", ["string/startsWith", "/repo-evil/a.yaml", ["string/concat", "/repo", "/"]], false],
+        ["=", ["string/startsWith", "/etc/passwd", ["string/concat", "/repo", "/"]], false]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "holds": ["=", ["object/get", "ssrf_ref_blocking_exhaustive", "proved"], true],
@@ -242,6 +255,12 @@
       "kind": ["quote", "proof/bounds"],
       "name": ["quote", "swimlane_column_bounds"],
       "valid": ["proof/valid?", "swimlane_column_bounds", { "atLeast": 312, "atMost": 8496 }]
+    },
+    {
+      "holds": ["=", ["object/get", "root_containment_prefix_spoof_safety", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "root_containment_prefix_spoof_safety"],
+      "valid": ["proof/valid?", "root_containment_prefix_spoof_safety"]
     }
   ]
 ]

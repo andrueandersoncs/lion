@@ -55,8 +55,8 @@
           {
             "kind": "prose",
             "text": [
-              "`ingestContractSpec` and `ingestContractSpecFromFile` (`specs/cli/contract-ingest-kernel.lion.json` + `specs/cli/contract-ingest.lion.json`) parse **AsyncAPI 3.0**, **OpenAPI 3.1**, **Apache Avro 1.12**, and **JSON Schema** contracts into executable Lion Datalog relations (`contract_service`, `contract_message`, `contract_edge`, `contract_source`, `ingest_finding`) and native Lion `schema` definitions with SHA-256 content provenance.",
-              "- **SSRF-safe `$ref` guard (`isSafeLocalRefPath`)**: Kernel-verified to block remote `http://`, `https://`, `file://`, absolute paths, and `..` traversal while surfacing unresolved references and `x-*` vendor extensions as queryable `ingest_finding` facts without aborting ingestion.",
+              "`ingestContractSpec`, `ingestContractSpecText`, and `ingestContractSpecFromFile` (`specs/cli/contract-ingest-kernel.lion.json` + `specs/cli/contract-ingest.lion.json`, also wired as `lion ingest --contract <file>`) parse **AsyncAPI 3.0**, **OpenAPI 3.1**, **Apache Avro 1.12**, and **JSON Schema** contracts (JSON or YAML via Lion's zero-dependency `parseYaml`) into executable Lion Datalog relations (`contract_service`, `contract_message`, `contract_edge`, `contract_source`, `ingest_finding`) and native Lion `schema` definitions with SHA-256 content provenance.",
+              "- **SSRF-safe `$ref` guard & symlink-safe local `$ref` resolution (`isSafeLocalRefPath` + `isPathContainedInRoot`)**: Resolves relative local `$ref` files and `#/pointer` fragments strictly within `--root` with `realpathSync` containment and cycle/depth guards, while blocking remote `http://`, `https://`, `file://`, symlink escapes, and `..` traversal as queryable `external_ref_blocked` findings without aborting ingestion.",
               "- **Explicit inferred topology (`presence = \"inferred\"`)**: Broker links derived from AsyncAPI channel names are tagged `inferred`, strictly distinct from statically observed edges."
             ]
           },
@@ -68,7 +68,7 @@
           {
             "kind": "prose",
             "text": [
-              "`diffArchitectureCatalogs`, `checkContractSchemaCompat`, and `renderArchitectureBlastRadiusMarkdown` (`specs/cli/arch-diff-kernel.lion.json` + `specs/cli/arch-diff.lion.json`) classify `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` against baseline catalog snapshots and map impacted downstream consumers and owning teams into PR Markdown.",
+              "`diffArchitectureCatalogs`, `checkContractSchemaCompat`, and `renderArchitectureBlastRadiusMarkdown` (`specs/cli/arch-diff-kernel.lion.json` + `specs/cli/arch-diff.lion.json`, wired as `lion contract-diff <base> <head> --strategy BACKWARD|FORWARD|FULL --markdown --fail-on-breaking`) classify `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` against baseline catalog snapshots and map impacted downstream consumers and owning teams into PR Markdown.",
               "- **True directional asymmetry via `@lionlang/core` `schema/includes?`**: Unlike EventCatalog's duplicated rule tables, Lion delegates directly to `schema/includes?` (`BACKWARD`: `Old <= New`, `FORWARD`: `New <= Old`, `FULL`: both, `NONE`: skip) after reader-default relaxation for JSON Schema and Avro `default` fields.",
               "- **Never silently compatible on unknown schemas**: Unparseable schemas return `{ breaking: null, schemaUnknown: true, verdict: \"unknown\" }` and increment `unknownSchemaCount`."
             ]
@@ -87,7 +87,7 @@
           {
             "kind": "prose",
             "text": [
-              "`LionRuntimeSession` and `handleMcpRequest` now support domain-scoped subgraphs via optional `scopeDomain` (pinned on session creation or passed per `lion_eval` call) and MCP `resources/list` + `resources/read` (`specs/cli/mcp-scope-kernel.lion.json` + `specs/cli/mcp-ui-resources.lion.json`).",
+              "`LionRuntimeSession` and `handleMcpRequest` (also wired via `lion mcp --scope-domain <domain>` and `lion serve --scope-domain <domain>`) now support domain-scoped subgraphs via optional `scopeDomain` (pinned on session creation or passed per `lion_eval` call) and MCP `resources/list` + `resources/read` (`specs/cli/mcp-scope-kernel.lion.json` + `specs/cli/mcp-ui-resources.lion.json`).",
               "- **Zero-leak `db/filter` isolation**: Every scoped read wraps the query in native Lion `db/filter`, hiding unrelated domain facts and cross-domain edges while preserving boundary edges touching the active domain as explicit read-only boundary stubs. Attempting to escape a pinned `scopeDomain` fails with `PermissionError`.",
               "- **Offline `ui://lion/arch/<scope>` viewers (`text/html+mcp`)**: Served via `@lionlang/ui`'s `buildStaticGraphArtifactHtml` so `tools/call` responses remain strictly compact JSON without HTML token bloat."
             ]
@@ -100,7 +100,7 @@
           {
             "kind": "prose",
             "text": [
-              "`projectArchGraphForZoom` and `computeOwnerSwimlaneLayout` (`specs/ui/arch-zoom-kernel.lion.json` + `specs/ui/graph-layout-ops.lion.json`) project architecture graphs cleanly across `\"overview\"` (domains), `\"services\"` (services with contracted message links), and `\"full\"` (all entities) while preserving `unionGraphForDiff` stability and propagating `BREAKING ·` badges onto rolled-up edges. Opt-in swimlane layouts group nodes by `\"owner\"`, `\"domain\"`, or `\"system\"` into SMT-verified non-overlapping vertical columns."
+              "`projectArchGraphForZoom` and `computeOwnerSwimlaneLayout` (`specs/ui/arch-zoom-kernel.lion.json` + `specs/ui/graph-layout-ops.lion.json`, wired directly into the offline viewer toolbar in `specs/ui/static-viewer.lion.json` and `docs/view.html`) project architecture graphs cleanly across `\"overview\"` (domains), `\"services\"` (services with contracted message/queue links), and `\"full\"` (all entities) while preserving `unionGraphForDiff` stability and propagating `BREAKING ·` badges onto rolled-up edges. Opt-in swimlane layouts group nodes by `\"owner\"`, `\"domain\"`, or `\"system\"` into SMT-verified non-overlapping vertical columns."
             ]
           },
           {
@@ -110,8 +110,8 @@
           },
           {
             "items": [
-              "**JSON-only local contract files**: `ingestContractSpec` operates on parsed JSON objects and local JSON files (`readFileSync` + `JSON.parse`) to avoid adding YAML parser or network-fetching dependencies; YAML specs should be converted to JSON prior to ingestion.",
-              "**Static `$ref` resolution boundary**: Local file `$ref` pointers are surfaced as queryable `unresolved_local_ref` findings rather than eagerly traversing arbitrary repository files, and all remote URL `$ref` targets are strictly blocked (`external_ref_blocked`).",
+              "**YAML subset scope**: Lion's zero-dependency `parseYaml` supports block mappings, sequences, scalars, inline flow arrays/objects, and comments—covering standard AsyncAPI/OpenAPI/Avro contracts cleanly, while advanced YAML anchors/aliases (`&`/`*`) or multi-line folded block scalars should be converted to JSON prior to ingestion.",
+              "**Static `$ref` containment boundary**: Local `$ref` targets are resolved up to depth `16` with cycle detection and strict `realpathSync` root containment (`--root`); symlink escapes and all remote URL `$ref` targets are rejected (`external_ref_blocked`).",
               "**Dynamic Datalog relation scoping**: `wrapProgramWithDomainScope` scopes relations declaring `domain`, `service`, or `from`/`to` columns; global metadata relations without domain/service columns remain readable across scopes."
             ],
             "kind": "list",

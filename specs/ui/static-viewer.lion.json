@@ -19,13 +19,21 @@
       "names": ["layoutViewerGraph"]
     },
     {
+      "from": "./arch-zoom-kernel.ts",
+      "fromSpec": "specs/ui/arch-zoom-kernel.lion.json",
+      "names": ["normalizeArchZoomLevel"],
+      "typeNames": ["ArchZoomLevel"]
+    },
+    {
       "from": "./graph-layout-ops.ts",
       "fromSpec": "specs/ui/graph-layout-ops.lion.json",
       "names": [
         "bundleIdenticalExternals",
+        "computeOwnerSwimlaneLayout",
+        "projectArchGraphForZoom",
         "shortenDottedLabels"
       ],
-      "typeNames": ["DiffGraphNode"]
+      "typeNames": ["DiffGraphEdge", "DiffGraphNode", "LayoutNodeBox"]
     },
     {
       "from": "./share-contract-kernel.ts",
@@ -88,15 +96,15 @@
         "head": ["quote", "feat/async-billing-outbox"],
         "nodes": [
           "array/make",
-          { "ch": ["quote", "same"], "group": ["quote", "edge"], "id": ["quote", "web"], "kind": ["quote", "ui"], "label": ["quote", "com.acme.edge.WebGateway"], "subtitle": ["quote", "edge"] },
-          { "ch": ["quote", "mod"], "group": ["quote", "orders-domain"], "id": ["quote", "orders"], "kind": ["quote", "service"], "label": ["quote", "com.acme.orders.OrdersService"], "subtitle": ["quote", "service · modified"] },
-          { "ch": ["quote", "same"], "group": ["quote", "orders-domain"], "id": ["quote", "orders-db"], "kind": ["quote", "store"], "label": ["quote", "com.acme.orders.OrdersDB"], "subtitle": ["quote", "postgres"] },
-          { "ch": ["quote", "del"], "group": ["quote", "billing-domain"], "id": ["quote", "legacy-sync"], "kind": ["quote", "service"], "label": ["quote", "com.acme.billing.LegacySyncClient"], "subtitle": ["quote", "removed"] },
-          { "ch": ["quote", "add"], "group": ["quote", "orders-domain"], "id": ["quote", "outbox"], "kind": ["quote", "queue"], "label": ["quote", "com.acme.orders.OrderEventsQueue"], "subtitle": ["quote", "kafka · added"] },
-          { "ch": ["quote", "add"], "group": ["quote", "billing-domain"], "id": ["quote", "billing"], "kind": ["quote", "service"], "label": ["quote", "com.acme.billing.BillingWorker"], "subtitle": ["quote", "service · added"] },
-          { "ch": ["quote", "same"], "group": ["quote", ""], "id": ["quote", "stripe"], "kind": ["quote", "external"], "label": ["quote", "Stripe API"] },
-          { "ch": ["quote", "same"], "group": ["quote", ""], "id": ["quote", "sendgrid"], "kind": ["quote", "external"], "label": ["quote", "SendGrid API"] },
-          { "ch": ["quote", "same"], "group": ["quote", ""], "id": ["quote", "datadog"], "kind": ["quote", "external"], "label": ["quote", "Datadog Metrics"] }
+          { "ch": ["quote", "same"], "group": ["quote", "edge"], "id": ["quote", "web"], "kind": ["quote", "ui"], "label": ["quote", "com.acme.edge.WebGateway"], "owner": ["quote", "team-edge"], "subtitle": ["quote", "edge"] },
+          { "ch": ["quote", "mod"], "group": ["quote", "orders-domain"], "id": ["quote", "orders"], "kind": ["quote", "service"], "label": ["quote", "com.acme.orders.OrdersService"], "owner": ["quote", "team-orders"], "subtitle": ["quote", "service · modified"] },
+          { "ch": ["quote", "same"], "group": ["quote", "orders-domain"], "id": ["quote", "orders-db"], "kind": ["quote", "store"], "label": ["quote", "com.acme.orders.OrdersDB"], "owner": ["quote", "team-orders"], "subtitle": ["quote", "postgres"] },
+          { "ch": ["quote", "del"], "group": ["quote", "billing-domain"], "id": ["quote", "legacy-sync"], "kind": ["quote", "service"], "label": ["quote", "com.acme.billing.LegacySyncClient"], "owner": ["quote", "team-billing"], "subtitle": ["quote", "removed"] },
+          { "ch": ["quote", "add"], "group": ["quote", "orders-domain"], "id": ["quote", "outbox"], "kind": ["quote", "queue"], "label": ["quote", "com.acme.orders.OrderEventsQueue"], "owner": ["quote", "team-orders"], "subtitle": ["quote", "kafka · added"] },
+          { "ch": ["quote", "add"], "group": ["quote", "billing-domain"], "id": ["quote", "billing"], "kind": ["quote", "service"], "label": ["quote", "com.acme.billing.BillingWorker"], "owner": ["quote", "team-billing"], "subtitle": ["quote", "service · added"] },
+          { "ch": ["quote", "same"], "group": ["quote", ""], "id": ["quote", "stripe"], "kind": ["quote", "external"], "label": ["quote", "Stripe API"], "owner": ["quote", "external-vendors"] },
+          { "ch": ["quote", "same"], "group": ["quote", ""], "id": ["quote", "sendgrid"], "kind": ["quote", "external"], "label": ["quote", "SendGrid API"], "owner": ["quote", "external-vendors"] },
+          { "ch": ["quote", "same"], "group": ["quote", ""], "id": ["quote", "datadog"], "kind": ["quote", "external"], "label": ["quote", "Datadog Metrics"], "owner": ["quote", "external-vendors"] }
         ],
         "title": ["quote", "Orders Platform — Architecture Diff (PR #418)"]
       }
@@ -231,11 +239,11 @@
       "body": [
         "begin",
         ["set-prop!", "root", "textContent", ["quote", ""]],
-        ["define", "rawNodes", [".call", ["??", [".", "page", "nodes"], ["array/make"]], "map", ["lambda", ["n"], { "ch": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "ch"]], ["quote", "same"]]], "group": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "group"]], ["quote", ""]]], "id": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "id"]], ["quote", ""]]], "kind": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "kind"]], ["quote", "service"]]], "label": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "label"]], ["object/get", "n", ["quote", "id"]], ["quote", ""]]], "metric": ["quote", ""], "subtitle": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "subtitle"]], ["quote", ""]]], "tone": ["quote", ""] }]]],
+        ["define", "rawNodes", [".call", ["??", [".", "page", "nodes"], ["array/make"]], "map", ["lambda", ["n"], { "ch": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "ch"]], ["quote", "same"]]], "group": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "group"]], ["quote", ""]]], "id": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "id"]], ["quote", ""]]], "kind": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "kind"]], ["quote", "service"]]], "label": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "label"]], ["object/get", "n", ["quote", "id"]], ["quote", ""]]], "metric": ["quote", ""], "owner": ["cond", [["=", ["typeof", ["object/get", "n", ["quote", "owner"]]], ["quote", "string"]], ["as", ["object/get", "n", ["quote", "owner"]], "string"]], ["else", ["undefined"]]], "subtitle": ["ts/call", ["global", "String"], ["??", ["object/get", "n", ["quote", "subtitle"]], ["quote", ""]]], "tone": ["quote", ""] }]]],
         ["define", "rawEdges", [".call", ["??", [".", "page", "edges"], ["array/make"]], "map", ["lambda", ["e"], { "broken": ["=", ["object/get", "e", ["quote", "broken"]], true], "ch": ["ts/call", ["global", "String"], ["??", ["object/get", "e", ["quote", "ch"]], ["quote", "same"]]], "from": ["ts/call", ["global", "String"], ["??", ["object/get", "e", ["quote", "from"]], ["object/get", "e", ["quote", "src"]], ["quote", ""]]], "label": ["ts/call", ["global", "String"], ["??", ["object/get", "e", ["quote", "label"]], ["object/get", "e", ["quote", "kind"]], ["quote", ""]]], "to": ["ts/call", ["global", "String"], ["??", ["object/get", "e", ["quote", "to"]], ["object/get", "e", ["quote", "tgt"]], ["quote", ""]]], "tone": ["quote", ""] }]]],
         ["define", "bundled", ["bundleIdenticalExternals", ["shortenDottedLabels", "rawNodes"], "rawEdges"]],
-        ["define", "nodes", [".", "bundled", "nodes"]],
-        ["define", "edges", [".", "bundled", "edges"]],
+        ["define", "baseNodes", [".", "bundled", "nodes"]],
+        ["define", "baseEdges", [".", "bundled", "edges"]],
         ["define", "parents", ["new", "Map<string, string>"]],
         [
           "for-of",
@@ -248,16 +256,15 @@
             ["if", ["and", ["not", ["=", "gid", ["quote", ""]]], ["not", ["=", "gp", ["quote", ""]]]], ["map/set!", "parents", "gid", "gp"]]
           ]
         ],
-        ["define", "laid", ["layoutViewerGraph", "nodes", "edges", "parents"]],
         ["define", "header", ["mkEl", ["quote", "header"], ["quote", "lion-fv-header"]]],
         ["define", "hLeft", ["mkEl", ["quote", "div"]]],
         [".call", "hLeft", "appendChild", ["mkEl", ["quote", "h1"], ["quote", "lion-fv-title"], ["??", [".", "page", "title"], ["quote", "Lion Architecture Diff Viewer"]]]],
         [".call", "hLeft", "appendChild", ["mkEl", ["quote", "p"], ["quote", "lion-fv-sub"], "metaLabel"]],
         [".call", "header", "appendChild", "hLeft"],
-        ["define", "addN", ["number/add", ["array/length", [".call", "nodes", "filter", ["lambda", ["n"], ["=", [".", "n", "ch"], ["quote", "add"]]]]], ["array/length", [".call", "edges", "filter", ["lambda", ["e"], ["=", [".", "e", "ch"], ["quote", "add"]]]]]]],
-        ["define", "delN", ["number/add", ["array/length", [".call", "nodes", "filter", ["lambda", ["n"], ["=", [".", "n", "ch"], ["quote", "del"]]]]], ["array/length", [".call", "edges", "filter", ["lambda", ["e"], ["=", [".", "e", "ch"], ["quote", "del"]]]]]]],
-        ["define", "modN", ["array/length", [".call", "nodes", "filter", ["lambda", ["n"], ["=", [".", "n", "ch"], ["quote", "mod"]]]]]],
-        ["define", "brokenN", ["array/length", [".call", "edges", "filter", ["lambda", ["e"], ["=", [".", "e", "broken"], true]]]]],
+        ["define", "addN", ["number/add", ["array/length", [".call", "baseNodes", "filter", ["lambda", ["n"], ["=", [".", "n", "ch"], ["quote", "add"]]]]], ["array/length", [".call", "baseEdges", "filter", ["lambda", ["e"], ["=", [".", "e", "ch"], ["quote", "add"]]]]]]],
+        ["define", "delN", ["number/add", ["array/length", [".call", "baseNodes", "filter", ["lambda", ["n"], ["=", [".", "n", "ch"], ["quote", "del"]]]]], ["array/length", [".call", "baseEdges", "filter", ["lambda", ["e"], ["=", [".", "e", "ch"], ["quote", "del"]]]]]]],
+        ["define", "modN", ["array/length", [".call", "baseNodes", "filter", ["lambda", ["n"], ["=", [".", "n", "ch"], ["quote", "mod"]]]]]],
+        ["define", "brokenN", ["array/length", [".call", "baseEdges", "filter", ["lambda", ["e"], ["=", [".", "e", "broken"], true]]]]],
         ["define", "pills", ["mkEl", ["quote", "div"], ["quote", "lion-fv-pills"]]],
         [".call", "pills", "appendChild", ["mkEl", ["quote", "span"], ["quote", "lion-fv-pill is-add"], ["template", ["quote", "+"], "addN", ["quote", " added"]]]],
         [".call", "pills", "appendChild", ["mkEl", ["quote", "span"], ["quote", "lion-fv-pill is-del"], ["template", ["quote", "-"], "delN", ["quote", " removed"]]]],
@@ -280,205 +287,53 @@
         ["define", "btnAfter", ["as", ["mkEl", ["quote", "button"], ["quote", "lion-fv-btn"], ["quote", "After (100%)"]], "HTMLButtonElement"]],
         ["set-prop!", "btnAfter", "type", ["quote", "button"]],
         ["define", "pct", ["mkEl", ["quote", "span"], ["quote", "lion-fv-pct"], ["quote", "100%"]]],
-        [".call", "toolbar", "append", "btnBefore", "btnPlay", "slider", "btnAfter", "pct"],
+        ["define", "zoomGroup", ["mkEl", ["quote", "div"], ["quote", "lion-fv-toolbar-group"]]],
+        [".call", "zoomGroup", "appendChild", ["mkEl", ["quote", "span"], ["quote", "lion-fv-label"], ["quote", "Zoom"]]],
+        ["define", "zoomBtns", ["new", "Map<ArchZoomLevel, HTMLButtonElement>"]],
+        [
+          "for-of",
+          "zPair",
+          ["array/make", ["array/make", ["quote", "overview"], ["quote", "Overview"]], ["array/make", ["quote", "services"], ["quote", "Services"]], ["array/make", ["quote", "full"], ["quote", "Full"]]],
+          [
+            "block",
+            ["define", "zKey", ["as", ["index", "zPair", 0], "ArchZoomLevel"]],
+            ["define", "zLbl", ["index", "zPair", 1]],
+            ["define", "zb", ["as", ["mkEl", ["quote", "button"], ["cond", [["=", "zKey", ["quote", "full"]], ["quote", "lion-fv-btn is-active"]], ["else", ["quote", "lion-fv-btn"]]], "zLbl"], "HTMLButtonElement"]],
+            ["set-prop!", "zb", "type", ["quote", "button"]],
+            [".call", "zb", "setAttribute", ["quote", "data-zoom-level"], "zKey"],
+            [".call", "zb", "setAttribute", ["quote", "aria-pressed"], ["cond", [["=", "zKey", ["quote", "full"]], ["quote", "true"]], ["else", ["quote", "false"]]]],
+            ["map/set!", "zoomBtns", "zKey", "zb"],
+            [".call", "zoomGroup", "appendChild", "zb"]
+          ]
+        ],
+        ["define", "laneGroup", ["mkEl", ["quote", "div"], ["quote", "lion-fv-toolbar-group"]]],
+        [".call", "laneGroup", "appendChild", ["mkEl", ["quote", "span"], ["quote", "lion-fv-label"], ["quote", "Swimlanes"]]],
+        ["define", "laneSelect", ["as", ["mkEl", ["quote", "select"], ["quote", "lion-fv-select"]], "HTMLSelectElement"]],
+        [".call", "laneSelect", "setAttribute", ["quote", "aria-label"], ["quote", "Swimlane grouping"]],
+        [".call", "laneSelect", "setAttribute", ["quote", "data-swimlane-mode"], ["quote", "off"]],
+        [
+          "for-of",
+          "lPair",
+          ["array/make", ["array/make", ["quote", "off"], ["quote", "Off (Clustered)"]], ["array/make", ["quote", "owner"], ["quote", "Owner"]], ["array/make", ["quote", "domain"], ["quote", "Domain"]], ["array/make", ["quote", "system"], ["quote", "System"]]],
+          [
+            "block",
+            ["define", "opt", ["as", ["mkEl", ["quote", "option"], ["quote", ""], ["index", "lPair", 1]], "HTMLOptionElement"]],
+            ["set-prop!", "opt", "value", ["??", ["index", "lPair", 0], ["quote", "off"]]],
+            [".call", "laneSelect", "appendChild", "opt"]
+          ]
+        ],
+        [".call", "laneGroup", "appendChild", "laneSelect"],
+        [".call", "toolbar", "append", "btnBefore", "btnPlay", "slider", "btnAfter", "pct", "zoomGroup", "laneGroup"],
         [".call", "root", "appendChild", "toolbar"],
         ["define", "stage", ["mkEl", ["quote", "div"], ["quote", "lion-fv-stage"]]],
         ["define", "canvas", ["mkEl", ["quote", "div"], ["quote", "lion-fv-canvas"]]],
         ["define", "panel", ["mkEl", ["quote", "aside"], ["quote", "lion-fv-panel"]]],
-        [
-          "define",
-          "updatePanel",
-          [
-            "lambda",
-            [["node", "DiffGraphNode | null"]],
-            [
-              "begin",
-              ["set-prop!", "panel", "textContent", ["quote", ""]],
-              [".call", "panel", "appendChild", ["mkEl", ["quote", "h3"], ["quote", ""], ["cond", ["node", ["quote", "Selected Component"]], ["else", ["quote", "Zero-Movement Diff Inspector"]]]]],
-              [
-                "if",
-                ["value/null?", "node"],
-                [
-                  "block",
-                  [".call", "panel", "appendChild", ["mkEl", ["quote", "p"], ["quote", ""], ["quote", "Scrub Before → After or click Play Diff. Every node keeps identical (x, y) coordinates while added edges draw in via stroke-dashoffset and removed elements fade out."]]],
-                  [".call", "panel", "appendChild", ["mkEl", ["quote", "p"], ["quote", ""], ["quote", "Click any component in the graph to inspect its full qualified name, group, diff status, and edges."]]],
-                  ["return"]
-                ]
-              ],
-              ["define", "addKv", ["lambda", [["k", "string"], ["v", "string"]], ["begin", ["define", "row", ["mkEl", ["quote", "div"], ["quote", "lion-fv-kv"]]], [".call", "row", "append", ["mkEl", ["quote", "strong"], ["quote", ""], "k"], ["mkEl", ["quote", "span"], ["quote", ""], "v"]], [".call", "panel", "appendChild", "row"]], "void"]],
-              ["addKv", ["quote", "Label"], [".", "node", "label"]],
-              ["addKv", ["quote", "Full Name"], ["??", [".", "node", "fullLabel"], [".", "node", "label"]]],
-              ["addKv", ["quote", "Kind"], ["??", [".", "node", "kind"], ["quote", "service"]]],
-              ["addKv", ["quote", "Group"], ["cond", [["not", ["=", [".", "node", "group"], ["quote", ""]]], [".", "node", "group"]], ["else", ["quote", "(ungrouped)"]]]],
-              ["addKv", ["quote", "Diff Status"], ["??", [".", "node", "ch"], ["quote", "same"]]],
-              ["addKv", ["quote", "Incoming"], ["ts/call", ["global", "String"], ["array/length", [".call", "edges", "filter", ["lambda", ["e"], ["=", [".", "e", "to"], [".", "node", "id"]]]]]]],
-              ["addKv", ["quote", "Outgoing"], ["ts/call", ["global", "String"], ["array/length", [".call", "edges", "filter", ["lambda", ["e"], ["=", [".", "e", "from"], [".", "node", "id"]]]]]]]
-            ],
-            "void"
-          ]
-        ],
-        ["updatePanel", ["null"]],
-        ["define", "svgRoot", ["mkSvg", ["quote", "svg"], { "aria-label": ["??", [".", "page", "title"], ["quote", "Architecture diff graph"]], "role": ["quote", "img"], "viewBox": ["template", ["quote", "0 0 "], [".", "laid", "width"], ["quote", " "], [".", "laid", "height"]] }]],
-        ["define", "defs", ["mkSvg", ["quote", "defs"]]],
-        [
-          "for-of",
-          "pair",
-          ["array/make", ["array/make", ["quote", "arr-same"], ["quote", "#71717a"]], ["array/make", ["quote", "arr-add"], ["quote", "#10b981"]], ["array/make", ["quote", "arr-del"], ["quote", "#f43f5e"]], ["array/make", ["quote", "arr-broken"], ["quote", "#f43f5e"]]],
-          [
-            "block",
-            ["define", "m", ["mkSvg", ["quote", "marker"], { "id": ["index", "pair", 0], "markerHeight": 8, "markerWidth": 8, "orient": ["quote", "auto-start-reverse"], "refX": 6.5, "refY": 4 }]],
-            [".call", "m", "appendChild", ["mkSvg", ["quote", "path"], { "d": ["quote", "M0,1 L7,4 L0,7 z"], "fill": ["index", "pair", 1] }]],
-            [".call", "defs", "appendChild", "m"]
-          ]
-        ],
-        [".call", "svgRoot", "appendChild", "defs"],
-        [
-          "for-of",
-          "r",
-          [".", "laid", "regions"],
-          [
-            "block",
-            ["define", "g", ["mkSvg", ["quote", "g"], { "class": ["quote", "lion-fv-gregion"], "data-group-id": [".", "r", "id"] }]],
-            [".call", "g", "appendChild", ["mkSvg", ["quote", "rect"], { "class": ["cond", [["number/greaterThan", [".", "r", "depth"], 0], ["quote", "lion-fv-gbox lion-fv-gbox-d1"]], ["else", ["quote", "lion-fv-gbox"]]], "height": [".", "r", "h"], "rx": 12, "width": [".", "r", "w"], "x": [".", "r", "x"], "y": [".", "r", "y"] }]],
-            [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-glabel"], "x": ["number/add", [".", "r", "x"], 12], "y": ["number/add", [".", "r", "y"], 17] }, [".", "r", "id"]]],
-            [".call", "svgRoot", "appendChild", "g"]
-          ]
-        ],
-        ["define", "edgeEls", ["as", ["array/make"], "{ readonly ch: string; readonly g: SVGElement; readonly len: number; readonly path: SVGElement }[]"]],
-        [
-          "for-of",
-          "e",
-          "edges",
-          [
-            "block",
-            ["define", "p1", ["map/get", [".", "laid", "pos"], [".", "e", "from"]]],
-            ["define", "p2", ["map/get", [".", "laid", "pos"], [".", "e", "to"]]],
-            ["if", ["or", ["value/undefined?", "p1"], ["value/undefined?", "p2"]], ["continue"]],
-            ["define", "isForward", ["number/greaterThan", [".", "p2", "x"], ["number/add", [".", "p1", "x"], ["number/divide", ["number/add", [".", "p1", "w"], [".", "p2", "w"]], 2]]]],
-            ["define", "isBackward", ["number/greaterThan", [".", "p1", "x"], ["number/add", [".", "p2", "x"], ["number/divide", ["number/add", [".", "p1", "w"], [".", "p2", "w"]], 2]]]],
-            ["let-decl", "d", "string"],
-            ["let-decl", "lx", "number"],
-            ["let-decl", "ly", "number"],
-            ["let-decl", "len", "number"],
-            [
-              "if",
-              "isForward",
-              [
-                "block",
-                ["define", "sx", ["number/add", ["number/add", [".", "p1", "x"], ["number/divide", [".", "p1", "w"], 2]], 1]],
-                ["define", "sy", [".", "p1", "y"]],
-                ["define", "ex", ["number/subtract", ["number/subtract", [".", "p2", "x"], ["number/divide", [".", "p2", "w"], 2]], 5]],
-                ["define", "ey", [".", "p2", "y"]],
-                ["define", "mx", ["number/divide", ["number/add", "sx", "ex"], 2]],
-                ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " C "], "mx", ["quote", " "], "sy", ["quote", " "], "mx", ["quote", " "], "ey", ["quote", " "], "ex", ["quote", " "], "ey"]],
-                ["set!", "lx", "mx"],
-                ["set!", "ly", ["number/subtract", ["number/divide", ["number/add", "sy", "ey"], 2], 14]],
-                ["set!", "len", [".call", ["global", "Math"], "ceil", ["number/multiply", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]]], 1.15]]]
-              ],
-              [
-                "if",
-                "isBackward",
-                [
-                  "block",
-                  ["define", "sx", [".", "p1", "x"]],
-                  ["define", "sy", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]],
-                  ["define", "ex", [".", "p2", "x"]],
-                  ["define", "ey", ["number/subtract", ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 4]],
-                  ["define", "cx", ["number/divide", ["number/add", "sx", "ex"], 2]],
-                  ["define", "cy", ["number/subtract", [".call", ["global", "Math"], "min", "sy", "ey"], 56]],
-                  ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " Q "], "cx", ["quote", " "], "cy", ["quote", " "], "ex", ["quote", " "], "ey"]],
-                  ["set!", "lx", "cx"],
-                  ["set!", "ly", ["number/divide", ["number/add", ["number/add", "sy", ["number/multiply", 2, "cy"]], "ey"], 4]],
-                  ["set!", "len", [".call", ["global", "Math"], "ceil", ["number/multiply", [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]], 1.35]]]
-                ],
-                [
-                  "block",
-                  ["define", "goesDown", ["number/greaterThan", [".", "p2", "y"], [".", "p1", "y"]]],
-                  ["define", "sx", [".", "p1", "x"]],
-                  ["define", "sy", ["cond", ["goesDown", ["number/add", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]], ["else", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]]]],
-                  ["define", "ex", [".", "p2", "x"]],
-                  ["define", "ey", ["cond", ["goesDown", ["number/subtract", ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 5]], ["else", ["number/add", ["number/add", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 5]]]],
-                  ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " L "], "ex", ["quote", " "], "ey"]],
-                  ["set!", "lx", ["number/add", ["number/divide", ["number/add", "sx", "ex"], 2], 24]],
-                  ["set!", "ly", ["number/divide", ["number/add", "sy", "ey"], 2]],
-                  ["set!", "len", [".call", ["global", "Math"], "ceil", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]]]]]
-                ]
-              ]
-            ],
-            ["define", "ch", ["??", [".", "e", "ch"], ["quote", "same"]]],
-            ["define", "g", ["mkSvg", ["quote", "g"], { "data-diff-ch": "ch" }]],
-            ["define", "marker", ["cond", [[".", "e", "broken"], ["quote", "arr-broken"]], [["=", "ch", ["quote", "add"]], ["quote", "arr-add"]], [["=", "ch", ["quote", "del"]], ["quote", "arr-del"]], ["else", ["quote", "arr-same"]]]],
-            ["define", "cls", ["template", ["quote", "lion-fv-edge"], ["cond", [[".", "e", "broken"], ["quote", " is-broken"]], [["=", "ch", ["quote", "add"]], ["quote", " is-add"]], [["=", "ch", ["quote", "del"]], ["quote", " is-del"]], ["else", ["quote", ""]]]]],
-            ["define", "path", ["mkSvg", ["quote", "path"], { "class": "cls", "d": "d", "marker-end": ["template", ["quote", "url(#"], "marker", ["quote", ")"]], "stroke-dasharray": ["cond", [["=", "ch", ["quote", "add"]], "len"], ["else", ["undefined"]]], "stroke-dashoffset": 0 }]],
-            [".call", "g", "appendChild", "path"],
-            ["define", "showLabel", ["and", ["number/greaterThan", [".", [".", "e", "label"], "length"], 0], ["or", ["number/lessThanOrEqualTo", ["array/length", "edges"], 10], ["not", ["=", "ch", ["quote", "same"]]], ["=", [".", "e", "broken"], true], ["not", ["=", [".", "e", "label"], ["quote", "import"]]]]]],
-            [
-              "if",
-              "showLabel",
-              [
-                "block",
-                ["define", "pw", [".call", ["global", "Math"], "ceil", ["number/add", ["number/multiply", [".", [".", "e", "label"], "length"], 6.5], 14]]],
-                [".call", "g", "appendChild", ["mkSvg", ["quote", "rect"], { "class": ["quote", "lion-fv-epill"], "height": 18, "rx": 5, "width": "pw", "x": ["number/subtract", "lx", ["number/divide", "pw", 2]], "y": ["number/subtract", "ly", 9] }]],
-                [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-elabel"], "dominant-baseline": ["quote", "central"], "text-anchor": ["quote", "middle"], "x": "lx", "y": "ly" }, [".", "e", "label"]]]
-              ]
-            ],
-            [
-              "if",
-              ["=", [".", "e", "broken"], true],
-              [
-                "block",
-                [".call", "g", "appendChild", ["mkSvg", ["quote", "rect"], { "class": ["quote", "lion-fv-vpill"], "height": 16, "rx": 8, "width": 48, "x": ["number/subtract", "lx", 24], "y": ["number/add", "ly", 13] }]],
-                [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-vtext"], "dominant-baseline": ["quote", "central"], "text-anchor": ["quote", "middle"], "x": "lx", "y": ["number/add", "ly", 21] }, ["quote", "! rule"]]]
-              ]
-            ],
-            [".call", "svgRoot", "appendChild", "g"],
-            ["array/push!", "edgeEls", { "ch": "ch", "g": "g", "len": "len", "path": "path" }]
-          ]
-        ],
-        ["define", "nodeEls", ["as", ["array/make"], "{ readonly ch: string; readonly g: SVGElement; readonly id: string; readonly rect: SVGElement }[]"]],
-        ["let", "selectedId", ["quote", ""]],
-        [
-          "for-of",
-          "n",
-          "nodes",
-          [
-            "block",
-            ["define", "p", ["map/get", [".", "laid", "pos"], [".", "n", "id"]]],
-            ["if", ["value/undefined?", "p"], ["continue"]],
-            ["define", "ch", ["??", [".", "n", "ch"], ["quote", "same"]]],
-            ["define", "g", ["mkSvg", ["quote", "g"], { "data-diff-ch": "ch", "data-node-id": [".", "n", "id"], "transform": ["template", ["quote", "translate("], [".", "p", "x"], ["quote", ", "], [".", "p", "y"], ["quote", ")"]] }]],
-            ["if", ["and", ["not", ["value/undefined?", [".", "n", "fullLabel"]]], ["not", ["=", [".", "n", "fullLabel"], [".", "n", "label"]]]], [".call", "g", "appendChild", ["mkSvg", ["quote", "title"], {}, [".", "n", "fullLabel"]]]],
-            ["define", "rCls", ["template", ["quote", "lion-fv-nrect"], ["cond", [["=", "ch", ["quote", "add"]], ["quote", " is-add"]], [["=", "ch", ["quote", "del"]], ["quote", " is-del"]], [["=", "ch", ["quote", "mod"]], ["quote", " is-mod"]], ["else", ["quote", ""]]]]],
-            ["define", "rect", ["mkSvg", ["quote", "rect"], { "class": "rCls", "height": [".", "p", "h"], "rx": 10, "width": [".", "p", "w"], "x": ["number/divide", ["number/subtract", 0, [".", "p", "w"]], 2], "y": ["number/divide", ["number/subtract", 0, [".", "p", "h"]], 2] }]],
-            [".call", "g", "appendChild", "rect"],
-            ["define", "dotColor", ["cond", [["=", "ch", ["quote", "add"]], ["quote", "#10b981"]], [["=", "ch", ["quote", "del"]], ["quote", "#f43f5e"]], [["=", "ch", ["quote", "mod"]], ["quote", "#f59e0b"]], ["else", ["quote", "#94a3b8"]]]],
-            [".call", "g", "appendChild", ["mkSvg", ["quote", "circle"], { "cx": ["number/add", ["number/divide", ["number/subtract", 0, [".", "p", "w"]], 2], 12], "cy": ["number/add", ["number/divide", ["number/subtract", 0, [".", "p", "h"]], 2], 12], "fill": "dotColor", "r": 3.5 }]],
-            ["define", "sub", ["or", [".", "n", "subtitle"], [".", "n", "kind"], ["quote", ""]]],
-            [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-nlabel"], "text-anchor": ["quote", "middle"], "y": ["cond", ["sub", -4], ["else", 4]] }, [".", "n", "label"]]],
-            ["if", ["not", ["=", "sub", ["quote", ""]]], [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-nsub"], "text-anchor": ["quote", "middle"], "y": 14 }, "sub"]]],
-            [
-              ".call",
-              "g",
-              "addEventListener",
-              ["quote", "click"],
-              [
-                "lambda",
-                [],
-                [
-                  "begin",
-                  ["set!", "selectedId", ["cond", [["=", "selectedId", [".", "n", "id"]], ["quote", ""]], ["else", [".", "n", "id"]]]],
-                  ["for-of", "item", "nodeEls", [".call", [".", [".", "item", "rect"], "classList"], "toggle", ["quote", "is-selected"], ["=", [".", "item", "id"], "selectedId"]]],
-                  ["updatePanel", ["cond", [["not", ["=", "selectedId", ["quote", ""]]], "n"], ["else", ["null"]]]]
-                ]
-              ]
-            ],
-            [".call", "svgRoot", "appendChild", "g"],
-            ["array/push!", "nodeEls", { "ch": "ch", "g": "g", "id": [".", "n", "id"], "rect": "rect" }]
-          ]
-        ],
-        [".call", "canvas", "appendChild", "svgRoot"],
-        [".call", "stage", "append", "canvas", "panel"],
-        [".call", "root", "appendChild", "stage"],
+        ["let", "currentZoom", ["as", ["quote", "full"], "ArchZoomLevel"]],
+        ["let", "currentLane", ["as", ["quote", "off"], "\"off\" | \"owner\" | \"domain\" | \"system\""]],
+        ["let", "activeNodes", ["as", "baseNodes", "readonly DiffGraphNode[]"]],
+        ["let", "activeEdges", ["as", "baseEdges", "readonly DiffGraphEdge[]"]],
+        ["let", "edgeEls", ["as", ["array/make"], "{ readonly ch: string; readonly g: SVGElement; readonly len: number; readonly path: SVGElement }[]"]],
+        ["let", "nodeEls", ["as", ["array/make"], "{ readonly ch: string; readonly g: SVGElement; readonly id: string; readonly rect: SVGElement }[]"]],
         ["let", "animTimer", ["as", ["null"], "ReturnType<typeof setInterval> | null"]],
         [
           "define",
@@ -530,6 +385,290 @@
             "void"
           ]
         ],
+        [
+          "define",
+          "updatePanel",
+          [
+            "lambda",
+            [["node", "DiffGraphNode | null"]],
+            [
+              "begin",
+              ["set-prop!", "panel", "textContent", ["quote", ""]],
+              [".call", "panel", "appendChild", ["mkEl", ["quote", "h3"], ["quote", ""], ["cond", ["node", ["quote", "Selected Component"]], ["else", ["quote", "Zero-Movement Diff Inspector"]]]]],
+              [
+                "if",
+                ["value/null?", "node"],
+                [
+                  "block",
+                  [".call", "panel", "appendChild", ["mkEl", ["quote", "p"], ["quote", ""], ["quote", "Scrub Before → After, switch Zoom (Overview / Services / Full), or toggle Owner/Domain/System Swimlanes."]]],
+                  [".call", "panel", "appendChild", ["mkEl", ["quote", "p"], ["quote", ""], ["template", ["quote", "Active view: zoom="], "currentZoom", ["quote", " · swimlanes="], "currentLane", ["quote", " ("], ["array/length", "activeNodes"], ["quote", " nodes, "], ["array/length", "activeEdges"], ["quote", " edges)"]]]],
+                  ["return"]
+                ]
+              ],
+              ["define", "addKv", ["lambda", [["k", "string"], ["v", "string"]], ["begin", ["define", "row", ["mkEl", ["quote", "div"], ["quote", "lion-fv-kv"]]], [".call", "row", "append", ["mkEl", ["quote", "strong"], ["quote", ""], "k"], ["mkEl", ["quote", "span"], ["quote", ""], "v"]], [".call", "panel", "appendChild", "row"]], "void"]],
+              ["addKv", ["quote", "Label"], [".", "node", "label"]],
+              ["addKv", ["quote", "Full Name"], ["??", [".", "node", "fullLabel"], [".", "node", "label"]]],
+              ["addKv", ["quote", "Kind"], ["??", [".", "node", "kind"], ["quote", "service"]]],
+              ["addKv", ["quote", "Group"], ["cond", [["not", ["=", [".", "node", "group"], ["quote", ""]]], [".", "node", "group"]], ["else", ["quote", "(ungrouped)"]]]],
+              ["if", ["and", ["!=", [".", "node", "owner"], ["undefined"]], ["number/greaterThan", [".", [".", "node", "owner"], "length"], 0]], ["addKv", ["quote", "Owner"], [".", "node", "owner"]]],
+              ["addKv", ["quote", "Diff Status"], ["??", [".", "node", "ch"], ["quote", "same"]]],
+              ["addKv", ["quote", "Incoming"], ["ts/call", ["global", "String"], ["array/length", [".call", "activeEdges", "filter", ["lambda", ["e"], ["=", [".", "e", "to"], [".", "node", "id"]]]]]]],
+              ["addKv", ["quote", "Outgoing"], ["ts/call", ["global", "String"], ["array/length", [".call", "activeEdges", "filter", ["lambda", ["e"], ["=", [".", "e", "from"], [".", "node", "id"]]]]]]]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "define",
+          "rebuildGraph",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "proj", ["projectArchGraphForZoom", "baseNodes", "baseEdges", "currentZoom", {}]],
+              ["set!", "activeNodes", [".", "proj", "nodes"]],
+              ["set!", "activeEdges", [".", "proj", "edges"]],
+              ["define", "nodes", "activeNodes"],
+              ["define", "edges", "activeEdges"],
+              ["let", "laidWidth", 0, "number"],
+              ["let", "laidHeight", 0, "number"],
+              ["let", "laidPos", ["as", ["new", "Map<string, LayoutNodeBox>"], "ReadonlyMap<string, LayoutNodeBox>"]],
+              ["let", "laidRegions", ["as", ["array/make"], "{ readonly depth: number; readonly h: number; readonly id: string; readonly isLane?: boolean | undefined; readonly label: string; readonly w: number; readonly x: number; readonly y: number }[]"]],
+              [
+                "if",
+                ["=", "currentLane", ["quote", "off"]],
+                [
+                  "block",
+                  ["define", "laid", ["layoutViewerGraph", "nodes", "edges", "parents"]],
+                  ["set!", "laidWidth", [".", "laid", "width"]],
+                  ["set!", "laidHeight", [".", "laid", "height"]],
+                  ["set!", "laidPos", [".", "laid", "pos"]],
+                  ["set!", "laidRegions", [".call", [".", "laid", "regions"], "map", ["lambda", ["r"], { "depth": [".", "r", "depth"], "h": [".", "r", "h"], "id": [".", "r", "id"], "isLane": false, "label": [".", "r", "id"], "w": [".", "r", "w"], "x": [".", "r", "x"], "y": [".", "r", "y"] }]]]
+                ],
+                [
+                  "block",
+                  ["define", "sl", ["computeOwnerSwimlaneLayout", "nodes", "edges", { "mode": "currentLane" }]],
+                  ["set!", "laidWidth", [".", "sl", "width"]],
+                  ["set!", "laidHeight", [".", "sl", "height"]],
+                  ["set!", "laidPos", [".", "sl", "positions"]],
+                  ["set!", "laidRegions", [".call", [".", "sl", "swimlanes"], "map", ["lambda", ["r"], { "depth": 0, "h": [".", "r", "h"], "id": [".", "r", "id"], "isLane": true, "label": [".", "r", "label"], "w": [".", "r", "w"], "x": [".", "r", "x"], "y": [".", "r", "y"] }]]]
+                ]
+              ],
+              ["set-prop!", "canvas", "textContent", ["quote", ""]],
+              [".call", "canvas", "setAttribute", ["quote", "data-zoom-level"], "currentZoom"],
+              [".call", "canvas", "setAttribute", ["quote", "data-swimlane-mode"], "currentLane"],
+              [".call", "laneSelect", "setAttribute", ["quote", "data-swimlane-mode"], "currentLane"],
+              [
+                "for-of",
+                "zEntry",
+                ["ts/call", ["global", "Array.from"], [".call", "zoomBtns", "entries"]],
+                [
+                  "block",
+                  ["define", "zk", ["index", "zEntry", 0]],
+                  ["define", "zb", ["index", "zEntry", 1]],
+                  ["define", "isAct", ["=", "zk", "currentZoom"]],
+                  [".call", [".", "zb", "classList"], "toggle", ["quote", "is-active"], "isAct"],
+                  [".call", "zb", "setAttribute", ["quote", "aria-pressed"], ["cond", ["isAct", ["quote", "true"]], ["else", ["quote", "false"]]]]
+                ]
+              ],
+              ["define", "svgRoot", ["mkSvg", ["quote", "svg"], { "aria-label": ["??", [".", "page", "title"], ["quote", "Architecture diff graph"]], "role": ["quote", "img"], "viewBox": ["template", ["quote", "0 0 "], "laidWidth", ["quote", " "], "laidHeight"] }]],
+              ["define", "defs", ["mkSvg", ["quote", "defs"]]],
+              [
+                "for-of",
+                "pair",
+                ["array/make", ["array/make", ["quote", "arr-same"], ["quote", "#71717a"]], ["array/make", ["quote", "arr-add"], ["quote", "#10b981"]], ["array/make", ["quote", "arr-del"], ["quote", "#f43f5e"]], ["array/make", ["quote", "arr-broken"], ["quote", "#f43f5e"]]],
+                [
+                  "block",
+                  ["define", "m", ["mkSvg", ["quote", "marker"], { "id": ["index", "pair", 0], "markerHeight": 8, "markerWidth": 8, "orient": ["quote", "auto-start-reverse"], "refX": 6.5, "refY": 4 }]],
+                  [".call", "m", "appendChild", ["mkSvg", ["quote", "path"], { "d": ["quote", "M0,1 L7,4 L0,7 z"], "fill": ["index", "pair", 1] }]],
+                  [".call", "defs", "appendChild", "m"]
+                ]
+              ],
+              [".call", "svgRoot", "appendChild", "defs"],
+              [
+                "for-of",
+                "r",
+                "laidRegions",
+                [
+                  "block",
+                  ["define", "g", ["mkSvg", ["quote", "g"], { "class": ["quote", "lion-fv-gregion"], "data-group-id": [".", "r", "id"] }]],
+                  ["define", "rCls", ["cond", [[".", "r", "isLane"], ["quote", "lion-fv-swimlane"]], [["number/greaterThan", [".", "r", "depth"], 0], ["quote", "lion-fv-gbox lion-fv-gbox-d1"]], ["else", ["quote", "lion-fv-gbox"]]]],
+                  [".call", "g", "appendChild", ["mkSvg", ["quote", "rect"], { "class": "rCls", "height": [".", "r", "h"], "rx": 12, "width": [".", "r", "w"], "x": [".", "r", "x"], "y": [".", "r", "y"] }]],
+                  [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-glabel"], "x": ["number/add", [".", "r", "x"], 12], "y": ["number/add", [".", "r", "y"], 17] }, [".", "r", "label"]]],
+                  [".call", "svgRoot", "appendChild", "g"]
+                ]
+              ],
+              ["define", "nextEdgeEls", ["as", ["array/make"], "{ readonly ch: string; readonly g: SVGElement; readonly len: number; readonly path: SVGElement }[]"]],
+              [
+                "for-of",
+                "e",
+                "edges",
+                [
+                  "block",
+                  ["define", "p1", ["map/get", "laidPos", [".", "e", "from"]]],
+                  ["define", "p2", ["map/get", "laidPos", [".", "e", "to"]]],
+                  ["if", ["or", ["value/undefined?", "p1"], ["value/undefined?", "p2"]], ["continue"]],
+                  ["define", "isForward", ["number/greaterThan", [".", "p2", "x"], ["number/add", [".", "p1", "x"], ["number/divide", ["number/add", [".", "p1", "w"], [".", "p2", "w"]], 2]]]],
+                  ["define", "isBackward", ["number/greaterThan", [".", "p1", "x"], ["number/add", [".", "p2", "x"], ["number/divide", ["number/add", [".", "p1", "w"], [".", "p2", "w"]], 2]]]],
+                  ["let-decl", "d", "string"],
+                  ["let-decl", "lx", "number"],
+                  ["let-decl", "ly", "number"],
+                  ["let-decl", "len", "number"],
+                  [
+                    "if",
+                    "isForward",
+                    [
+                      "block",
+                      ["define", "sx", ["number/add", ["number/add", [".", "p1", "x"], ["number/divide", [".", "p1", "w"], 2]], 1]],
+                      ["define", "sy", [".", "p1", "y"]],
+                      ["define", "ex", ["number/subtract", ["number/subtract", [".", "p2", "x"], ["number/divide", [".", "p2", "w"], 2]], 5]],
+                      ["define", "ey", [".", "p2", "y"]],
+                      ["define", "mx", ["number/divide", ["number/add", "sx", "ex"], 2]],
+                      ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " C "], "mx", ["quote", " "], "sy", ["quote", " "], "mx", ["quote", " "], "ey", ["quote", " "], "ex", ["quote", " "], "ey"]],
+                      ["set!", "lx", "mx"],
+                      ["set!", "ly", ["number/subtract", ["number/divide", ["number/add", "sy", "ey"], 2], 14]],
+                      ["set!", "len", [".call", ["global", "Math"], "ceil", ["number/multiply", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]]], 1.15]]]
+                    ],
+                    [
+                      "if",
+                      "isBackward",
+                      [
+                        "block",
+                        ["define", "sx", [".", "p1", "x"]],
+                        ["define", "sy", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]],
+                        ["define", "ex", [".", "p2", "x"]],
+                        ["define", "ey", ["number/subtract", ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 4]],
+                        ["define", "cx", ["number/divide", ["number/add", "sx", "ex"], 2]],
+                        ["define", "cy", ["number/subtract", [".call", ["global", "Math"], "min", "sy", "ey"], ["cond", [["=", "currentLane", ["quote", "off"]], 56], ["else", 96]]]],
+                        ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " Q "], "cx", ["quote", " "], "cy", ["quote", " "], "ex", ["quote", " "], "ey"]],
+                        ["set!", "lx", "cx"],
+                        ["set!", "ly", ["number/divide", ["number/add", ["number/add", "sy", ["number/multiply", 2, "cy"]], "ey"], 4]],
+                        ["set!", "len", [".call", ["global", "Math"], "ceil", ["number/multiply", [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]], 1.35]]]
+                      ],
+                      [
+                        "block",
+                        ["define", "goesDown", ["number/greaterThan", [".", "p2", "y"], [".", "p1", "y"]]],
+                        ["define", "sx", [".", "p1", "x"]],
+                        ["define", "sy", ["cond", ["goesDown", ["number/add", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]], ["else", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]]]],
+                        ["define", "ex", [".", "p2", "x"]],
+                        ["define", "ey", ["cond", ["goesDown", ["number/subtract", ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 5]], ["else", ["number/add", ["number/add", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 5]]]],
+                        ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " L "], "ex", ["quote", " "], "ey"]],
+                        ["set!", "lx", ["number/add", ["number/divide", ["number/add", "sx", "ex"], 2], 24]],
+                        ["set!", "ly", ["number/divide", ["number/add", "sy", "ey"], 2]],
+                        ["set!", "len", [".call", ["global", "Math"], "ceil", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]]]]]
+                      ]
+                    ]
+                  ],
+                  ["define", "ch", ["??", [".", "e", "ch"], ["quote", "same"]]],
+                  ["define", "g", ["mkSvg", ["quote", "g"], { "data-diff-ch": "ch" }]],
+                  ["define", "marker", ["cond", [[".", "e", "broken"], ["quote", "arr-broken"]], [["=", "ch", ["quote", "add"]], ["quote", "arr-add"]], [["=", "ch", ["quote", "del"]], ["quote", "arr-del"]], ["else", ["quote", "arr-same"]]]],
+                  ["define", "cls", ["template", ["quote", "lion-fv-edge"], ["cond", [[".", "e", "broken"], ["quote", " is-broken"]], [["=", "ch", ["quote", "add"]], ["quote", " is-add"]], [["=", "ch", ["quote", "del"]], ["quote", " is-del"]], ["else", ["quote", ""]]]]],
+                  ["define", "path", ["mkSvg", ["quote", "path"], { "class": "cls", "d": "d", "marker-end": ["template", ["quote", "url(#"], "marker", ["quote", ")"]], "stroke-dasharray": ["cond", [["=", "ch", ["quote", "add"]], "len"], ["else", ["undefined"]]], "stroke-dashoffset": 0 }]],
+                  [".call", "g", "appendChild", "path"],
+                  ["define", "showLabel", ["and", ["number/greaterThan", [".", [".", "e", "label"], "length"], 0], ["or", ["number/lessThanOrEqualTo", ["array/length", "edges"], 10], ["not", ["=", "ch", ["quote", "same"]]], ["=", [".", "e", "broken"], true], ["not", ["=", [".", "e", "label"], ["quote", "import"]]]]]],
+                  [
+                    "if",
+                    "showLabel",
+                    [
+                      "block",
+                      ["define", "pw", [".call", ["global", "Math"], "ceil", ["number/add", ["number/multiply", [".", [".", "e", "label"], "length"], 6.5], 14]]],
+                      [".call", "g", "appendChild", ["mkSvg", ["quote", "rect"], { "class": ["quote", "lion-fv-epill"], "height": 18, "rx": 5, "width": "pw", "x": ["number/subtract", "lx", ["number/divide", "pw", 2]], "y": ["number/subtract", "ly", 9] }]],
+                      [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-elabel"], "dominant-baseline": ["quote", "central"], "text-anchor": ["quote", "middle"], "x": "lx", "y": "ly" }, [".", "e", "label"]]]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["=", [".", "e", "broken"], true],
+                    [
+                      "block",
+                      [".call", "g", "appendChild", ["mkSvg", ["quote", "rect"], { "class": ["quote", "lion-fv-vpill"], "height": 16, "rx": 8, "width": 48, "x": ["number/subtract", "lx", 24], "y": ["number/add", "ly", 13] }]],
+                      [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-vtext"], "dominant-baseline": ["quote", "central"], "text-anchor": ["quote", "middle"], "x": "lx", "y": ["number/add", "ly", 21] }, ["quote", "! rule"]]]
+                    ]
+                  ],
+                  [".call", "svgRoot", "appendChild", "g"],
+                  ["array/push!", "nextEdgeEls", { "ch": "ch", "g": "g", "len": "len", "path": "path" }]
+                ]
+              ],
+              ["define", "nextNodeEls", ["as", ["array/make"], "{ readonly ch: string; readonly g: SVGElement; readonly id: string; readonly rect: SVGElement }[]"]],
+              ["let", "selectedId", ["quote", ""]],
+              [
+                "for-of",
+                "n",
+                "nodes",
+                [
+                  "block",
+                  ["define", "p", ["map/get", "laidPos", [".", "n", "id"]]],
+                  ["if", ["value/undefined?", "p"], ["continue"]],
+                  ["define", "ch", ["??", [".", "n", "ch"], ["quote", "same"]]],
+                  ["define", "g", ["mkSvg", ["quote", "g"], { "data-diff-ch": "ch", "data-node-id": [".", "n", "id"], "transform": ["template", ["quote", "translate("], [".", "p", "x"], ["quote", ", "], [".", "p", "y"], ["quote", ")"]] }]],
+                  ["if", ["and", ["not", ["value/undefined?", [".", "n", "fullLabel"]]], ["not", ["=", [".", "n", "fullLabel"], [".", "n", "label"]]]], [".call", "g", "appendChild", ["mkSvg", ["quote", "title"], {}, [".", "n", "fullLabel"]]]],
+                  ["define", "rCls", ["template", ["quote", "lion-fv-nrect"], ["cond", [["=", "ch", ["quote", "add"]], ["quote", " is-add"]], [["=", "ch", ["quote", "del"]], ["quote", " is-del"]], [["=", "ch", ["quote", "mod"]], ["quote", " is-mod"]], ["else", ["quote", ""]]]]],
+                  ["define", "rect", ["mkSvg", ["quote", "rect"], { "class": "rCls", "height": [".", "p", "h"], "rx": 10, "width": [".", "p", "w"], "x": ["number/divide", ["number/subtract", 0, [".", "p", "w"]], 2], "y": ["number/divide", ["number/subtract", 0, [".", "p", "h"]], 2] }]],
+                  [".call", "g", "appendChild", "rect"],
+                  ["define", "dotColor", ["cond", [["=", "ch", ["quote", "add"]], ["quote", "#10b981"]], [["=", "ch", ["quote", "del"]], ["quote", "#f43f5e"]], [["=", "ch", ["quote", "mod"]], ["quote", "#f59e0b"]], ["else", ["quote", "#94a3b8"]]]],
+                  [".call", "g", "appendChild", ["mkSvg", ["quote", "circle"], { "cx": ["number/add", ["number/divide", ["number/subtract", 0, [".", "p", "w"]], 2], 12], "cy": ["number/add", ["number/divide", ["number/subtract", 0, [".", "p", "h"]], 2], 12], "fill": "dotColor", "r": 3.5 }]],
+                  ["define", "sub", ["or", [".", "n", "subtitle"], [".", "n", "kind"], ["quote", ""]]],
+                  [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-nlabel"], "text-anchor": ["quote", "middle"], "y": ["cond", ["sub", -4], ["else", 4]] }, [".", "n", "label"]]],
+                  ["if", ["not", ["=", "sub", ["quote", ""]]], [".call", "g", "appendChild", ["mkSvg", ["quote", "text"], { "class": ["quote", "lion-fv-nsub"], "text-anchor": ["quote", "middle"], "y": 14 }, "sub"]]],
+                  [
+                    ".call",
+                    "g",
+                    "addEventListener",
+                    ["quote", "click"],
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "begin",
+                        ["set!", "selectedId", ["cond", [["=", "selectedId", [".", "n", "id"]], ["quote", ""]], ["else", [".", "n", "id"]]]],
+                        ["for-of", "item", "nextNodeEls", [".call", [".", [".", "item", "rect"], "classList"], "toggle", ["quote", "is-selected"], ["=", [".", "item", "id"], "selectedId"]]],
+                        ["updatePanel", ["cond", [["not", ["=", "selectedId", ["quote", ""]]], "n"], ["else", ["null"]]]]
+                      ]
+                    ]
+                  ],
+                  [".call", "svgRoot", "appendChild", "g"],
+                  ["array/push!", "nextNodeEls", { "ch": "ch", "g": "g", "id": [".", "n", "id"], "rect": "rect" }]
+                ]
+              ],
+              ["set!", "edgeEls", "nextEdgeEls"],
+              ["set!", "nodeEls", "nextNodeEls"],
+              [".call", "canvas", "appendChild", "svgRoot"],
+              ["updatePanel", ["null"]],
+              ["applyProgress", ["ts/call", ["global", "Number"], [".", "slider", "value"]]]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "for-of",
+          "zEntry",
+          ["ts/call", ["global", "Array.from"], [".call", "zoomBtns", "entries"]],
+          [
+            "block",
+            ["define", "zk", ["index", "zEntry", 0]],
+            ["define", "zb", ["index", "zEntry", 1]],
+            [".call", "zb", "addEventListener", ["quote", "click"], ["lambda", [], ["begin", ["set!", "currentZoom", ["normalizeArchZoomLevel", "zk"]], ["rebuildGraph"]]]]
+          ]
+        ],
+        [
+          ".call",
+          "laneSelect",
+          "addEventListener",
+          ["quote", "change"],
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "v", [".", "laneSelect", "value"]],
+              ["set!", "currentLane", ["cond", [["=", "v", ["quote", "owner"]], ["quote", "owner"]], [["=", "v", ["quote", "domain"]], ["quote", "domain"]], [["=", "v", ["quote", "system"]], ["quote", "system"]], ["else", ["quote", "off"]]]],
+              ["rebuildGraph"]
+            ]
+          ]
+        ],
+        [".call", "stage", "append", "canvas", "panel"],
+        [".call", "root", "appendChild", "stage"],
         [".call", "slider", "addEventListener", ["quote", "input"], ["lambda", [], ["applyProgress", ["ts/call", ["global", "Number"], [".", "slider", "value"]]]]],
         [".call", "btnBefore", "addEventListener", ["quote", "click"], ["lambda", [], ["begin", ["stopAnim"], ["applyProgress", 0]]]],
         [".call", "btnAfter", "addEventListener", ["quote", "click"], ["lambda", [], ["begin", ["stopAnim"], ["applyProgress", 1]]]],
@@ -551,7 +690,7 @@
             ]
           ]
         ],
-        ["applyProgress", 1]
+        ["rebuildGraph"]
       ]
     },
     {

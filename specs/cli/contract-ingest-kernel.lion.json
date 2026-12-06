@@ -95,6 +95,25 @@
       "params": [["diag", "RefDiagnosticKind"]],
       "returns": "boolean",
       "body": ["not", ["=", "diag", ["quote", "internal"]]]
+    },
+    {
+      "name": "isPathContainedInRoot",
+      "export": true,
+      "doc": "Symlink-safe root containment check: returns true iff canonical realCandidate equals realRoot or resides strictly inside realRoot + '/'. Rejects prefix-spoof siblings like /repo-evil.",
+      "params": [
+        ["realRoot", "string"],
+        ["realCandidate", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "realRoot"], 0],
+        [
+          "or",
+          ["=", "realCandidate", "realRoot"],
+          ["string/startsWith", "realCandidate", ["string/concat", "realRoot", "/"]]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -142,6 +161,17 @@
         ["=", ["classifyContractEdgePresence", false], "inferred"],
         ["=", ["classifyContractEdgePresence", true], "observed"],
         ["not", ["=", ["classifyContractEdgePresence", false], ["classifyContractEdgePresence", true]]]
+      ]
+    },
+    {
+      "name": "isPathContainedInRoot accepts paths inside root and rejects sibling prefix spoofs and escaped paths",
+      "goal": [
+        "and",
+        ["=", ["isPathContainedInRoot", "/repo", "/repo"], true],
+        ["=", ["isPathContainedInRoot", "/repo", "/repo/schemas/order.yaml"], true],
+        ["=", ["isPathContainedInRoot", "/repo", "/repo-evil/order.yaml"], false],
+        ["=", ["isPathContainedInRoot", "/repo", "/etc/passwd"], false],
+        ["=", ["isPathContainedInRoot", "", "/repo/a.yaml"], false]
       ]
     }
   ]
