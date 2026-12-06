@@ -159,7 +159,25 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
     const journal = new ObjectStoreJournalStore(sqlite, "project-db/");
     const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": (readOnly ? 0 : 20), "objectStoreJournal": journal, "replica": readOnly, "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
     if (!(readOnly)) {
-      await Effect.runPromise(journal.claimWriter());
+      {
+        try {
+          {
+            const curManifest = await Effect.runPromise(journal.readLatestManifest());
+            if ((session.journal !== undefined) && ((curManifest.latestRevision - curManifest.lastCompactedRevision) >= 100)) {
+              {
+                await Effect.runPromise(session.journal.compact());
+              }
+            }
+          }
+        } catch (_cmpErr) {
+          undefined;
+        }
+        if (journal.writerEpoch === 0) {
+          {
+            await Effect.runPromise(journal.claimWriter());
+          }
+        }
+      }
     }
     return { "close": (() => sqlite.close()), session, storePath };
   } catch (err) {
