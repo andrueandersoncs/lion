@@ -201,8 +201,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/merge-queue-cli.ts"],
-          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"], ["quote", "bun run typecheck"]],
-          ["quote", "merge-queue-cli must advance checked-out worktrees safely, guard external merge locks, reconcile stuck states, settle work/merge_item + work/task atomically, and enforce bun run typecheck in DEFAULT_MERGE_VALIDATE_CMD"],
+          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"], ["quote", "bun run typecheck"], ["quote", "bun run --cwd packages/site-runtime artifacts"], ["quote", "shouldRunBatchRegen"]],
+          ["quote", "merge-queue-cli must advance checked-out worktrees safely, guard external merge locks, reconcile stuck states, settle work/merge_item + work/task atomically, enforce bun run typecheck in DEFAULT_MERGE_VALIDATE_CMD, and sync capability-atlas artifacts during single-batch merge-queue regen via shouldRunBatchRegen"],
           "findings"
         ],
         [

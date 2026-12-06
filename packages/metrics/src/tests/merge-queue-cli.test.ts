@@ -16,11 +16,14 @@ import { cleanGitEnv } from "../git-env.ts";
 import {
   buildReconcileSlug,
   clampMergeWindow,
+  DEFAULT_MERGE_REGEN_CMD,
   extractFailureDiagnostic,
   formatRegenFailedReason,
+  isCapabilityAtlasTriggerPath,
   listBranchTouchedPaths,
   resolveGitSha,
   runGitSpeculativeMergeCycle,
+  shouldRunBatchRegen,
 } from "../merge-queue-cli.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import {
@@ -544,6 +547,276 @@ describe("bun run merge-queue live git-worktree speculative conductor", () => {
             `Trailing informational note ${infoSlug}-`
           );
           expect(reason).not.toContain("The model does not hold.");
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "DEFAULT_MERGE_REGEN_CMD syncs site-runtime artifacts after docs and before history write, and shouldRunBatchRegen triggers single-batch regen on spec/atlas inputs",
+    {
+      batchSize: intBetween(1, 5),
+      isLionRepo: Arbitrary.schema(Schema.Boolean),
+      needsGeneratedRegen: Arbitrary.schema(Schema.Boolean),
+      pkgSlug: slugArb,
+      specSlug: slugArb,
+    },
+    ({ batchSize, isLionRepo, needsGeneratedRegen, pkgSlug, specSlug }) => {
+      const stages = DEFAULT_MERGE_REGEN_CMD.split("&&").map((s) => s.trim());
+      const extractIdx = stages.indexOf("bun run extract --changed");
+      const docsIdx = stages.indexOf("bun run docs");
+      const artifactsIdx = stages.indexOf(
+        "bun run --cwd packages/site-runtime artifacts"
+      );
+      const historyIdx = stages.indexOf("bun run history write");
+      expect(extractIdx).toBeGreaterThanOrEqual(0);
+      expect(docsIdx).toBeGreaterThan(extractIdx);
+      expect(artifactsIdx).toBeGreaterThan(docsIdx);
+      expect(historyIdx).toBeGreaterThan(artifactsIdx);
+
+      const triggerPaths = [
+        `specs/${pkgSlug}/${specSlug}.lion.json`,
+        "policy/spec-targets.json",
+        `policy/invariants/${specSlug}.json`,
+        "packages/cli/src/index.ts",
+        `packages/core/src/${specSlug}.ts`,
+        `packages/ui/src/${specSlug}.ts`,
+        "packages/site-runtime/src/site-catalog.ts",
+        "packages/examples/capability-atlas.json",
+        "docs/artifacts/capability-atlas.html",
+      ];
+      const unrelatedPaths = [
+        `packages/metrics/src/tests/${specSlug}.test.ts`,
+        `docs-model/blog/${specSlug}.json`,
+        `specs/${specSlug}.md`,
+      ];
+
+      for (const p of triggerPaths) {
+        expect(isCapabilityAtlasTriggerPath(p)).toBe(true);
+        expect(
+          shouldRunBatchRegen(isLionRepo, false, 1, [
+            unrelatedPaths[0] ?? "",
+            p,
+          ])
+        ).toBe(isLionRepo);
+      }
+
+      for (const p of unrelatedPaths) {
+        expect(isCapabilityAtlasTriggerPath(p)).toBe(false);
+      }
+
+      expect(
+        shouldRunBatchRegen(
+          isLionRepo,
+          needsGeneratedRegen,
+          batchSize,
+          unrelatedPaths
+        )
+      ).toBe(isLionRepo && (needsGeneratedRegen || batchSize > 1));
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "single-batch merge-queue regen automatically syncs packages/examples/capability-atlas.json and docs/artifacts/capability-atlas.html when spec counts change without conflicts",
+    {
+      addCount: intBetween(1, 3),
+      baseCount: intBetween(1, 3),
+      seed: slugArb,
+    },
+    ({ addCount, baseCount, seed }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-mq-atlas-sync-"));
+        const repo = join(tmp, "repo");
+        const slotDir = join(tmp, "slots");
+        try {
+          git(tmp, ["init", "-b", "main", repo]);
+          git(repo, ["config", "user.email", "test@lion.dev"]);
+          git(repo, ["config", "user.name", "Lion Test"]);
+
+          mkdirSync(join(repo, "policy"), { recursive: true });
+          mkdirSync(join(repo, "specs/metrics"), { recursive: true });
+          mkdirSync(join(repo, "packages/examples"), { recursive: true });
+          mkdirSync(join(repo, "docs/artifacts"), { recursive: true });
+          mkdirSync(join(repo, "packages/site-runtime"), { recursive: true });
+          mkdirSync(join(repo, "packages/metrics/src/tests"), {
+            recursive: true,
+          });
+
+          const syncScript = [
+            'import { readdirSync, writeFileSync } from "node:fs";',
+            'import { join } from "node:path";',
+            'const root = join(import.meta.dirname, "../..");',
+            'const specs = readdirSync(join(root, "specs/metrics")).filter((f) => f.endsWith(".lion.json")).sort();',
+            'writeFileSync(join(root, "packages/examples/capability-atlas.json"), JSON.stringify({ specCount: specs.length, specs }, null, 2) + "\\n");',
+            'writeFileSync(join(root, "docs/artifacts/capability-atlas.html"), "<html><body>" + specs.length + " Specs</body></html>\\n");',
+          ].join("\n");
+
+          writeFileSync(
+            join(repo, "packages/site-runtime/sync-atlas.mjs"),
+            `${syncScript}\n`,
+            "utf8"
+          );
+          writeFileSync(
+            join(repo, "packages/site-runtime/package.json"),
+            `${JSON.stringify(
+              {
+                name: "@lionlang/site-runtime",
+                private: true,
+                scripts: {
+                  artifacts: "node sync-atlas.mjs",
+                },
+              },
+              null,
+              2
+            )}\n`,
+            "utf8"
+          );
+          writeFileSync(
+            join(repo, "package.json"),
+            `${JSON.stringify(
+              {
+                name: "lion-atlas-regen-fixture",
+                private: true,
+                scripts: {
+                  docs: "sh -c true --",
+                  extract: "sh -c true --",
+                  history: "sh -c true --",
+                },
+              },
+              null,
+              2
+            )}\n`,
+            "utf8"
+          );
+          writeFileSync(
+            join(repo, "policy/spec-targets.json"),
+            '{"entries":[]}\n',
+            "utf8"
+          );
+
+          const baseSpecs: string[] = [];
+          for (let i = 0; i < baseCount; i += 1) {
+            const name = `base-${seed}-${i}.lion.json`;
+            baseSpecs.push(name);
+            writeFileSync(
+              join(repo, "specs/metrics", name),
+              `{"module":"base-${seed}-${i}"}\n`,
+              "utf8"
+            );
+          }
+          baseSpecs.sort();
+          writeFileSync(
+            join(repo, "packages/examples/capability-atlas.json"),
+            `${JSON.stringify({ specCount: baseCount, specs: baseSpecs }, null, 2)}\n`,
+            "utf8"
+          );
+          writeFileSync(
+            join(repo, "docs/artifacts/capability-atlas.html"),
+            `<html><body>${baseCount} Specs</body></html>\n`,
+            "utf8"
+          );
+          git(repo, ["add", "-A"]);
+          git(repo, ["commit", "-m", "init fixture"]);
+
+          // Single-item branch adds new specs WITHOUT updating capability-atlas files (zero merge conflicts).
+          const specBranch = `worker/add-specs-${seed}-e1`;
+          git(repo, ["checkout", "-b", specBranch, "main"]);
+          for (let i = 0; i < addCount; i += 1) {
+            writeFileSync(
+              join(repo, "specs/metrics", `added-${seed}-${i}.lion.json`),
+              `{"module":"added-${seed}-${i}"}\n`,
+              "utf8"
+            );
+          }
+          git(repo, ["add", "-A"]);
+          git(repo, ["commit", "-m", `add ${addCount} specs`]);
+
+          // Second unrelated single-item branch touches only a test file (should NOT trigger single-batch regen).
+          const unrelatedBranch = `worker/test-only-${seed}-e1`;
+          git(repo, ["checkout", "-b", unrelatedBranch, "main"]);
+          writeFileSync(
+            join(repo, `packages/metrics/src/tests/note-${seed}.test.ts`),
+            `export const note = "${seed}";\n`,
+            "utf8"
+          );
+          git(repo, ["add", "-A"]);
+          git(repo, ["commit", "-m", "test only"]);
+          git(repo, ["checkout", "main"]);
+
+          const expectedTotal = baseCount + addCount;
+          const specReport = await runGitSpeculativeMergeCycle({
+            branches: [specBranch],
+            dryRun: false,
+            noDefaultValidate: true,
+            repoRoot: repo,
+            slotDir,
+            targetBranch: "main",
+            useDb: false,
+            validateWorktree: (wtDir) => {
+              const atlasJson = JSON.parse(
+                readFileSync(
+                  join(wtDir, "packages/examples/capability-atlas.json"),
+                  "utf8"
+                )
+              ) as { readonly specCount: number };
+              const atlasHtml = readFileSync(
+                join(wtDir, "docs/artifacts/capability-atlas.html"),
+                "utf8"
+              );
+              if (
+                atlasJson.specCount !== expectedTotal ||
+                !atlasHtml.includes(`${expectedTotal} Specs`)
+              ) {
+                return Promise.resolve({
+                  error: `stale-atlas:json=${atlasJson.specCount}:html=${atlasHtml.trim()}`,
+                  ok: false,
+                });
+              }
+              return Promise.resolve({ ok: true });
+            },
+          });
+
+          expect(specReport.cycle.rejected).toEqual([]);
+          expect(specReport.cycle.merged.map((m) => m.branch)).toEqual([
+            specBranch,
+          ]);
+          expect(git(repo, ["log", "-1", "--pretty=%s", "main"])).toBe(
+            "chore: single-batch merge-queue regen"
+          );
+          const landedAtlas = JSON.parse(
+            readFileSync(
+              join(repo, "packages/examples/capability-atlas.json"),
+              "utf8"
+            )
+          ) as { readonly specCount: number };
+          expect(landedAtlas.specCount).toBe(expectedTotal);
+          expect(
+            readFileSync(
+              join(repo, "docs/artifacts/capability-atlas.html"),
+              "utf8"
+            )
+          ).toContain(`${expectedTotal} Specs`);
+
+          // Unrelated single-batch merge does NOT run DEFAULT_MERGE_REGEN_CMD
+          const unrelatedReport = await runGitSpeculativeMergeCycle({
+            branches: [unrelatedBranch],
+            dryRun: false,
+            noDefaultValidate: true,
+            repoRoot: repo,
+            slotDir,
+            targetBranch: "main",
+            useDb: false,
+            validateWorktree: () => Promise.resolve({ ok: true }),
+          });
+          expect(unrelatedReport.cycle.merged.map((m) => m.branch)).toEqual([
+            unrelatedBranch,
+          ]);
+          expect(git(repo, ["log", "-1", "--pretty=%s", "main"])).not.toBe(
+            "chore: single-batch merge-queue regen"
+          );
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }
