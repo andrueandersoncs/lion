@@ -8781,11 +8781,11 @@
           ],
           "find": [
             "quote",
-            "...((parts.schemas).map(((s) => s.form)))"
+            ", ...((parts.schemas).map(((s) => s.form)))"
           ],
           "replace": [
             "quote",
-            "...([] as unknown[])"
+            ""
           ],
           "tests": [
             "array/make",
@@ -9836,11 +9836,11 @@
           ],
           "find": [
             "quote",
-            "((made) => {\n  setLocalBinding(environment, id, made);"
+            "  setLocalBinding(environment, id, made);\n  nameLambda(made, id);\n  return made;"
           ],
           "replace": [
             "quote",
-            "((made) => {\n  let top = environment;\n  while (top.parent !== undefined) top = top.parent;\n  top.bindings.set(id, made);"
+            "  let top = environment;\n  while (top.parent !== undefined) top = top.parent;\n  top.bindings.set(id, made);\n  nameLambda(made, id);\n  return made;"
           ],
           "tests": [
             "array/make",
