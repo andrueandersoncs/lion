@@ -4800,6 +4800,14 @@
           ],
           [
             "quote",
+            "packages/metrics/src/spec-unresolved-constant-kernel.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/spec-unresolved-constants.ts"
+          ],
+          [
+            "quote",
             "policy/spec-targets.json"
           ]
         ]

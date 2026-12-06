@@ -108,8 +108,9 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
       expect(parsedFlags.drainMergeQueue).toBe(true);
       expect(parsedFlags.unknownFlags).toContain("bogus");
 
-      // Immediate main landing defaults ON; --no-drain-merge-queue explicitly opts out:
+      // Immediate main landing and --runner lion dogfooding default ON; explicit flags opt out:
       const parsedDefault = parseWorkerArgs(["--once"]);
+      expect(parsedDefault.runner).toBe("lion");
       expect(parsedDefault.drainMergeQueue).toBe(true);
       expect(parsedDefault.unknownFlags).toEqual([]);
       const parsedOptOut = parseWorkerArgs([

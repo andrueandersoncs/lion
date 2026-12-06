@@ -6048,6 +6048,117 @@
     ]
   ],
   [
+    "define",
+    "ops_jaz_eval_staging_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?running",
+            "?valid_suite",
+            "?is_neon",
+            "?stage_flag"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?running",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?valid_suite",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?is_neon",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?stage_flag",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    [
+                      "number/lessThanOrEqualTo",
+                      "?running",
+                      0
+                    ],
+                    [
+                      "=",
+                      "?valid_suite",
+                      1
+                    ],
+                    [
+                      "=",
+                      "?is_neon",
+                      1
+                    ],
+                    [
+                      "=",
+                      "?stage_flag",
+                      1
+                    ]
+                  ],
+                  1
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ],
+              1
+            ],
+            [
+              "or",
+              [
+                "number/greaterThan",
+                "?running",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?valid_suite",
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?is_neon",
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?stage_flag",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -7617,6 +7728,33 @@
       "valid": [
         "proof/valid?",
         "research_followup_slug_never_silently_dropped_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Mission Control run-jaz-eval fails closed whenever another eval is running, suite is invalid, model is non-Neon, or --stage-proposals is omitted"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_jaz_eval_staging_sound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "ops_jaz_eval_staging_sound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "ops_jaz_eval_staging_sound_proof"
       ]
     }
   ]

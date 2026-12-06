@@ -16,12 +16,12 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import { listenDatabase, relationBindings } from "@lionlang/core/logic/database";
 import { type Branch, type JournaledDatabase, type JournalStore, MemoryJournalStore, openJournal } from "@lionlang/core/logic/journal";
-import { type ActHandlers, type ActOutcome, type ActPreview, previewActs, type ProposedAct, quoteData, reconcileUntilIdle } from "@lionlang/core/logic/reconcile";
+import { type ActHandlers, type ActOutcome, type ActPreview, listProposedActs, previewActs, type ProposedAct, quoteData, reconcileOnce } from "@lionlang/core/logic/reconcile";
 import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
-import { Effect, Semaphore } from "effect";
+import { Effect, Exit, Semaphore } from "effect";
 import { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 import { computeEpochMemory, enrichContextMessages, formatShellCloseResult, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json";
@@ -39,6 +39,7 @@ import { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeH
 import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
 import { containsHostOnlyRelationWrite, createTraceMemoryFacade, HOST_ONLY_TRACE_RELATIONS, type TraceMemoryFacade } from "./trace-memory.ts";
 import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWorkflowBridge, type DispatchWorkflowResult, type HostDispatchWorkflowRequest } from "./workflow-compiler.ts";
+import { canPrefetchReadOnlyBatch, clampToolBatchConcurrency, isReadOnlyParallelTool } from "./tool-batch-kernel.ts";
 
 export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText, redactSessionNonce } from "./diagnostics.ts";
 export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
@@ -1517,6 +1518,54 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   return executeGuardedTool((rec.tool ?? ""), (rec.args ?? {  }));
 }) };
   const protocol = createAgentProtocol({ nextCompactionSeq, nextMessageSeq });
+  const reconcileWithParallelReads = (maxSteps: number) => Effect.gen(function* () {
+  const cap = Math.max(1, maxSteps);
+  const executed = [] as ActOutcome[];
+  for (let step = 0; step < cap; step += 1) {
+    {
+      const proposals = yield* listProposedActs(journal, protocol);
+      if (proposals.length === 0) {
+        return { executed, "revision": journal.revision, "status": ("idle" as "idle"), "steps": step };
+      }
+      const allRead = proposals.every(((p) => (p.kind === "tool") && isReadOnlyParallelTool(String(((((p.payload ?? {  }) as { readonly tool?: string })).tool ?? "")))));
+      const anyMut = proposals.some(((p) => (p.kind !== "tool") || !(isReadOnlyParallelTool(String(((((p.payload ?? {  }) as { readonly tool?: string })).tool ?? ""))))));
+      let stepHandlers: ActHandlers = handlers;
+      if (canPrefetchReadOnlyBatch(proposals.length, allRead, anyMut)) {
+        {
+          const concurrency = clampToolBatchConcurrency(proposals.length, 8);
+          const prefetched = new Map<string, Exit.Exit<unknown, Error>>();
+          const exits = yield* Effect.forEach(proposals, ((p) => {
+  const rec = (p.payload ?? {  }) as { readonly args?: Record<string, unknown>; readonly tool?: string };
+  return Effect.map(Effect.exit(executeGuardedTool((rec.tool ?? ""), (rec.args ?? {  }))), ((ex) => ({ ex, "id": p.id })));
+}), { concurrency });
+          for (const pair of exits) {
+            prefetched.set(pair.id, pair.ex);
+          }
+          stepHandlers = { ...(handlers), "tool": (payload: unknown, ctx: { readonly id: string }) => {
+  const cached = prefetched.get(ctx.id);
+  if (cached !== undefined) {
+    {
+      prefetched.delete(ctx.id);
+      return Exit.isSuccess(cached) ? Effect.succeed(cached.value) : Effect.failCause(cached.cause);
+    }
+  }
+  const rec = payload as { readonly args?: Record<string, unknown>; readonly tool?: string };
+  return executeGuardedTool((rec.tool ?? ""), (rec.args ?? {  }));
+} };
+        }
+      }
+      const res = yield* reconcileOnce(journal, stepHandlers, protocol);
+      if (res.idle) {
+        return { executed, "revision": journal.revision, "status": ("idle" as "idle"), "steps": step };
+      }
+      for (const item of res.executed) {
+        executed.push(item);
+      }
+    }
+  }
+  const remaining = yield* listProposedActs(journal, protocol);
+  return { executed, "revision": journal.revision, "status": (remaining.length === 0 ? ("idle" as "idle") : ("bounded" as "bounded")), "steps": cap };
+});
   const osc7501 = createOsc7501Reporter({ "app": "lion-agent", "disabled": (options.osc7501 === false) });
   const osc7577 = createOsc7577Reporter({ "env": (process.env.OSC7577_TOKEN ? process.env : {  }) });
   const submitUserMessage = async (text: string, submitOptions: {
@@ -1540,7 +1589,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       await Effect.runPromise(journal.commit(["fact", ["message", userSeq, "user", quoteData(text), tokens]], { ...((submitOptions.idempotencyKey === undefined ? {  } : { "idempotencyKey": submitOptions.idempotencyKey })) }));
     }
   }
-  const runResult = await Effect.runPromise(reconcileUntilIdle(journal, handlers, { "maxSteps": (submitOptions.maxSteps ?? 16), protocol }));
+  const runResult = await Effect.runPromise(reconcileWithParallelReads((submitOptions.maxSteps ?? 16)));
   if (pendingFatalError !== undefined) {
     {
       const fatal = pendingFatalError;
@@ -1654,7 +1703,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   let steps = 0;
   if (res.ok && (resumeOptions.reconcile !== false)) {
     {
-      const runResult = await Effect.runPromise(reconcileUntilIdle(journal, handlers, { "maxSteps": (resumeOptions.maxSteps ?? 16), protocol }));
+      const runResult = await Effect.runPromise(reconcileWithParallelReads((resumeOptions.maxSteps ?? 16)));
       steps = runResult.steps;
     }
   }
@@ -1758,7 +1807,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   let steps = 0;
   if (committed.ok && (decideOptions.reconcile !== false)) {
     {
-      const runResult = await Effect.runPromise(reconcileUntilIdle(journal, handlers, { "maxSteps": (decideOptions.maxSteps ?? 16), protocol }));
+      const runResult = await Effect.runPromise(reconcileWithParallelReads((decideOptions.maxSteps ?? 16)));
       steps = runResult.steps;
     }
   }

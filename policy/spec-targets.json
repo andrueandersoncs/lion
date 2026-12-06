@@ -5,6 +5,10 @@
       "target": "packages/agent/src/agy-session-kernel.ts"
     },
     {
+      "spec": "specs/agent/agy-transport.lion.json",
+      "target": "packages/agent/src/agy-transport.ts"
+    },
+    {
       "spec": "specs/agent/board-kernel.lion.json",
       "target": "packages/agent/src/board-kernel.ts"
     },
@@ -99,6 +103,10 @@
     {
       "spec": "specs/agent/tool-and-status-helpers.lion.json",
       "target": "packages/agent/src/tool-and-status-helpers.ts"
+    },
+    {
+      "spec": "specs/agent/tool-batch-kernel.lion.json",
+      "target": "packages/agent/src/tool-batch-kernel.ts"
     },
     {
       "spec": "specs/agent/trace-memory-kernel.lion.json",
@@ -1413,6 +1421,10 @@
       "target": "packages/metrics/src/ops-server.ts"
     },
     {
+      "spec": "specs/metrics/ops-snapshot-readers.lion.json",
+      "target": "packages/metrics/src/ops-snapshot-readers.ts"
+    },
+    {
       "spec": "specs/metrics/ops-snapshot.lion.json",
       "target": "packages/metrics/src/ops-snapshot.ts"
     },
@@ -1599,6 +1611,10 @@
     {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-spec-unresolved-constants.lion.json",
+      "target": "packages/metrics/src/policy/spec-unresolved-constants.ts"
     },
     {
       "spec": "specs/metrics/policy-spec-unused-imports-constants.lion.json",
@@ -1869,6 +1885,14 @@
       "target": "packages/metrics/src/spec-lift.ts"
     },
     {
+      "spec": "specs/metrics/spec-unresolved-constant-kernel.lion.json",
+      "target": "packages/metrics/src/spec-unresolved-constant-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/spec-unresolved-constants.lion.json",
+      "target": "packages/metrics/src/spec-unresolved-constants.ts"
+    },
+    {
       "spec": "specs/metrics/spec-unused-private-types-kernel.lion.json",
       "target": "packages/metrics/src/spec-unused-private-types-kernel.ts"
     },
@@ -1923,6 +1947,10 @@
     {
       "spec": "specs/metrics/wal-schema-evolution.lion.json",
       "target": "packages/metrics/src/wal-schema-evolution.ts"
+    },
+    {
+      "spec": "specs/metrics/work-queue-teamwork.lion.json",
+      "target": "packages/metrics/src/work-queue-teamwork.ts"
     },
     {
       "spec": "specs/metrics/work-queue.lion.json",
@@ -2403,6 +2431,7 @@
   ],
   "targets": [
     "packages/agent/src/agy-session-kernel.ts",
+    "packages/agent/src/agy-transport.ts",
     "packages/agent/src/board-kernel.ts",
     "packages/agent/src/board-sqlite.ts",
     "packages/agent/src/board.ts",
@@ -2427,6 +2456,7 @@
     "packages/agent/src/runtime.ts",
     "packages/agent/src/subagent-worktree.ts",
     "packages/agent/src/tool-and-status-helpers.ts",
+    "packages/agent/src/tool-batch-kernel.ts",
     "packages/agent/src/trace-memory-kernel.ts",
     "packages/agent/src/trace-memory.ts",
     "packages/agent/src/workflow-compiler-kernel.ts",
@@ -2755,6 +2785,7 @@
     "packages/metrics/src/ops-kernel.ts",
     "packages/metrics/src/ops-server-helpers.ts",
     "packages/metrics/src/ops-server.ts",
+    "packages/metrics/src/ops-snapshot-readers.ts",
     "packages/metrics/src/ops-snapshot.ts",
     "packages/metrics/src/ops-ui.ts",
     "packages/metrics/src/oracle.ts",
@@ -2802,6 +2833,7 @@
     "packages/metrics/src/policy/spec-lambda-return.ts",
     "packages/metrics/src/policy/spec-native-policy.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
+    "packages/metrics/src/policy/spec-unresolved-constants.ts",
     "packages/metrics/src/policy/spec-unused-imports-constants.ts",
     "packages/metrics/src/policy/spec-unused-private-types.ts",
     "packages/metrics/src/policy/spec-unused-symbols.ts",
@@ -2869,6 +2901,8 @@
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift-helpers.ts",
     "packages/metrics/src/spec-lift.ts",
+    "packages/metrics/src/spec-unresolved-constant-kernel.ts",
+    "packages/metrics/src/spec-unresolved-constants.ts",
     "packages/metrics/src/spec-unused-private-types-kernel.ts",
     "packages/metrics/src/spec-unused-symbols-kernel.ts",
     "packages/metrics/src/spec-unused-symbols.ts",
@@ -2883,6 +2917,7 @@
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/wal-schema-evolution-kernel.ts",
     "packages/metrics/src/wal-schema-evolution.ts",
+    "packages/metrics/src/work-queue-teamwork.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
     "packages/metrics/src/worker-cli.ts",

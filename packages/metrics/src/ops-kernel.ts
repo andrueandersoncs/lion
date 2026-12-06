@@ -30,13 +30,16 @@
  * - [prove] shouldBroadcastTabUpdate never broadcasts with zero clients or when neither tab fingerprint nor UI state changed (proved: true, proof/valid?: true)
  * - [prove] shouldAutoHarvestResearchInbox never harvests when inbox is non-empty, frontier is full, scout is active, or spend hits cap (proved: true, proof/valid?: true)
  * - [prove] shouldEnqueueCeilingSplitTask never enqueues below threshold or when an open split task already exists (proved: true, proof/valid?: true)
+ * - [prove] shouldSpawnOpsJazEval fails closed when an eval is in flight, suite is invalid, or model is not Gemini 4 Neon (proved: true, proof/valid?: true)
+ * - [prove] normalizeOpsJazEvalSuite always returns trace-memory or meta-optimize (proved: true, proof/valid?: true)
+ * - [prove] buildOpsJazEvalArgs always pins --provider agy and --stage-proposals (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "run-jaz-eval"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -237,3 +240,21 @@ export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncover
 /** Decides whether self-eval should proactively enqueue a deduplicated fix-ceiling-* modular split task when a tooling/test file reaches or exceeds thresholdBps (default 9800 = 98.0%). */
 export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>
   (thresholdBps > 0) && (usedPctBps >= thresholdBps) && !(existingOpenSplit);
+
+/** Normalizes a Mission Control jaz-eval suite selector into the closed set {"meta-optimize", "trace-memory"}. */
+export const normalizeOpsJazEvalSuite = (raw: string): "meta-optimize" | "trace-memory" =>
+  raw === "meta-optimize" ? "meta-optimize" : "trace-memory";
+
+/** Returns true iff zero jaz-eval staging runs are currently active, the suite is valid, and the selected model is a Gemini 4 Neon model. */
+export const shouldSpawnOpsJazEval = (inFlightCount: number, isValidSuite: boolean, isNeonModel: boolean): boolean =>
+  (inFlightCount <= 0) && isValidSuite && isNeonModel;
+
+/** Pure kernel builder for Mission Control `bun run jaz-eval --provider agy --stage-proposals` CLI arguments with optional isolated SQLite store path. */
+export const buildOpsJazEvalArgs = (suite: "meta-optimize" | "trace-memory", model: string, storePath = ""): readonly string[] => {
+  const baseArgs = ["run", "jaz-eval", "--suite", suite, "--provider", "agy", "--model", model, "--rounds", "1", "--stage-proposals"];
+  const trimmedStore = (storePath).trim();
+  if ((trimmedStore).length > 0) {
+    return [...(baseArgs), "--store", trimmedStore];
+  }
+  return baseArgs;
+};

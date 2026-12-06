@@ -109,14 +109,17 @@
       "from": "./ops-kernel.ts",
       "names": [
         "HOT_RELOAD_EXIT_CODE",
+        "buildOpsJazEvalArgs",
         "clampOpsPort",
         "computeAutoDrainSlots",
         "isAllowedOpsAction",
         "isLoopbackHost",
+        "normalizeOpsJazEvalSuite",
         "shouldAdvanceWorkClock",
         "shouldAutoDrainWorkers",
         "shouldAutoLandMergeQueue",
         "shouldRunConductorAutonomy",
+        "shouldSpawnOpsJazEval",
         "shouldTriggerScheduledResearch"
       ]
     },
@@ -1812,6 +1815,200 @@
                     [
                       "quote",
                       "Started self-improvement evaluation cycle (quality + proc-eval)"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "run-jaz-eval"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "suite",
+                    [
+                      "normalizeOpsJazEvalSuite",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "action",
+                            [
+                              "quote",
+                              "suite"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "trace-memory"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "runningEval",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        "procs",
+                        "filter",
+                        [
+                          "lambda",
+                          [
+                            "p"
+                          ],
+                          [
+                            "and",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "p",
+                                "status"
+                              ],
+                              [
+                                "quote",
+                                "running"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "p",
+                                "command"
+                              ],
+                              "includes",
+                              [
+                                "quote",
+                                "jaz-eval"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      "length"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "evalModel",
+                    [
+                      "??",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "uiState",
+                          "drafts"
+                        ],
+                        "workerModel"
+                      ],
+                      [
+                        "quote",
+                        "gemini-4-neon-medium"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "boolean/not",
+                      [
+                        "shouldSpawnOpsJazEval",
+                        "runningEval",
+                        true,
+                        [
+                          ".call",
+                          "evalModel",
+                          "startsWith",
+                          [
+                            "quote",
+                            "gemini-4-neon"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "cond",
+                        [
+                          [
+                            "number/greaterThan",
+                            "runningEval",
+                            0
+                          ],
+                          [
+                            "quote",
+                            "A jaz-eval staging run is already in progress"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "quote",
+                            "Refused jaz-eval: model must be a Gemini 4 Neon model"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "spawnManaged",
+                    [
+                      "quote",
+                      "worker"
+                    ],
+                    [
+                      "buildOpsJazEvalArgs",
+                      "suite",
+                      "evalModel",
+                      [
+                        "??",
+                        "storePath",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "Started live jaz-eval ("
+                      ],
+                      "suite",
+                      [
+                        "quote",
+                        ", "
+                      ],
+                      "evalModel",
+                      [
+                        "quote",
+                        ") with --stage-proposals"
+                      ]
                     ]
                   ]
                 ]

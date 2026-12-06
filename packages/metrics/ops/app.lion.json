@@ -5744,6 +5744,77 @@
                     ]
                   },
                   [
+                    "ui/row",
+                    {
+                      "gap": [
+                        "quote",
+                        "sm"
+                      ],
+                      "id": [
+                        "quote",
+                        "ops-ov-tm-eval-actions"
+                      ]
+                    },
+                    [
+                      "ui/button",
+                      {
+                        "action": {
+                          "suite": [
+                            "quote",
+                            "trace-memory"
+                          ],
+                          "type": [
+                            "quote",
+                            "run-jaz-eval"
+                          ]
+                        },
+                        "id": [
+                          "quote",
+                          "ops-btn-run-jaz-trace"
+                        ],
+                        "label": [
+                          "quote",
+                          "Run Trace-Memory Eval"
+                        ],
+                        "tone": [
+                          "quote",
+                          "accent"
+                        ],
+                        "variant": [
+                          "quote",
+                          "soft"
+                        ]
+                      }
+                    ],
+                    [
+                      "ui/button",
+                      {
+                        "action": {
+                          "suite": [
+                            "quote",
+                            "meta-optimize"
+                          ],
+                          "type": [
+                            "quote",
+                            "run-jaz-eval"
+                          ]
+                        },
+                        "id": [
+                          "quote",
+                          "ops-btn-run-jaz-meta"
+                        ],
+                        "label": [
+                          "quote",
+                          "Run Meta-Optimize Eval"
+                        ],
+                        "variant": [
+                          "quote",
+                          "ghost"
+                        ]
+                      }
+                    ]
+                  ],
+                  [
                     "cond",
                     [
                       [

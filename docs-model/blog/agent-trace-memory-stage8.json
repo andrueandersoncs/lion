@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "agent-trace-memory-stage8",
+      "2026-12-06",
+      "Compile-Time Unresolved-Constant Spec Guard, Verified Parallel Read Tool Batching, 79.6% Cache Hit on Default --runner lion, and Live Mission Control jaz-eval Staging",
+      "Stage 8 eliminates the moved-constant string-literal bug class across all 607 Lion specs via a 4-theorem verified kernel + extractor check + modular Datalog policy invariant, trims four razor-thin files (-1,101 LOC across work-queue.ts, ops-snapshot.ts, ops-control-plane.test.ts, and models.ts), ships kernel-verified parallel read-only tool batching in @lionlang/agent (hitting 79.6% Gemini 4 Neon cache reuse with 18.4% less uncached input than raw agy), graduates --runner lion as the default worker/research/Mission Control runner, and wires one-click run-jaz-eval --stage-proposals controls into Mission Control with 155/155 formal & TLA+ proofs — with 0 LOC changed in @lionlang/core.",
+      [
+        "quote",
+        ["agents", "antigravity", "gemini-4-neon", "verification", "compiler", "mission-control"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "During [Stage 7](/blog/agent-trace-memory-stage7.html), refactoring Lion specs surfaced a subtle compiler-boundary bug class: moving a helper function into a new spec without importing or passing an `ALL_CAPS` module constant (such as `DEFAULT_MERGE_REGEN_CMD` or `SUBQ_MIN_RECOMMENDED_MAX_TOKENS`) caused Lion's emitter to silently emit the unresolved identifier as a TypeScript string literal. Stage 8 closes that entire failure class permanently at `bun run extract` and `bun run policy` time, relieves four files sitting `1–90` lines under the `1,000`-LOC policy ceiling, adds formally verified parallel read-only tool batching inside `@lionlang/agent`, graduates `--runner lion` (backed exclusively by Antigravity `agy` and Gemini 4 Neon) to the default worker/research/Mission Control runner, and wires one-click `run-jaz-eval --stage-proposals` controls directly into Mission Control — all with **`0 LOC` changed in `@lionlang/core`** and **`0` `package.json`/`bun.lock` changes**.",
+              "On the live 3-bug TypeScript pricing benchmark (`gemini-4-neon-low`), Stage-8 `--runner lion` achieved **`79.6%` prompt cache reuse** (`61,471` cached tokens, only `15,754` uncached input tokens — **`18.4%` less uncached input** and **`+15.9 pp` higher cache reuse** than raw `--runner agy`'s `63.7%` / `19,313`), while live `bun run jaz-eval --suite meta-optimize --provider agy --model gemini-4-neon-low --rounds 1 --stage-proposals` promoted a held-out winner (`0% -> 66.7%` held-out pass rate, `$0.0879`, `168,739` cached tokens), staged `prop:proc:meta:live-meta-fallback-2` into Mission Control (`pending`), and was verified end-to-end in the live Mission Control UI (`Proofs 155/155`, one-click `Approve` returning `200 OK` in `307 ms`)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Lion Agent Cache Hit",
+                "note": "79.6% (61,471 cached, 15,754 uncached — 18.4% less uncached than raw agy)",
+                "value": "79.6%"
+              },
+              {
+                "label": "Live meta-optimize",
+                "note": "0% -> 66.7% held-out winner ($0.0879) staged & approved in Mission Control",
+                "value": "+66.7 pp"
+              },
+              {
+                "label": "4-File Ceiling Trim",
+                "note": "work-queue 752, ops-snapshot 641, ops-test 767, models 634",
+                "value": "-1,101 LOC"
+              },
+              {
+                "label": "Verified Proofs",
+                "note": "607 specs, 770 kernel theorems, 155/155 Mission Control proofs, 5/5 mutants",
+                "value": "770 + 155"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Eliminating the moved-constant string-literal bug class across all 607 Lion specs"
+          },
+          {
+            "kind": "prose",
+            "text": "`specs/metrics/spec-unresolved-constant-kernel.lion.json` proves 4 universal Lion theorems (`proof/valid? = true`) over `isScreamingConstantName`, `extractDottedBaseName`, and `shouldFlagUnresolvedConstant`. `specs/metrics/spec-unresolved-constants.lion.json` walks every `constants`, `functions`, `classes`, and `statements` expression AST outside quoted/type/property slots, tracking lexical bindings (`define`, `let`, `const`, `destr`, `lambda`, `for-*`, `try`), and hooks into both `specs/metrics/spec-grammar-rules.lion.json` (failing `bun run extract` immediately) and a standalone auto-discovered Datalog invariant (`policy/invariants/spec-unresolved-constants.json` + `specs/metrics/policy-spec-unresolved-constants.lion.json`, enforced by `bun run policy`). Scanning all `607` repository specs passes with `0` false positives and `100%` detection on injected moved-constant regressions."
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"should_flag_const\", [\"lambda\", [\"is_screaming\", \"in_scope\", \"is_builtin\"], [\"and\", \"is_screaming\", [\"boolean/not\", \"in_scope\"], [\"boolean/not\", \"is_builtin\"]]]],\n  [\"define\", \"can_prefetch_batch\", [\"lambda\", [\"count\", \"all_read\", \"any_mut\"], [\"and\", [\"number/greaterThanOrEqualTo\", \"count\", 2], \"all_read\", [\"boolean/not\", \"any_mut\"]]]],\n  [\"define\", \"should_spawn_eval\", [\"lambda\", [\"in_flight\", \"valid_suite\", \"is_neon\"], [\"and\", [\"number/lessThanOrEqualTo\", \"in_flight\", 0], \"valid_suite\", \"is_neon\"]]],\n  [\"array/make\", [\"should_flag_const\", true, false, false], [\"should_flag_const\", true, true, false], [\"can_prefetch_batch\", 3, true, false], [\"can_prefetch_batch\", 3, true, true], [\"should_spawn_eval\", 0, true, true], [\"should_spawn_eval\", 1, true, true]]\n]",
+            "kind": "code",
+            "label": "Stage-8 verified kernel predicates for unresolved constants, parallel read waves, and Mission Control eval overlap",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Verified parallel read-only tool batching & default --runner lion dogfooding"
+          },
+          {
+            "kind": "prose",
+            "text": "Without touching `@lionlang/core`, `specs/agent/tool-batch-kernel.lion.json` proves 4 universal theorems (`proof/valid? = true`) separating strictly read-only tools (`read-file`, `read-directory`, `grep-files`, `glob-files`, `log-search`, `log-read`, `memory-query`, `lion-check`, `board-eval`) from all mutating/effectful tools (`edit-file`, `multi-edit`, `write-file`, `shell-exec`, `memory-commit`, `board-post`, `board-commit`, `context-curate`, `subagent-invoke`) and bounding wave concurrency in `[1, 8]`. Inside `specs/agent/runtime.lion.json`, `reconcileWithParallelReads` prefetches pure read-only multi-tool waves concurrently via `Effect.forEach(..., { concurrency })`, then hands the cached `Exit` results to `reconcileOnce` so journal commits remain 100% deterministic in sorted `act.id` order. In parallel, `specs/metrics/ops-ui.lion.json`, `specs/metrics/worker-entry.lion.json`, `specs/metrics/worker-cli.lion.json`, and `specs/metrics/research-execute.lion.json` graduate `--runner lion` (Antigravity `agy` + Gemini 4 Neon) to the default worker, research, and Mission Control runner while preserving explicit `--runner agy` for paired A/B baselines."
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Live Mission Control run-jaz-eval controls & 4-file ceiling relief"
+          },
+          {
+            "kind": "prose",
+            "text": "`specs/metrics/ops-kernel.lion.json` adds `run-jaz-eval` to `ALLOWED_OPS_ACTIONS` along with 3 kernel-verified helpers (`normalizeOpsJazEvalSuite`, `shouldSpawnOpsJazEval`, `buildOpsJazEvalArgs` — always pinning `--provider agy --stage-proposals` and rejecting concurrent eval overlaps or non-Neon models). `specs/metrics/ops-server.lion.json` (`784` LOC, staying under the `800`-LOC rule) spawns the supervised eval process, `packages/metrics/ops/app.lion.json` surfaces `Run Trace-Memory Eval` and `Run Meta-Optimize Eval` right above the curation table in the `Trace Memory & Proposals` card, and `packages/metrics/ops/formal-spec.lion.json` + `tla-model.lion.json` add 5 new formal & TLA+ checks (`ops_jaz_eval_staging_sound`, `ops_jaz_eval_staging_safety`, `ops_jaz_eval_overlap_bug_caught`, `ops_jaz_eval_staging_liveness`, `ops_jaz_eval_staging_refinement`) bringing Mission Control to `155/155` passing checks. Four razor-thin files were simultaneously trimmed via acyclic helpers (`-1,101 LOC` total): `work-queue.ts` (`999 -> 752`), `ops-snapshot.ts` (`993 -> 641`), `ops-control-plane.test.ts` (`993 -> 767`), and `models.ts` (`910 -> 634` via `agy-transport.lion.json`), plus the stale `agy/claude` header comment in `research-execute.lion.json` was cleaned."
+          },
+          {
+            "code": "bun run worker --once --task <id>            # now defaults to --runner lion (Antigravity agy + Gemini 4 Neon)\nbun run ops --port 3040                      # Overview -> Trace Memory & Proposals -> Run Trace-Memory / Meta-Optimize Eval\nbun run mutate --in packages/metrics/src/spec-unresolved-constants.ts,packages/agent/src/tool-batch-kernel.ts,packages/metrics/src/ops-kernel.ts,packages/metrics/src/ops-ui.ts",
+            "kind": "code",
+            "label": "Dogfooding default --runner lion workers, live Mission Control eval staging, and Stage-8 mutation verification",
+            "lang": "shell"
+          },
+          {
+            "kind": "callout",
+            "text": "Upfront caveats and tradeoffs: (1) Under concurrent host load during Stage-8 benchmarking, wall-clock latency for the 5-turn TS task measured `41.5 s` (`--runner lion`) vs `27.5 s` (`--runner agy`) — even while `--runner lion` beat `agy` on both prompt cache reuse (`79.6%` vs `63.7%`) and uncached input (`15,754` vs `19,313`) — because tool calls still traverse the JSON turn boundary; batching independent reads saves turns whenever the model groups multiple `read-file`/`grep-files` calls in one wave; (2) Mission Control's full `runOpsFormalVerification()` suite now checks `155` formal & TLA+ proofs (`~25–95 s` depending on concurrent CPU load), so Stage-8 kernel mutations target the fast `1 s` `ops-jaz-eval.test.ts` suite rather than re-running all 155 proofs per mutant; and (3) `@lionlang/core`, `package.json`, and `bun.lock` remain strictly untouched (`0 LOC` diff).",
+            "title": "Tradeoffs & Measured Caveats",
+            "tone": "info"
+          }
+        ]
+      ]
+    ]
+  ]
+]

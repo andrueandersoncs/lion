@@ -1,0 +1,731 @@
+{
+  "module": "metrics-spec-unresolved-constants",
+  "target": "packages/metrics/src/spec-unresolved-constants.ts",
+  "tier": "compiled-module",
+  "description": "Shared zero-I/O Lion spec analyzer detecting unresolved SCREAMING_SNAKE_CASE constant identifiers in runtime expressions (such as constants left behind when splitting a helper into a new spec) before Lion silently compiles them into TypeScript string literals.",
+  "imports": [
+    {
+      "from": "./spec-unresolved-constant-kernel.ts",
+      "fromSpec": "specs/metrics/spec-unresolved-constant-kernel.lion.json",
+      "names": [
+        "extractDottedBaseName",
+        "shouldFlagUnresolvedConstant"
+      ]
+    },
+    {
+      "from": "./spec-unused-symbols-kernel.ts",
+      "fromSpec": "specs/metrics/spec-unused-symbols-kernel.lion.json",
+      "names": [
+        "importLocalBindingName"
+      ]
+    }
+  ],
+  "interfaces": {
+    "UnresolvedSpecConstantFinding": "{\n  readonly raw: string;\n  readonly symbol: string;\n  readonly where: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "SCREAMING_CONST_RE",
+      "type": "RegExp",
+      "export": false,
+      "value": [
+        "regex",
+        "^[A-Z][A-Z0-9]*_[A-Z0-9_]+$",
+        ""
+      ]
+    },
+    {
+      "name": "BUILTIN_SCREAMING_CONSTANTS",
+      "type": "ReadonlySet<string>",
+      "export": false,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "MAX_SAFE_INTEGER"],
+          ["quote", "MIN_SAFE_INTEGER"],
+          ["quote", "POSITIVE_INFINITY"],
+          ["quote", "NEGATIVE_INFINITY"],
+          ["quote", "SIG_DFL"],
+          ["quote", "SIG_IGN"]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "addPatternBoundNames",
+      "export": false,
+      "params": [
+        ["pat", "unknown"],
+        ["scope", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "pat"], ["quote", "string"]],
+          [
+            "block",
+            [".call", "scope", "add", ["as", "pat", "string"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "pat"],
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                ["=", ["array/at", "pat", 0], ["quote", "destr"]],
+                ["!=", ["array/at", "pat", 1], ["null"]],
+                ["=", ["typeof", ["array/at", "pat", 1]], ["quote", "object"]]
+              ],
+              [
+                "for-of",
+                "entry",
+                [".call", ["global", "Object"], "entries", ["as", ["array/at", "pat", 1], "Record<string, unknown>"]],
+                [
+                  "if",
+                  ["=", ["typeof", ["array/at", "entry", 1]], ["quote", "string"]],
+                  [".call", "scope", "add", ["as", ["array/at", "entry", 1], "string"]],
+                  [".call", "scope", "add", ["as", ["array/at", "entry", 0], "string"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", ["typeof", ["array/at", "pat", 0]], ["quote", "string"]],
+                [".call", "scope", "add", ["as", ["array/at", "pat", 0], "string"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectModuleConstantScope",
+      "export": false,
+      "params": [
+        ["specObj", "Record<string, unknown>"]
+      ],
+      "returns": "Set<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "scope", ["new", "Set<string>"]],
+        [
+          "define",
+          "imports",
+          ["cond", [[".call", ["global", "Array"], "isArray", [".", "specObj", "imports"]], ["as", [".", "specObj", "imports"], "readonly Record<string, unknown>[]"]], ["else", ["as", ["array/make"], "readonly Record<string, unknown>[]"]]]
+        ],
+        [
+          "for-of",
+          "imp",
+          "imports",
+          [
+            "block",
+            ["if", ["=", ["typeof", [".", "imp", "default"]], ["quote", "string"]], [".call", "scope", "add", ["as", [".", "imp", "default"], "string"]]],
+            ["if", ["=", ["typeof", [".", "imp", "namespace"]], ["quote", "string"]], [".call", "scope", "add", ["as", [".", "imp", "namespace"], "string"]]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", [".", "imp", "names"]],
+              [
+                "for-of",
+                "n",
+                ["as", [".", "imp", "names"], "readonly unknown[]"],
+                [
+                  "if",
+                  ["=", ["typeof", "n"], ["quote", "string"]],
+                  [
+                    "block",
+                    ["define", "loc", ["importLocalBindingName", ["as", "n", "string"]]],
+                    ["if", ["number/greaterThan", [".", "loc", "length"], 0], [".call", "scope", "add", "loc"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", [".", "imp", "typeNames"]],
+              [
+                "for-of",
+                "tn",
+                ["as", [".", "imp", "typeNames"], "readonly unknown[]"],
+                [
+                  "if",
+                  ["=", ["typeof", "tn"], ["quote", "string"]],
+                  [
+                    "block",
+                    ["define", "tloc", ["importLocalBindingName", ["as", "tn", "string"]]],
+                    ["if", ["number/greaterThan", [".", "tloc", "length"], 0], [".call", "scope", "add", "tloc"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "constants"]],
+          [
+            "for-of",
+            "c",
+            ["as", [".", "specObj", "constants"], "readonly Record<string, unknown>[]"],
+            ["if", ["=", ["typeof", [".", "c", "name"]], ["quote", "string"]], [".call", "scope", "add", ["as", [".", "c", "name"], "string"]]]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "functions"]],
+          [
+            "for-of",
+            "f",
+            ["as", [".", "specObj", "functions"], "readonly Record<string, unknown>[]"],
+            ["if", ["=", ["typeof", [".", "f", "name"]], ["quote", "string"]], [".call", "scope", "add", ["as", [".", "f", "name"], "string"]]]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "classes"]],
+          [
+            "for-of",
+            "cls",
+            ["as", [".", "specObj", "classes"], "readonly Record<string, unknown>[]"],
+            ["if", ["=", ["typeof", [".", "cls", "name"]], ["quote", "string"]], [".call", "scope", "add", ["as", [".", "cls", "name"], "string"]]]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "statements"]],
+          [
+            "for-of",
+            "st",
+            ["as", [".", "specObj", "statements"], "readonly unknown[]"],
+            [
+              "if",
+              [
+                "and",
+                [".call", ["global", "Array"], "isArray", "st"],
+                ["or", ["=", ["array/at", "st", 0], ["quote", "define"]], ["=", ["array/at", "st", 0], ["quote", "let"]], ["=", ["array/at", "st", 0], ["quote", "const"]]]
+              ],
+              ["addPatternBoundNames", ["array/at", "st", 1], "scope"]
+            ]
+          ]
+        ],
+        ["return", "scope"]
+      ]
+    },
+    {
+      "name": "walkExprUnresolvedConstants",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["scope", "ReadonlySet<string>"],
+        ["where", "string"],
+        ["hits", "UnresolvedSpecConstantFinding[]"],
+        ["seen", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "node"], ["quote", "string"]],
+          [
+            "block",
+            ["define", "raw", ["as", "node", "string"]],
+            ["define", "base", ["extractDottedBaseName", "raw"]],
+            ["define", "isScreaming", [".call", "SCREAMING_CONST_RE", "test", "base"]],
+            [
+              "if",
+              ["shouldFlagUnresolvedConstant", "isScreaming", [".call", "scope", "has", "base"], [".call", "BUILTIN_SCREAMING_CONSTANTS", "has", "base"]],
+              [
+                "block",
+                ["define", "dedupKey", ["template", "where", ["quote", ":"], "base"]],
+                [
+                  "if",
+                  ["boolean/not", [".call", "seen", "has", "dedupKey"]],
+                  [
+                    "block",
+                    [".call", "seen", "add", "dedupKey"],
+                    [".call", "hits", "push", { "raw": "raw", "symbol": "base", "where": "where" }]
+                  ]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["boolean/not", [".call", ["global", "Array"], "isArray", "node"]],
+          [
+            "block",
+            [
+              "if",
+              ["and", ["!=", "node", ["null"]], ["=", ["typeof", "node"], ["quote", "object"]]],
+              [
+                "for-of",
+                "v",
+                [".call", ["global", "Object"], "values", ["as", "node", "Record<string, unknown>"]],
+                ["walkExprUnresolvedConstants", "v", "scope", "where", "hits", "seen"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        ["define", "arr", ["as", "node", "readonly unknown[]"]],
+        ["if", ["=", [".", "arr", "length"], 0], ["return"]],
+        ["define", "head", ["array/at", "arr", 0]],
+        [
+          "if",
+          [
+            "or",
+            ["=", "head", ["quote", "quote"]],
+            ["=", "head", ["quote", "regex"]],
+            ["=", "head", ["quote", "global"]],
+            ["=", "head", ["quote", "ts/raw"]],
+            ["=", "head", ["quote", "ts/type"]],
+            ["=", "head", ["quote", "ts/expr"]],
+            ["=", "head", ["quote", "ts/stmt"]],
+            ["=", "head", ["quote", "null"]],
+            ["=", "head", ["quote", "undefined"]]
+          ],
+          ["return"]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["=", "head", ["quote", "as"]],
+            ["=", "head", ["quote", "ts/satisfies"]],
+            ["=", "head", ["quote", "ts/call-t"]],
+            ["=", "head", ["quote", "ts/inst"]],
+            ["=", "head", ["quote", "instanceof"]],
+            ["=", "head", ["quote", "."]],
+            ["=", "head", ["quote", "ts/opt-prop"]],
+            ["=", "head", ["quote", "ts/prop"]]
+          ],
+          [
+            "block",
+            ["if", ["number/greaterThan", [".", "arr", "length"], 1], ["walkExprUnresolvedConstants", ["array/at", "arr", 1], "scope", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "head", ["quote", ".call"]], ["=", "head", ["quote", "ts/opt-mcall"]], ["=", "head", ["quote", "ts/mcall-t"]]],
+          [
+            "block",
+            ["if", ["number/greaterThan", [".", "arr", "length"], 1], ["walkExprUnresolvedConstants", ["array/at", "arr", 1], "scope", "where", "hits", "seen"]],
+            ["define", "argStart", ["cond", [["=", "head", ["quote", "ts/mcall-t"]], 4], ["else", 3]]],
+            ["for-range", "i", "argStart", [".", "arr", "length"], ["walkExprUnresolvedConstants", ["array/at", "arr", "i"], "scope", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "set-prop!"]],
+          [
+            "block",
+            ["if", ["number/greaterThan", [".", "arr", "length"], 1], ["walkExprUnresolvedConstants", ["array/at", "arr", 1], "scope", "where", "hits", "seen"]],
+            ["if", ["number/greaterThan", [".", "arr", "length"], 3], ["walkExprUnresolvedConstants", ["array/at", "arr", 3], "scope", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "object/spread"]],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "arr", "length"],
+              [
+                "block",
+                ["define", "e", ["array/at", "arr", "i"]],
+                [
+                  "if",
+                  ["and", [".call", ["global", "Array"], "isArray", "e"], ["=", ["typeof", ["array/at", "e", 0]], ["quote", "string"]]],
+                  [
+                    "block",
+                    ["define", "tag", ["as", ["array/at", "e", 0], "string"]],
+                    [
+                      "if",
+                      ["or", ["=", "tag", ["quote", "kv"]], ["=", "tag", ["quote", "prop"]], ["=", "tag", ["quote", "getter"]]],
+                      ["if", ["number/greaterThanOrEqualTo", [".", "e", "length"], 3], ["walkExprUnresolvedConstants", ["array/at", "e", 2], "scope", "where", "hits", "seen"]],
+                      [
+                        "if",
+                        ["or", ["=", "tag", ["quote", "when"]], ["=", "tag", ["quote", "unless"]]],
+                        [
+                          "block",
+                          ["walkExprUnresolvedConstants", ["array/at", "e", 1], "scope", "where", "hits", "seen"],
+                          ["if", ["number/greaterThanOrEqualTo", [".", "e", "length"], 4], ["walkExprUnresolvedConstants", ["array/at", "e", 3], "scope", "where", "hits", "seen"]]
+                        ],
+                        [
+                          "if",
+                          ["=", "tag", ["quote", "computed"]],
+                          [
+                            "block",
+                            ["walkExprUnresolvedConstants", ["array/at", "e", 1], "scope", "where", "hits", "seen"],
+                            ["if", ["number/greaterThanOrEqualTo", [".", "e", "length"], 3], ["walkExprUnresolvedConstants", ["array/at", "e", 2], "scope", "where", "hits", "seen"]]
+                          ],
+                          [
+                            "if",
+                            ["=", "tag", ["quote", "..."]],
+                            ["walkExprUnresolvedConstants", ["array/at", "e", 1], "scope", "where", "hits", "seen"],
+                            ["walkExprUnresolvedConstants", "e", "scope", "where", "hits", "seen"]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["walkExprUnresolvedConstants", "e", "scope", "where", "hits", "seen"]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "head", ["quote", "begin"]], ["=", "head", ["quote", "block"]]],
+          [
+            "block",
+            ["define", "local", ["new", "Set<string>", "scope"]],
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "arr", "length"],
+              [
+                "block",
+                ["define", "st", ["array/at", "arr", "i"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Array"], "isArray", "st"],
+                    ["or", ["=", ["array/at", "st", 0], ["quote", "define"]], ["=", ["array/at", "st", 0], ["quote", "let"]], ["=", ["array/at", "st", 0], ["quote", "const"]]]
+                  ],
+                  [
+                    "block",
+                    ["if", ["number/greaterThan", [".", "st", "length"], 2], ["walkExprUnresolvedConstants", ["array/at", "st", 2], "local", "where", "hits", "seen"]],
+                    ["addPatternBoundNames", ["array/at", "st", 1], "local"]
+                  ],
+                  ["walkExprUnresolvedConstants", "st", "local", "where", "hits", "seen"]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "head", ["quote", "define"]], ["=", "head", ["quote", "let"]], ["=", "head", ["quote", "const"]]],
+          [
+            "block",
+            ["if", ["number/greaterThan", [".", "arr", "length"], 2], ["walkExprUnresolvedConstants", ["array/at", "arr", 2], "scope", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "head", ["quote", "lambda"]], ["=", "head", ["quote", "ts/async-lambda"]], ["=", "head", ["quote", "ts/gen-lambda"]]],
+          [
+            "block",
+            ["define", "local", ["new", "Set<string>", "scope"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", ["array/at", "arr", 1]],
+              [
+                "for-of",
+                "p",
+                ["as", ["array/at", "arr", 1], "readonly unknown[]"],
+                [
+                  "block",
+                  ["if", ["and", [".call", ["global", "Array"], "isArray", "p"], ["number/greaterThanOrEqualTo", [".", "p", "length"], 3]], ["walkExprUnresolvedConstants", ["array/at", "p", 2], "local", "where", "hits", "seen"]],
+                  ["addPatternBoundNames", "p", "local"]
+                ]
+              ]
+            ],
+            ["define", "bodyIdx", ["cond", [["and", ["number/greaterThanOrEqualTo", [".", "arr", "length"], 4], ["=", ["typeof", ["array/at", "arr", 2]], ["quote", "string"]]], 3], ["else", 2]]],
+            ["if", ["number/greaterThan", [".", "arr", "length"], "bodyIdx"], ["walkExprUnresolvedConstants", ["array/at", "arr", "bodyIdx"], "local", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "head", ["quote", "for-of"]], ["=", "head", ["quote", "for-in"]]],
+          [
+            "block",
+            ["if", ["number/greaterThan", [".", "arr", "length"], 2], ["walkExprUnresolvedConstants", ["array/at", "arr", 2], "scope", "where", "hits", "seen"]],
+            ["define", "local", ["new", "Set<string>", "scope"]],
+            ["addPatternBoundNames", ["array/at", "arr", 1], "local"],
+            ["for-range", "i", 3, [".", "arr", "length"], ["walkExprUnresolvedConstants", ["array/at", "arr", "i"], "local", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "for-range"]],
+          [
+            "block",
+            ["define", "local", ["new", "Set<string>", "scope"]],
+            ["addPatternBoundNames", ["array/at", "arr", 1], "local"],
+            ["for-range", "i", 2, [".", "arr", "length"], ["walkExprUnresolvedConstants", ["array/at", "arr", "i"], "local", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "for"]],
+          [
+            "block",
+            ["define", "local", ["new", "Set<string>", "scope"]],
+            ["define", "initSt", ["array/at", "arr", 1]],
+            [
+              "if",
+              ["and", [".call", ["global", "Array"], "isArray", "initSt"], ["or", ["=", ["array/at", "initSt", 0], ["quote", "let"]], ["=", ["array/at", "initSt", 0], ["quote", "define"]]]],
+              [
+                "block",
+                ["walkExprUnresolvedConstants", ["array/at", "initSt", 2], "local", "where", "hits", "seen"],
+                ["addPatternBoundNames", ["array/at", "initSt", 1], "local"]
+              ],
+              ["walkExprUnresolvedConstants", "initSt", "local", "where", "hits", "seen"]
+            ],
+            ["for-range", "i", 2, [".", "arr", "length"], ["walkExprUnresolvedConstants", ["array/at", "arr", "i"], "local", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "try"]],
+          [
+            "block",
+            ["if", ["number/greaterThan", [".", "arr", "length"], 1], ["walkExprUnresolvedConstants", ["array/at", "arr", 1], "scope", "where", "hits", "seen"]],
+            ["define", "local", ["new", "Set<string>", "scope"]],
+            ["addPatternBoundNames", ["array/at", "arr", 2], "local"],
+            ["if", ["number/greaterThan", [".", "arr", "length"], 3], ["walkExprUnresolvedConstants", ["array/at", "arr", 3], "local", "where", "hits", "seen"]],
+            ["if", ["number/greaterThan", [".", "arr", "length"], 4], ["walkExprUnresolvedConstants", ["array/at", "arr", 4], "scope", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "cond"]],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "arr", "length"],
+              [
+                "block",
+                ["define", "br", ["array/at", "arr", "i"]],
+                [
+                  "if",
+                  [".call", ["global", "Array"], "isArray", "br"],
+                  [
+                    "if",
+                    ["=", ["array/at", "br", 0], ["quote", "else"]],
+                    ["walkExprUnresolvedConstants", ["array/at", "br", 1], "scope", "where", "hits", "seen"],
+                    [
+                      "block",
+                      ["walkExprUnresolvedConstants", ["array/at", "br", 0], "scope", "where", "hits", "seen"],
+                      ["walkExprUnresolvedConstants", ["array/at", "br", 1], "scope", "where", "hits", "seen"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "new"]],
+          [
+            "block",
+            ["if", ["and", ["number/greaterThan", [".", "arr", "length"], 1], ["!=", ["typeof", ["array/at", "arr", 1]], ["quote", "string"]]], ["walkExprUnresolvedConstants", ["array/at", "arr", 1], "scope", "where", "hits", "seen"]],
+            ["for-range", "i", 2, [".", "arr", "length"], ["walkExprUnresolvedConstants", ["array/at", "arr", "i"], "scope", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "ts/call"]],
+          [
+            "block",
+            ["for-range", "i", 1, [".", "arr", "length"], ["walkExprUnresolvedConstants", ["array/at", "arr", "i"], "scope", "where", "hits", "seen"]],
+            ["return"]
+          ]
+        ],
+        ["define", "startIdx", ["cond", [["=", ["typeof", "head"], ["quote", "string"]], 1], ["else", 0]]],
+        ["for-range", "i", "startIdx", [".", "arr", "length"], ["walkExprUnresolvedConstants", ["array/at", "arr", "i"], "scope", "where", "hits", "seen"]]
+      ]
+    },
+    {
+      "name": "findUnresolvedSpecConstants",
+      "export": true,
+      "doc": "Scans a parsed LionModuleSpec and returns every unresolved SCREAMING_SNAKE_CASE constant identifier in runtime expressions that would silently compile as a JS string literal.",
+      "params": [
+        ["spec", "unknown"]
+      ],
+      "returns": "readonly UnresolvedSpecConstantFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "spec", ["null"]], ["!=", ["typeof", "spec"], ["quote", "object"]]],
+          ["return", ["as", ["array/make"], "readonly UnresolvedSpecConstantFinding[]"]]
+        ],
+        ["define", "specObj", ["as", "spec", "Record<string, unknown>"]],
+        ["define", "moduleScope", ["collectModuleConstantScope", "specObj"]],
+        ["define", "hits", ["as", ["array/make"], "UnresolvedSpecConstantFinding[]"]],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "constants"]],
+          [
+            "for-of",
+            "c",
+            ["as", [".", "specObj", "constants"], "readonly Record<string, unknown>[]"],
+            ["walkExprUnresolvedConstants", [".", "c", "value"], "moduleScope", ["template", ["quote", "const "], ["ts/call", ["global", "String"], ["??", [".", "c", "name"], ["quote", "?"]]]], "hits", "seen"]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "functions"]],
+          [
+            "for-of",
+            "f",
+            ["as", [".", "specObj", "functions"], "readonly Record<string, unknown>[]"],
+            [
+              "block",
+              ["define", "fnScope", ["new", "Set<string>", "moduleScope"]],
+              ["define", "fnWhere", ["template", ["quote", "function "], ["ts/call", ["global", "String"], ["??", [".", "f", "name"], ["quote", "?"]]]]],
+              [
+                "if",
+                [".call", ["global", "Array"], "isArray", [".", "f", "params"]],
+                [
+                  "for-of",
+                  "p",
+                  ["as", [".", "f", "params"], "readonly unknown[]"],
+                  [
+                    "block",
+                    ["if", ["and", [".call", ["global", "Array"], "isArray", "p"], ["number/greaterThanOrEqualTo", [".", "p", "length"], 3]], ["walkExprUnresolvedConstants", ["array/at", "p", 2], "fnScope", "fnWhere", "hits", "seen"]],
+                    ["addPatternBoundNames", "p", "fnScope"]
+                  ]
+                ]
+              ],
+              ["walkExprUnresolvedConstants", [".", "f", "body"], "fnScope", "fnWhere", "hits", "seen"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "classes"]],
+          [
+            "for-of",
+            "cls",
+            ["as", [".", "specObj", "classes"], "readonly Record<string, unknown>[]"],
+            [
+              "block",
+              ["define", "clsName", ["ts/call", ["global", "String"], ["??", [".", "cls", "name"], ["quote", "?"]]]],
+              [
+                "if",
+                [".call", ["global", "Array"], "isArray", [".", "cls", "fields"]],
+                [
+                  "for-of",
+                  "field",
+                  ["as", [".", "cls", "fields"], "readonly Record<string, unknown>[]"],
+                  [
+                    "if",
+                    ["!=", [".", "field", "init"], ["undefined"]],
+                    ["walkExprUnresolvedConstants", [".", "field", "init"], "moduleScope", ["template", ["quote", "field "], "clsName", ["quote", "."], ["ts/call", ["global", "String"], ["??", [".", "field", "name"], ["quote", "?"]]]], "hits", "seen"]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [".call", ["global", "Array"], "isArray", [".", "cls", "methods"]],
+                [
+                  "for-of",
+                  "m",
+                  ["as", [".", "cls", "methods"], "readonly Record<string, unknown>[]"],
+                  [
+                    "block",
+                    ["define", "mScope", ["new", "Set<string>", "moduleScope"]],
+                    ["define", "mWhere", ["template", ["quote", "method "], "clsName", ["quote", "."], ["ts/call", ["global", "String"], ["??", [".", "m", "name"], ["quote", "?"]]]]],
+                    [
+                      "if",
+                      [".call", ["global", "Array"], "isArray", [".", "m", "params"]],
+                      [
+                        "for-of",
+                        "p",
+                        ["as", [".", "m", "params"], "readonly unknown[]"],
+                        [
+                          "block",
+                          ["if", ["and", [".call", ["global", "Array"], "isArray", "p"], ["number/greaterThanOrEqualTo", [".", "p", "length"], 3]], ["walkExprUnresolvedConstants", ["array/at", "p", 2], "mScope", "mWhere", "hits", "seen"]],
+                          ["addPatternBoundNames", "p", "mScope"]
+                        ]
+                      ]
+                    ],
+                    ["walkExprUnresolvedConstants", [".", "m", "body"], "mScope", "mWhere", "hits", "seen"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "specObj", "statements"]],
+          [
+            "block",
+            ["define", "stScope", ["new", "Set<string>", "moduleScope"]],
+            [
+              "for-of",
+              "st",
+              ["as", [".", "specObj", "statements"], "readonly unknown[]"],
+              ["walkExprUnresolvedConstants", "st", "stScope", ["quote", "statement"], "hits", "seen"]
+            ]
+          ]
+        ],
+        ["return", "hits"]
+      ]
+    },
+    {
+      "name": "formatUnresolvedSpecConstantDiagnostic",
+      "export": true,
+      "doc": "Formats an actionable error message explaining how to fix an unresolved SCREAMING_SNAKE_CASE constant in a Lion spec.",
+      "params": [
+        ["finding", "UnresolvedSpecConstantFinding"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "template",
+        [".", "finding", "where"],
+        ["quote", ": unresolved constant \""],
+        [".", "finding", "symbol"],
+        ["quote", "\" is not declared or imported in this spec and would silently compile as a string literal — import/pass it or wrap an intentional literal in [\"quote\", \""],
+        [".", "finding", "raw"],
+        ["quote", "\"]"]
+      ]
+    }
+  ],
+  "theorems": []
+}

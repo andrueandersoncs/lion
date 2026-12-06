@@ -556,12 +556,39 @@
             "integrityMode": [
               "cond",
               [
-                ["=", [".call", "args", "option", ["quote", "integrity-mode"]], ["undefined"]],
-                ["undefined"]
+                [
+                  "=",
+                  [
+                    ".call",
+                    "args",
+                    "option",
+                    [
+                      "quote",
+                      "integrity-mode"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "undefined"
+                ]
               ],
               [
                 "else",
-                ["normalizeIntegrityMode", [".call", "args", "option", ["quote", "integrity-mode"]]]
+                [
+                  "normalizeIntegrityMode",
+                  [
+                    ".call",
+                    "args",
+                    "option",
+                    [
+                      "quote",
+                      "integrity-mode"
+                    ]
+                  ]
+                ]
               ]
             ],
             "json": [
@@ -577,11 +604,22 @@
               ".call",
               "args",
               "option",
-              ["quote", "match"]
+              [
+                "quote",
+                "match"
+              ]
             ],
             "maxAttempts": [
               "parseWorkerOptInt",
-              [".call", "args", "option", ["quote", "max-attempts"]]
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-attempts"
+                ]
+              ]
             ],
             "maxIdlePolls": [
               "parseWorkerOptInt",
@@ -633,7 +671,15 @@
             ],
             "maxVerifierRounds": [
               "parseWorkerOptInt",
-              [".call", "args", "option", ["quote", "max-verifier-rounds"]]
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-verifier-rounds"
+                ]
+              ]
             ],
             "model": [
               "??",
@@ -704,7 +750,10 @@
               ".call",
               "args",
               "option",
-              ["quote", "regen-cmd"]
+              [
+                "quote",
+                "regen-cmd"
+              ]
             ],
             "rex": [
               ".call",
@@ -719,17 +768,51 @@
               ".call",
               "args",
               "option",
-              ["quote", "run"]
+              [
+                "quote",
+                "run"
+              ]
             ],
             "runner": [
-              "resolveRunnerKind",
+              "cond",
               [
-                ".call",
-                "args",
-                "option",
                 [
-                  "quote",
-                  "runner"
+                  "=",
+                  [
+                    ".call",
+                    "args",
+                    "option",
+                    [
+                      "quote",
+                      "runner"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "as",
+                  [
+                    "quote",
+                    "lion"
+                  ],
+                  "\"lion\""
+                ]
+              ],
+              [
+                "else",
+                [
+                  "resolveRunnerKind",
+                  [
+                    ".call",
+                    "args",
+                    "option",
+                    [
+                      "quote",
+                      "runner"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -826,7 +909,10 @@
               ".call",
               "args",
               "option",
-              ["quote", "verifier-model"]
+              [
+                "quote",
+                "verifier-model"
+              ]
             ],
             "watch": [
               ".call",
@@ -871,20 +957,162 @@
             [],
             [
               "begin",
-              ["define", "rawArgv", [".call", [".", ["global", "process"], "argv"], "slice", 2]],
-              ["define", "parsed", ["parseWorkerArgs", "rawArgv"]],
-              ["define", "isChild", ["=", [".", [".", ["global", "process"], "env"], "LION_WORKER_CHILD"], ["quote", "1"]]],
+              [
+                "define",
+                "rawArgv",
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "argv"
+                  ],
+                  "slice",
+                  2
+                ]
+              ],
+              [
+                "define",
+                "parsed",
+                [
+                  "parseWorkerArgs",
+                  "rawArgv"
+                ]
+              ],
+              [
+                "define",
+                "isChild",
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "env"
+                    ],
+                    "LION_WORKER_CHILD"
+                  ],
+                  [
+                    "quote",
+                    "1"
+                  ]
+                ]
+              ],
               [
                 "if",
-                ["and", [".", "parsed", "watch"], ["not", [".", "parsed", "noHotReload"]], ["not", [".", "parsed", "help"]], ["=", [".", [".", "parsed", "unknownFlags"], "length"], 0], ["not", "isChild"]],
+                [
+                  "and",
+                  [
+                    ".",
+                    "parsed",
+                    "watch"
+                  ],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "parsed",
+                      "noHotReload"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "parsed",
+                      "help"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "parsed",
+                        "unknownFlags"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "not",
+                    "isChild"
+                  ]
+                ],
                 [
                   "block",
-                  ["define", "code", ["ts/await", ["runSupervisedHotReloadLoop", { "argv": "rawArgv", "childEnvKey": ["quote", "LION_WORKER_CHILD"], "entryScript": ["quote", "worker.ts"], "label": ["quote", "worker"] }]]],
-                  [".call", ["global", "process"], "exit", "code"]
+                  [
+                    "define",
+                    "code",
+                    [
+                      "ts/await",
+                      [
+                        "runSupervisedHotReloadLoop",
+                        {
+                          "argv": "rawArgv",
+                          "childEnvKey": [
+                            "quote",
+                            "LION_WORKER_CHILD"
+                          ],
+                          "entryScript": [
+                            "quote",
+                            "worker.ts"
+                          ],
+                          "label": [
+                            "quote",
+                            "worker"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "exit",
+                    "code"
+                  ]
                 ],
                 [
                   "ts/await",
-                  ["runWorkerCli", ["object/spread", "parsed", { "exitOnHotReload": ["and", [".", "parsed", "watch"], ["not", [".", "parsed", "noHotReload"]], "isChild"] }]]
+                  [
+                    "runWorkerCli",
+                    [
+                      "object/spread",
+                      "parsed",
+                      {
+                        "exitOnHotReload": [
+                          "and",
+                          [
+                            ".",
+                            "parsed",
+                            "watch"
+                          ],
+                          [
+                            "not",
+                            [
+                              ".",
+                              "parsed",
+                              "noHotReload"
+                            ]
+                          ],
+                          "isChild"
+                        ]
+                      }
+                    ]
+                  ]
                 ]
               ]
             ]

@@ -2,7 +2,7 @@
   "module": "metrics-research-execute",
   "target": "packages/metrics/src/research-execute.ts",
   "tier": "compiled-module",
-  "description": "End-to-end autonomous branch-isolated deep research executor with arXiv/URL metadata hydration, SSRF-safe primary source prefetch, headless agy/claude execution, 12-gate mechanical quality auditing, automatic self-repair, and structured run reporting.",
+  "description": "End-to-end autonomous branch-isolated deep research executor with arXiv/URL metadata hydration, SSRF-safe primary source prefetch, headless agy/lion execution, 12-gate mechanical quality auditing, automatic self-repair, and structured run reporting.",
   "imports": [
     {
       "from": "node:child_process",
@@ -5590,7 +5590,7 @@
                       ],
                       [
                         "quote",
-                        "agy"
+                        "lion"
                       ]
                     ]
                   ],

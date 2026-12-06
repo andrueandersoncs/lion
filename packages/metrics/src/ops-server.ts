@@ -16,7 +16,7 @@ import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTic
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
 import { decideOpsScheduledResearchSpawn, formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
-import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldRunConductorAutonomy, shouldTriggerScheduledResearch } from "./ops-kernel.ts";
+import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { autoIntegratePendingResearchBranches, handleOpsHttpApiRoute, type ManagedProcRecord, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess } from "./ops-server-helpers.ts";
@@ -211,6 +211,18 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       startSelfEval(true);
       return "Started self-improvement evaluation cycle (quality + proc-eval)";
+    }
+  }
+  if (type === "run-jaz-eval") {
+    {
+      const suite = normalizeOpsJazEvalSuite(String((action["suite"] ?? "trace-memory")));
+      const runningEval = (procs.filter(((p) => (p.status === "running") && p.command.includes("jaz-eval")))).length;
+      const evalModel = uiState.drafts.workerModel ?? "gemini-4-neon-medium";
+      if (!(shouldSpawnOpsJazEval(runningEval, true, evalModel.startsWith("gemini-4-neon")))) {
+        return runningEval > 0 ? "A jaz-eval staging run is already in progress" : "Refused jaz-eval: model must be a Gemini 4 Neon model";
+      }
+      spawnManaged("worker", buildOpsJazEvalArgs(suite, evalModel, (storePath ?? "")));
+      return `Started live jaz-eval (${suite}, ${evalModel}) with --stage-proposals`;
     }
   }
   if (type === "compact-db") {

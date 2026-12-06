@@ -2853,6 +2853,14 @@
           ],
           [
             "quote",
+            "specs/metrics/spec-unresolved-constant-kernel.lion.json"
+          ],
+          [
+            "quote",
+            "specs/metrics/spec-unresolved-constants.lion.json"
+          ],
+          [
+            "quote",
             "packages/metrics/src/code.ts"
           ],
           [
@@ -2890,6 +2898,14 @@
           [
             "quote",
             "packages/metrics/src/spec-unused-symbols.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/spec-unresolved-constant-kernel.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/spec-unresolved-constants.ts"
           ]
         ]
       ]

@@ -477,7 +477,7 @@
           ],
           "researchRunner": [
             "quote",
-            "agy"
+            "lion"
           ],
           "researchScheduleMin": [
             "quote",
@@ -519,7 +519,7 @@
           "workerOnce": true,
           "workerRunner": [
             "quote",
-            "agy"
+            "lion"
           ],
           "workerStrictProcedure": true,
           "workerTaskFilter": [

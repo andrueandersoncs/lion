@@ -237,6 +237,10 @@
         [
           "quote",
           "compact-db"
+        ],
+        [
+          "quote",
+          "run-jaz-eval"
         ]
       ]
     },
@@ -1762,6 +1766,181 @@
         [
           "not",
           "existingOpenSplit"
+        ]
+      ]
+    },
+    {
+      "name": "normalizeOpsJazEvalSuite",
+      "export": true,
+      "doc": "Normalizes a Mission Control jaz-eval suite selector into the closed set {\"meta-optimize\", \"trace-memory\"}.",
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "\"meta-optimize\" | \"trace-memory\"",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            "raw",
+            [
+              "quote",
+              "meta-optimize"
+            ]
+          ],
+          [
+            "quote",
+            "meta-optimize"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "trace-memory"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldSpawnOpsJazEval",
+      "export": true,
+      "doc": "Returns true iff zero jaz-eval staging runs are currently active, the suite is valid, and the selected model is a Gemini 4 Neon model.",
+      "params": [
+        [
+          "inFlightCount",
+          "number"
+        ],
+        [
+          "isValidSuite",
+          "boolean"
+        ],
+        [
+          "isNeonModel",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/lessThanOrEqualTo",
+          "inFlightCount",
+          0
+        ],
+        "isValidSuite",
+        "isNeonModel"
+      ]
+    },
+    {
+      "name": "buildOpsJazEvalArgs",
+      "export": true,
+      "doc": "Pure kernel builder for Mission Control `bun run jaz-eval --provider agy --stage-proposals` CLI arguments with optional isolated SQLite store path.",
+      "params": [
+        [
+          "suite",
+          "\"meta-optimize\" | \"trace-memory\""
+        ],
+        [
+          "model",
+          "string"
+        ],
+        [
+          "storePath",
+          "string",
+          [
+            "quote",
+            ""
+          ]
+        ]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "baseArgs",
+          [
+            "array/make",
+            [
+              "quote",
+              "run"
+            ],
+            [
+              "quote",
+              "jaz-eval"
+            ],
+            [
+              "quote",
+              "--suite"
+            ],
+            "suite",
+            [
+              "quote",
+              "--provider"
+            ],
+            [
+              "quote",
+              "agy"
+            ],
+            [
+              "quote",
+              "--model"
+            ],
+            "model",
+            [
+              "quote",
+              "--rounds"
+            ],
+            [
+              "quote",
+              "1"
+            ],
+            [
+              "quote",
+              "--stage-proposals"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "trimmedStore",
+          [
+            "string/trim",
+            "storePath"
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/greaterThan",
+              [
+                "string/length",
+                "trimmedStore"
+              ],
+              0
+            ],
+            [
+              "array/concat",
+              "baseArgs",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "--store"
+                ],
+                "trimmedStore"
+              ]
+            ]
+          ],
+          [
+            "else",
+            "baseArgs"
+          ]
         ]
       ]
     }
@@ -4051,6 +4230,211 @@
                 0
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldSpawnOpsJazEval fails closed when an eval is in flight, suite is invalid, or model is not Gemini 4 Neon",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?n",
+            "?v",
+            "?neon"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?v",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?neon",
+              "value/boolean?"
+            ],
+            [
+              "or",
+              [
+                "number/greaterThan",
+                "?n",
+                0
+              ],
+              [
+                "=",
+                "?v",
+                false
+              ],
+              [
+                "=",
+                "?neon",
+                false
+              ]
+            ],
+            [
+              "=",
+              [
+                "shouldSpawnOpsJazEval",
+                "?n",
+                "?v",
+                "?neon"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeOpsJazEvalSuite always returns trace-memory or meta-optimize",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "normalizeOpsJazEvalSuite",
+            [
+              "quote",
+              "meta-optimize"
+            ]
+          ],
+          [
+            "quote",
+            "meta-optimize"
+          ]
+        ],
+        [
+          "=",
+          [
+            "normalizeOpsJazEvalSuite",
+            [
+              "quote",
+              "trace-memory"
+            ]
+          ],
+          [
+            "quote",
+            "trace-memory"
+          ]
+        ],
+        [
+          "=",
+          [
+            "normalizeOpsJazEvalSuite",
+            [
+              "quote",
+              "unknown"
+            ]
+          ],
+          [
+            "quote",
+            "trace-memory"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildOpsJazEvalArgs always pins --provider agy and --stage-proposals",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "array/includes?",
+          [
+            "buildOpsJazEvalArgs",
+            [
+              "quote",
+              "trace-memory"
+            ],
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "--provider"
+          ]
+        ],
+        [
+          "array/includes?",
+          [
+            "buildOpsJazEvalArgs",
+            [
+              "quote",
+              "trace-memory"
+            ],
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "agy"
+          ]
+        ],
+        [
+          "array/includes?",
+          [
+            "buildOpsJazEvalArgs",
+            [
+              "quote",
+              "trace-memory"
+            ],
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "--stage-proposals"
+          ]
+        ],
+        [
+          "array/includes?",
+          [
+            "buildOpsJazEvalArgs",
+            [
+              "quote",
+              "meta-optimize"
+            ],
+            [
+              "quote",
+              "gemini-4-neon-high"
+            ],
+            [
+              "quote",
+              "/tmp/ops.sqlite"
+            ]
+          ],
+          [
+            "quote",
+            "--store"
           ]
         ]
       ]

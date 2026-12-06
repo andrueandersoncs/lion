@@ -5,27 +5,27 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
-import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
-import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
-import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
-import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
 import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
-import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
+import { type OpsFrontierSummary, type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readFrontierMatrix, readLatestScoutLeads, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
+import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
+import { sanitizeBranchSegment } from "./worker-cli.ts";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
+export { resolveSharedWorkerRunsDir } from "./worker-cli.ts";
+export { type OpsFrontierMatrixRow, type OpsFrontierSummary, type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchExplorerHtml, readResearchInbox, readWorkerLogTail } from "./ops-snapshot-readers.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -84,29 +84,6 @@ export interface OpsFrictionItem {
   readonly turn: number;
 }
 
-export interface OpsWorkerRunReport {
-  readonly afi: number;
-  readonly agentId: string;
-  readonly blogUrls: readonly string[];
-  readonly branch: string;
-  readonly changedFiles: readonly string[];
-  readonly costUsd: number;
-  readonly epoch: number;
-  readonly error: string | undefined;
-  readonly finalText: string;
-  readonly id: string;
-  readonly magnitude: string;
-  readonly missingDeliverables: readonly string[];
-  readonly ok: boolean;
-  readonly resumedFromBranch: string | undefined;
-  readonly selfRepairs?: number | undefined;
-  readonly taskId: string;
-  readonly taskTitle: string | undefined;
-  readonly tokens: number;
-  readonly turns: number;
-  readonly wipSaved: boolean;
-}
-
 export interface OpsManagedProcess {
   readonly command: string;
   readonly exitCode: number | null;
@@ -116,93 +93,6 @@ export interface OpsManagedProcess {
   readonly pid: number | undefined;
   readonly startedAt: string;
   readonly status: "exited" | "running" | "stopped";
-}
-
-export interface OpsInboxItem {
-  readonly addedAt: string;
-  readonly branchName?: string | undefined;
-  readonly domain: string;
-  readonly id: string;
-  readonly level: string;
-  readonly notes: string;
-  readonly qualityScore?: string | undefined;
-  readonly relatedUrls?: readonly string[] | undefined;
-  readonly runId?: string | undefined;
-  readonly status?: string | undefined;
-  readonly title: string;
-  readonly url: string;
-}
-
-export interface OpsResearchRunReport {
-  readonly autoPromotedCount?: number | undefined;
-  readonly branchDeleted?: boolean | undefined;
-  readonly branchName: string;
-  readonly candidatesCount: number;
-  readonly changedFiles: readonly string[];
-  readonly closedObligationsCount: number;
-  readonly commitSha: string;
-  readonly completedAt: string;
-  readonly costCents: number;
-  readonly costUsd: number;
-  readonly criticApplied?: boolean | undefined;
-  readonly domain: string;
-  readonly error: string | undefined;
-  readonly explorerAvailable?: boolean | undefined;
-  readonly externalPublishersCount: number;
-  readonly failingGates: readonly string[];
-  readonly id: string;
-  readonly leadId: string;
-  readonly level: string;
-  readonly liveCapProbesCount: number;
-  readonly merged?: boolean | undefined;
-  readonly mergedSha?: string | undefined;
-  readonly ok: boolean;
-  readonly passedCount: number;
-  readonly phase?: string | undefined;
-  readonly promotedTaskIds?: readonly string[] | undefined;
-  readonly relatedUrls?: readonly string[] | undefined;
-  readonly repairAttempted: boolean;
-  readonly reportMarkdown: string;
-  readonly slug: string;
-  readonly title: string;
-  readonly tokens: number;
-  readonly totalCount: number;
-  readonly turns: number;
-  readonly url: string;
-  readonly verdictSummary: string;
-  readonly wipSaved: boolean;
-}
-
-export interface OpsScoutLeadItem {
-  readonly domain: string;
-  readonly id: string;
-  readonly level: string;
-  readonly source: string;
-  readonly title: string;
-  readonly url: string;
-}
-
-export interface OpsFrontierMatrixRow {
-  readonly counts: Readonly<Record<string, number>>;
-  readonly domain: string;
-  readonly total: number;
-}
-
-export interface OpsFrontierSummary {
-  readonly coveredNiches: number;
-  readonly domains: readonly string[];
-  readonly levels: readonly string[];
-  readonly rows: readonly OpsFrontierMatrixRow[];
-  readonly totalNiches: number;
-  readonly uncoveredNiches: number;
-}
-
-export interface OpsResearchBudget {
-  readonly dailyCapCents: number;
-  readonly dateCompact: string;
-  readonly spentTodayCents: number;
-  readonly spentWeekCents: number;
-  readonly weeklyCapCents: number;
 }
 
 export interface OpsWorkerBranchDetail {
@@ -291,203 +181,6 @@ export const OPS_BRANCH_CACHE_TTL_MS: number = 15_000;
 const GIT_DIR_INFO_CACHE: Map<string, { readonly commonDir: string; readonly gitDir: string }> = new Map<string, { readonly commonDir: string; readonly gitDir: string }>();
 
 const BRANCH_OVERVIEW_CACHE: Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }> = new Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>();
-
-const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsWorkerRunReport[] => {
-  const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
-  const legacyDir = join(repoRoot, ".cache/worker-runs");
-  const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
-  const seenIds = new Set<string>();
-  const out = [] as OpsWorkerRunReport[];
-  for (const dir of dirs) {
-    {
-      if (!(existsSync(dir))) {
-        continue;
-      }
-      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json") && (f !== "fleet-state.json")))).sort();
-      for (const f of (files.slice(-25)).reverse()) {
-        try {
-          {
-            const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-            const tid = String((raw["taskId"] ?? f));
-            const ep = Number((raw["epoch"] ?? 1));
-            const rid = `${tid}-e${ep}`;
-            if (seenIds.has(rid)) {
-              continue;
-            }
-            seenIds.add(rid);
-            out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": rid, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "selfRepairs": Number((raw["selfRepairs"] ?? 0)), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true) });
-          }
-        } catch (parseErr) {
-          undefined;
-        }
-      }
-    }
-  }
-  return out.slice(0, 25);
-};
-
-/** Reads a persisted .cache/research-runs/<runId>.explorer.html file safely after rejecting path traversal and whitespace. */
-export const readResearchExplorerHtml = (repoRoot: string, runIdParam: string): { readonly error?: string; readonly html?: string; readonly status: number } => {
-  const safeId = (runIdParam.length > 0) && !(runIdParam.includes("..")) && !(runIdParam.includes("/")) && !(runIdParam.includes("\\")) && !(runIdParam.includes(" "));
-  if (!(safeId)) {
-    return { "error": "Invalid research run id", "status": 400 };
-  }
-  const expPath = join(repoRoot, ".cache/research-runs", `${runIdParam}.explorer.html`);
-  if (!(existsSync(expPath))) {
-    return { "error": "Interactive explorer not found for run", "status": 404 };
-  }
-  return { "html": readFileSync(expPath, "utf8"), "status": 200 };
-};
-
-const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
-  const dir = join(repoRoot, ".cache/research-runs");
-  if (!(existsSync(dir))) {
-    return [];
-  }
-  const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
-  const out = [] as OpsResearchRunReport[];
-  for (const f of (files.slice(-20)).reverse()) {
-    try {
-      {
-        const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-        const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
-        const metrics = (raw["metrics"] ?? {  }) as Record<string, unknown>;
-        const sc = (audit["scorecard"] ?? (raw["scorecard"] ?? {  })) as Record<string, unknown>;
-        const scGates = Array.isArray(sc["gates"]) ? (sc["gates"] as readonly Record<string, unknown>[]) : [];
-        const gatePassedCount = (scGates.filter(((g: Record<string, unknown>) => g["passed"] === true))).length;
-        const gateFailingList = (scGates.filter(((g: Record<string, unknown>) => g["passed"] !== true))).map(((g: Record<string, unknown>) => String((g["id"] ?? ""))));
-        const repMd = String((raw["reportMarkdown"] ?? ""));
-        const rawVerdict = String((raw["verdictSummary"] ?? ""));
-        const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
-        const runIdVal = String((raw["id"] ?? f));
-        const expOnDisk = existsSync(join(dir, `${runIdVal}.explorer.html`));
-        out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? (metrics["candidateCount"] ?? 0))), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? (metrics["closedObligations"] ?? 0))), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? (raw["finishedAt"] ?? ""))), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? (metrics["distinctPublishers"] ?? 0))), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : gateFailingList), "id": runIdVal, "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? (metrics["liveProbeCount"] ?? 0))), "branchDeleted": (raw["branchDeleted"] === true), "merged": (raw["merged"] === true), "mergedSha": ((typeof raw["mergedSha"]) === "string" ? (raw["mergedSha"] as string) : undefined), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? (scGates.length > 0 ? gatePassedCount : 0))), "phase": ((raw["merged"] === true) || (raw["phase"] === "merged") ? "merged" : ((typeof raw["phase"]) === "string" ? (((raw["phase"] as string)).startsWith("staged") ? "staged" : (raw["phase"] as string)) : (raw["ok"] === true ? "staged" : "failed"))), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": ((raw["repairAttempted"] === true) || (Number((raw["repairAttempts"] ?? 0)) > 0)), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? (scGates.length > 0 ? scGates.length : 12))), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
-      }
-    } catch (parseErr) {
-      undefined;
-    }
-  }
-  return out;
-};
-
-/** Reads persisted harvested leads from .cache/research-scout/latest-harvest.json written by bun run research-scout harvest. */
-export const readLatestScoutLeads = (repoRoot: string): readonly OpsScoutLeadItem[] => {
-  const harvestPath = join(repoRoot, ".cache/research-scout/latest-harvest.json");
-  if (!(existsSync(harvestPath))) {
-    return [];
-  }
-  const out = [] as OpsScoutLeadItem[];
-  try {
-    {
-      const parsed = JSON.parse(readFileSync(harvestPath, "utf8")) as { readonly leads?: readonly Record<string, unknown>[] };
-      for (const raw of parsed.leads ?? []) {
-        out.push({ "domain": String((raw["domain"] ?? "pl_compilers")), "id": String((raw["id"] ?? "lead")), "level": String((raw["level"] ?? "system")), "source": String((raw["channel"] ?? "scout")), "title": String((raw["title"] ?? "")), "url": String((raw["url"] ?? "")) });
-      }
-    }
-  } catch (scoutErr) {
-    undefined;
-  }
-  return out;
-};
-
-const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
-  const taxPath = join(repoRoot, "research/frontier/taxonomy.json");
-  const domains = [] as string[];
-  const levels = [] as string[];
-  const countsMap = new Map<string, number>();
-  if (existsSync(taxPath)) {
-    try {
-      {
-        const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
-        for (const form of tax) {
-          {
-            if (!(Array.isArray(form)) || (form[0] !== "fact")) {
-              continue;
-            }
-            for (const atom of form.slice(1)) {
-              {
-                if (!(Array.isArray(atom))) {
-                  continue;
-                }
-                const rel = atom[0];
-                if (rel === "research_domain") {
-                  {
-                    const d = String(atom[1]);
-                    if (!(domains.includes(d))) {
-                      domains.push(d);
-                    }
-                  }
-                }
-                if (rel === "abstraction_level") {
-                  {
-                    const lv = String(atom[1]);
-                    if (!(levels.includes(lv))) {
-                      levels.push(lv);
-                    }
-                  }
-                }
-                if (rel === "explored_run") {
-                  {
-                    const k = `${String(atom[2])}::${String(atom[3])}`;
-                    countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    } catch (taxErr) {
-      undefined;
-    }
-  }
-  const rows = [] as OpsFrontierMatrixRow[];
-  let coveredNiches: number = 0;
-  for (const d of domains) {
-    {
-      const counts = {  } as Record<string, number>;
-      let total: number = 0;
-      for (const lv of levels) {
-        {
-          const c = countsMap.get(`${d}::${lv}`) ?? 0;
-          counts[lv] = c;
-          total += c;
-          if (c > 0) {
-            coveredNiches += 1;
-          }
-        }
-      }
-      rows.push({ counts, "domain": d, total });
-    }
-  }
-  const totalNiches = domains.length * levels.length;
-  return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };
-};
-
-/** Reads research/inbox.json entries cleanly, returning an empty list when absent. */
-export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => {
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  if (!(existsSync(inboxPath))) {
-    return [];
-  }
-  try {
-    {
-      const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
-      const rawItems = parsed.items ?? [];
-      const out = [] as OpsInboxItem[];
-      let idx: number = 0;
-      for (const item of rawItems) {
-        {
-          idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
-        }
-      }
-      return out;
-    }
-  } catch (err) {
-    return [];
-  }
-};
 
 /** Clears the TTL + git-ref-invalidated Mission Control branch overview cache (used by tests and after explicit branch mutations). */
 export const clearOpsBranchCache = (): void => {
@@ -580,49 +273,6 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
   const summary = { researchBranchDetails, researchBranches, workerBranchDetails, workerBranches };
   BRANCH_OVERVIEW_CACHE.set(repoRoot, { "expiresAtMs": (nowMs + OPS_BRANCH_CACHE_TTL_MS), "refSig": stateSig, summary });
   return summary;
-};
-
-const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
-  const dateCompact = todayCompactUtc();
-  let dailyCapCents: number = 1200;
-  let weeklyCapCents: number = 10_000;
-  let spentTodayCents: number = 0;
-  let spentWeekCents: number = 0;
-  try {
-    {
-      const charter = loadResearchCharter(repoRoot);
-      dailyCapCents = charter.budget.dailyMaxCents;
-      weeklyCapCents = charter.budget.weeklyMaxCents;
-      const snap = readResearchLedgerSnapshot(defaultResearchLedgerPath(repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
-      spentTodayCents = snap.spentTodayCents;
-      spentWeekCents = snap.spentWeekCents;
-    }
-  } catch (budgetErr) {
-    undefined;
-  }
-  return { dailyCapCents, dateCompact, spentTodayCents, spentWeekCents, weeklyCapCents };
-};
-
-/** Reads the last maxLines lines from shared <git-common-dir>/lion-worker-runs/<sanitized-task>-e<epoch>.log (falling back to legacy .cache/worker-runs/) so Mission Control streams live logs across every linked git worktree. */
-export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: number, maxLines: number = 80, storePath: string | undefined = undefined): readonly string[] => {
-  const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
-  const slug = safeId.length > 0 ? safeId : "task";
-  const logFile = `${slug}-e${epoch}.log`;
-  const sharedLogPath = join(resolveSharedWorkerRunsDir(repoRoot, storePath), logFile);
-  const legacyLogPath = join(repoRoot, ".cache/worker-runs", logFile);
-  const logPath = existsSync(sharedLogPath) ? sharedLogPath : legacyLogPath;
-  if (!(existsSync(logPath))) {
-    return [];
-  }
-  try {
-    {
-      const lines = ((readFileSync(logPath, "utf8")).split("\n")).filter(((ln: string) => (ln.trim()).length > 0));
-      const lim = maxLines > 0 ? maxLines : 80;
-      return lines.length > lim ? lines.slice((lines.length - lim)) : lines;
-    }
-  } catch (tailErr) {
-    return [];
-  }
 };
 
 /** Collects a complete read-only Mission Control snapshot of Lion's work queue, active leases, scope locks, telemetry, friction events, worker runs, MAP-Elites frontier, research budget, inbox, roadmap, branches, and managed processes. */
