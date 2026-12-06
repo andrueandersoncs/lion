@@ -123,7 +123,7 @@
         ["define", "args", ["readArguments", "argv", "RUNNER_VALUE_OPTIONS"]],
         ["stmt", ["assertKnownFlags", ["quote", "research-runner"], "args", "RUNNER_KNOWN_FLAGS"]],
         ["define", "rawCmd", ["or", ["index", [".", "args", "rest"], 0], ["quote", "digest"]]],
-        ["if", ["and", ["!=", "rawCmd", ["quote", "plan"]], ["!=", "rawCmd", ["quote", "digest"]], ["!=", "rawCmd", ["quote", "execute"]], ["!=", "rawCmd", ["quote", "pull"]], ["!=", "rawCmd", ["quote", "yield"]], ["!=", "rawCmd", ["quote", "stage"]], ["!=", "rawCmd", ["quote", "ledger"]], ["!=", "rawCmd", ["quote", "record"]], ["!=", "rawCmd", ["quote", "roadmap"]], ["!=", "rawCmd", ["quote", "promote"]], ["!=", "rawCmd", ["quote", "quarantined-extract"]]], ["throw", ["new", "Error", ["template", ["quote", "Unknown research-runner command \""], "rawCmd", ["quote", "\". Expected: plan | digest | execute | pull | yield | stage | ledger | record | roadmap | promote | quarantined-extract"]]]]],
+        ["if", ["and", ["!=", "rawCmd", ["quote", "plan"]], ["!=", "rawCmd", ["quote", "digest"]], ["!=", "rawCmd", ["quote", "execute"]], ["!=", "rawCmd", ["quote", "pull"]], ["!=", "rawCmd", ["quote", "yield"]], ["!=", "rawCmd", ["quote", "stage"]], ["!=", "rawCmd", ["quote", "ledger"]], ["!=", "rawCmd", ["quote", "record"]], ["!=", "rawCmd", ["quote", "roadmap"]], ["!=", "rawCmd", ["quote", "promote"]], ["!=", "rawCmd", ["quote", "quarantined-extract"]]], ["throw", ["new", "Error", ["template", ["quote", "Unknown research-runner command \""], "rawCmd", ["quote", "\". Expected: execute | plan | digest | pull | yield | ledger | record | roadmap | promote | quarantined-extract"]]]]],
         ["define", "rawCadence", ["or", [".call", "args", "option", ["quote", "cadence"]], ["quote", "daily"]]],
         ["if", ["and", ["!=", "rawCadence", ["quote", "daily"]], ["!=", "rawCadence", ["quote", "weekly"]]], ["throw", ["new", "Error", ["template", ["quote", "Invalid --cadence \""], "rawCadence", ["quote", "\". Expected: daily | weekly"]]]]],
         ["define", "chOpt", [".call", "args", "option", ["quote", "channels"]]],
@@ -538,7 +538,7 @@
     {
       "name": "stageIsolatedResearchBranch",
       "export": true,
-      "doc": "Stages a research digest artifact inside an isolated research/auto/* worktree/branch (or dry-run plan) while mechanically refusing any auto-merge to main.",
+      "doc": "@deprecated Legacy digest-only branch staging helper kept for backward compatibility. Prefer `bun run research-runner execute [--no-auto-land]` (or `executeAutonomousResearchLead` with `autoLand: false`), which enforces all 12 quality gates and auto-lands passing runs onto `main`.",
       "params": [
         ["repoRoot", "string"],
         ["branchName", "string"],
@@ -1030,6 +1030,7 @@
           ["=", [".", "options", "command"], ["quote", "stage"]],
           [
             "block",
+            ["stmt", [".call", ["global", "console"], "warn", ["quote", "[deprecated] `research-runner stage` only writes a digest stub; prefer `bun run research-runner execute [--no-auto-land]`."]]],
             ["define", "first", ["index", [".", "result", "plannedRuns"], 0]],
             ["if", ["=", "first", ["undefined"]], ["throw", ["new", "Error", ["quote", "No planned deep-dive runs available to stage."]]]],
             ["define", "staged", ["stageIsolatedResearchBranch", "REPOSITORY", [".", "first", "branchName"], "digest", [".", "result", "charter"], [".", "options", "dryRun"]]],

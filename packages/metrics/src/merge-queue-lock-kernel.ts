@@ -14,11 +14,14 @@
  * - [prove] computeWriteLockWaitMs stays strictly within [25, 250] ms across negative, nominal, and saturating inputs (proved: true, proof/valid?: true)
  * - [prove] classifyMergeCommitFailure partitions single-item rejection vs multi-item batch bisection (proved: true, proof/valid?: true)
  * - [prove] isProdProjectDbWriteBlocked fails closed on writable test-runner writes to the live repo DB and never blocks read-only, isolated, override, or non-test callers (proved: true, proof/valid?: true)
+ * - [prove] decideSharedMergeLockWaitAction enforces strict fail-closed mutual exclusion on live fresh locks and reclaims dead or expired locks (proved: true, proof/valid?: true)
  */
 
 export type MergeCommitFailureAction = "reject_single" | "bisect_batch";
 
 export type MergeLockDecision = "acquire" | "reclaim_stale" | "skip_busy";
+
+export type SharedMergeLockWaitDecision = "acquire" | "reclaim_stale" | "wait" | "timeout_busy";
 
 export type StrandedTestingDecision = "requeue" | "mark_merged" | "mark_rejected";
 
@@ -50,6 +53,23 @@ export const decideMergeLockAction = (lockExists: boolean, ownerPidAlive: boolea
     return "reclaim_stale";
   }
   return "skip_busy";
+};
+
+/** Fail-closed mutual exclusion decision for callers waiting on the shared <storePath>.merge.lock (such as bun run merge-main coordinating with background merge-queue): acquires when free, reclaims when dead/expired, waits while within maxWaitMs, and fails closed with timeout_busy (NEVER proceeding concurrently while a live fresh holder owns the lock). */
+export const decideSharedMergeLockWaitAction = (lockExists: boolean, ownerPidAlive: boolean, lockAgeMs: number, staleThresholdMs: number, waitedMs: number, maxWaitMs: number): SharedMergeLockWaitDecision => {
+  if (!(lockExists)) {
+    return "acquire";
+  }
+  if (!(ownerPidAlive)) {
+    return "reclaim_stale";
+  }
+  if ((staleThresholdMs > 0) && (lockAgeMs >= staleThresholdMs)) {
+    return "reclaim_stale";
+  }
+  if (waitedMs >= maxWaitMs) {
+    return "timeout_busy";
+  }
+  return "wait";
 };
 
 /** Classifies a stranded [testing] merge-queue row once the advisory lock is held: missing branch -> mark_rejected, 0 commits ahead -> mark_merged, >0 commits ahead -> requeue. */
