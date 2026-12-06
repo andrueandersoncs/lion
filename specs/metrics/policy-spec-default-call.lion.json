@@ -111,18 +111,25 @@
                 ["value/array?", "entry"],
                 ["value/equals?", [".", "entry", "length"], 3],
                 ["value/string?", ["index", "entry", 0]],
-                ["!=", ["index", "entry", 0], ["quote", "destr"]],
-                ["value/string?", ["index", "entry", 2]],
-                [".call", "CALL_LIKE_DEFAULT_RE", "test", ["as", ["index", "entry", 2], "string"]]
+                ["!=", ["index", "entry", 0], ["quote", "destr"]]
               ],
               [
-                "array/push!",
-                "findings",
-                {
-                  "at": ["template", "pointer", ["quote", "/"], "i"],
-                  "defaultExpr": ["as", ["index", "entry", 2], "string"],
-                  "paramName": ["as", ["index", "entry", 0], "string"]
-                }
+                "if",
+                [
+                  "and",
+                  ["value/string?", ["index", "entry", 2]],
+                  [".call", "CALL_LIKE_DEFAULT_RE", "test", ["as", ["index", "entry", 2], "string"]]
+                ],
+                [
+                  "array/push!",
+                  "findings",
+                  {
+                    "at": ["template", "pointer", ["quote", "/"], "i"],
+                    "defaultExpr": ["as", ["index", "entry", 2], "string"],
+                    "paramName": ["as", ["index", "entry", 0], "string"]
+                  }
+                ],
+                ["scanSpecNode", ["index", "entry", 2], ["template", "pointer", ["quote", "/"], "i", ["quote", "/2"]], "findings"]
               ]
             ]
           ]
@@ -159,7 +166,18 @@
               ],
               ["number/greaterThanOrEqualTo", [".", "node", "length"], 3]
             ],
-            ["checkParamList", ["index", "node", 1], ["template", "pointer", ["quote", "/1"]], "findings"]
+            [
+              "begin",
+              ["checkParamList", ["index", "node", 1], ["template", "pointer", ["quote", "/1"]], "findings"],
+              [
+                "for-range",
+                "i",
+                2,
+                [".", "node", "length"],
+                ["scanSpecNode", ["index", "node", "i"], ["template", "pointer", ["quote", "/"], "i"], "findings"]
+              ],
+              ["return"]
+            ]
           ],
           [
             "for-range",
@@ -185,7 +203,7 @@
     {
       "name": "findSpecStringifiedDefaultCalls",
       "export": true,
-      "doc": "Scans a parsed Lion spec JSON object for bare stringified call defaults like \"currentDayKey()\" in function, method, or lambda parameter tuples.",
+      "doc": "Scans a parsed Lion spec JSON object for bare stringified call defaults like \"currentDayKey()\" in function, method, or lambda parameter tuples across functions, classes (fields and methods), constants, and top-level statements.",
       "params": [["spec", "unknown"]],
       "returns": "readonly SpecDefaultCallFinding[]",
       "runtimeOnly": true,
@@ -238,6 +256,35 @@
                 [
                   "begin",
                   ["define", "clsRec", ["as", "cls", "Record<string, unknown>"]],
+                  ["define", "fields", [".", "clsRec", "fields"]],
+                  [
+                    "if",
+                    ["value/array?", "fields"],
+                    [
+                      "for-range",
+                      "fi",
+                      0,
+                      [".", "fields", "length"],
+                      [
+                        "begin",
+                        ["define", "f", ["index", "fields", "fi"]],
+                        [
+                          "if",
+                          ["and", ["value/object?", "f"], ["not", ["value/null?", "f"]]],
+                          [
+                            "begin",
+                            ["define", "fRec", ["as", "f", "Record<string, unknown>"]],
+                            ["define", "fLabel", ["cond", [["value/string?", [".", "fRec", "name"]], ["as", [".", "fRec", "name"], "string"]], ["else", ["template", ["quote", "#"], "fi"]]]],
+                            [
+                              "if",
+                              ["object/has?", "fRec", ["quote", "init"]],
+                              ["scanSpecNode", [".", "fRec", "init"], ["template", ["quote", "classes/"], "ci", ["quote", "/fields/"], "fLabel", ["quote", "/init"]], "findings"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
                   ["define", "methods", [".", "clsRec", "methods"]],
                   [
                     "if",
@@ -292,6 +339,18 @@
                 ]
               ]
             ]
+          ]
+        ],
+        ["define", "stmts", [".", "rec", "statements"]],
+        [
+          "if",
+          ["value/array?", "stmts"],
+          [
+            "for-range",
+            "si",
+            0,
+            [".", "stmts", "length"],
+            ["scanSpecNode", ["index", "stmts", "si"], ["template", ["quote", "statements/"], "si"], "findings"]
           ]
         ],
         ["return", [".call", "findings", "sort", ["lambda", ["a", "b"], [".call", [".", "a", "at"], "localeCompare", [".", "b", "at"]]]]]
