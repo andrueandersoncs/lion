@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 607 questions have been decided, 363 records explain them, and of what the records assert, 1887 hold when Lion is run, 0 are broken, 781 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 608 questions have been decided, 364 records explain them, and of what the records assert, 1889 hold when Lion is run, 0 are broken, 782 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -612,6 +612,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
+| 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15303,6 +15304,36 @@ Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-
 - Holds when Lion is run: `mirrors-verified-kernel-and-tla` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="research-promote-all-stage1-filter-design"></a>
+
+## research-promote-all-stage1-filter-design
+
+Now: `verified-kernel-shouldSelectRoadmapCandidate`.
+
+- 2026-12-05 `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate` over `inline-runtime-only-selection-guard`: "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate." (`research-promote-all-stage1-filter.json`)
+
+<a id="research-promote-all-stage1-filter"></a>
+
+### Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel
+
+Recorded 2026-12-05 in `history/notes/research-promote-all-stage1-filter.json`.
+
+**Context.** Running `bun run research-runner promote --run ibelick-skills --all-stage1` enqueued Stage-2 `local-session-reel-visual-recap` (as dependency-blocked) alongside the 5 Stage-1 candidates because `promoteRoadmapCandidatesToQueue` checked `options.runId === undefined && wantCandidates.length === 0` inside the `stage1Only` branch.
+
+**Decision.** Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate. Wire specs/metrics/research-promote.lion.json to it and add property-based tests in packages/metrics/src/tests/research-promote.test.ts.
+
+**Consequences.** Eliminates shadowed CLI filter predicates in roadmap promotion by proving the 5-boolean/stage selection truth table directly inside specs/metrics/research-promote-kernel.lion.json (5 kernel-checked theorems) and covering both unit and multi-stage SQLite WAL promotion with property tests.
+
+**Alternatives considered.**
+
+- Patch the imperative if-condition inline inside runtimeOnly promoteRoadmapCandidatesToQueue. Leaves selection semantics unverified outside the Lion kernel and susceptible to future shadowed-predicate regressions when combining --run, --candidate, and --all-stage1.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: rule `research-promote-all-stage1-conjunctive-filter-rule` holds. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: `research-promote-all-stage1-conjunctive-filter` is `supported`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 
