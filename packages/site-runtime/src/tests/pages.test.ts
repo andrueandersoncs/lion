@@ -16,6 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { slugifyHeading } from "@lionlang/ui/html";
 import { Arbitrary, Effect, Schema } from "effect";
 import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
@@ -50,6 +51,7 @@ import {
 
 const OPTIONS = { arbitrary: { runs: 300 } };
 const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>/;
+const SPEC_IDENT_RE = /[A-Za-z_][A-Za-z0-9_]*/g;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -549,7 +551,21 @@ describe("blog renderer", () => {
       ),
       "utf8"
     )
-  ) as { readonly types?: { readonly BlogBlock?: string } };
+  ) as {
+    readonly constants?: readonly {
+      readonly export?: boolean;
+      readonly name: string;
+      readonly value?: unknown;
+    }[];
+    readonly functions?: readonly unknown[];
+    readonly imports?: readonly {
+      readonly from: string;
+      readonly names?: readonly string[];
+      readonly typeNames?: readonly string[];
+    }[];
+    readonly interfaces?: Readonly<Record<string, string>>;
+    readonly types?: { readonly BlogBlock?: string };
+  };
   const retiredOrUnknownKindArb = Arbitrary.map(
     Arbitrary.all([
       Arbitrary.schema(Schema.Literals(["html", "raw", "iframe", "script"])),
@@ -600,6 +616,63 @@ describe("blog renderer", () => {
       expect(postHtml).toContain("Verified structured content");
       expect(postHtml).not.toContain(htmlPayload);
       expect(postHtml).not.toMatch(INLINE_SCRIPT_RE);
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const declaredBlogSymbols = [
+    ...(renderBlogSpec.imports ?? []).flatMap((imp) => [
+      ...(imp.names ?? []),
+      ...(imp.typeNames ?? []),
+    ]),
+    ...(renderBlogSpec.constants ?? [])
+      .filter((c) => !c.export)
+      .map((c) => c.name),
+  ];
+  const referencedBlogIdentifiers = new Set(
+    JSON.stringify({
+      constants: (renderBlogSpec.constants ?? []).map((c) => c.value),
+      functions: renderBlogSpec.functions ?? [],
+      interfaces: renderBlogSpec.interfaces ?? {},
+      types: renderBlogSpec.types ?? {},
+    }).match(SPEC_IDENT_RE) ?? []
+  );
+  const headingTextArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(
+        Schema.Literals([
+          "Verified Extraction",
+          "TLA+ & SMT Proofs",
+          "Benchmarks: 2026-12",
+          "UI/HTML — DOM-Free",
+        ])
+      ),
+      int(0, 99),
+    ]),
+    ([prefix, n]) => `${prefix} ${n}`
+  );
+  const headingLevelArb = Arbitrary.schema(Schema.Literals([2, 3]));
+
+  it.prop(
+    "keeps every import and private constant in render-blog spec referenced and delegates heading slugs to slugifyHeading",
+    {
+      headingLevel: headingLevelArb,
+      headingText: headingTextArb,
+      symbolIndex: int(0, Math.max(0, declaredBlogSymbols.length - 1)),
+    },
+    ({ headingLevel, headingText, symbolIndex }) => {
+      expect(declaredBlogSymbols.length).toBeGreaterThan(0);
+      const symbol = declaredBlogSymbols[symbolIndex];
+      expect(symbol).toBeDefined();
+      expect(referencedBlogIdentifiers.has(symbol ?? "")).toBe(true);
+
+      const html = renderBlogBlockHtml({
+        kind: "heading",
+        level: headingLevel,
+        text: headingText,
+      });
+      const expectedSlug = slugifyHeading(headingText);
+      expect(html).toContain(`<h${headingLevel} id="${expectedSlug}">`);
     },
     { arbitrary: { runs: 60 } }
   );
