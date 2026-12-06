@@ -6,8 +6,9 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { writeHistoryFileAtomic } from "./cache.ts";
 import { ownEnvironment, readHistory, WORKING_TREE } from "./git.ts";
 import { claimsOf, claimSource, DOCS, type Notes, notesText, programOf, readEntries, readSources, type Sources } from "./record.ts";
 
@@ -62,7 +63,7 @@ export const writeCommitSources = (repository: string, folder: string = RESEARCH
       const outPath = join(sources, `${sourceId(commit.hash)}.txt`);
       if (!(existsSync(outPath))) {
         {
-          writeFileSync(outPath, commitText(repository, commit.hash));
+          writeHistoryFileAtomic(outPath, commitText(repository, commit.hash));
         }
       }
     }
@@ -77,7 +78,7 @@ export const writeCommitSources = (repository: string, folder: string = RESEARCH
             {
               if (claim.source === claimSource(claim.id)) {
                 {
-                  writeFileSync(join(sources, `${claim.source}.txt`), text);
+                  writeHistoryFileAtomic(join(sources, `${claim.source}.txt`), text);
                 }
               }
             }
@@ -88,11 +89,11 @@ export const writeCommitSources = (repository: string, folder: string = RESEARCH
   }
   for (const doc of DOCS) {
     {
-      writeFileSync(join(sources, `${doc.id}.txt`), readFileSync(join(repository, doc.path), "utf8"));
+      writeHistoryFileAtomic(join(sources, `${doc.id}.txt`), readFileSync(join(repository, doc.path), "utf8"));
     }
   }
   mkdirSync(join(repository, folder, "steps"), { "recursive": true });
-  writeFileSync(join(repository, folder, "steps", "03-record.json"), `${JSON.stringify(programOf(readSources(repository, undefined, undefined, keep), "record"))}\n`);
+  writeHistoryFileAtomic(join(repository, folder, "steps", "03-record.json"), `${JSON.stringify(programOf(readSources(repository, undefined, undefined, keep), "record"))}\n`);
   return commits.length;
 };
 
