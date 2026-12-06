@@ -61,6 +61,7 @@
     {
       "from": "./project-db-collectors.ts",
       "names": [
+        "assertSafeProjectDbWritePath",
         "resolveSharedProjectDbPath"
       ]
     },
@@ -560,6 +561,12 @@
           ]
         ],
         [
+          "assertSafeProjectDbWritePath",
+          "storePath",
+          "readOnly",
+          "repoRoot"
+        ],
+        [
           "mkdirSync",
           [
             "dirname",
@@ -840,6 +847,12 @@
             "repoRoot",
             "overrideStorePath"
           ]
+        ],
+        [
+          "assertSafeProjectDbWritePath",
+          "storeKey",
+          false,
+          "repoRoot"
         ],
         [
           "define",
@@ -1166,6 +1179,12 @@
             "repoRoot",
             "overrideStorePath"
           ]
+        ],
+        [
+          "assertSafeProjectDbWritePath",
+          "targetPath",
+          false,
+          "repoRoot"
         ],
         [
           "define",

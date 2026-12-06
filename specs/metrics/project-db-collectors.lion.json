@@ -45,6 +45,7 @@
     {
       "from": "./merge-queue-lock-kernel.ts",
       "names": [
+        "isProdProjectDbWriteBlocked",
         "shouldUseEnvProjectDb"
       ]
     },
@@ -4917,6 +4918,81 @@
             [
               "quote",
               "lion-project.sqlite"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isTestRunnerEnvironment",
+      "doc": "Returns true iff process environment indicates an active test runner (VITEST, BUN_TEST, or NODE_ENV=test).",
+      "export": true,
+      "params": [
+        [
+          "env",
+          "Readonly<Record<string, string | undefined>>",
+          [".", ["global", "process"], "env"]
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "vitestVal", [".call", [".call", ["??", ["index", "env", ["quote", "VITEST"]], ["quote", ""]], "trim"], "toLowerCase"]],
+        ["if", ["and", ["number/greaterThan", [".", "vitestVal", "length"], 0], ["!=", "vitestVal", ["quote", "0"]], ["!=", "vitestVal", ["quote", "false"]]], ["return", true]],
+        ["define", "bunTestVal", [".call", [".call", ["??", ["index", "env", ["quote", "BUN_TEST"]], ["quote", ""]], "trim"], "toLowerCase"]],
+        ["if", ["or", ["=", "bunTestVal", ["quote", "1"]], ["=", "bunTestVal", ["quote", "true"]]], ["return", true]],
+        ["define", "nodeEnv", [".call", [".call", ["??", ["index", "env", ["quote", "NODE_ENV"]], ["quote", ""]], "trim"], "toLowerCase"]],
+        ["return", ["=", "nodeEnv", ["quote", "test"]]]
+      ]
+    },
+    {
+      "name": "resolveLiveRepoProjectDbPath",
+      "doc": "Resolves the canonical path of the live repository's shared <git-common-dir>/lion-project.sqlite store (used to fail-close accidental test writes).",
+      "export": true,
+      "params": [],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hostCommonDir", ["resolveGitCommonDirSafe", "REPOSITORY"]],
+        ["if", ["number/greaterThan", [".", "hostCommonDir", "length"], 0], ["return", ["canonicalPathSafe", ["join", "hostCommonDir", ["quote", "lion-project.sqlite"]]]]],
+        ["return", ["canonicalPathSafe", ["join", "REPOSITORY", ["quote", "out"], ["quote", "lion-project.sqlite"]]]]
+      ]
+    },
+    {
+      "name": "assertSafeProjectDbWritePath",
+      "doc": "Fail-closed guard throwing when a test runner attempts a writable open/lock/commit targeting the live repository's shared lion-project.sqlite without explicit LION_ALLOW_PROD_DB_IN_TESTS=1 opt-in.",
+      "export": true,
+      "params": [
+        ["storePath", "string"],
+        ["readOnly", "boolean", false],
+        ["repoRoot", "string", "REPOSITORY"],
+        ["env", "Readonly<Record<string, string | undefined>>", [".", ["global", "process"], "env"]]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inTest", ["isTestRunnerEnvironment", "env"]],
+        ["if", ["or", ["not", "inTest"], "readOnly"], ["return"]],
+        ["define", "allowOverride", ["=", [".call", ["??", ["index", "env", ["quote", "LION_ALLOW_PROD_DB_IN_TESTS"]], ["quote", ""]], "trim"], ["quote", "1"]]],
+        ["define", "prodPath", ["resolveLiveRepoProjectDbPath"]],
+        ["define", "candPath", ["canonicalPathSafe", ["resolve", "repoRoot", "storePath"]]],
+        [
+          "if",
+          ["isProdProjectDbWriteBlocked", "inTest", "readOnly", "allowOverride", ["and", ["number/greaterThan", [".", "prodPath", "length"], 0], ["=", "candPath", "prodPath"]]],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                ["quote", "Refusing writable Project DB access to live repository store ("],
+                "storePath",
+                ["quote", ") inside a test runner. Pass an isolated temp storePath (e.g. join(tmpDir, \"lion-project.sqlite\")), open with { readOnly: true }, or set LION_ALLOW_PROD_DB_IN_TESTS=1."]
+              ]
             ]
           ]
         ]

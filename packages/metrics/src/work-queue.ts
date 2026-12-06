@@ -824,6 +824,42 @@ export const requeueMergeItem = async (session: LionRuntimeSession, req: WorkMer
   return { "epoch": nextEp, "id": finalId, "revision": rev };
 };
 
+/** Atomically retracts work/merge_rejection rows whose branch has no active rejected work/merge_item row so stale diagnostics never linger after merges, reconciles, or dismissals. */
+export const pruneOrphanMergeRejections = async (session: LionRuntimeSession): Promise<{ readonly pruned: readonly string[]; readonly revision: number }> => {
+  if (!(session.database.relations.has("work/merge_rejection"))) {
+    return { "pruned": [], "revision": session.revision };
+  }
+  const rejs = await queryRows(session, ["query", ["work/merge_rejection", "?branch", "?iid", "?ep", "?rsn", "?cf", "?ts"]]);
+  if (rejs.length === 0) {
+    return { "pruned": [], "revision": session.revision };
+  }
+  const items = await queryRows(session, ["query", ["work/merge_item", "?_id", "?branch", "?_b", "?_h", "?_e", "?status"]]);
+  const rejectedBranches = new Set<string>();
+  for (const it of items) {
+    if (String((it["status"] ?? "")) === "rejected") {
+      rejectedBranches.add(String((it["branch"] ?? "")));
+    }
+  }
+  const forms = [] as unknown[];
+  const pruned = [] as string[];
+  for (const rj of rejs) {
+    {
+      const br = String((rj["branch"] ?? ""));
+      if (!(rejectedBranches.has(br))) {
+        {
+          forms.push(["retract", ["work/merge_rejection", qStr(br), qStr(String((rj["iid"] ?? ""))), Number((rj["ep"] ?? 1)), qStr(String((rj["rsn"] ?? ""))), qStr(String((rj["cf"] ?? ""))), Number((rj["ts"] ?? 0))]]);
+          pruned.push(br);
+        }
+      }
+    }
+  }
+  if (forms.length === 0) {
+    return { "pruned": [], "revision": session.revision };
+  }
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return { pruned, "revision": Number((res.revision ?? session.revision)) };
+};
+
 /** Records a live worker process heartbeat (agentId, taskId, epoch, pid, branch, phase, updatedAtMs) in the shared SQLite Project DB. */
 export const recordWorkerHeartbeat = async (session: LionRuntimeSession, hb: WorkWorkerHeartbeatInput): Promise<number> => {
   const res = await Effect.runPromise(session.commit(["fact", ["work/worker_heartbeat", qStr(hb.agentId), qStr(hb.taskId), hb.epoch, hb.pid, qStr(hb.branch), qStr(hb.phase), (hb.updatedAtMs ?? Date.now())]]));

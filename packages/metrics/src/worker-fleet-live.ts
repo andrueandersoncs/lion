@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
-import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { createYardstickRegistry, recordTrueEvalAndRecheckDrift, registerTargetYardstick, type YardstickTargetSpec } from "./yardstick-codiscovery.ts";
 
 export interface ProcEvalCategoryYardstickConfig {
@@ -67,6 +67,7 @@ export const recordLiveFleetWaveSnapshot = (repoRoot: string, wave: number, tota
   const workers = summariesFromWorkerOutcomes(outcomes);
   const plan = planBottomUpFleetRound(workers, { "maxSpendUsdPerWorker": (overrides.maxSpendUsdPerWorker ?? 50), "maxStallRounds": (overrides.maxStallRounds ?? 3), "maxWorkersPerTarget": (overrides.maxWorkersPerTarget ?? 1), "totalComputeSlots": (overrides.totalComputeSlots ?? totalComputeSlots) });
   const snapshot = { "activeCount": plan.activeWorkerIds.length, "combineReadyCount": plan.combineCandidates.length, "deduplicatedCount": plan.deduplicatedWorkerIds.length, plan, "terminatedCount": plan.terminatedWorkerIds.length, "totalComputeSlots": Math.max(0, Math.floor(totalComputeSlots)), "transferCount": plan.transfers.length, "updatedAt": (new Date()).toISOString(), wave, workers };
+  assertSafeProjectDbWritePath(resolveSharedProjectDbPath(repoRoot, storePath), false, repoRoot);
   try {
     {
       const outPath = resolveLiveFleetStatePath(repoRoot, storePath);

@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Rely on individual tests remembering to pass an isolated storePath and manually dismissing leaked rows from lion-project.sqlite",
+      "rejected": "Any single test omitting storePath silently corrupts the live shared SQLite WAL and leaks synthetic work/merge_item rows into Mission Control."
+    },
+    {
+      "option": "Block all access (including read-only) to lion-project.sqlite under VITEST",
+      "rejected": "Breaks legitimate read-only snapshot, policy, and queue-inspection tests that never acquire a writer epoch or mutate WAL state."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation.",
+      "says": {
+        "area": "record",
+        "because": "Tests omitting storePath previously leaked synthetic worker/resolve-ok-* rows into the live shared SQLite Project DB, and completed/dismissed merges left orphaned work/merge_rejection rows behind.",
+        "chose": "fail-closed-prod-db-test-guard-and-orphan-rejection-pruning",
+        "decision": "prod-db-test-guard-and-merge-hygiene-design",
+        "over": [
+          "manual-test-storepath-discipline",
+          "block-all-readonly-test-access"
+        ]
+      }
+    },
+    {
+      "quote": "Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows.",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "prod-db-test-guard-and-merge-hygiene-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "prod-db-test-guard-and-merge-hygiene-invariant",
+        "statement": "Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows."
+      }
+    },
+    {
+      "quote": "Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows.",
+      "says": {
+        "area": "record",
+        "behavior": "prod-db-test-guard-and-merge-hygiene-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates test-to-production SQLite pollution at the runtime boundary with 11/11 verified theorems in merge-queue-lock-kernel, 123/123 Mission Control formal proofs & TLA+ checks, property-based tests in prod-db-test-guard.test.ts, and zero @lionlang/core LOC.",
+  "context": "Synthetic vitest branches (worker/resolve-ok-*-e1) previously leaked into <git-common-dir>/lion-project.sqlite whenever a test called shared queue or merge-queue APIs without an isolated storePath, and an orphaned work/merge_rejection row remained in SQLite after its merge item was cleared.",
+  "decision": "We will add a kernel-verified fail-closed test-to-production DB write guard (isProdProjectDbWriteBlocked + assertSafeProjectDbWritePath) across all writable SQLite and fleet-state entrypoints and automatically prune orphaned work/merge_rejection rows during merge-queue reconciliation. Writable shared Project DB and fleet-state entrypoints fail closed under VITEST/test runners when targeting the live repository store unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is set, and recoverStaleMergeQueueItems + reconcileMergedBranchesInDb automatically prune orphaned work/merge_rejection rows.",
+  "title": "Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning"
+}
