@@ -52,6 +52,18 @@ docs-model/repo/*.json merge=lion-generated
 docs-model/pages/**/*.json merge=lion-generated
 packages/*/package.json merge=lion-generated
 
+# Universal structural 3-way AST semantic merge for all Lion specs, formal/TLA+
+# models, modular proof shards, and handwritten JSON registries (commutative
+# disjoint additions; fail-closed on divergent same-key edits; deterministic
+# generated JSON artifacts stay on the sentinel regen path and JSONC tsconfigs
+# keep standard 3-way text merge).
+*.lion.json merge=lion-generated
+*.json merge=lion-generated
+tsconfig.json !merge
+**/tsconfig.json !merge
+tsconfig.*.json !merge
+**/tsconfig.*.json !merge
+
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
@@ -526,6 +538,7 @@ packages/metrics/src/salesworlds-kernel.ts merge=lion-generated
 packages/metrics/src/salesworlds.ts merge=lion-generated
 packages/metrics/src/scenario-qa.ts merge=lion-generated
 packages/metrics/src/semantic-merge-engines.ts merge=lion-generated
+packages/metrics/src/shared-merge-lock.ts merge=lion-generated
 packages/metrics/src/skill-eval.ts merge=lion-generated
 packages/metrics/src/spec-dsl-hints.ts merge=lion-generated
 packages/metrics/src/spec-expr-refs.ts merge=lion-generated
@@ -543,6 +556,8 @@ packages/metrics/src/telemetry.ts merge=lion-generated
 packages/metrics/src/timeout.ts merge=lion-generated
 packages/metrics/src/tsdown-asset-exports-kernel.ts merge=lion-generated
 packages/metrics/src/turbo-test-deps-kernel.ts merge=lion-generated
+packages/metrics/src/universal-json-merge-kernel.ts merge=lion-generated
+packages/metrics/src/universal-json-merge.ts merge=lion-generated
 packages/metrics/src/variants.ts merge=lion-generated
 packages/metrics/src/vitest-failures.ts merge=lion-generated
 packages/metrics/src/vocabulary-kernel.ts merge=lion-generated

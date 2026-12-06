@@ -7,7 +7,7 @@
 
 import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, parseCookieValue } from "../../cli/src/admission.ts";
@@ -151,34 +151,49 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 export const createDefaultOpsUiState = (): OpsUiState =>
   ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
-/** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
+/** Discovers Mission Control's root formal-spec.lion.json, tla-model.lion.json, and all modular proof shards under packages/metrics/ops/proofs/*.lion.json in deterministic sorted order so new proofs avoid append-only monolith contention. */
+export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly string[] => {
+  const paths = [resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json"), resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json")];
+  const proofsDir = resolveLionProgramPath(repoRoot, "packages/metrics/ops/proofs");
+  if (existsSync(proofsDir)) {
+    const shards = ((readdirSync(proofsDir)).filter(((entry: string) => entry.endsWith(".lion.json")))).sort();
+    for (const shard of shards) {
+      paths.push(join(proofsDir, shard));
+    }
+  }
+  return paths;
+};
+
+const buildOpsProofCacheKey = (proofPaths: readonly string[]): string =>
+  (proofPaths.map(((p: string) => `${p}|${existsSync(p) ? (statSync(p)).mtimeMs : 0}`))).join("|");
+
+/** Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
-  const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
-  const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
-  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
-  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
+  const proofPaths = discoverOpsProofPaths(repoRoot);
+  const cacheKey = buildOpsProofCacheKey(proofPaths);
   const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
   if (cached !== undefined) {
     return cached;
   }
-  const formalProg = JSON.parse(readFileSync(fPath, "utf8"));
-  const tlaProg = JSON.parse(readFileSync(tPath, "utf8"));
-  const formalRes = Effect.runSync(run(formalProg, stdlib)) as readonly OpsProofCheckResult[];
-  const tlaRes = Effect.runSync(run(tlaProg, stdlib)) as readonly OpsProofCheckResult[];
-  const combined = formalRes.concat(tlaRes);
+  const combined = [] as OpsProofCheckResult[];
+  for (const proofPath of proofPaths) {
+    {
+      const prog = JSON.parse(readFileSync(proofPath, "utf8"));
+      const res = Effect.runSync(run(prog, stdlib)) as readonly OpsProofCheckResult[];
+      for (const item of res) {
+        combined.push(item);
+      }
+    }
+  }
   CACHED_PROOF_RESULTS.clear();
   CACHED_PROOF_RESULTS.set(cacheKey, combined);
   return combined;
 };
 
-/** Non-blocking async variant of runOpsFormalVerification running formal-spec.lion.json and tla-model.lion.json in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models. */
+/** Non-blocking async variant of runOpsFormalVerification running root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models. */
 export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
-  const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
-  const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
-  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
-  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
+  const proofPaths = discoverOpsProofPaths(repoRoot);
+  const cacheKey = buildOpsProofCacheKey(proofPaths);
   const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
   if (cached !== undefined) {
     return cached;

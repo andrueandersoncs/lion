@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 643 questions have been decided, 399 records explain them, and of what the records assert, 2059 hold when Lion is run, 0 are broken, 818 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 644 questions have been decided, 400 records explain them, and of what the records assert, 2064 hold when Lion is run, 0 are broken, 819 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -645,6 +645,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
 | 2026-12-06 | [`agent-cross-session-coordination-design`](#agent-cross-session-coordination-design) | `hook-enforced-cross-agent-coordination` | [Automatic hook-enforced cross-agent coordination, presence, and edit locks](#agent-cross-session-coordination) |
+| 2026-12-06 | [`structural-json-merge-and-lock-sync-design`](#structural-json-merge-and-lock-sync-design) | `universal-lion-json-merge-and-lock-sync` | [Universal structural Lion/JSON 3-way merge, modular ops proof shards, shared merge-main lock coordination, and AGENTS.md structural-solutions mandate](#structural-json-merge-and-lock-sync) |
 | 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
 | 2026-12-06 | [`ops-control-plane-ceiling-split-design`](#ops-control-plane-ceiling-split-design) | `split-ops-control-plane-tests-below-850` | [Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines](#ops-control-plane-ceiling-split) |
 | 2026-12-06 | [`agent-trace-memory-stage8-design`](#agent-trace-memory-stage8-design) | `stage8-spec-guard-parallel-tools-and-live-ops-eval-loop` | [Stage 8: Unresolved-constant spec guard, ceiling relief, verified parallel read tool batching, default --runner lion dogfooding, and live Mission Control jaz-eval staging](#agent-trace-memory-stage8) |
@@ -16454,6 +16455,41 @@ Recorded 2026-12-06 in `history/notes/agent-cross-session-coordination.json`.
 - Stated, not checked by running Lion: decided `agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination`. "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`"
 - Holds when Lion is run: rule `agent-cross-session-coordination-invariant` holds. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
 - Holds when Lion is run: `agent-cross-session-coordination-ready` is `supported`. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
+
+<a id="structural-json-merge-and-lock-sync-design"></a>
+
+## structural-json-merge-and-lock-sync-design
+
+Now: `universal-lion-json-merge-and-lock-sync`.
+
+- 2026-12-06 `structural-json-merge-and-lock-sync-design`: `universal-lion-json-merge-and-lock-sync` over `per-file-proof-merge-whack-a-mole`, `uncoordinated-merge-main`: "Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json" (`structural-json-merge-and-lock-sync.json`)
+
+<a id="structural-json-merge-and-lock-sync"></a>
+
+### Universal structural Lion/JSON 3-way merge, modular ops proof shards, shared merge-main lock coordination, and AGENTS.md structural-solutions mandate
+
+Recorded 2026-12-06 in `history/notes/structural-json-merge-and-lock-sync.json`.
+
+**Context.** Ad-hoc per-filename merge rules in SEMANTIC_MERGE_RULES created whack-a-mole conflicts on specs/*.lion.json, formal-spec.lion.json, tla-model.lion.json, and high-contention JSON registries; manual bun run merge-main was uncoordinated with background Mission Control merge-queue sweeps holding <storePath>.merge.lock; and legacy research-runner stage wording remained after auto-integrated research branches landed.
+
+**Decision.** Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json, auto-discover sharded ops proof files under packages/metrics/ops/proofs/, coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue), retire legacy stage wording, and strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions.
+
+**Consequences.** Eliminates structured JSON/.lion.json merge conflicts repo-wide with one verified commutative AST engine, prevents ops proof monolith contention via packages/metrics/ops/proofs/*.lion.json sharding, prevents live merge-queue vs merge-main races via shared .merge.lock acquisition, aligns research-runner docs with auto-landing, and permanently encodes structural class-eliminating engineering in AGENTS.md with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Add a per-filename merge rule solely for formal-spec.lion.json and tla-model.lion.json. Plays whack-a-mole on individual files instead of eliminating the entire structured Lion/JSON merge-conflict class repo-wide.
+- Leave merge-main uncoordinated with the shared merge-queue PID lock. Allows 24/7 Mission Control merge-queue sweeps to race and lap manual merge-main landings mid-validation.
+- Delete stageIsolatedResearchBranch immediately. Breaks backward compatibility with existing stage2 property tests; instead deprecate it clearly and retire legacy stage wording from CLI docs and guidelines.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `structural-json-merge-and-lock-sync-design`: `universal-lion-json-merge-and-lock-sync`. "Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json"
+- Holds when Lion is run: rule `structural-json-merge-and-lock-sync-invariant` holds. "auto-discover sharded ops proof files under packages/metrics/ops/proofs/, coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue), retire legacy stage wording, and strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions"
+- Holds when Lion is run: `agents-structural-solutions-rule` is `supported`. "strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions"
+- Holds when Lion is run: `universal-lion-json-merge-and-proof-shards` is `supported`. "registered once for *.lion.json and non-generated *.json, auto-discover sharded ops proof files under packages/metrics/ops/proofs/"
+- Holds when Lion is run: `merge-main-shared-lock-coordination` is `supported`. "coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue)"
+- Holds when Lion is run: `retire-legacy-stage-wording` is `supported`. "retire legacy stage wording"
 
 <a id="unify-spec-expr-ref-walker-design"></a>
 

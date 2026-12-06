@@ -9,8 +9,11 @@
  *                                     generated outputs before committing with full
  *                                     hooks, and ff-only main (bounded auto-retry on
  *                                     transient ff races)
- *   bun run merge-main --wait [sec]   Wait up to `sec` (default 120) if `main` has
- *                                     a transient MERGE_HEAD / index.lock blocker
+ *   bun run merge-main --wait [sec]   Wait up to `sec` (default 120) if `main` or
+ *                                     the shared merge-queue `.merge.lock` is busy
+ *   bun run merge-main --via-merge-queue
+ *                                     Delegate branch landing to `bun run merge-queue`
+ *                                     with `--auto-resolve-conflicts` and sync worktree
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -52,6 +55,12 @@ import {
   generatedPathsOf,
   resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
+import {
+  acquireSharedMergeLockBlocking,
+  DEFAULT_SHARED_MERGE_LOCK_WAIT_MS,
+  inspectSharedMergeLock,
+  resolveSharedMergeLockPath,
+} from "./src/shared-merge-lock.ts";
 import { REPOSITORY } from "./src/sources.ts";
 import {
   buildSpecTargetManifest,
@@ -651,12 +660,87 @@ const reportOrTraceUnmappedTests = (
   }
 };
 
+const runViaMergeQueue = (branch: string): boolean => {
+  const preHead = gitOut(REPOSITORY, ["rev-parse", "HEAD"]);
+  console.log(
+    `Delegating '${branch}' to speculative merge-queue (--via-merge-queue)...`
+  );
+  const mqOk = runChecked(REPOSITORY, "bun", [
+    "run",
+    "merge-queue",
+    "--branches",
+    branch,
+    "--auto-resolve-conflicts",
+  ]);
+  if (!mqOk) {
+    return false;
+  }
+  const postHead = gitOut(REPOSITORY, ["rev-parse", "HEAD"]);
+  if (postHead.length > 0 && postHead !== preHead) {
+    runChecked(REPOSITORY, "git", ["read-tree", "-u", "--reset", "HEAD"]);
+  }
+  return true;
+};
+
+const runLockedMergeLoop = (input: {
+  readonly branch: string;
+  readonly continueMerge: boolean;
+  readonly mainPath: string;
+  readonly maxRetries: number;
+  readonly sharedLockPath: string;
+  readonly waitSeconds: number;
+}): boolean => {
+  const lockWaitMs =
+    input.waitSeconds > 0
+      ? input.waitSeconds * 1000
+      : DEFAULT_SHARED_MERGE_LOCK_WAIT_MS;
+  const lock = acquireSharedMergeLockBlocking({
+    holder: "merge-main",
+    lockPath: input.sharedLockPath,
+    waitMs: lockWaitMs,
+  });
+  if (!lock.acquired) {
+    console.error(
+      `merge-main BLOCKED: shared merge-queue lock (${input.sharedLockPath}) is held by live PID ${lock.holderPid ?? "unknown"} after waiting ${Math.round(lock.waitedMs / 1000)}s. Retry with '--wait <seconds>' or delegate via 'bun run merge-main --via-merge-queue'.`
+    );
+    return false;
+  }
+  try {
+    installMergeDriver(REPOSITORY);
+    for (let attempt = 0; attempt <= input.maxRetries; attempt += 1) {
+      const outcome = attemptMergeAndFastForward({
+        attempt,
+        branch: input.branch,
+        continueMerge: input.continueMerge,
+        mainPath: input.mainPath,
+        maxRetries: input.maxRetries,
+        waitSeconds: input.waitSeconds,
+      });
+      if (outcome === "complete") {
+        return true;
+      }
+      if (outcome === "failed") {
+        return false;
+      }
+    }
+    return false;
+  } finally {
+    lock.release();
+  }
+};
+
 export const runMergeMain = (
   argv: readonly string[] = process.argv.slice(2)
 ): void => {
   assertWorktreeGitHealthy(REPOSITORY);
-  const { checkOnly, continueMerge, maxRetries, traceUnmapped, waitSeconds } =
-    parseMergeMainArgs(argv);
+  const {
+    checkOnly,
+    continueMerge,
+    maxRetries,
+    traceUnmapped,
+    viaMergeQueue,
+    waitSeconds,
+  } = parseMergeMainArgs(argv);
   const initial = waitForReadiness(waitSeconds, true, continueMerge);
   if (!initial.ok) {
     console.error("merge-main BLOCKED:");
@@ -667,30 +751,30 @@ export const runMergeMain = (
     return;
   }
   reportOrTraceUnmappedTests(checkOnly, traceUnmapped);
+  const sharedLockPath = resolveSharedMergeLockPath(REPOSITORY);
   if (checkOnly) {
+    const lockInfo = inspectSharedMergeLock(sharedLockPath);
+    const lockNote = lockInfo.alive
+      ? `, sharedLock=busy(pid=${lockInfo.pid ?? "unknown"}, holder=${lockInfo.holder ?? "merge-queue"})`
+      : ", sharedLock=free";
     console.log(
-      `merge-main READY: branch '${initial.branch}' (${REPOSITORY}) -> '${mainBranch}' (${initial.mainPath}), retries=${maxRetries}${continueMerge ? ", mode=continue" : ""}.`
+      `merge-main READY: branch '${initial.branch}' (${REPOSITORY}) -> '${mainBranch}' (${initial.mainPath}), retries=${maxRetries}${continueMerge ? ", mode=continue" : ""}${viaMergeQueue ? ", mode=via-merge-queue" : ""}${lockNote}.`
     );
     return;
   }
 
-  installMergeDriver(REPOSITORY);
-  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-    const outcome = attemptMergeAndFastForward({
-      attempt,
-      branch: initial.branch,
-      continueMerge,
-      mainPath: initial.mainPath,
-      maxRetries,
-      waitSeconds,
-    });
-    if (outcome === "complete") {
-      return;
-    }
-    if (outcome === "failed") {
-      process.exitCode = 1;
-      return;
-    }
+  const ok = viaMergeQueue
+    ? runViaMergeQueue(initial.branch)
+    : runLockedMergeLoop({
+        branch: initial.branch,
+        continueMerge,
+        mainPath: initial.mainPath,
+        maxRetries,
+        sharedLockPath,
+        waitSeconds,
+      });
+  if (!ok) {
+    process.exitCode = 1;
   }
 };
 

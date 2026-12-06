@@ -1,0 +1,95 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "universal-lion-json-merge-and-lock-sync",
+      "2026-12-06",
+      "Universal Commutative Lion/JSON 3-Way AST Merge, Modular Proof Shards, and Shared Merge-Lock Coordination",
+      "Instead of adding per-filename merge rules one conflict at a time, Lion now ships one formally verified, commutative, fail-closed 3-way structural AST merger covering all *.lion.json and non-generated *.json files repo-wide, auto-discovers modular proof shards under packages/metrics/ops/proofs/, coordinates bun run merge-main with the shared <storePath>.merge.lock used by merge-queue, and codifies structural class-eliminating solutions in AGENTS.md.",
+      [
+        "quote",
+        ["merge-driver", "formal-verification", "tla-plus", "mission-control", "architecture"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Maintaining ad-hoc per-filename merge drivers (`affected.json`, `history/core.json`, `policy/repo-invariants.json`) turns parallel multi-agent work into whack-a-mole: every newly contoured file — `specs/*.lion.json`, `packages/metrics/ops/formal-spec.lion.json`, `tla-model.lion.json`, or `research/frontier/taxonomy.json` — breaks on concurrent additions until someone adds another path pattern.",
+              "Lion eliminates that entire structural conflict class across the repository with **`0` lines touched in `@lionlang/core`** through three composable foundations: a universal commutative 3-way Lion/JSON AST merger, zero-contention directory proof sharding for Mission Control, and single-lock coordination between `bun run merge-main` and `bun run merge-queue`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Strictly in @lionlang/metrics specs, ops proofs, and docs-model",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Repo-Wide JSON Coverage",
+                "note": "One universal-lion-json rule for *.lion.json & non-generated *.json",
+                "value": "2,853+ files"
+              },
+              {
+                "label": "New Kernel Theorems",
+                "note": "universal-json-merge-kernel (6) + decideSharedMergeLockWaitAction (1)",
+                "value": "7/7 proved"
+              },
+              {
+                "label": "Sharded Formal & TLA+ Proofs",
+                "note": "Auto-discovered under packages/metrics/ops/proofs/*.lion.json",
+                "value": "8/8 ok"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Universal Commutative 3-Way Lion/JSON AST Merge"
+          },
+          {
+            "items": [
+              "**One verified engine across four structural shapes (`specs/metrics/universal-json-merge-kernel.lion.json`, `specs/metrics/universal-json-merge.lion.json`)**: `mergeUniversalLionJson` classifies any valid JSON document into `lion-program` (`[\"begin\", ...]`, including trailing `[\"array/make\", ...]` proof suites), `lion-spec` (`specs/**/*.lion.json` with 3-way set-merged `imports[].names`/`typeNames` and keyed `constants`/`functions`/`theorems`), `keyed-array`, or recursive `json-object`.",
+              "**Order-preserving commutativity**: Disjoint declaration blocks added on parallel branches preserve their internal evaluation order (`z_helper` stays before `a_proof`) while ordering the two independent blocks canonically via `chooseBlockMergeOrder`, guaranteeing `merge(B, O, T) === merge(B, T, O)` without ever causing unbound-variable regressions.",
+              "**Fail-closed merge driver defense-in-depth (`packages/metrics/merge-generated.ts`)**: Backed by `decideJsonDriverFallback`, non-generated handwritten files can never fall through to `resolveGeneratedMerge` (which keeps `%A` for deterministic regen). Any genuine two-sided divergence writes 3-way conflict markers via `git merge-file` and exits `1`."
+            ],
+            "kind": "list",
+            "ordered": false
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Zero-Contention Modular Proof Shards & Shared Merge-Lock Coordination"
+          },
+          {
+            "items": [
+              "**Auto-discovered ops proof shards (`specs/metrics/ops-ui.lion.json`)**: `discoverOpsProofPaths` discovers `packages/metrics/ops/proofs/*.lion.json` alongside the root `formal-spec.lion.json` and `tla-model.lion.json`, so new Mission Control proofs live in isolated files (`structural-merge-and-lock.{formal,tla}.lion.json`) with zero monolith append contention.",
+              "**Single canonical `<storePath>.merge.lock` across `merge-main` and `merge-queue` (`specs/metrics/shared-merge-lock.lion.json`, `packages/metrics/merge-main.ts`)**: `bun run merge-main` now acquires the exact `<storePath>.merge.lock` PID file honored by `runGitSpeculativeMergeCycle` and `isExternalMergeQueueLockActive`, waits politely up to `--wait` seconds (default `120s`), immediately reclaims dead-PID locks, protects foreign PIDs on release, and adds `--via-merge-queue` to delegate directly to the speculative merge queue.",
+              "**Aligned autonomous research wording & `AGENTS.md` rule**: Legacy digest-only `research-runner stage` wording is retired in favor of `bun run research-runner execute [--no-auto-land]` (with `stageIsolatedResearchBranch` cleanly marked `@deprecated`), and `AGENTS.md` Goal #10 now mandates structural, class-eliminating solutions over per-file whack-a-mole patches."
+            ],
+            "kind": "list",
+            "ordered": false
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**JSONC files stay on standard 3-way text merge**: Files containing comments (`tsconfig.json`, `**/tsconfig.*.json`) are excluded via `isUniversalLionJsonMergeCandidate` and `!merge` in `.gitattributes`, while `biome.jsonc` keeps its dedicated marker-block merger.",
+              "**Same-symbol edits fail closed intentionally**: Disjoint additions and single-side updates converge automatically, but two branches editing the same function body, theorem goal, or scalar key always exit `1` with explicit conflict diagnostics so no semantic change is silently dropped."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

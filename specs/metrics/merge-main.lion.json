@@ -381,6 +381,11 @@
         ],
         [
           "let",
+          "viaMergeQueue",
+          false
+        ],
+        [
+          "let",
           "waitSeconds",
           0
         ],
@@ -497,6 +502,28 @@
                 [
                   "set!",
                   "traceUnmapped",
+                  true
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "arg",
+                [
+                  "quote",
+                  "--via-merge-queue"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "viaMergeQueue",
                   true
                 ],
                 [
@@ -625,6 +652,7 @@
             "continueMerge": "continueMerge",
             "maxRetries": "maxRetries",
             "traceUnmapped": "traceUnmapped",
+            "viaMergeQueue": "viaMergeQueue",
             "waitSeconds": "waitSeconds"
           }
         ]
@@ -4667,7 +4695,7 @@
     "WorktreeGitState": "{\n  readonly branch?: string | undefined;\n  readonly dirtyFiles: readonly string[];\n  readonly indexLocked: boolean;\n  readonly inProgressOp?: InProgressGitOp | undefined;\n  readonly mergeHead?: string | undefined;\n  readonly path: string;\n}",
     "MergeBlocker": "{\n  readonly code: MergeBlockerCode;\n  readonly detail: string;\n}",
     "MergeReadiness": "{\n  readonly blockers: readonly MergeBlocker[];\n  readonly ready: boolean;\n}",
-    "MergeMainCliOptions": "{\n  readonly checkOnly: boolean;\n  readonly continueMerge: boolean;\n  readonly maxRetries: number;\n  readonly traceUnmapped: boolean;\n  readonly waitSeconds: number;\n}",
+    "MergeMainCliOptions": "{\n  readonly checkOnly: boolean;\n  readonly continueMerge: boolean;\n  readonly maxRetries: number;\n  readonly traceUnmapped: boolean;\n  readonly viaMergeQueue: boolean;\n  readonly waitSeconds: number;\n}",
     "PreCommitMergeRegenPlan": "{\n  readonly generatedPathsToStage: readonly string[];\n  readonly handwrittenConflicts: readonly string[];\n  readonly needsArtifacts: boolean;\n  readonly needsBuild: boolean;\n  readonly needsDocs: boolean;\n  readonly needsExtract: boolean;\n  readonly needsHistory: boolean;\n  readonly needsInstall: boolean;\n  readonly needsReanchor: boolean;\n}",
     "LiftedMergeClobber": "{\n  readonly specPath: string;\n  readonly targetPath: string;\n}"
   },

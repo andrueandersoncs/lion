@@ -231,7 +231,7 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   assertKnownFlags("research-runner", args, RUNNER_KNOWN_FLAGS);
   const rawCmd = args.rest[0] || "digest";
   if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "execute") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record") && (rawCmd !== "roadmap") && (rawCmd !== "promote") && (rawCmd !== "quarantined-extract")) {
-    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | execute | pull | yield | stage | ledger | record | roadmap | promote | quarantined-extract`);
+    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: execute | plan | digest | pull | yield | ledger | record | roadmap | promote | quarantined-extract`);
   }
   const rawCadence = args.option("cadence") || "daily";
   if ((rawCadence !== "daily") && (rawCadence !== "weekly")) {
@@ -388,7 +388,7 @@ export const runQuarantinedResearchExtraction = async (options: QuarantinedResea
   return { "acceptedClaims": validation.accepted, antiSlopDecision, "envelopeNonce": spotlighted.nonce, "ok": (antiSlopDecision === "stage_branch"), "quarantined": true, "rawReply": agentRes.finalText, "rejectedClaims": validation.rejected, "toolCalls": agentRes.toolCalls };
 };
 
-/** Stages a research digest artifact inside an isolated research/auto/* worktree/branch (or dry-run plan) while mechanically refusing any auto-merge to main. */
+/** @deprecated Legacy digest-only branch staging helper kept for backward compatibility. Prefer `bun run research-runner execute [--no-auto-land]` (or `executeAutonomousResearchLead` with `autoLand: false`), which enforces all 12 quality gates and auto-lands passing runs onto `main`. */
 export const stageIsolatedResearchBranch = (repoRoot: string, branchName: string, digestMarkdown: string, charter: ResearchCharter, dryRun: boolean = true): StageBranchResult => {
   if (!(assertBranchIsolatedSafety(branchName, charter.allowAutoMergeToMain))) {
     throw new Error(`Refused to stage unsafe branch: ${branchName}`);
@@ -640,6 +640,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
   }
   if (options.command === "stage") {
     {
+      console.warn("[deprecated] `research-runner stage` only writes a digest stub; prefer `bun run research-runner execute [--no-auto-land]`.");
       const first = result.plannedRuns[0];
       if (first === undefined) {
         throw new Error("No planned deep-dive runs available to stage.");
