@@ -1137,6 +1137,120 @@
     ]
   ],
   [
+    "define",
+    "hot_reload_drain_and_crash_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?en", "?chg", "?act", "?cr", "?maxc"],
+          [
+            "and",
+            ["schema/fits?", "?en", "value/integer?"],
+            ["schema/fits?", "?chg", "value/integer?"],
+            ["schema/fits?", "?act", "value/integer?"],
+            ["schema/fits?", "?cr", "value/integer?"],
+            ["schema/fits?", "?maxc", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?en", 0],
+            ["number/lessThanOrEqualTo", "?en", 1],
+            ["number/greaterThanOrEqualTo", "?chg", 0],
+            ["number/lessThanOrEqualTo", "?chg", 1],
+            ["number/greaterThanOrEqualTo", "?act", 0],
+            ["number/greaterThanOrEqualTo", "?cr", 0],
+            ["number/greaterThan", "?maxc", 0],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?en", 1],
+                    ["=", "?chg", 1],
+                    ["=", "?act", 0],
+                    ["number/lessThan", "?cr", "?maxc"]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["=", "?en", 0],
+              ["=", "?chg", 0],
+              ["number/greaterThan", "?act", 0],
+              ["number/greaterThanOrEqualTo", "?cr", "?maxc"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "clock_advance_no_spin_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?exp", "?el", "?min_iv", "?adv", "?sig"],
+          [
+            "and",
+            ["schema/fits?", "?exp", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?min_iv", "value/integer?"],
+            ["schema/fits?", "?adv", "value/integer?"],
+            ["schema/fits?", "?sig", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?exp", 0],
+            ["number/lessThanOrEqualTo", "?exp", 1],
+            ["number/greaterThanOrEqualTo", "?adv", 0],
+            ["number/lessThanOrEqualTo", "?adv", 1],
+            ["number/greaterThanOrEqualTo", "?sig", 0],
+            ["number/lessThanOrEqualTo", "?sig", 1],
+            ["number/greaterThan", "?min_iv", 0],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?exp", 1],
+                    [
+                      "or",
+                      ["=", "?adv", 0],
+                      ["=", "?sig", 1],
+                      ["number/greaterThanOrEqualTo", "?el", "?min_iv"]
+                    ]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["=", "?exp", 0],
+              [
+                "and",
+                ["=", "?adv", 1],
+                ["=", "?sig", 0],
+                ["number/lessThan", "?el", "?min_iv"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -1354,6 +1468,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "auto_drain_slot_bounds"],
       "valid": ["proof/valid?", "auto_drain_slot_bounds_proof"]
+    },
+    {
+      "detail": ["quote", "shouldTriggerHotReload never fires when disabled, unchanged, activeChildren > 0, or crashCount >= maxCrashes"],
+      "holds": ["=", ["object/get", "hot_reload_drain_and_crash_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "hot_reload_drain_and_crash_guard"],
+      "valid": ["proof/valid?", "hot_reload_drain_and_crash_guard_proof"]
+    },
+    {
+      "detail": ["quote", "shouldAdvanceWorkClock never re-advances unchanged expired sets inside minIntervalMs, eliminating 2.5s DB spin loops"],
+      "holds": ["=", ["object/get", "clock_advance_no_spin_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "clock_advance_no_spin_guard"],
+      "valid": ["proof/valid?", "clock_advance_no_spin_guard_proof"]
     }
   ]
 ]
