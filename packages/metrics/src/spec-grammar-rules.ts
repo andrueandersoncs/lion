@@ -660,7 +660,7 @@ const checkParamDefaults = (params: readonly unknown[], shadowed: ReadonlySet<st
   let paramShadowed: ReadonlySet<string> = shadowed;
   for (const p of params) {
     {
-      if (Array.isArray(p) && (p.length >= 3)) {
+      if (Array.isArray(p) && (p.length >= 3) && (p[0] !== "destr")) {
         if (p[1] !== "string") {
           checkBareNullishLiteral(p[2], ctx);
         }
