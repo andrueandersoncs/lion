@@ -4750,6 +4750,33 @@
       ],
       "returns": "Effect.Effect<RetractUndoResult, unknown>",
       "runtimeOnly": true
+    },
+    {
+      "body": [
+        "return",
+        ["ingestContractSpecDocumentImpl", "doc", "sourceUri"]
+      ],
+      "doc": "Declaratively ingests an asyncapi, openapi, avro, or json-schema contract specification into Lion Datalog relations and executable schemas.",
+      "export": true,
+      "name": "ingestContractSpec",
+      "params": [
+        ["doc", "unknown"],
+        ["sourceUri", "string", ["quote", "inline://contract.json"]]
+      ],
+      "returns": "ContractIngestReport",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "return",
+        ["ingestContractSpecFileImpl", "filePath"]
+      ],
+      "doc": "Reads and ingests a local asyncapi, openapi, avro, or json-schema JSON contract file.",
+      "export": true,
+      "name": "ingestContractSpecFromFile",
+      "params": [["filePath", "string"]],
+      "returns": "ContractIngestReport",
+      "runtimeOnly": true
     }
   ],
   "module": "cli-ingest",
@@ -4844,11 +4871,36 @@
       ]
     },
     {
+      "from": "./contract-ingest.ts",
+      "fromSpec": "specs/cli/contract-ingest.lion.json",
+      "names": [
+        "ingestContractSpecDocument as ingestContractSpecDocumentImpl",
+        "ingestContractSpecFile as ingestContractSpecFileImpl"
+      ],
+      "typeNames": [
+        "ContractEdgeRecord",
+        "ContractIngestFinding",
+        "ContractIngestReport",
+        "ContractMessageRecord",
+        "ContractServiceRecord"
+      ]
+    },
+    {
       "from": "./ingest-rules.json",
       "defaultName": "ingestRulesProgram"
     }
   ],
   "reExports": [
+    {
+      "from": "./contract-ingest.ts",
+      "typeNames": [
+        "ContractEdgeRecord",
+        "ContractIngestFinding",
+        "ContractIngestReport",
+        "ContractMessageRecord",
+        "ContractServiceRecord"
+      ]
+    },
     {
       "from": "./citation-ingest.ts",
       "typeNames": [

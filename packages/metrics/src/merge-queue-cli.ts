@@ -18,7 +18,7 @@ import { classifyStrandedTestingItem, decideMergeLockAction, MERGE_QUEUE_LOCK_ST
 import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueueCandidate, runSpeculativeMergeCycle } from "./merge-queue.ts";
 import { loadExistingMergeItemsByBranch, normalizeBranchSlug, reconcileMergedBranchesInDb, recoverStaleMergeQueueItems, tryAutoPushTargetBranch } from "./merge-queue-recovery.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { isProcessAlive, openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
@@ -579,17 +579,6 @@ const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_L
   return false;
 };
 
-const releaseMergeQueueLock = (lockPath: string): void => {
-  try {
-    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown };
-    if (parsed.pid === process.pid) {
-      unlinkSync(lockPath);
-    }
-  } catch (err) {
-    undefined;
-  }
-};
-
 const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: string, initialTargetSha: string, storePath: string | undefined, testingRows: readonly Record<string, unknown>[], candidates: MergeQueueCandidate[], seenIds: Set<string>, maxAttempts: number = 3): Promise<readonly string[]> => {
   const recovered: string[] = [];
   for (const row of testingRows) {
@@ -929,13 +918,13 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
   try {
     const report = await runGitSpeculativeMergeCycleBody(options, repoRoot, targetBranch, dryRun, useDb, initialTargetSha);
     if (lockPath !== undefined) {
-      releaseMergeQueueLock(lockPath);
+      releasePidLockFile(lockPath);
     }
     return report;
   } catch (cycleErr) {
     {
       if (lockPath !== undefined) {
-        releaseMergeQueueLock(lockPath);
+        releasePidLockFile(lockPath);
       }
       throw cycleErr;
     }

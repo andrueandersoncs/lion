@@ -2437,7 +2437,16 @@
                 [
                   "block",
                   ["ts/call", "release"],
-                  ["throw", "drainErr"]
+                  [
+                    "if",
+                    ["not", ["=", [".", "options", "json"], true]],
+                    [
+                      ".call",
+                      [".", ["global", "process"], "stderr"],
+                      "write",
+                      ["template", ["quote", "[worker] merge-queue drain failed (non-fatal): "], ["ts/call", ["global", "String"], "drainErr"], ["quote", "\n"]]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -2465,38 +2474,41 @@
             ]
           ],
           [
-            "ts/await",
+            "define",
+            "slotSettlements",
             [
-              ".call",
-              [
-                "global",
-                "Promise"
-              ],
-              "all",
+              "ts/await",
               [
                 ".call",
-                "slotIndices",
-                "map",
                 [
-                  "ts/async-lambda",
+                  "global",
+                  "Promise"
+                ],
+                "allSettled",
+                [
+                  ".call",
+                  "slotIndices",
+                  "map",
                   [
-                    "slot"
-                  ],
-                  [
-                    "begin",
+                    "ts/async-lambda",
                     [
-                      "define",
-                      "agentId",
-                      [
-                        "template",
-                        "prefix",
-                        [
-                          "quote",
-                          "-"
-                        ],
-                        "slot"
-                      ]
+                      "slot"
                     ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "agentId",
+                        [
+                          "template",
+                          "prefix",
+                          [
+                            "quote",
+                            "-"
+                          ],
+                          "slot"
+                        ]
+                      ],
                     [
                       "for-range",
                       "handled",
@@ -2749,6 +2761,22 @@
                     ]
                   ]
                 ]
+              ]
+            ]
+          ]
+          ],
+          [
+            "for-of",
+            "settled",
+            "slotSettlements",
+            [
+              "if",
+              ["and", ["=", [".", "settled", "status"], ["quote", "rejected"]], ["not", ["=", [".", "options", "json"], true]]],
+              [
+                ".call",
+                [".", ["global", "process"], "stderr"],
+                "write",
+                ["template", ["quote", "[worker] slot failed (isolated): "], ["ts/call", ["global", "String"], [".", "settled", "reason"]], ["quote", "\n"]]
               ]
             ]
           ],

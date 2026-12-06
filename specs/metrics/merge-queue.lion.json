@@ -17,6 +17,12 @@
       ]
     },
     {
+      "from": "./merge-queue-lock-kernel.ts",
+      "names": [
+        "classifyMergeCommitFailure"
+      ]
+    },
+    {
       "from": "./work-queue.ts",
       "names": [
         "enqueueMergeItem",
@@ -1102,6 +1108,7 @@
                       ]
                     ]
                   ],
+                  ["let", "commitError", ["undefined"], "string | undefined"],
                   [
                     "if",
                     [
@@ -1128,43 +1135,64 @@
                           ]
                         ],
                         [
-                          "ts/await",
+                          "try",
                           [
-                            "ts/call",
+                            "ts/await",
                             [
-                              ".",
-                              "options",
-                              "onBatchMerged"
-                            ],
-                            "subBatch"
-                          ]
-                        ]
-                      ],
-                      [
-                        "for-of",
-                        "item",
-                        "subBatch",
-                        [
-                          ".call",
-                          "merged",
-                          "push",
-                          "item"
-                        ],
-                        [
-                          "ts/await",
+                              "ts/call",
+                              [
+                                ".",
+                                "options",
+                                "onBatchMerged"
+                              ],
+                              "subBatch"
+                            ]
+                          ],
+                          "mergeErr",
                           [
-                            "recordStatus",
-                            "options",
-                            "item",
+                            "set!",
+                            "commitError",
                             [
-                              "quote",
-                              "merged"
+                              "if",
+                              ["instanceof", "mergeErr", "Error"],
+                              [".", "mergeErr", "message"],
+                              ["ts/call", ["global", "String"], "mergeErr"]
                             ]
                           ]
                         ]
                       ],
                       [
-                        "return"
+                        "if",
+                        ["=", "commitError", ["undefined"]],
+                        [
+                          "block",
+                          [
+                            "for-of",
+                            "item",
+                            "subBatch",
+                            [
+                              ".call",
+                              "merged",
+                              "push",
+                              "item"
+                            ],
+                            [
+                              "ts/await",
+                              [
+                                "recordStatus",
+                                "options",
+                                "item",
+                                [
+                                  "quote",
+                                  "merged"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "return"
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -1182,12 +1210,8 @@
                     "if",
                     [
                       "=",
-                      [
-                        ".",
-                        "subBatch",
-                        "length"
-                      ],
-                      1
+                      ["classifyMergeCommitFailure", [".", "subBatch", "length"]],
+                      ["quote", "reject_single"]
                     ],
                     [
                       "block",
@@ -1219,14 +1243,18 @@
                             "reason",
                             [
                               "??",
+                              "commitError",
                               [
-                                ".",
-                                "verdict",
-                                "error"
-                              ],
-                              [
-                                "quote",
-                                "validation-failed"
+                                "??",
+                                [
+                                  ".",
+                                  "verdict",
+                                  "error"
+                                ],
+                                [
+                                  "quote",
+                                  "validation-failed"
+                                ]
                               ]
                             ]
                           ],

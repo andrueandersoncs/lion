@@ -1,0 +1,127 @@
+[
+  {
+    "area": "cli",
+    "case": "contract-spec-discovery-ingestor-supported",
+    "program": [
+      "begin",
+      ["define", "ing", ["repo/read", "packages/cli/src/ingest.ts"]],
+      ["define", "kern", ["repo/exports", "packages/cli/src/contract-ingest-kernel.ts"]],
+      ["define", "mod", ["repo/exports", "packages/cli/src/contract-ingest.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ing", "asyncapi"],
+            ["string/includes", "ing", "openapi"],
+            ["string/includes", "ing", "avro"],
+            ["array/includes?", "kern", "detectContractSpecKind"],
+            ["array/includes?", "kern", "isSafeLocalRefPath"],
+            ["array/includes?", "mod", "ingestContractSpecDocument"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "semantic-arch-diff-blast-radius-supported",
+    "program": [
+      "begin",
+      ["define", "ops", ["repo/read", "packages/cli/src/arch-ops.ts"]],
+      ["define", "kern", ["repo/exports", "packages/cli/src/arch-diff-kernel.ts"]],
+      ["define", "mod", ["repo/exports", "packages/cli/src/arch-diff.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ops", "schema_breaking_change"],
+            ["string/includes", "ops", ["quote", "schema/includes?"]],
+            ["array/includes?", "kern", "classifySchemaCompatDirection"],
+            ["array/includes?", "kern", "classifyArchImpactKind"],
+            ["array/includes?", "mod", "computeArchitectureDiffBlastRadius"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "scoped-mcp-and-ui-app-views-supported",
+    "program": [
+      "begin",
+      ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["define", "kern", ["repo/exports", "packages/cli/src/mcp-scope-kernel.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mcp", ["quote", "db/filter"]],
+            ["string/includes", "mcp", "scopeDomain"],
+            ["string/includes", "mcp", "resources/list"],
+            ["string/includes", "mcp", "resources/read"],
+            ["string/includes", "mcp", "ui://"],
+            ["array/includes?", "kern", "isUiResourceUri"],
+            ["array/includes?", "kern", "isScopedEdgeAllowed"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ui-progressive-zoom-and-swimlanes-supported",
+    "program": [
+      "begin",
+      ["define", "g", ["repo/read", "packages/ui/src/graph-layout-ops.ts"]],
+      ["define", "kern", ["repo/exports", "packages/ui/src/arch-zoom-kernel.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "g", "\"overview\""],
+            ["string/includes", "g", "\"services\""],
+            ["string/includes", "g", "\"full\""],
+            ["string/includes", "g", "swimlane"],
+            ["array/includes?", "kern", "normalizeArchZoomLevel"],
+            ["array/includes?", "kern", "archZoomRank"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "eventcatalog-adoptions-formal-and-tla-verified",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/cli/specs/eventcatalog-adoptions-formal.lion.json"]],
+      ["define", "t", ["repo/files", "packages/cli/specs/eventcatalog-adoptions-tla.lion.json"]],
+      ["define", "ts", ["repo/files", "packages/cli/src/tests/eventcatalog-adoptions.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "f"], 0],
+            ["number/greaterThan", ["array/length", "t"], 0],
+            ["number/greaterThan", ["array/length", "ts"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

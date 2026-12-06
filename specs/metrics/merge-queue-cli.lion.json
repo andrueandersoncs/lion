@@ -108,8 +108,10 @@
     {
       "from": "./queue-cli.ts",
       "names": [
+        "isProcessAlive",
         "openSharedQueueSession",
         "queryQueueStatus",
+        "releasePidLockFile",
         "withSharedQueueRetry"
       ],
       "typeNames": [
@@ -1721,37 +1723,6 @@
       ]
     },
     {
-      "name": "releaseMergeQueueLock",
-      "export": false,
-      "params": [
-        ["lockPath", "string"]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "try",
-        [
-          "begin",
-          [
-            "define",
-            "parsed",
-            [
-              "as",
-              [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
-              "{ readonly pid?: unknown }"
-            ]
-          ],
-          [
-            "if",
-            ["=", [".", "parsed", "pid"], [".", ["global", "process"], "pid"]],
-            ["unlinkSync", "lockPath"]
-          ]
-        ],
-        "err",
-        ["undefined"]
-      ]
-    },
-    {
       "name": "recoverStrandedTestingItems",
       "export": false,
       "async": true,
@@ -3151,13 +3122,13 @@
                 ["runGitSpeculativeMergeCycleBody", "options", "repoRoot", "targetBranch", "dryRun", "useDb", "initialTargetSha"]
               ]
             ],
-            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releaseMergeQueueLock", "lockPath"]],
+            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releasePidLockFile", "lockPath"]],
             ["return", "report"]
           ],
           "cycleErr",
           [
             "block",
-            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releaseMergeQueueLock", "lockPath"]],
+            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releasePidLockFile", "lockPath"]],
             ["throw", "cycleErr"]
           ]
         ]
