@@ -5208,11 +5208,11 @@
           ],
           "find": [
             "quote",
-            "          edges.get(inventor)?.add(name);"
+            "(invEdges).add(name);"
           ],
           "replace": [
             "quote",
-            "          edges.get(inventor)?.has(name);"
+            "(invEdges).has(name);"
           ],
           "tests": "EXISTENTIAL_TESTS"
         },
@@ -5230,11 +5230,11 @@
           ],
           "find": [
             "quote",
-            "      if (equated.has(column)) {"
+            "((col) => (equated).has(col))"
           ],
           "replace": [
             "quote",
-            "      if (column.length > 0) {"
+            "((col) => col.length > 0)"
           ],
           "tests": "EXISTENTIAL_TESTS"
         },
@@ -5917,11 +5917,11 @@
           ],
           "find": [
             "quote",
-            "    if (!(made instanceof LogicValue)) {"
+            "made instanceof LogicValue ? resolveLogic(made, (() => suspend(form, environment, self, scope)), (() => toEffect(from((at + 1), environment, 0)))) : from((at + 1), environment, depth)"
           ],
           "replace": [
             "quote",
-            "    if (true) {"
+            "from((at + 1), environment, depth)"
           ],
           "tests": [
             "array/make",
@@ -5940,16 +5940,16 @@
             "core",
             [
               "quote",
-              "evaluation/special-forms/begin.ts"
+              "evaluation/asking.ts"
             ]
           ],
           "find": [
             "quote",
-            "        writing ? wait(environment) : toEffect(from(at + 1, environment, 0))"
+            "writing ? onWait() : onQuestion(value)"
           ],
           "replace": [
             "quote",
-            "        toEffect(from(at + 1, environment, 0))"
+            "onQuestion(value)"
           ],
           "tests": [
             "array/make",
@@ -6793,11 +6793,11 @@
           ],
           "find": [
             "quote",
-            "      needed.has(name) ||"
+            "((needed === undefined) || needed.has(name))"
           ],
           "replace": [
             "quote",
-            "      false ||"
+            "((needed === undefined) || false)"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -7693,11 +7693,11 @@
           ],
           "find": [
             "quote",
-            "      : unlisted(second) === undefined)"
+            ": (unlisted(second) === undefined)"
           ],
           "replace": [
             "quote",
-            "      : false)"
+            ": false"
           ],
           "tests": "LISTING_TESTS"
         },
@@ -7715,11 +7715,11 @@
           ],
           "find": [
             "quote",
-            "      (literal) => !(literal instanceof Atom || lists(literal, bound, scope))"
+            "!(((atomOf(literal) !== undefined) || lists(literal, bound, scope)))"
           ],
           "replace": [
             "quote",
-            "      (literal) => !(literal instanceof Atom)"
+            "!((atomOf(literal) !== undefined))"
           ],
           "tests": "LISTING_TESTS"
         },
@@ -17383,11 +17383,11 @@
           ],
           "find": [
             "quote",
-            "    if (held !== undefined) {"
+            "  const held = facts.find(isTaken);\n  if (held !== undefined) {"
           ],
           "replace": [
             "quote",
-            "    if (false) {"
+            "  const held = facts.find(isTaken);\n  if (false) {"
           ],
           "tests": [
             "array/make",
@@ -18763,11 +18763,11 @@
           ],
           "find": [
             "quote",
-            "    const made = yield* assertFacts(db, values);\n    yield* tellWatchers(db);"
+            "return yield* mutateDatabase(((db) => assertFacts(db, values, (meter === undefined ? undefined : (() => meter.checkFactLimit(db))))));"
           ],
           "replace": [
             "quote",
-            "    const made = yield* assertFacts(db, values);"
+            "const db = yield* database;\n  return yield* assertFacts(db, values, (meter === undefined ? undefined : (() => meter.checkFactLimit(db))));"
           ],
           "tests": [
             "array/make",
