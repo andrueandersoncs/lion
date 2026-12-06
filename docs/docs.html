@@ -3415,7 +3415,7 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   </div>
 </div>
 <h2 id="graph-questions-enforce-component-boundaries-and-detect-hidden-cycles">Enforce component boundaries and detect hidden cycles</h2>
-<p>Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public <code>file_exposed</code> surface. Combine component projections with <code>graph/cycles</code>, <code>assuming</code>, and <code>aggregate/countUnique</code>:</p>
+<p>Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public <code>file_exposed</code> surface. Combine component projections with <code>graph/cycles</code>, <code>assuming</code>, and <code>aggregate/countUnique</code>; for brownfield migrations, pair <code>comp_cycle_baseline</code> with a dual <code>stale_comp_cycle_baseline</code> rule so broken cycles automatically force the baseline to shrink:</p>
 <div class="playground" data-playground="Component exposes &amp; cycles">
   <div class="code-block playground-code">
     <pre><code data-highlight>["begin",

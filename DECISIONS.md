@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 607 questions have been decided, 363 records explain them, and of what the records assert, 1887 hold when Lion is run, 0 are broken, 781 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 608 questions have been decided, 364 records explain them, and of what the records assert, 1889 hold when Lion is run, 0 are broken, 782 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -613,6 +613,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 
 <a id="program-representation"></a>
 
@@ -15335,3 +15336,33 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
 - Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+
+<a id="stale-comp-cycle-baseline-shrink-design"></a>
+
+## stale-comp-cycle-baseline-shrink-design
+
+Now: `policy-enforced-stale-cycle-baseline-shrink`.
+
+- 2026-12-05 `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink` over `manual-cycle-baseline-pruning`: "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs" (`stale-comp-cycle-baseline-shrink.json`)
+
+<a id="stale-comp-cycle-baseline-shrink"></a>
+
+### Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy
+
+Recorded 2026-12-05 in `history/notes/stale-comp-cycle-baseline-shrink.json`.
+
+**Context.** When metrics/(root) <-> metrics/policy was broken, its entries remained in .lion/model.json comp_cycle_baseline until a separate manual follow-up task removed them. Without an invariant flagging stale comp_cycle_baseline entries, broken cycles do not automatically lock in the shrink.
+
+**Decision.** We will enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs so broken component cycles immediately require tightening the shrink-only baseline.
+
+**Consequences.** Adds 0 @lionlang/core LOC, 1 new kernel-verified theorem (7/7 total in component-boundaries-kernel), 2 new TLA+ checks (stale_cycle_baseline_tightening_invariant + stale_baseline_injected_bug_bmc) in component-boundaries-tla.lion.json, Datalog stale_comp_cycle_baseline in .lion/model.json, and component-stale-cycle-baseline enforcement in bun run policy; also fixes cap-poco-loopback-http-guard probe path drift to check ops-ui.ts alongside ops-server.ts.
+
+**Alternatives considered.**
+
+- Rely on manual follow-up tasks to prune comp_cycle_baseline after a component cycle is broken. Leaves stale comp_cycle_baseline entries in .lion/model.json indefinitely, silently allowing a broken intra-package component cycle to be re-introduced without tripping bun run policy.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: rule `stale-comp-cycle-baseline-shrink-invariant` holds. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: `stale-comp-cycle-baseline-shrink-ready` is `supported`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"

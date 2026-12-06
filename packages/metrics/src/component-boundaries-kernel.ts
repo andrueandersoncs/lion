@@ -7,6 +7,7 @@
  * - [prove] isGravityWell never flags a file with external fan-in below threshold (proved: true, proof/valid?: true)
  * - [prove] isSurfaceViolation enforces closed exposes surfaces strictly on cross-component reach-ins (proved: true, proof/valid?: true)
  * - [prove] isUnbaselinedCycleMember fails closed on any unbaselined cyclic component and permits non-cyclic or baselined components (proved: true, proof/valid?: true)
+ * - [prove] isStaleCycleBaselineMember flags stale baseline entries iff inBaseline and not inCycle and is mutually exclusive with isUnbaselinedCycleMember (proved: true, proof/valid?: true)
  * - [prove] qualifiesForSplitCluster rejects any component below file count 12, modularity Q 0.30, or 2 clusters (proved: true, proof/valid?: true)
  * - [prove] isSetInclusionSubset rejects every key-swap widening with addedOutside >= 1 even when cardinality shrinks (proved: true, proof/valid?: true)
  */
@@ -34,6 +35,10 @@ export const isSurfaceViolation = (sameComponent: boolean, componentHasExposes: 
 /** Returns true iff a component participates in an intra-package SCC cycle and is not in the frozen shrink-only cycle baseline. */
 export const isUnbaselinedCycleMember = (inCycle: boolean, inBaseline: boolean): boolean =>
   inCycle && !(inBaseline);
+
+/** Returns true iff a component listed in comp_cycle_baseline is no longer participating in any intra-package SCC cycle, requiring the baseline to shrink. */
+export const isStaleCycleBaselineMember = (inCycle: boolean, inBaseline: boolean): boolean =>
+  inBaseline && !(inCycle);
 
 /** Returns true iff a component meets all Clauset-Newman-Moore advisory split-cluster thresholds (files >= 12, Q >= 0.30, and >= 2 clusters of size >= 3). */
 export const qualifiesForSplitCluster = (fileCount: number, modularityQ: number, qualifyingClusters: number): boolean =>

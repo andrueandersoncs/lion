@@ -51,7 +51,7 @@
     {
       "name": "collectComponentBoundariesAtoms",
       "export": true,
-      "doc": "Collects component_surface_violation and component_new_cycle Lion fact atoms from .lion/model.json and the non-test workspace runtime import graph.",
+      "doc": "Collects component_surface_violation, component_new_cycle, and component_stale_cycle_baseline Lion fact atoms from .lion/model.json and the non-test workspace runtime import graph.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
@@ -97,6 +97,12 @@
           [".", "cohesion", "unbaselinedCycleComponents"],
           [".call", "atoms", "push", ["array/make", ["quote", "component_new_cycle"], ["array/make", ["quote", "quote"], "comp"], ["array/make", ["quote", "quote"], ["??", [".call", "sccByComp", "get", "comp"], "comp"]]]]
         ],
+        [
+          "for-of",
+          "comp",
+          [".", "cohesion", "staleCycleBaselineComponents"],
+          [".call", "atoms", "push", ["array/make", ["quote", "component_stale_cycle_baseline"], ["array/make", ["quote", "quote"], "comp"]]]
+        ],
         ["return", "atoms"]
       ]
     },
@@ -110,6 +116,7 @@
         "begin",
         ["if", ["=", [".", "violation", "kind"], ["quote", "component-surface-violation"]], ["return", ["template", ["quote", "import only declared file_exposed entry points ("], [".", "violation", "detail"], ["quote", "), or declare an intentional facade in .lion/model.json"]]]],
         ["if", ["=", [".", "violation", "kind"], ["quote", "component-new-cycle"]], ["return", ["template", ["quote", "break the new intra-package component cycle involving "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]],
+        ["if", ["=", [".", "violation", "kind"], ["quote", "component-stale-cycle-baseline"]], ["return", ["template", ["quote", "remove stale comp_cycle_baseline entry "], [".", "violation", "subject"], ["quote", " from .lion/model.json because it is no longer in an intra-package component cycle"]]]],
         ["return", ["undefined"]]
       ]
     }

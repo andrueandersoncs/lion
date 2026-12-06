@@ -3477,7 +3477,7 @@ Result:
 
 ### Enforce component boundaries and detect hidden cycles
 
-Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public `file_exposed` surface. Combine component projections with `graph/cycles`, `assuming`, and `aggregate/countUnique`:
+Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public `file_exposed` surface. Combine component projections with `graph/cycles`, `assuming`, and `aggregate/countUnique`; for brownfield migrations, pair `comp_cycle_baseline` with a dual `stale_comp_cycle_baseline` rule so broken cycles automatically force the baseline to shrink:
 
 **Example: Component exposes & cycles**
 

@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { cnmModularityDelta, GRAVITY_WELL_FAN_IN, isGravityWell, isSurfaceViolation, isUnbaselinedCycleMember, qualifiesForSplitCluster, SPLIT_MIN_CLUSTER, SPLIT_MIN_FILES } from "./component-boundaries-kernel.ts";
+import { cnmModularityDelta, GRAVITY_WELL_FAN_IN, isGravityWell, isStaleCycleBaselineMember, isSurfaceViolation, isUnbaselinedCycleMember, qualifiesForSplitCluster, SPLIT_MIN_CLUSTER, SPLIT_MIN_FILES } from "./component-boundaries-kernel.ts";
 
 export interface SurfaceViolation {
   readonly srcComp: string;
@@ -38,6 +38,7 @@ export interface ComponentCohesionAnalysis {
   readonly componentCycles: readonly (readonly string[])[];
   readonly gravityWells: readonly GravityWellDiagnostic[];
   readonly splitClusters: readonly SplitClusterDiagnostic[];
+  readonly staleCycleBaselineComponents: readonly string[];
   readonly surfaceViolations: readonly SurfaceViolation[];
   readonly unbaselinedCycleComponents: readonly string[];
 }
@@ -482,17 +483,28 @@ export const detectSplitClusters = (files: readonly string[], importEdges: reado
 /** Runs component-level cycle detection, file_exposed surface violation checks, advisory gravity-well detection, and CNM split-cluster diagnostics. */
 export const analyzeComponentCohesion = (files: readonly string[], importEdges: readonly (readonly [string, string])[], exposedByComp: ReadonlyMap<string, ReadonlySet<string>>, cycleBaseline: ReadonlySet<string> = new Set<string>()): ComponentCohesionAnalysis => {
   const componentCycles = detectComponentCycles(files, importEdges);
+  const inCycleSet = new Set<string>();
   const unbaselinedSet = new Set<string>();
   for (const scc of componentCycles) {
     for (const comp of scc) {
-      if (isUnbaselinedCycleMember(true, cycleBaseline.has(comp))) {
-        unbaselinedSet.add(comp);
+      {
+        inCycleSet.add(comp);
+        if (isUnbaselinedCycleMember(true, cycleBaseline.has(comp))) {
+          unbaselinedSet.add(comp);
+        }
       }
     }
   }
+  const staleBaselineSet = new Set<string>();
+  for (const comp of cycleBaseline) {
+    if (isStaleCycleBaselineMember(inCycleSet.has(comp), true)) {
+      staleBaselineSet.add(comp);
+    }
+  }
   const unbaselinedCycleComponents = (Array.from(unbaselinedSet)).sort();
+  const staleCycleBaselineComponents = (Array.from(staleBaselineSet)).sort();
   const surfaceViolations = detectSurfaceViolations(files, importEdges, exposedByComp);
   const gravityWells = detectGravityWells(files, importEdges, exposedByComp, true);
   const splitClusters = detectSplitClusters(files, importEdges);
-  return { componentCycles, gravityWells, splitClusters, surfaceViolations, unbaselinedCycleComponents };
+  return { componentCycles, gravityWells, splitClusters, staleCycleBaselineComponents, surfaceViolations, unbaselinedCycleComponents };
 };
