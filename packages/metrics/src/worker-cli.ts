@@ -624,7 +624,9 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   } catch (drainErr) {
     {
       release();
-      throw drainErr;
+      if (options.json !== true) {
+        process.stderr.write(`[worker] merge-queue drain failed (non-fatal): ${String(drainErr)}\n`);
+      }
     }
   }
 };
@@ -634,7 +636,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   while (true) {
     watchWaves += 1;
     const beforeWave = outcomes.length;
-    await Promise.all(slotIndices.map((async (slot) => {
+    const slotSettlements = await Promise.allSettled(slotIndices.map((async (slot) => {
   const agentId = `${prefix}-${slot}`;
   for (let handled = 0; handled < limitPerWorker; handled += 1) {
     const nowMs = options.clockNowMs ?? Date.now();
@@ -682,6 +684,11 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
     }
   }
 })));
+    for (const settled of slotSettlements) {
+      if ((settled.status === "rejected") && (options.json !== true)) {
+        process.stderr.write(`[worker] slot failed (isolated): ${String(settled.reason)}\n`);
+      }
+    }
     const waveAdded = outcomes.length - beforeWave;
     if (waveAdded > 0) {
       recordLiveFleetWaveSnapshot(repoRoot, watchWaves, concurrency, outcomes, {  }, storePath);

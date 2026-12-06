@@ -4,8 +4,10 @@
   "tier": "verified-kernel",
   "description": "Formally verified advisory-lock mutual exclusion, stranded-[testing] recovery classification, bare-worktree auto-heal safety, cross-repo LION_PROJECT_DB isolation, and bounded WAL retry backoff kernel for Lion's shared merge-queue and Project DB.",
   "types": {
+    "MergeCommitFailureAction": "\"reject_single\" | \"bisect_batch\"",
     "MergeLockDecision": "\"acquire\" | \"reclaim_stale\" | \"skip_busy\"",
-    "StrandedTestingDecision": "\"requeue\" | \"mark_merged\" | \"mark_rejected\""
+    "StrandedTestingDecision": "\"requeue\" | \"mark_merged\" | \"mark_rejected\"",
+    "WriteLockDecision": "\"acquire\" | \"reclaim_stale\" | \"wait\" | \"timeout_proceed\""
   },
   "constants": [
     {
@@ -13,6 +15,18 @@
       "export": true,
       "type": "number",
       "value": 1800000
+    },
+    {
+      "name": "SHARED_QUEUE_WRITE_LOCK_STALE_MS",
+      "export": true,
+      "type": "number",
+      "value": 60000
+    },
+    {
+      "name": "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS",
+      "export": true,
+      "type": "number",
+      "value": 30000
     },
     {
       "name": "SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS",
@@ -161,6 +175,69 @@
           ]
         ],
         ["number/add", "clampedBase", "clampedJitter"]
+      ]
+    },
+    {
+      "name": "decideWriteLockAction",
+      "doc": "Decides whether a shared SQLite WAL writer should acquire .write.lock, reclaim a dead-PID/expired lock, wait briefly, or proceed after bounded maxWaitMs (preventing deadlock).",
+      "params": [
+        ["lockExists", "boolean"],
+        ["ownerPidAlive", "boolean"],
+        ["lockAgeMs", "number"],
+        ["staleThresholdMs", "number"],
+        ["waitedMs", "number"],
+        ["maxWaitMs", "number"]
+      ],
+      "returns": "WriteLockDecision",
+      "body": [
+        "cond",
+        [["not", "lockExists"], ["quote", "acquire"]],
+        [["not", "ownerPidAlive"], ["quote", "reclaim_stale"]],
+        [
+          ["and", ["number/greaterThan", "staleThresholdMs", 0], ["number/greaterThanOrEqualTo", "lockAgeMs", "staleThresholdMs"]],
+          ["quote", "reclaim_stale"]
+        ],
+        [["number/greaterThanOrEqualTo", "waitedMs", "maxWaitMs"], ["quote", "timeout_proceed"]],
+        ["else", ["quote", "wait"]]
+      ]
+    },
+    {
+      "name": "computeWriteLockWaitMs",
+      "doc": "Computes bounded jittered wait slice in [25, 250] ms while spinning on cross-process .write.lock.",
+      "params": [
+        ["attempt", "number"],
+        ["jitterMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "safeAttempt", ["cond", [["number/greaterThan", "attempt", 0], "attempt"], ["else", 0]]],
+        ["define", "rawBase", ["number/multiply", 25, ["number/add", "safeAttempt", 1]]],
+        ["define", "clampedBase", ["cond", [["number/greaterThan", "rawBase", 200], 200], ["else", "rawBase"]]],
+        [
+          "define",
+          "clampedJitter",
+          [
+            "cond",
+            [["number/lessThan", "jitterMs", 0], 0],
+            [["number/greaterThan", "jitterMs", 50], 50],
+            ["else", "jitterMs"]
+          ]
+        ],
+        ["number/add", "clampedBase", "clampedJitter"]
+      ]
+    },
+    {
+      "name": "classifyMergeCommitFailure",
+      "doc": "Routes a failed onBatchMerged CAS-race commit either to single-item rejection (batchLength <= 1) or batch bisection (batchLength >= 2) so no item ever strands in [testing].",
+      "params": [
+        ["batchLength", "number"]
+      ],
+      "returns": "MergeCommitFailureAction",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "batchLength", 1], ["quote", "reject_single"]],
+        ["else", ["quote", "bisect_batch"]]
       ]
     }
   ],
@@ -346,6 +423,122 @@
               "or",
               ["number/lessThan", ["computeSharedQueueBackoffMs", "?att", "?jit"], 35],
               ["number/greaterThan", ["computeSharedQueueBackoffMs", "?att", "?jit"], 650]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decideWriteLockAction enforces mutual exclusion, dead-PID reclaim, and bounded wait liveness",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?age", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?age", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?age", 0],
+              ["number/lessThanOrEqualTo", "?age", 3],
+              ["number/greaterThanOrEqualTo", "?w", 0],
+              ["number/lessThanOrEqualTo", "?w", 3],
+              ["!=", ["decideWriteLockAction", true, true, "?age", 5, "?w", 5], ["quote", "wait"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?age", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?age", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?age", 0],
+              ["number/lessThanOrEqualTo", "?age", 3],
+              ["number/greaterThanOrEqualTo", "?w", 0],
+              ["number/lessThanOrEqualTo", "?w", 5],
+              ["!=", ["decideWriteLockAction", true, false, "?age", 5, "?w", 5], ["quote", "reclaim_stale"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?age", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?age", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?age", 0],
+              ["number/lessThanOrEqualTo", "?age", 3],
+              ["number/greaterThanOrEqualTo", "?w", 5],
+              ["number/lessThanOrEqualTo", "?w", 7],
+              ["!=", ["decideWriteLockAction", true, true, "?age", 5, "?w", 5], ["quote", "timeout_proceed"]]
+            ]
+          ]
+        ],
+        ["=", ["decideWriteLockAction", false, true, 0, 5, 0, 5], ["quote", "acquire"]]
+      ]
+    },
+    {
+      "name": "computeWriteLockWaitMs stays strictly within [25, 250] ms across negative, nominal, and saturating inputs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?att", "?jit"],
+          [
+            "and",
+            ["schema/fits?", "?att", "value/integer?"],
+            ["schema/fits?", "?jit", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?att", -1],
+            ["number/lessThanOrEqualTo", "?att", 15],
+            ["number/greaterThanOrEqualTo", "?jit", -1],
+            ["number/lessThanOrEqualTo", "?jit", 52],
+            [
+              "or",
+              ["number/lessThan", ["computeWriteLockWaitMs", "?att", "?jit"], 25],
+              ["number/greaterThan", ["computeWriteLockWaitMs", "?att", "?jit"], 250]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyMergeCommitFailure partitions single-item rejection vs multi-item batch bisection",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?n", -1],
+              ["number/lessThanOrEqualTo", "?n", 1],
+              ["!=", ["classifyMergeCommitFailure", "?n"], ["quote", "reject_single"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?n", 2],
+              ["number/lessThanOrEqualTo", "?n", 10],
+              ["!=", ["classifyMergeCommitFailure", "?n"], ["quote", "bisect_batch"]]
             ]
           ]
         ]

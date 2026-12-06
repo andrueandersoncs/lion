@@ -1,0 +1,62 @@
+[
+  {
+    "area": "record",
+    "case": "wal-write-lock-verified-kernel",
+    "program": [
+      "begin",
+      ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/merge-queue-lock-kernel.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "exps", ["quote", "SHARED_QUEUE_WRITE_LOCK_STALE_MS"]],
+            ["array/includes?", "exps", ["quote", "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS"]],
+            ["array/includes?", "exps", ["quote", "decideWriteLockAction"]],
+            ["array/includes?", "exps", ["quote", "computeWriteLockWaitMs"]],
+            ["array/includes?", "exps", ["quote", "classifyMergeCommitFailure"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "queue-cli-cross-process-write-lock",
+    "program": [
+      "begin",
+      ["define", "qc", ["repo/read", ["quote", "packages/metrics/src/queue-cli.ts"]]],
+      [
+        "cond",
+        [
+          ["repo/includes-tokens?", "qc", ["quote", [".write.lock", "decideWriteLockAction", "computeWriteLockWaitMs", "acquireSharedWriteLock", "releasePidLockFile"]]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "merge-queue-non-throwing-cas-and-worker-slot-isolation",
+    "program": [
+      "begin",
+      ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue.ts"]]],
+      ["define", "wc", ["repo/read", ["quote", "packages/metrics/src/worker-cli.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "mq", ["quote", ["classifyMergeCommitFailure"]]],
+            ["repo/includes-tokens?", "wc", ["quote", ["allSettled", "merge-queue drain failed (non-fatal)"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

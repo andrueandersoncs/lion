@@ -7118,8 +7118,50 @@
                     "release"
                   ],
                   [
-                    "throw",
-                    "drainErr"
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "json"
+                        ],
+                        true
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "stderr"
+                      ],
+                      "write",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "[worker] merge-queue drain failed (non-fatal): "
+                        ],
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          "drainErr"
+                        ],
+                        [
+                          "quote",
+                          "\n"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -7181,138 +7223,179 @@
             ]
           ],
           [
-            "ts/await",
+            "define",
+            "slotSettlements",
             [
-              ".call",
-              [
-                "global",
-                "Promise"
-              ],
-              "all",
+              "ts/await",
               [
                 ".call",
-                "slotIndices",
-                "map",
                 [
-                  "ts/async-lambda",
+                  "global",
+                  "Promise"
+                ],
+                "allSettled",
+                [
+                  ".call",
+                  "slotIndices",
+                  "map",
                   [
-                    "slot"
-                  ],
-                  [
-                    "begin",
+                    "ts/async-lambda",
                     [
-                      "define",
-                      "agentId",
-                      [
-                        "template",
-                        "prefix",
-                        [
-                          "quote",
-                          "-"
-                        ],
-                        "slot"
-                      ]
+                      "slot"
                     ],
                     [
-                      "for-range",
-                      "handled",
-                      0,
-                      "limitPerWorker",
+                      "begin",
                       [
                         "define",
-                        "nowMs",
+                        "agentId",
                         [
-                          "??",
+                          "template",
+                          "prefix",
                           [
-                            ".",
-                            "options",
-                            "clockNowMs"
+                            "quote",
+                            "-"
                           ],
-                          [
-                            ".call",
-                            [
-                              "global",
-                              "Date"
-                            ],
-                            "now"
-                          ]
+                          "slot"
                         ]
                       ],
                       [
-                        "define",
-                        "claimed",
+                        "for-range",
+                        "handled",
+                        0,
+                        "limitPerWorker",
                         [
-                          "ts/await",
+                          "define",
+                          "nowMs",
                           [
-                            "withSharedQueueRetry",
-                            "repoRoot",
-                            "storePath",
+                            "??",
                             [
-                              "ts/async-lambda",
+                              ".",
+                              "options",
+                              "clockNowMs"
+                            ],
+                            [
+                              ".call",
                               [
-                                "s"
+                                "global",
+                                "Date"
                               ],
+                              "now"
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "claimed",
+                          [
+                            "ts/await",
+                            [
+                              "withSharedQueueRetry",
+                              "repoRoot",
+                              "storePath",
                               [
-                                "begin",
+                                "ts/async-lambda",
                                 [
-                                  "define",
-                                  "rawTarget",
-                                  [
-                                    "??",
-                                    [
-                                      ".",
-                                      "options",
-                                      "taskFilter"
-                                    ],
-                                    [
-                                      ".",
-                                      "options",
-                                      "taskId"
-                                    ]
-                                  ]
+                                  "s"
                                 ],
                                 [
-                                  "define",
-                                  "targetTaskId",
+                                  "begin",
+                                  [
+                                    "define",
+                                    "rawTarget",
+                                    [
+                                      "??",
+                                      [
+                                        ".",
+                                        "options",
+                                        "taskFilter"
+                                      ],
+                                      [
+                                        ".",
+                                        "options",
+                                        "taskId"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "define",
+                                    "targetTaskId",
+                                    [
+                                      "if",
+                                      [
+                                        "and",
+                                        [
+                                          "!=",
+                                          "rawTarget",
+                                          [
+                                            "undefined"
+                                          ]
+                                        ],
+                                        [
+                                          "number/greaterThan",
+                                          [
+                                            ".",
+                                            [
+                                              ".call",
+                                              "rawTarget",
+                                              "trim"
+                                            ],
+                                            "length"
+                                          ],
+                                          0
+                                        ]
+                                      ],
+                                      [
+                                        ".call",
+                                        "rawTarget",
+                                        "trim"
+                                      ],
+                                      [
+                                        "undefined"
+                                      ]
+                                    ]
+                                  ],
                                   [
                                     "if",
                                     [
                                       "and",
                                       [
                                         "!=",
-                                        "rawTarget",
+                                        "targetTaskId",
                                         [
                                           "undefined"
                                         ]
                                       ],
                                       [
-                                        "number/greaterThan",
+                                        "or",
                                         [
-                                          ".",
-                                          [
-                                            ".call",
-                                            "rawTarget",
-                                            "trim"
-                                          ],
-                                          "length"
+                                          "!=",
+                                          "slot",
+                                          1
                                         ],
-                                        0
+                                        [
+                                          "number/greaterThan",
+                                          "handled",
+                                          0
+                                        ]
                                       ]
                                     ],
                                     [
-                                      ".call",
-                                      "rawTarget",
-                                      "trim"
-                                    ],
+                                      "return",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "let",
+                                    "rec",
                                     [
                                       "undefined"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "if",
+                                    ],
+                                    "WorkLeaseReceipt | undefined"
+                                  ],
                                   [
-                                    "and",
+                                    "if",
                                     [
                                       "!=",
                                       "targetTaskId",
@@ -7321,111 +7404,93 @@
                                       ]
                                     ],
                                     [
-                                      "or",
+                                      "try",
                                       [
-                                        "!=",
-                                        "slot",
-                                        1
-                                      ],
-                                      [
-                                        "number/greaterThan",
-                                        "handled",
-                                        0
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "return",
-                                    [
-                                      "undefined"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "let",
-                                  "rec",
-                                  [
-                                    "undefined"
-                                  ],
-                                  "WorkLeaseReceipt | undefined"
-                                ],
-                                [
-                                  "if",
-                                  [
-                                    "!=",
-                                    "targetTaskId",
-                                    [
-                                      "undefined"
-                                    ]
-                                  ],
-                                  [
-                                    "try",
-                                    [
-                                      "block",
-                                      [
-                                        "define",
-                                        "tMeta",
+                                        "block",
                                         [
-                                          "ts/await",
+                                          "define",
+                                          "tMeta",
                                           [
-                                            "lookupWorkTaskMeta",
-                                            "s",
-                                            "targetTaskId"
-                                          ]
-                                        ]
-                                      ],
-                                      [
-                                        "define",
-                                        "tLocks",
-                                        [
-                                          "array/make",
-                                          [
-                                            "spread",
-                                            "cliScopeLocks"
-                                          ],
-                                          [
-                                            "spread",
+                                            "ts/await",
                                             [
-                                              "parseScopeSpecs",
+                                              "lookupWorkTaskMeta",
+                                              "s",
+                                              "targetTaskId"
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          "define",
+                                          "tLocks",
+                                          [
+                                            "array/make",
+                                            [
+                                              "spread",
+                                              "cliScopeLocks"
+                                            ],
+                                            [
+                                              "spread",
                                               [
-                                                "extractTaskScopeSpecs",
+                                                "parseScopeSpecs",
                                                 [
-                                                  "??",
+                                                  "extractTaskScopeSpecs",
                                                   [
-                                                    ".",
-                                                    "tMeta",
-                                                    "title"
-                                                  ],
-                                                  [
-                                                    "quote",
-                                                    ""
+                                                    "??",
+                                                    [
+                                                      ".",
+                                                      "tMeta",
+                                                      "title"
+                                                    ],
+                                                    [
+                                                      "quote",
+                                                      ""
+                                                    ]
                                                   ]
                                                 ]
                                               ]
                                             ]
                                           ]
+                                        ],
+                                        [
+                                          "set!",
+                                          "rec",
+                                          [
+                                            "ts/await",
+                                            [
+                                              "claimWorkTask",
+                                              "s",
+                                              {
+                                                "agentId": "agentId",
+                                                "nowMs": "nowMs",
+                                                "scopeLocks": "tLocks",
+                                                "taskId": "targetTaskId",
+                                                "ttlMs": "ttlMs"
+                                              }
+                                            ]
+                                          ]
                                         ]
                                       ],
+                                      "claimTargetErr",
                                       [
                                         "set!",
                                         "rec",
                                         [
                                           "ts/await",
                                           [
-                                            "claimWorkTask",
+                                            "claimNextClaimableWork",
                                             "s",
                                             {
                                               "agentId": "agentId",
+                                              "maxRetries": 8,
                                               "nowMs": "nowMs",
-                                              "scopeLocks": "tLocks",
-                                              "taskId": "targetTaskId",
+                                              "scopeLocks": "cliScopeLocks",
+                                              "taskFilter": "targetTaskId",
                                               "ttlMs": "ttlMs"
                                             }
                                           ]
                                         ]
                                       ]
                                     ],
-                                    "claimTargetErr",
                                     [
                                       "set!",
                                       "rec",
@@ -7436,10 +7501,10 @@
                                           "s",
                                           {
                                             "agentId": "agentId",
+                                            "filter": "taskFilter",
                                             "maxRetries": 8,
                                             "nowMs": "nowMs",
                                             "scopeLocks": "cliScopeLocks",
-                                            "taskFilter": "targetTaskId",
                                             "ttlMs": "ttlMs"
                                           }
                                         ]
@@ -7447,183 +7512,244 @@
                                     ]
                                   ],
                                   [
-                                    "set!",
-                                    "rec",
+                                    "if",
                                     [
-                                      "ts/await",
+                                      "=",
+                                      "rec",
                                       [
-                                        "claimNextClaimableWork",
-                                        "s",
-                                        {
-                                          "agentId": "agentId",
-                                          "filter": "taskFilter",
-                                          "maxRetries": 8,
-                                          "nowMs": "nowMs",
-                                          "scopeLocks": "cliScopeLocks",
-                                          "ttlMs": "ttlMs"
-                                        }
+                                        "undefined"
                                       ]
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "if",
-                                  [
-                                    "=",
-                                    "rec",
+                                    ],
                                     [
-                                      "undefined"
+                                      "return",
+                                      [
+                                        "undefined"
+                                      ]
                                     ]
                                   ],
                                   [
-                                    "return",
+                                    "define",
+                                    "meta",
                                     [
-                                      "undefined"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "meta",
-                                  [
-                                    "ts/await",
-                                    [
-                                      "lookupWorkTaskMeta",
-                                      "s",
+                                      "ts/await",
                                       [
-                                        ".",
-                                        "rec",
-                                        "taskId"
+                                        "lookupWorkTaskMeta",
+                                        "s",
+                                        [
+                                          ".",
+                                          "rec",
+                                          "taskId"
+                                        ]
                                       ]
                                     ]
-                                  ]
-                                ],
-                                [
-                                  "define",
-                                  "obsLocks",
+                                  ],
                                   [
-                                    "array/make",
+                                    "define",
+                                    "obsLocks",
                                     [
-                                      "spread",
-                                      "cliScopeLocks"
-                                    ],
-                                    [
-                                      "spread",
+                                      "array/make",
                                       [
-                                        "parseScopeSpecs",
+                                        "spread",
+                                        "cliScopeLocks"
+                                      ],
+                                      [
+                                        "spread",
                                         [
-                                          "extractTaskScopeSpecs",
+                                          "parseScopeSpecs",
                                           [
-                                            "??",
+                                            "extractTaskScopeSpecs",
                                             [
-                                              ".",
-                                              "meta",
-                                              "title"
-                                            ],
-                                            [
-                                              "quote",
-                                              ""
+                                              "??",
+                                              [
+                                                ".",
+                                                "meta",
+                                                "title"
+                                              ],
+                                              [
+                                                "quote",
+                                                ""
+                                              ]
                                             ]
                                           ]
                                         ]
                                       ]
                                     ]
-                                  ]
-                                ],
-                                [
-                                  "for-of",
-                                  "ol",
-                                  "obsLocks",
+                                  ],
                                   [
-                                    "if",
+                                    "for-of",
+                                    "ol",
+                                    "obsLocks",
                                     [
-                                      "number/greaterThan",
+                                      "if",
                                       [
-                                        ".",
+                                        "number/greaterThan",
                                         [
-                                          "hashRepoFile",
-                                          "repoRoot",
+                                          ".",
                                           [
-                                            ".",
-                                            "ol",
-                                            "pathPrefix"
-                                          ]
-                                        ],
-                                        "length"
-                                      ],
-                                      0
-                                    ],
-                                    [
-                                      "ts/await",
-                                      [
-                                        ".call",
-                                        "Effect",
-                                        "runPromise",
-                                        [
-                                          "recordFileObservation",
-                                          "s",
-                                          "agentId",
-                                          [
-                                            ".",
-                                            "ol",
-                                            "pathPrefix"
+                                            "hashRepoFile",
+                                            "repoRoot",
+                                            [
+                                              ".",
+                                              "ol",
+                                              "pathPrefix"
+                                            ]
                                           ],
-                                          "repoRoot",
+                                          "length"
+                                        ],
+                                        0
+                                      ],
+                                      [
+                                        "ts/await",
+                                        [
+                                          ".call",
+                                          "Effect",
+                                          "runPromise",
                                           [
-                                            ".",
-                                            "rec",
-                                            "epoch"
+                                            "recordFileObservation",
+                                            "s",
+                                            "agentId",
+                                            [
+                                              ".",
+                                              "ol",
+                                              "pathPrefix"
+                                            ],
+                                            "repoRoot",
+                                            [
+                                              ".",
+                                              "rec",
+                                              "epoch"
+                                            ]
                                           ]
                                         ]
                                       ]
                                     ]
+                                  ],
+                                  [
+                                    "return",
+                                    {
+                                      "magnitude": [
+                                        ".",
+                                        "meta",
+                                        "magnitude"
+                                      ],
+                                      "receipt": "rec",
+                                      "title": [
+                                        ".",
+                                        "meta",
+                                        "title"
+                                      ]
+                                    }
                                   ]
-                                ],
-                                [
-                                  "return",
-                                  {
-                                    "magnitude": [
-                                      ".",
-                                      "meta",
-                                      "magnitude"
-                                    ],
-                                    "receipt": "rec",
-                                    "title": [
-                                      ".",
-                                      "meta",
-                                      "title"
-                                    ]
-                                  }
                                 ]
                               ]
                             ]
                           ]
-                        ]
-                      ],
-                      [
-                        "if",
+                        ],
                         [
-                          "=",
-                          "claimed",
+                          "if",
                           [
-                            "undefined"
+                            "=",
+                            "claimed",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "break"
                           ]
                         ],
                         [
-                          "break"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "osc7501",
-                        "reportSubagent",
-                        "agentId",
-                        [
-                          "quote",
-                          "inferring"
+                          ".call",
+                          "osc7501",
+                          "reportSubagent",
+                          "agentId",
+                          [
+                            "quote",
+                            "inferring"
+                          ],
+                          [
+                            "template",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "claimed",
+                                "receipt"
+                              ],
+                              "taskId"
+                            ],
+                            [
+                              "quote",
+                              "#e"
+                            ],
+                            [
+                              ".",
+                              [
+                                ".",
+                                "claimed",
+                                "receipt"
+                              ],
+                              "epoch"
+                            ]
+                          ]
                         ],
                         [
-                          "template",
+                          "define",
+                          "outcome",
+                          [
+                            "ts/await",
+                            [
+                              "executeSingleClaimedTask",
+                              "repoRoot",
+                              "storePath",
+                              "targetBranch",
+                              "agentId",
+                              [
+                                ".",
+                                "claimed",
+                                "receipt"
+                              ],
+                              [
+                                ".",
+                                "claimed",
+                                "title"
+                              ],
+                              [
+                                ".",
+                                "claimed",
+                                "magnitude"
+                              ],
+                              "ttlMs",
+                              "options"
+                            ]
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "osc7501",
+                          "reportSubagent",
+                          "agentId",
+                          [
+                            "cond",
+                            [
+                              [
+                                ".",
+                                "outcome",
+                                "ok"
+                              ],
+                              [
+                                "quote",
+                                "completed"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                "error"
+                              ]
+                            ]
+                          ],
                           [
                             ".",
                             [
@@ -7632,120 +7758,110 @@
                               "receipt"
                             ],
                             "taskId"
-                          ],
-                          [
-                            "quote",
-                            "#e"
-                          ],
-                          [
-                            ".",
-                            [
-                              ".",
-                              "claimed",
-                              "receipt"
-                            ],
-                            "epoch"
                           ]
-                        ]
-                      ],
-                      [
-                        "define",
-                        "outcome",
+                        ],
                         [
-                          "ts/await",
-                          [
-                            "executeSingleClaimedTask",
-                            "repoRoot",
-                            "storePath",
-                            "targetBranch",
-                            "agentId",
-                            [
-                              ".",
-                              "claimed",
-                              "receipt"
-                            ],
-                            [
-                              ".",
-                              "claimed",
-                              "title"
-                            ],
-                            [
-                              ".",
-                              "claimed",
-                              "magnitude"
-                            ],
-                            "ttlMs",
-                            "options"
-                          ]
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "osc7501",
-                        "reportSubagent",
-                        "agentId",
+                          ".call",
+                          "outcomes",
+                          "push",
+                          "outcome"
+                        ],
                         [
-                          "cond",
+                          "if",
                           [
+                            "and",
+                            "shouldDrainMerge",
                             [
                               ".",
                               "outcome",
                               "ok"
                             ],
                             [
-                              "quote",
-                              "completed"
+                              ".",
+                              "outcome",
+                              "mergedQueued"
                             ]
                           ],
                           [
-                            "else",
+                            "ts/await",
                             [
-                              "quote",
-                              "error"
+                              "ts/call",
+                              "drainMergeNow"
                             ]
-                          ]
-                        ],
-                        [
-                          ".",
-                          [
-                            ".",
-                            "claimed",
-                            "receipt"
-                          ],
-                          "taskId"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "outcomes",
-                        "push",
-                        "outcome"
-                      ],
-                      [
-                        "if",
-                        [
-                          "and",
-                          "shouldDrainMerge",
-                          [
-                            ".",
-                            "outcome",
-                            "ok"
-                          ],
-                          [
-                            ".",
-                            "outcome",
-                            "mergedQueued"
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "ts/call",
-                            "drainMergeNow"
                           ]
                         ]
                       ]
                     ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "settled",
+            "slotSettlements",
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    ".",
+                    "settled",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "rejected"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "json"
+                    ],
+                    true
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "stderr"
+                ],
+                "write",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "[worker] slot failed (isolated): "
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      ".",
+                      "settled",
+                      "reason"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "\n"
                   ]
                 ]
               ]

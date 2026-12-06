@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,18 +17,24 @@ import {
   evaluateWorktreeGitHealth,
   healAccidentalBareWorktreeConfig,
 } from "../git-env.ts";
+import { runSpeculativeMergeCycle } from "../merge-queue.ts";
 import { runGitSpeculativeMergeCycle } from "../merge-queue-cli.ts";
 import {
+  classifyMergeCommitFailure,
   classifyStrandedTestingItem,
   computeSharedQueueBackoffMs,
+  computeWriteLockWaitMs,
   decideMergeLockAction,
+  decideWriteLockAction,
   MERGE_QUEUE_LOCK_STALE_MS,
   SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS,
+  SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS,
+  SHARED_QUEUE_WRITE_LOCK_STALE_MS,
   shouldAutoHealBareWorktree,
   shouldUseEnvProjectDb,
 } from "../merge-queue-lock-kernel.ts";
 import { resolveSharedProjectDbPath } from "../project-db-collectors.ts";
-import { openSharedQueueSession } from "../queue-cli.ts";
+import { openSharedQueueSession, withSharedQueueRetry } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 import {
   claimWorkTask,
@@ -36,6 +43,7 @@ import {
   markWorkTaskMerging,
   queryRows,
 } from "../work-queue.ts";
+import { runWorkerPool } from "../worker-cli.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -129,6 +137,33 @@ describe("merge-queue lock, stranded-testing recovery, bare-heal, and cross-repo
       expect(backoff).toBeLessThanOrEqual(650);
       expect(SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS).toBe(12);
       expect(MERGE_QUEUE_LOCK_STALE_MS).toBe(1_800_000);
+      expect(SHARED_QUEUE_WRITE_LOCK_STALE_MS).toBe(60_000);
+      expect(SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS).toBe(30_000);
+
+      const writeWait = computeWriteLockWaitMs(attempt, jitterMs);
+      expect(writeWait).toBeGreaterThanOrEqual(25);
+      expect(writeWait).toBeLessThanOrEqual(250);
+      let expectedWriteAction = "acquire";
+      if (lockExists) {
+        expectedWriteAction =
+          !ownerAlive || ageMs >= staleThresholdMs ? "reclaim_stale" : "wait";
+      }
+      expect(
+        decideWriteLockAction(
+          lockExists,
+          ownerAlive,
+          ageMs,
+          staleThresholdMs,
+          0,
+          30_000
+        )
+      ).toBe(expectedWriteAction);
+      expect(decideWriteLockAction(true, true, 0, 60_000, 30_000, 30_000)).toBe(
+        "timeout_proceed"
+      );
+      expect(classifyMergeCommitFailure(commitsAhead)).toBe(
+        commitsAhead <= 1 ? "reject_single" : "bisect_batch"
+      );
 
       // Cross-repo LION_PROJECT_DB isolation
       expect(
@@ -160,7 +195,7 @@ describe("merge-queue lock, stranded-testing recovery, bare-heal, and cross-repo
   );
 
   it.effect.prop(
-    "standalone Lion formal & TLA+ model (merge-queue-lock-tla.lion.json) passes all 6 checks with holds=true and valid=true",
+    "standalone Lion formal & TLA+ model (merge-queue-lock-tla.lion.json) passes all 8 checks with holds=true and valid=true",
     {
       _seed: intBetween(1, 3),
     },
@@ -185,7 +220,7 @@ describe("merge-queue lock, stranded-testing recovery, bare-heal, and cross-repo
           readonly name: string;
           readonly valid: boolean;
         }[];
-        expect(rows.length).toBe(6);
+        expect(rows.length).toBe(8);
         for (const row of rows) {
           expect(row.holds).toBe(true);
           expect(row.valid).toBe(true);
@@ -443,6 +478,187 @@ describe("merge-queue lock, stranded-testing recovery, bare-heal, and cross-repo
           } else {
             process.env.GIT_DIR = savedGitDir;
           }
+          rmSync(tmpRoot, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "withSharedQueueRetry serializes via .write.lock (reclaiming dead PIDs and waiting for live holders), runSpeculativeMergeCycle converts CAS-race commit throws into rejection/bisection without stranding [testing], and runWorkerPool isolates sibling slots via Promise.allSettled",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmpRoot = mkdtempSync(join(tmpdir(), "lion-wlock-iso-"));
+        const storePath = join(tmpRoot, "project.sqlite");
+        const writeLockPath = `${storePath}.write.lock`;
+        try {
+          // 1. Dead PID .write.lock is immediately reclaimed and cleaned up after write
+          writeFileSync(
+            writeLockPath,
+            JSON.stringify({ pid: 999_999_999, startedAtMs: Date.now() }),
+            "utf8"
+          );
+          const reclaimedVal = await withSharedQueueRetry(
+            tmpRoot,
+            storePath,
+            async (h) => {
+              expect(existsSync(writeLockPath)).toBe(true);
+              await enqueueWorkTask(h.session, {
+                blockedBy: [],
+                createdAtMs: 1_700_000_000_000,
+                id: `wlock-dead-${slug}`,
+                magnitude: "S",
+                title: `Dead-PID reclaim ${slug}`,
+              });
+              return "reclaimed-ok";
+            }
+          );
+          expect(reclaimedVal).toBe("reclaimed-ok");
+          expect(existsSync(writeLockPath)).toBe(false);
+
+          // 2. Live PID .write.lock causes writer to wait cleanly until released
+          writeFileSync(
+            writeLockPath,
+            JSON.stringify({ pid: process.pid, startedAtMs: Date.now() }),
+            "utf8"
+          );
+          let releasedByOther = false;
+          const releaseAfterTicks = async (): Promise<void> => {
+            for (let tick = 0; tick < 8; tick += 1) {
+              await new Promise<void>((r) => setImmediate(r));
+            }
+            releasedByOther = true;
+            try {
+              unlinkSync(writeLockPath);
+            } catch {
+              // ignore
+            }
+          };
+          const releaser = releaseAfterTicks();
+          const waitedVal = await withSharedQueueRetry(
+            tmpRoot,
+            storePath,
+            () => {
+              expect(releasedByOther).toBe(true);
+              return Promise.resolve("waited-ok");
+            }
+          );
+          await releaser;
+          expect(waitedVal).toBe("waited-ok");
+          expect(existsSync(writeLockPath)).toBe(false);
+
+          // 3. Non-throwing onBatchMerged CAS-race failure: rejects single item & bisects multi-item batch without stranding [testing]
+          const statuses: string[] = [];
+          const rejectedEvents: string[] = [];
+          const candA = {
+            baseSha: "a0",
+            branch: `worker/innocent-${slug}-e1`,
+            epoch: 1,
+            headSha: "a1",
+            id: `mq-innocent-${slug}`,
+            touchedPaths: [`a-${slug}.ts`],
+          };
+          const candB = {
+            baseSha: "b0",
+            branch: `worker/cas-race-${slug}-e1`,
+            epoch: 1,
+            headSha: "b1",
+            id: `mq-cas-race-${slug}`,
+            touchedPaths: [`b-${slug}.ts`],
+          };
+          const casCycle = await runSpeculativeMergeCycle(
+            [candA, candB],
+            () => Promise.resolve({ ok: true }),
+            {
+              currentWindow: 2,
+              maxWindow: 2,
+              onBatchMerged: (batch) => {
+                if (batch.some((it) => it.id === candB.id)) {
+                  return Promise.reject(
+                    new Error(
+                      `CAS-race re-validation failed for main: conflict on ${candB.branch}`
+                    )
+                  );
+                }
+                return Promise.resolve();
+              },
+              onItemRejected: (item, reason) => {
+                rejectedEvents.push(`${item.id}:${reason}`);
+                return Promise.resolve();
+              },
+              recordStatusOverride: (item, st) => {
+                statuses.push(`${item.id}:${st}`);
+                return Promise.resolve();
+              },
+            }
+          );
+          expect(casCycle.merged.map((m) => m.id)).toEqual([candA.id]);
+          expect(casCycle.rejected.map((r) => r.item.id)).toEqual([candB.id]);
+          expect(casCycle.rejected[0]?.reason).toContain("CAS-race");
+          expect(casCycle.bisectionSteps).toBe(1);
+          expect(rejectedEvents.length).toBe(1);
+          expect(statuses.at(-1)).toBe(`${candB.id}:rejected`);
+
+          // 4. runWorkerPool Promise.allSettled slot isolation: slot throwing never kills healthy sibling slot
+          const repoDir = join(tmpRoot, `pool-repo-${slug}`);
+          const poolStore = join(tmpRoot, `pool-${slug}.sqlite`);
+          git(tmpRoot, ["init", "-b", "main", repoDir]);
+          git(repoDir, ["config", "user.email", "test@lion.dev"]);
+          git(repoDir, ["config", "user.name", "Lion Test"]);
+          writeFileSync(join(repoDir, "init.txt"), "root\n", "utf8");
+          git(repoDir, ["add", "-A"]);
+          git(repoDir, ["commit", "-m", "chore: init"]);
+
+          await withSharedQueueRetry(repoDir, poolStore, async (h) => {
+            await enqueueWorkTask(h.session, {
+              blockedBy: [],
+              createdAtMs: 1_700_000_000_000,
+              id: `slot-boom-${slug}`,
+              magnitude: "S",
+              title: `Failing slot task ${slug}`,
+            });
+            await enqueueWorkTask(h.session, {
+              blockedBy: [],
+              createdAtMs: 1_700_000_000_001,
+              id: `slot-ok-${slug}`,
+              magnitude: "S",
+              title: `Healthy sibling task ${slug}`,
+            });
+          });
+
+          let boomTriggered = false;
+          const poolRep = await runWorkerPool({
+            concurrency: 2,
+            drainMergeQueue: false,
+            executeTask: async (ctx) => {
+              if (ctx.taskId === `slot-boom-${slug}`) {
+                boomTriggered = true;
+                throw new Error(`boom-${slug}`);
+              }
+              for (let tick = 0; tick < 50 && !boomTriggered; tick += 1) {
+                await new Promise<void>((r) => setImmediate(r));
+              }
+              writeFileSync(
+                join(ctx.worktreeDir, `ok-${slug}.txt`),
+                `ok-${slug}\n`,
+                "utf8"
+              );
+              return { ok: true, turns: 1 };
+            },
+            json: true,
+            noDefaultValidate: true,
+            once: true,
+            repoRoot: repoDir,
+            storePath: poolStore,
+          });
+          const okOutcome = poolRep.outcomes.find(
+            (o) => o.taskId === `slot-ok-${slug}`
+          );
+          expect(okOutcome?.ok).toBe(true);
+        } finally {
           rmSync(tmpRoot, { force: true, recursive: true });
         }
       }),

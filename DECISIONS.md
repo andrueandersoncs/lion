@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 600 questions have been decided, 356 records explain them, and of what the records assert, 1857 hold when Lion is run, 0 are broken, 774 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 601 questions have been decided, 357 records explain them, and of what the records assert, 1861 hold when Lion is run, 0 are broken, 775 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -604,6 +604,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
 | 2026-12-05 | [`self-updating-autonomy-and-hardening-design`](#self-updating-autonomy-and-hardening-design) | `supervised-drain-hot-reload-and-crash-safe-merge-recovery` | [Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery](#self-updating-autonomy-and-hardening) |
 | 2026-12-05 | [`eventcatalog-stage1-adoptions-design`](#eventcatalog-stage1-adoptions-design) | `eventcatalog-stage1-outer-package-adoptions` | [EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes](#eventcatalog-stage1-adoptions) |
+| 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
 | 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -15033,6 +15034,38 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-stage1-adoptions.json`.
 - Holds when Lion is run: `scoped-mcp-and-ui-app-views-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
 - Holds when Lion is run: `ui-progressive-zoom-and-swimlanes-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
 - Holds when Lion is run: `eventcatalog-adoptions-formal-and-tla-verified` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+
+<a id="wal-write-lock-and-worker-slot-isolation-design"></a>
+
+## wal-write-lock-and-worker-slot-isolation-design
+
+Now: `cross-process-write-lock-and-worker-slot-isolation`.
+
+- 2026-12-05 `wal-write-lock-and-worker-slot-isolation-design`: `cross-process-write-lock-and-worker-slot-isolation` over `retry-count-increase-only`: "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled" (`wal-write-lock-and-worker-slot-isolation.json`)
+
+<a id="wal-write-lock-and-worker-slot-isolation"></a>
+
+### Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation
+
+Recorded 2026-12-05 in `history/notes/wal-write-lock-and-worker-slot-isolation.json`.
+
+**Context.** Live multi-worker PostHog/coherence runs alongside multiple host ops daemons exposed two second-order concurrency failure classes: (1) SHARED_STORE_CHAINS in withSharedQueueRetry only serialized in-process, allowing concurrent OS processes to fence SQLite WAL writer epochs during openSharedQueueSession; and (2) an uncaught CAS-race re-validation throw from onBatchMerged inside runSpeculativeMergeCycle left items in [testing] and aborted sibling worker slots via Promise.all in runWorkerPool.
+
+**Decision.** We will serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled, backed by formal kernel theorems and TLA+ liveness/invariant proofs with 0 @lionlang/core LOC.
+
+**Consequences.** Eliminates cross-process SQLite WAL writer-epoch fencing storms across queue/worker/ops daemons, ensures CAS-race commit failures never strand [testing] rows or crash merge-queue, and guarantees a single slot failure never kills healthy sibling workers, with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Only increase retry attempt counts in withSharedQueueRetry without adding a cross-process write lock or isolating worker slots. Retry loops without cross-process serialization still suffer live writer-epoch fencing storms (~1000 epochs/hr) under multi-daemon load, and throwing CAS-race errors out of onBatchMerged still strands [testing] rows and aborts sibling worker slots inside Promise.all.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wal-write-lock-and-worker-slot-isolation-design`: `cross-process-write-lock-and-worker-slot-isolation`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: rule `wal-write-lock-and-worker-slot-isolation-invariant` holds. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `wal-write-lock-verified-kernel` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `queue-cli-cross-process-write-lock` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `merge-queue-non-throwing-cas-and-worker-slot-isolation` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
 
 <a id="shared-agent-messaging-board-design"></a>
 
