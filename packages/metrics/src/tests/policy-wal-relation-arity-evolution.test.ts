@@ -30,6 +30,8 @@ import { CORE, REPOSITORY } from "../sources.ts";
 import {
   hasIncompatibleRelationCall,
   stripDeclaredAndIncompatibleForms,
+  WAL_INLINE_MCP_REPO_FILE,
+  WAL_INLINE_MCP_REPO_SCHEMAS,
   WAL_LOCKED_ONTOLOGY_FILES,
 } from "../wal-schema-evolution.ts";
 import {
@@ -71,6 +73,10 @@ const ontologyFileArb = Arbitrary.schema(
     "packages/agent/src/board-ontology.json",
     "packages/metrics/src/message-rules.json",
   ])
+);
+
+const inlineSchemaArb = Arbitrary.schema(
+  Schema.Literals(["SESSION_MEMORY_PROGRAM", "LEGACY_SUMMARY_SCHEMA"])
 );
 
 const guardTokenArb = Arbitrary.schema(
@@ -437,15 +443,24 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
         // 1. Live repository passes with zero WAL arity-evolution violations
         const liveAudit = auditWalRelationArityEvolution(REPOSITORY);
         expect(liveAudit.issues).toEqual([]);
-        expect(liveAudit.entries.length).toBeGreaterThan(280);
+        expect(liveAudit.entries.length).toBeGreaterThan(295);
         expect(WAL_LOCKED_ONTOLOGY_FILES).toContain(
           "packages/metrics/src/message-rules.json"
         );
+        expect(WAL_INLINE_MCP_REPO_SCHEMAS).toEqual([
+          "SESSION_MEMORY_PROGRAM",
+          "LEGACY_SUMMARY_SCHEMA",
+        ]);
         for (const extraOntology of WAL_LOCKED_ONTOLOGY_FILES) {
           expect(
             liveAudit.entries.some((entry) => entry.file === extraOntology)
           ).toBe(true);
         }
+        expect(
+          liveAudit.entries.filter(
+            (entry) => entry.file === WAL_INLINE_MCP_REPO_FILE
+          ).length
+        ).toBe(13);
         const liveAtoms = collectWalRelationArityEvolutionAtoms(REPOSITORY);
         const liveReport = yield* evaluateRepoPolicy(
           lion,
@@ -712,6 +727,143 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
           expect(conflictHits.length).toBe(1);
           expect(conflictHits[0]?.subject).toBe(sharedRel);
           expect(conflictHits[0]?.proofValid).toBe(true);
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 8 } }
+  );
+
+  it.effect.prop(
+    "locks every inline SESSION_MEMORY_PROGRAM and LEGACY_SUMMARY_SCHEMA relation arity from packages/metrics/src/mcp-repo.ts and catches mutations, cross-file conflicts, internal mismatches, and non-static initializers",
+    {
+      delta: deltaArb,
+      entryIdx: entryIdxArb,
+      schemaName: inlineSchemaArb,
+      seed: slugArb,
+    },
+    ({ delta, entryIdx, schemaName, seed }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const liveAudit = auditWalRelationArityEvolution(REPOSITORY);
+        const inlineEntries = liveAudit.entries.filter(
+          (entry) => entry.file === WAL_INLINE_MCP_REPO_FILE
+        );
+        expect(inlineEntries.length).toBe(13);
+
+        const picked = inlineEntries[entryIdx % inlineEntries.length];
+        expect(picked).toBeDefined();
+        const relName = picked?.name ?? "session_task";
+        const baseArity = picked?.arity ?? 3;
+        const mutatedArity = baseArity + delta;
+        const guardComment = `// ${REQUIRED_MCP_REPO_ARITY_GUARD_TOKENS.join(" ")}\n`;
+
+        const formatInlineConst = (
+          name: string,
+          forms: readonly unknown[]
+        ): string => {
+          const payload =
+            name === "SESSION_MEMORY_PROGRAM" ? ["begin", ...forms] : forms;
+          const prefix =
+            name === "SESSION_MEMORY_PROGRAM" ? "export const" : "const";
+          return `${prefix} ${name}: readonly unknown[] = (${JSON.stringify(payload)} as readonly unknown[]);\n`;
+        };
+
+        const tmp = mkdtempSync(join(tmpdir(), `lion-wal-inline-${seed}-`));
+        try {
+          mkdirSync(join(tmp, "packages/metrics/src"), { recursive: true });
+          const mcpPath = join(tmp, WAL_INLINE_MCP_REPO_FILE);
+
+          // 1. Mutating any locked inline relation arity + internal rule arity mismatch both fail closed
+          writeFileSync(
+            mcpPath,
+            guardComment +
+              formatInlineConst(schemaName, [
+                ["relation", relName, makeCols(mutatedArity), { key: ["c0"] }],
+                [
+                  "rule",
+                  [`derived_${seed}`, "?v0"],
+                  [relName, ...makeVars(mutatedArity + 1)],
+                ],
+              ]),
+            "utf8"
+          );
+          const atoms = collectWalRelationArityEvolutionAtoms(tmp);
+          const report = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({ extraAtoms: atoms })
+          );
+          const mutHits = violationsOfKind(
+            report,
+            "wal-relation-arity-mutation"
+          );
+          expect(mutHits.length).toBe(1);
+          expect(mutHits[0]?.subject).toBe(relName);
+          expect(mutHits[0]?.detail).toContain(WAL_INLINE_MCP_REPO_FILE);
+          expect(mutHits[0]?.proofValid).toBe(true);
+
+          const guardHits = violationsOfKind(
+            report,
+            "wal-relation-arity-guard"
+          );
+          expect(guardHits.length).toBe(1);
+          expect(guardHits[0]?.subject).toBe(WAL_INLINE_MCP_REPO_FILE);
+          expect(guardHits[0]?.proofValid).toBe(true);
+
+          // 2. Cross-file arity conflict between inline mcp-repo.ts schema and policy/work-queue.json fails closed
+          const sharedRel = `shared_inline_rel_${seed}`;
+          mkdirSync(join(tmp, "policy"), { recursive: true });
+          writeFileSync(
+            mcpPath,
+            guardComment +
+              formatInlineConst(schemaName, [
+                ["relation", sharedRel, makeCols(2)],
+              ]),
+            "utf8"
+          );
+          writeFileSync(
+            join(tmp, "policy/work-queue.json"),
+            JSON.stringify([
+              "begin",
+              ["relation", sharedRel, makeCols(2 + delta)],
+            ]),
+            "utf8"
+          );
+          const conflictAtoms = collectWalRelationArityEvolutionAtoms(tmp);
+          const conflictReport = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({ extraAtoms: conflictAtoms })
+          );
+          const conflictHits = violationsOfKind(
+            conflictReport,
+            "wal-relation-arity-conflict"
+          );
+          expect(conflictHits.length).toBe(1);
+          expect(conflictHits[0]?.subject).toBe(sharedRel);
+          expect(conflictHits[0]?.proofValid).toBe(true);
+
+          // 3. Non-static initializer for SESSION_MEMORY_PROGRAM or LEGACY_SUMMARY_SCHEMA fails closed
+          writeFileSync(
+            mcpPath,
+            `${guardComment}export const ${schemaName}: readonly unknown[] = makeDynamicSchema("${seed}");\n`,
+            "utf8"
+          );
+          const nonStaticAtoms = collectWalRelationArityEvolutionAtoms(tmp);
+          const nonStaticReport = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({ extraAtoms: nonStaticAtoms })
+          );
+          const nonStaticHits = violationsOfKind(
+            nonStaticReport,
+            "wal-relation-arity-guard"
+          );
+          expect(nonStaticHits.length).toBe(1);
+          expect(nonStaticHits[0]?.subject).toBe(WAL_INLINE_MCP_REPO_FILE);
+          expect(nonStaticHits[0]?.detail).toContain(schemaName);
+          expect(nonStaticHits[0]?.proofValid).toBe(true);
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }

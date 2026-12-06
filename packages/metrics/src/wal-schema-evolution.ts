@@ -1,12 +1,14 @@
 // Generated from specs/metrics/wal-schema-evolution.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.
+ * Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createSourceFile, type Expression, isArrayLiteralExpression, isIdentifier, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectLiteralExpression, isPrefixUnaryExpression, isPropertyAssignment, isStringLiteral, isVariableStatement, ScriptKind, ScriptTarget, SyntaxKind } from "typescript";
+import { propNameText, unwrapExpr } from "./policy-ast-helpers.ts";
 import { classifyRelationEvolution, isCompatibleArity, shouldAcceptFactAtom, shouldAcceptSchemaForm, UNKNOWN_PERSISTED_ARITY } from "./wal-schema-evolution-kernel.ts";
 
 export interface SchemaArityMismatch {
@@ -27,6 +29,10 @@ export interface PolicyRelationArityIssue {
 }
 
 export const WAL_LOCKED_ONTOLOGY_FILES: readonly string[] = ["policy/work-queue.json", "policy/project-db.json", "packages/agent/src/board-ontology.json", "packages/metrics/src/message-rules.json"];
+
+export const WAL_INLINE_MCP_REPO_FILE: string = "packages/metrics/src/mcp-repo.ts";
+
+export const WAL_INLINE_MCP_REPO_SCHEMAS: readonly string[] = ["SESSION_MEMORY_PROGRAM", "LEGACY_SUMMARY_SCHEMA"];
 
 /** Extracts a relation-name -> arity map from a LogicDatabase relations Map (using info.columns.length) or a ReadonlySet<string> (recording UNKNOWN_PERSISTED_ARITY = -1). */
 export const extractExistingRelationArities = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>): ReadonlyMap<string, number> => {
@@ -244,7 +250,111 @@ const collectInternalArityIssues = (node: unknown, relPath: string, declaredArit
   }
 };
 
-/** Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches. */
+const evalStaticLionAst = (expr: Expression): { readonly ok: boolean; readonly value: unknown } => {
+  const cur = unwrapExpr(expr);
+  if (isStringLiteral(cur) || isNoSubstitutionTemplateLiteral(cur)) {
+    return { "ok": true, "value": cur.text };
+  }
+  if (isNumericLiteral(cur)) {
+    return { "ok": true, "value": Number(cur.text) };
+  }
+  if (isPrefixUnaryExpression(cur) && (cur.operator === SyntaxKind.MinusToken) && isNumericLiteral(cur.operand)) {
+    return { "ok": true, "value": (0 - Number(cur.operand.text)) };
+  }
+  if (cur.kind === SyntaxKind.TrueKeyword) {
+    return { "ok": true, "value": true };
+  }
+  if (cur.kind === SyntaxKind.FalseKeyword) {
+    return { "ok": true, "value": false };
+  }
+  if (cur.kind === SyntaxKind.NullKeyword) {
+    return { "ok": true, "value": null };
+  }
+  if (isArrayLiteralExpression(cur)) {
+    {
+      const items = [] as unknown[];
+      for (const el of cur.elements) {
+        {
+          const sub = evalStaticLionAst(el);
+          if (!(sub.ok)) {
+            return { "ok": false, "value": undefined };
+          }
+          items.push(sub.value);
+        }
+      }
+      return { "ok": true, "value": items };
+    }
+  }
+  if (isObjectLiteralExpression(cur)) {
+    {
+      const pairs = [] as [string, unknown][];
+      for (const prop of cur.properties) {
+        {
+          if (!(isPropertyAssignment(prop))) {
+            return { "ok": false, "value": undefined };
+          }
+          const key = isNumericLiteral(prop.name) ? prop.name.text : propNameText(prop.name);
+          if (key === undefined) {
+            return { "ok": false, "value": undefined };
+          }
+          const sub = evalStaticLionAst(prop.initializer);
+          if (!(sub.ok)) {
+            return { "ok": false, "value": undefined };
+          }
+          pairs.push([key, sub.value]);
+        }
+      }
+      return { "ok": true, "value": Object.fromEntries(pairs) };
+    }
+  }
+  return { "ok": false, "value": undefined };
+};
+
+const collectInlineMcpRepoSchemas = (repoRoot: string, parsedFiles: { readonly parsed: unknown; readonly relPath: string }[], entries: PolicyRelationArityEntry[], internalIssues: PolicyRelationArityIssue[]): void => {
+  const fullPath = join(repoRoot, WAL_INLINE_MCP_REPO_FILE);
+  if (!(existsSync(fullPath))) {
+    return;
+  }
+  const text = readFileSync(fullPath, "utf8");
+  const sf = createSourceFile(WAL_INLINE_MCP_REPO_FILE, text, ScriptTarget.Latest, true, ScriptKind.TS);
+  for (const stmt of sf.statements) {
+    {
+      if (!(isVariableStatement(stmt))) {
+        continue;
+      }
+      for (const decl of stmt.declarationList.declarations) {
+        {
+          if (!(isIdentifier(decl.name))) {
+            continue;
+          }
+          const varName = decl.name.text;
+          if (!(WAL_INLINE_MCP_REPO_SCHEMAS.includes(varName))) {
+            continue;
+          }
+          if (decl.initializer === undefined) {
+            {
+              internalIssues.push({ "detail": `inline WAL schema ${varName} is missing a static initializer`, "subject": WAL_INLINE_MCP_REPO_FILE });
+              continue;
+            }
+          }
+          const parsed = evalStaticLionAst(decl.initializer);
+          if (!(parsed.ok) || !(Array.isArray(parsed.value))) {
+            {
+              internalIssues.push({ "detail": `inline WAL schema ${varName} must be a static Lion array literal`, "subject": WAL_INLINE_MCP_REPO_FILE });
+              continue;
+            }
+          }
+          const arr = parsed.value as readonly unknown[];
+          const normalized = (arr.length > 0) && Array.isArray(arr[0]) ? ["begin", ...(arr)] : arr;
+          parsedFiles.push({ "parsed": normalized, "relPath": WAL_INLINE_MCP_REPO_FILE });
+          collectFileRelationDecls(normalized, WAL_INLINE_MCP_REPO_FILE, entries);
+        }
+      }
+    }
+  }
+};
+
+/** Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches. */
 export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly entries: readonly PolicyRelationArityEntry[]; readonly internalIssues: readonly PolicyRelationArityIssue[] } => {
   const relFiles = [] as string[];
   if (existsSync(join(repoRoot, "policy/repo-invariants.json"))) {
@@ -266,6 +376,7 @@ export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly
   }
   const parsedFiles = [] as { readonly parsed: unknown; readonly relPath: string }[];
   const entries = [] as PolicyRelationArityEntry[];
+  const internalIssues = [] as PolicyRelationArityIssue[];
   for (const relPath of relFiles) {
     try {
       {
@@ -277,6 +388,7 @@ export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly
       undefined;
     }
   }
+  collectInlineMcpRepoSchemas(repoRoot, parsedFiles, entries, internalIssues);
   const aritiesByName = new Map<string, number>();
   const conflictingNames = new Set<string>();
   for (const entry of entries) {
@@ -292,7 +404,6 @@ export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly
   for (const conflictName of conflictingNames) {
     aritiesByName.delete(conflictName);
   }
-  const internalIssues = [] as PolicyRelationArityIssue[];
   for (const item of parsedFiles) {
     collectInternalArityIssues(item.parsed, item.relPath, aritiesByName, internalIssues);
   }

@@ -2,7 +2,7 @@
   "module": "metrics-wal-schema-evolution",
   "target": "packages/metrics/src/wal-schema-evolution.ts",
   "tier": "compiled-module",
-  "description": "Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.",
+  "description": "Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.",
   "imports": [
     {
       "from": "node:fs",
@@ -11,6 +11,29 @@
     {
       "from": "node:path",
       "names": ["join"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "isArrayLiteralExpression",
+        "isIdentifier",
+        "isNoSubstitutionTemplateLiteral",
+        "isNumericLiteral",
+        "isObjectLiteralExpression",
+        "isPrefixUnaryExpression",
+        "isPropertyAssignment",
+        "isStringLiteral",
+        "isVariableStatement",
+        "ScriptKind",
+        "ScriptTarget",
+        "SyntaxKind"
+      ],
+      "typeNames": ["Expression"]
+    },
+    {
+      "from": "./policy-ast-helpers.ts",
+      "names": ["propNameText", "unwrapExpr"]
     },
     {
       "from": "./wal-schema-evolution-kernel.ts",
@@ -40,6 +63,24 @@
         ["quote", "policy/project-db.json"],
         ["quote", "packages/agent/src/board-ontology.json"],
         ["quote", "packages/metrics/src/message-rules.json"]
+      ]
+    },
+    {
+      "name": "WAL_INLINE_MCP_REPO_FILE",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "packages/metrics/src/mcp-repo.ts"]
+    },
+    {
+      "name": "WAL_INLINE_MCP_REPO_SCHEMAS",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "SESSION_MEMORY_PROGRAM"],
+        ["quote", "LEGACY_SUMMARY_SCHEMA"]
       ]
     }
   ],
@@ -603,9 +644,263 @@
       ]
     },
     {
+      "name": "evalStaticLionAst",
+      "export": false,
+      "params": [["expr", "Expression"]],
+      "returns": "{ readonly ok: boolean; readonly value: unknown }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cur", ["unwrapExpr", "expr"]],
+        [
+          "if",
+          ["or", ["isStringLiteral", "cur"], ["isNoSubstitutionTemplateLiteral", "cur"]],
+          ["return", { "ok": true, "value": [".", "cur", "text"] }]
+        ],
+        [
+          "if",
+          ["isNumericLiteral", "cur"],
+          ["return", { "ok": true, "value": ["ts/call", ["global", "Number"], [".", "cur", "text"]] }]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["isPrefixUnaryExpression", "cur"],
+            ["=", [".", "cur", "operator"], [".", "SyntaxKind", "MinusToken"]],
+            ["isNumericLiteral", [".", "cur", "operand"]]
+          ],
+          [
+            "return",
+            {
+              "ok": true,
+              "value": [
+                "number/subtract",
+                0,
+                ["ts/call", ["global", "Number"], [".", [".", "cur", "operand"], "text"]]
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "cur", "kind"], [".", "SyntaxKind", "TrueKeyword"]],
+          ["return", { "ok": true, "value": true }]
+        ],
+        [
+          "if",
+          ["=", [".", "cur", "kind"], [".", "SyntaxKind", "FalseKeyword"]],
+          ["return", { "ok": true, "value": false }]
+        ],
+        [
+          "if",
+          ["=", [".", "cur", "kind"], [".", "SyntaxKind", "NullKeyword"]],
+          ["return", { "ok": true, "value": null }]
+        ],
+        [
+          "if",
+          ["isArrayLiteralExpression", "cur"],
+          [
+            "block",
+            ["define", "items", ["as", ["array/make"], "unknown[]"]],
+            [
+              "for-of",
+              "el",
+              [".", "cur", "elements"],
+              [
+                "block",
+                ["define", "sub", ["evalStaticLionAst", "el"]],
+                [
+                  "if",
+                  ["not", [".", "sub", "ok"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                [".call", "items", "push", [".", "sub", "value"]]
+              ]
+            ],
+            ["return", { "ok": true, "value": "items" }]
+          ]
+        ],
+        [
+          "if",
+          ["isObjectLiteralExpression", "cur"],
+          [
+            "block",
+            ["define", "pairs", ["as", ["array/make"], "[string, unknown][]"]],
+            [
+              "for-of",
+              "prop",
+              [".", "cur", "properties"],
+              [
+                "block",
+                [
+                  "if",
+                  ["not", ["isPropertyAssignment", "prop"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                [
+                  "define",
+                  "key",
+                  [
+                    "cond",
+                    [["isNumericLiteral", [".", "prop", "name"]], [".", [".", "prop", "name"], "text"]],
+                    ["else", ["propNameText", [".", "prop", "name"]]]
+                  ]
+                ],
+                [
+                  "if",
+                  ["=", "key", ["undefined"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                ["define", "sub", ["evalStaticLionAst", [".", "prop", "initializer"]]],
+                [
+                  "if",
+                  ["not", [".", "sub", "ok"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                [".call", "pairs", "push", ["array/make", "key", [".", "sub", "value"]]]
+              ]
+            ],
+            ["return", { "ok": true, "value": [".call", ["global", "Object"], "fromEntries", "pairs"] }]
+          ]
+        ],
+        ["return", { "ok": false, "value": ["undefined"] }]
+      ]
+    },
+    {
+      "name": "collectInlineMcpRepoSchemas",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["parsedFiles", "{ readonly parsed: unknown; readonly relPath: string }[]"],
+        ["entries", "PolicyRelationArityEntry[]"],
+        ["internalIssues", "PolicyRelationArityIssue[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "fullPath", ["join", "repoRoot", "WAL_INLINE_MCP_REPO_FILE"]],
+        [
+          "if",
+          ["not", ["existsSync", "fullPath"]],
+          ["return"]
+        ],
+        ["define", "text", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+        [
+          "define",
+          "sf",
+          [
+            "createSourceFile",
+            "WAL_INLINE_MCP_REPO_FILE",
+            "text",
+            [".", "ScriptTarget", "Latest"],
+            true,
+            [".", "ScriptKind", "TS"]
+          ]
+        ],
+        [
+          "for-of",
+          "stmt",
+          [".", "sf", "statements"],
+          [
+            "block",
+            [
+              "if",
+              ["not", ["isVariableStatement", "stmt"]],
+              ["continue"]
+            ],
+            [
+              "for-of",
+              "decl",
+              [".", [".", "stmt", "declarationList"], "declarations"],
+              [
+                "block",
+                [
+                  "if",
+                  ["not", ["isIdentifier", [".", "decl", "name"]]],
+                  ["continue"]
+                ],
+                ["define", "varName", [".", [".", "decl", "name"], "text"]],
+                [
+                  "if",
+                  ["not", [".call", "WAL_INLINE_MCP_REPO_SCHEMAS", "includes", "varName"]],
+                  ["continue"]
+                ],
+                [
+                  "if",
+                  ["=", [".", "decl", "initializer"], ["undefined"]],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "internalIssues",
+                      "push",
+                      {
+                        "detail": [
+                          "template",
+                          ["quote", "inline WAL schema "],
+                          "varName",
+                          ["quote", " is missing a static initializer"]
+                        ],
+                        "subject": "WAL_INLINE_MCP_REPO_FILE"
+                      }
+                    ],
+                    ["continue"]
+                  ]
+                ],
+                ["define", "parsed", ["evalStaticLionAst", [".", "decl", "initializer"]]],
+                [
+                  "if",
+                  ["or", ["not", [".", "parsed", "ok"]], ["not", [".call", ["global", "Array"], "isArray", [".", "parsed", "value"]]]],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "internalIssues",
+                      "push",
+                      {
+                        "detail": [
+                          "template",
+                          ["quote", "inline WAL schema "],
+                          "varName",
+                          ["quote", " must be a static Lion array literal"]
+                        ],
+                        "subject": "WAL_INLINE_MCP_REPO_FILE"
+                      }
+                    ],
+                    ["continue"]
+                  ]
+                ],
+                ["define", "arr", ["as", [".", "parsed", "value"], "readonly unknown[]"]],
+                [
+                  "define",
+                  "normalized",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["number/greaterThan", [".", "arr", "length"], 0],
+                        [".call", ["global", "Array"], "isArray", ["index", "arr", 0]]
+                      ],
+                      ["array/make", ["quote", "begin"], ["spread", "arr"]]
+                    ],
+                    ["else", "arr"]
+                  ]
+                ],
+                [".call", "parsedFiles", "push", { "parsed": "normalized", "relPath": "WAL_INLINE_MCP_REPO_FILE" }],
+                ["collectFileRelationDecls", "normalized", "WAL_INLINE_MCP_REPO_FILE", "entries"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "scanPolicyInvariantRelationArities",
       "export": true,
-      "doc": "Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches.",
+      "doc": "Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches.",
       "params": [["repoRoot", "string"]],
       "returns": "{ readonly entries: readonly PolicyRelationArityEntry[]; readonly internalIssues: readonly PolicyRelationArityIssue[] }",
       "runtimeOnly": true,
@@ -652,6 +947,7 @@
         ],
         ["define", "parsedFiles", ["as", ["array/make"], "{ readonly parsed: unknown; readonly relPath: string }[]"]],
         ["define", "entries", ["as", ["array/make"], "PolicyRelationArityEntry[]"]],
+        ["define", "internalIssues", ["as", ["array/make"], "PolicyRelationArityIssue[]"]],
         [
           "for-of",
           "relPath",
@@ -668,6 +964,7 @@
             ["undefined"]
           ]
         ],
+        ["collectInlineMcpRepoSchemas", "repoRoot", "parsedFiles", "entries", "internalIssues"],
         ["define", "aritiesByName", ["new", "Map<string, number>"]],
         ["define", "conflictingNames", ["new", "Set<string>"]],
         [
@@ -695,7 +992,6 @@
           "conflictingNames",
           [".call", "aritiesByName", "delete", "conflictName"]
         ],
-        ["define", "internalIssues", ["as", ["array/make"], "PolicyRelationArityIssue[]"]],
         [
           "for-of",
           "item",

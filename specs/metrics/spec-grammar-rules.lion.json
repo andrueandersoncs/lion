@@ -8367,6 +8367,21 @@
                     "length"
                   ],
                   3
+                ],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    [
+                      "index",
+                      "p",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "destr"
+                    ]
+                  ]
                 ]
               ],
               [
