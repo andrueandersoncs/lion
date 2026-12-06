@@ -23,6 +23,7 @@ import {
 } from "../merge-queue.ts";
 import {
   findCheckedOutBranchWorktree,
+  isExternalMergeQueueLockActive,
   reconcileMergeQueueInRepo,
   runGitSpeculativeMergeCycle,
 } from "../merge-queue-cli.ts";
@@ -836,8 +837,46 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
           // Orphan merging task with rejected merge item still heals cleanly!
           expect(whileActive.reopenedTasks).toEqual([`t-orphan-${seed}`]);
 
-          // Release the live slot -> reconciler recovers all 3 crashed testing items accurately
+          // Release the live compute slot, but simulate an external merge-queue holding <db>.merge.lock between batches (using live parent PID)
           rmSync(join(slotDir, "slot-0"), { force: true, recursive: true });
+          const mergeLockPath = `${storePath}.merge.lock`;
+          writeFileSync(
+            mergeLockPath,
+            JSON.stringify({ pid: process.ppid, startedAtMs: Date.now() }),
+            "utf8"
+          );
+          expect(isExternalMergeQueueLockActive(repoDir, storePath)).toBe(true);
+          const whileExternalLock = await reconcileMergeQueueInRepo(
+            repoDir,
+            storePath,
+            "main",
+            slotDir,
+            3
+          );
+          expect(whileExternalLock.requeuedItems).toEqual([]);
+          expect(whileExternalLock.settledMergedItems).toEqual([]);
+          expect(whileExternalLock.settledRejectedItems).toEqual([]);
+
+          // Same-process lock or dead-PID lock must NOT block reconciliation
+          writeFileSync(
+            mergeLockPath,
+            JSON.stringify({ pid: process.pid, startedAtMs: Date.now() }),
+            "utf8"
+          );
+          expect(isExternalMergeQueueLockActive(repoDir, storePath)).toBe(
+            false
+          );
+          writeFileSync(
+            mergeLockPath,
+            JSON.stringify({ pid: 999_999_999, startedAtMs: Date.now() }),
+            "utf8"
+          );
+          expect(isExternalMergeQueueLockActive(repoDir, storePath)).toBe(
+            false
+          );
+          rmSync(mergeLockPath, { force: true });
+
+          // With both compute slot and external lock clear -> reconciler recovers all 3 crashed testing items accurately
           const afterCrash = await reconcileMergeQueueInRepo(
             repoDir,
             storePath,

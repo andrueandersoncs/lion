@@ -7271,8 +7271,16 @@ Mission Control runs a 2.5-second background loop (`runBackgroundTick`) with fou
 - **Queue:** Enqueue new tasks with comma-separated `blockedBy` dependencies, inspect the dependency DAG SVG, trigger a targeted single-task **Run**, and view active `work/scope_lock`s.
 - **Workers:** Inspect **Active Workers** (including external CLI `bun run worker` processes via SQLite heartbeats with live log tails), toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review **Friction Events**.
 - **Researchers:** Drop primary + companion **Related URLs** into the **Research Inbox** (with **Auto-Fill from URL** and **Research Now**), monitor charter budget & optional scheduled loops, inspect live phase pills (`1. Fetch` · `2. Agent` · `3. Gate/Repair` · `4. Staged` + `Auto-Promoted N tasks`) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open **Adoption Roadmap** items.
-- **Merge:** Toggle **Auto-land queued branches**, trigger manual or dry-run merge cycles, inspect staged `research/auto/*` and `worker/*` branches, and run 1-click **Auto-Resolve Conflicts** or **Prune**.
-- **Proofs:** Live readout of all 60+ machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control itself.
+- **Merge:** Toggle **Auto-land queued branches**, trigger manual or dry-run merge cycles, inspect exact rejection details, run 1-click **Auto-Resolve & Merge** on live conflicted branches, or click **Prune Closed** to clear historical deleted/already-landed rows.
+- **Proofs:** Live readout of all 75+ machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control itself.
+
+### Understanding Speculative Merge Queue statuses
+
+In the **Merge** tab, a rejected merge attempt means a specific speculative merge cycle failed to fast-forward onto `main` (usually a handwritten git conflict because `main` moved concurrently, or a validation failure) — it does *not* mean the underlying task is permanently abandoned. Mission Control classifies every rejected row with the verified kernel function `classifyRejectedMergeItem`:
+
+- **`conflict (retryable)`:** The branch still exists in git with unmerged commits ahead of `main` (`ahead > 0`) and has not been superseded by a merged sibling. The **Detail** column shows the recorded rejection reason (e.g. `git-merge-conflict`) and the row offers **Auto-Resolve & Merge** to run a bounded conflict-resolution + full validation pass.
+- **`already landed`:** The branch has `0` commits ahead of `main` or was superseded by a newer `merged` row. No retry button is shown.
+- **`closed (gone)`:** The branch was deleted or superseded after an earlier rejection. No retry button is shown; click **Prune Closed** to retract all non-actionable closed/landed rows safely (live conflicted, queued, testing, and merged rows are never pruned).
 
 ### Verify the auto-drain slot guard directly in Lion
 

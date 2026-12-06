@@ -12,11 +12,11 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { countActiveLabeledComputeSlots, resolveComputeSlotDir } from "./compute-slots.ts";
 import { cleanGitEnv, healAccidentalBareWorktreeConfig } from "./git-env.ts";
-import { gitExec } from "./hot-reload.ts";
+import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { consumeMergedGeneratedPaths, findSemanticMergeRule, mergeFrictionJson, resolveGitDir } from "./merge-driver.ts";
 import { classifyStrandedTestingItem, decideMergeLockAction, MERGE_QUEUE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
 import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueueCandidate, type ReconcileStuckMergeResult, reconcileStuckMergeStates, runSpeculativeMergeCycle } from "./merge-queue.ts";
-import { normalizeBranchSlug, reconcileMergedBranchesInDb, recoverStaleMergeQueueItems, tryAutoPushTargetBranch } from "./merge-queue-recovery.ts";
+import { advanceTargetRefCas, findCheckedOutBranchWorktree, loadExistingMergeItemsByBranch, normalizeBranchSlug, reconcileMergedBranchesInDb, recoverStaleMergeQueueItems, tryAutoPushTargetBranch } from "./merge-queue-recovery.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { isProcessAlive, openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
@@ -31,6 +31,7 @@ import type { WorkVerificationGateRow } from "./work-queue.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
+export { advanceTargetRefCas, findCheckedOutBranchWorktree } from "./merge-queue-recovery.ts";
 
 export interface ConflictResolveContext {
   readonly branch: string;
@@ -150,49 +151,6 @@ const batchKey = (batch: readonly MergeQueueCandidate[]): string =>
 const runShellInDir = (cwd: string, cmd: string): { readonly ok: boolean; readonly output: string } => {
   const res = spawnSync("sh", ["-c", cmd], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
   return { "ok": (res.status === 0), "output": (`${res.stdout ?? ""}\n${res.stderr ?? ""}`).trim() };
-};
-
-/** Finds the worktree directory (primary or sibling) that currently has refs/heads/<targetBranch> checked out, if any. */
-export const findCheckedOutBranchWorktree = (repoRoot: string, targetBranch: string): string | undefined => {
-  const res = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
-  if (!(res.ok)) {
-    return undefined;
-  }
-  const wantRef = `branch refs/heads/${targetBranch}`;
-  let currentWt: string | undefined = undefined;
-  for (const line of res.stdout.split("\n")) {
-    {
-      const trimmed = line.trim();
-      if (trimmed.startsWith("worktree ")) {
-        currentWt = trimmed.slice(9);
-      } else if ((trimmed === wantRef) && (currentWt !== undefined)) {
-        return currentWt;
-      }
-    }
-  }
-  return undefined;
-};
-
-/** Atomically advances refs/heads/<targetBranch> from expectedOldSha to newSha using git update-ref compare-and-swap, verifying cleanliness and synchronizing whichever worktree has targetBranch checked out. */
-export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newSha: string, expectedOldSha: string): void => {
-  const ref = `refs/heads/${targetBranch}`;
-  const checkedOutWt = findCheckedOutBranchWorktree(repoRoot, targetBranch);
-  if (checkedOutWt !== undefined) {
-    {
-      const dirty = gitExec(checkedOutWt, ["status", "--porcelain", "--untracked-files=no"]);
-      if (dirty.ok && (dirty.stdout.length > 0)) {
-        throw new Error(`Refusing CAS update-ref for ${ref}: checked-out worktree ${checkedOutWt} has uncommitted changes.`);
-      }
-    }
-  }
-  const upd = gitExec(repoRoot, ["update-ref", ref, newSha, expectedOldSha]);
-  if (!(upd.ok)) {
-    throw new Error(`Atomic CAS git update-ref failed for ${ref}: ${upd.stderr}`);
-  }
-  if (checkedOutWt !== undefined) {
-    gitExec(checkedOutWt, ["reset", "--hard", newSha]);
-  }
-  return;
 };
 
 const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void => {
@@ -563,7 +521,7 @@ const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_L
         }
       }
       const ageMs = startedAtMs > 0 ? Math.max(0, (Date.now() - startedAtMs)) : staleMs;
-      const action = decideMergeLockAction(lockExists, isProcessAlive(ownerPid), ageMs, staleMs);
+      const action = decideMergeLockAction(lockExists, isLocalPidAlive(ownerPid), ageMs, staleMs);
       if (action === "skip_busy") {
         return false;
       }
@@ -579,7 +537,7 @@ const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_L
   return false;
 };
 
-const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: string, initialTargetSha: string, storePath: string | undefined, testingRows: readonly Record<string, unknown>[], candidates: MergeQueueCandidate[], seenIds: Set<string>): Promise<readonly string[]> => {
+const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: string, initialTargetSha: string, storePath: string | undefined, testingRows: readonly Record<string, unknown>[], candidates: MergeQueueCandidate[], seenIds: Set<string>, maxAttempts: number = 3): Promise<readonly string[]> => {
   const recovered: string[] = [];
   for (const row of testingRows) {
     const branch = String((row.branch ?? ""));
@@ -599,7 +557,7 @@ const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: strin
     const decision = classifyStrandedTestingItem(branchExists, commitsAhead);
     if (decision === "mark_rejected") {
       {
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, branch, epoch, "headSha": rawHeadSha, id, "status": "rejected" })));
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await settleMergeItemAndTaskAtomic(h.session, { "agentId": "merge-queue", baseSha, branch, epoch, "headSha": rawHeadSha, id, maxAttempts, "outcome": "rejected", "reason": `stranded-branch-missing:${branch}` })));
         recovered.push(`${id}:rejected`);
       }
     } else if (decision === "mark_merged") {
@@ -655,9 +613,15 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
     }
   }
   if (explicitBranches.length > 0) {
-    for (const branch of explicitBranches) {
-      const headSha = resolveGitSha(repoRoot, branch);
-      candidates.push({ "baseSha": initialTargetSha, branch, "epoch": (options.minEpoch ?? 1), headSha, "id": `branch:${branch}`, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
+    {
+      const existingMergeByBranch = useDb ? (await loadExistingMergeItemsByBranch(repoRoot, options.storePath)) : new Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>();
+      for (const branch of explicitBranches) {
+        const headSha = resolveGitSha(repoRoot, branch);
+        const reused = existingMergeByBranch.get(branch);
+        const candId = reused !== undefined ? reused.id : `branch:${branch}`;
+        const candEpoch = Math.max((options.minEpoch ?? 1), (reused !== undefined ? reused.epoch : 1));
+        candidates.push({ "baseSha": initialTargetSha, branch, "epoch": candEpoch, headSha, "id": candId, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
+      }
     }
   } else if (useDb) {
     {
@@ -696,7 +660,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
         }
       }
       if (!(dryRun) && (testingRows.length > 0)) {
-        recoveredTesting = [...(recoveredTesting), ...((await recoverStrandedTestingItems(repoRoot, targetBranch, initialTargetSha, options.storePath, testingRows, candidates, seenIds)))];
+        recoveredTesting = [...(recoveredTesting), ...((await recoverStrandedTestingItems(repoRoot, targetBranch, initialTargetSha, options.storePath, testingRows, candidates, seenIds, maxAttempts)))];
       }
     }
   }
@@ -791,6 +755,18 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       if (rej.reason.startsWith("stale-epoch")) {
         continue;
       }
+      const parentTid = extractTaskIdFromMergeItem(rej.item.id, rej.item.branch);
+      let parentDone: boolean = false;
+      if (parentTid !== undefined) {
+        for (const pRow of existingTaskRows) {
+          if ((String((pRow["id"] ?? "")) === parentTid) && (String((pRow["status"] ?? "")) === "done")) {
+            parentDone = true;
+          }
+        }
+      }
+      if (parentDone) {
+        continue;
+      }
       const slug = buildReconcileSlug(rej.item.branch);
       const prefix = `reconcile-${slug}-r`;
       if (activeRecPrefixes.has(prefix)) {
@@ -874,11 +850,26 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   return { closedReconciles, "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, prunedPhantoms, pushError, pushed, recoveredTesting, "skippedBusy": false, supersededMerged, targetBranch };
 };
 
-/** Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks live merge-queue compute slots before touching testing rows, and prunes stale worktrees safely. */
+/** Returns true when another live OS process currently holds the shared merge-queue PID lock (<storePath>.merge.lock), preventing cross-process reconciler races between batches and redundant Mission Control merge-queue spawns. */
+export const isExternalMergeQueueLockActive = (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined): boolean => {
+  const lockPath = `${resolveSharedProjectDbPath(repoRoot, storePath)}.merge.lock`;
+  if (!(existsSync(lockPath))) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown };
+    const pid = (typeof parsed.pid) === "number" ? (parsed.pid as number) : -1;
+    return (pid > 0) && (pid !== process.pid) && isProcessAlive(pid);
+  } catch (lockErr) {
+    return false;
+  }
+};
+
+/** Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks both live merge-queue compute slots and external merge PID locks before touching testing rows, and prunes stale worktrees safely. */
 export const reconcileMergeQueueInRepo = async (repoRoot: string = REPOSITORY, storePath: string | undefined = undefined, targetBranch = "main", slotDir: string | undefined = undefined, maxAttempts = 3): Promise<ReconcileStuckMergeResult> => {
   const empty = { "completedTasks": ([] as string[]), "quarantinedTasks": ([] as string[]), "reopenedTasks": ([] as string[]), "requeuedItems": ([] as string[]), "settledMergedItems": ([] as string[]), "settledRejectedItems": ([] as string[]) };
   const effSlotDir = slotDir ?? resolveComputeSlotDir(((reachMapStatus(repoRoot)).shared)?.path, repoRoot);
-  const activeRunner = countActiveLabeledComputeSlots(effSlotDir, "merge-queue") > 0;
+  const activeRunner = (countActiveLabeledComputeSlots(effSlotDir, "merge-queue") > 0) || isExternalMergeQueueLockActive(repoRoot, storePath);
   let needsWork: boolean = false;
   const ro = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   try {
