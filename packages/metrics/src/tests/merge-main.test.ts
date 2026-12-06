@@ -391,6 +391,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
     "formatConflictRecoveryChecklist emits ordered recovery prerequisites matching every plan flag when handwritten conflicts exist",
     {
       hasConflict: bool,
+      needsArtifacts: bool,
       needsBuild: bool,
       needsDocs: bool,
       needsExtract: bool,
@@ -400,6 +401,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
     },
     ({
       hasConflict,
+      needsArtifacts,
       needsBuild,
       needsDocs,
       needsExtract,
@@ -410,6 +412,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       const steps = formatConflictRecoveryChecklist({
         generatedPathsToStage: [],
         handwrittenConflicts: hasConflict ? ["packages/metrics/src/x.ts"] : [],
+        needsArtifacts,
         needsBuild,
         needsDocs,
         needsExtract,
@@ -429,6 +432,9 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       expect(has("bun run build")).toBe(needsBuild);
       expect(has("bun run mutate --reanchor --write")).toBe(needsReanchor);
       expect(has("bun run docs")).toBe(needsDocs);
+      expect(has("bun run --cwd packages/site-runtime artifacts")).toBe(
+        needsArtifacts
+      );
       expect(has("bun run history write")).toBe(needsHistory);
       expect(steps.at(-1)).toContain("git commit --no-edit");
       expect(steps.at(-1)).toContain("bun run merge-main --continue");
@@ -445,6 +451,16 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       if (needsInstall && needsBuild) {
         expect(joined.indexOf("bun install --frozen-lockfile")).toBeLessThan(
           joined.indexOf("bun run build")
+        );
+      }
+      if (needsBuild && needsArtifacts) {
+        expect(joined.indexOf("bun run build")).toBeLessThan(
+          joined.indexOf("bun run --cwd packages/site-runtime artifacts")
+        );
+      }
+      if (needsDocs && needsArtifacts) {
+        expect(joined.indexOf("bun run docs")).toBeLessThan(
+          joined.indexOf("bun run --cwd packages/site-runtime artifacts")
         );
       }
       if (needsBuild && needsHistory) {
@@ -582,7 +598,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
   );
 
   it.prop(
-    "planPreCommitMergeRegen classifies capability-atlas.json as auto-regenerated and triggers needsDocs on packages/examples changes",
+    "planPreCommitMergeRegen classifies capability-atlas.json as auto-regenerated and triggers needsArtifacts without spurious needsDocs",
     {
       atlasConflicted: bool,
       exampleChanged: bool,
@@ -597,7 +613,8 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         sentinelPaths: [],
       });
       expect(plan.handwrittenConflicts).toEqual([]);
-      expect(plan.needsDocs).toBe(atlasConflicted || exampleChanged);
+      expect(plan.needsArtifacts).toBe(atlasConflicted || exampleChanged);
+      expect(plan.needsDocs).toBe(exampleChanged);
       expect(plan.generatedPathsToStage.includes(CAPABILITY_ATLAS_PATH)).toBe(
         atlasConflicted
       );
