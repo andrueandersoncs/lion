@@ -69,6 +69,7 @@ const ontologyFileArb = Arbitrary.schema(
     "policy/work-queue.json",
     "policy/project-db.json",
     "packages/agent/src/board-ontology.json",
+    "packages/metrics/src/message-rules.json",
   ])
 );
 
@@ -436,7 +437,10 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
         // 1. Live repository passes with zero WAL arity-evolution violations
         const liveAudit = auditWalRelationArityEvolution(REPOSITORY);
         expect(liveAudit.issues).toEqual([]);
-        expect(liveAudit.entries.length).toBeGreaterThan(250);
+        expect(liveAudit.entries.length).toBeGreaterThan(280);
+        expect(WAL_LOCKED_ONTOLOGY_FILES).toContain(
+          "packages/metrics/src/message-rules.json"
+        );
         for (const extraOntology of WAL_LOCKED_ONTOLOGY_FILES) {
           expect(
             liveAudit.entries.some((entry) => entry.file === extraOntology)
@@ -612,7 +616,7 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
   );
 
   it.effect.prop(
-    "locks every relation arity in policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json and catches mutations, cross-ontology conflicts, and internal mismatches",
+    "locks every relation arity in policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json and catches mutations, cross-ontology conflicts, and internal mismatches",
     {
       delta: deltaArb,
       entryIdx: entryIdxArb,
@@ -635,7 +639,7 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
         const baseArity = picked?.arity ?? 5;
         const mutatedArity = baseArity + delta;
 
-        // 1. Mutating any relation in work-queue.json, project-db.json, or board-ontology.json fails closed
+        // 1. Mutating any relation in any locked WAL ontology fails closed
         const tmp = mkdtempSync(join(tmpdir(), `lion-wal-ont-${seed}-`));
         try {
           const targetDir = join(tmp, ontologyFile, "..");
@@ -677,15 +681,19 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
           expect(guardHits[0]?.subject).toBe(ontologyFile);
           expect(guardHits[0]?.proofValid).toBe(true);
 
-          // 2. Cross-ontology arity conflict between project-db.json and work-queue.json fails closed
-          mkdirSync(join(tmp, "policy"), { recursive: true });
+          // 2. Cross-ontology arity conflict between targeted ontology and peer ontology fails closed
+          const peerOntology =
+            ontologyFile === "policy/work-queue.json"
+              ? "packages/metrics/src/message-rules.json"
+              : "policy/work-queue.json";
+          mkdirSync(join(tmp, peerOntology, ".."), { recursive: true });
           const sharedRel = `shared_wal_rel_${seed}`;
           writeFileSync(
-            join(tmp, "policy/project-db.json"),
+            join(tmp, ontologyFile),
             JSON.stringify(["begin", ["relation", sharedRel, makeCols(2)]])
           );
           writeFileSync(
-            join(tmp, "policy/work-queue.json"),
+            join(tmp, peerOntology),
             JSON.stringify([
               "begin",
               ["relation", sharedRel, makeCols(2 + delta)],
@@ -708,7 +716,7 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
           rmSync(tmp, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 6 } }
+    { arbitrary: { runs: 8 } }
   );
 
   it.effect(

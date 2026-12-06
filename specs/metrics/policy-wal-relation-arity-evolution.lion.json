@@ -2,7 +2,7 @@
   "module": "metrics-policy-wal-relation-arity-evolution",
   "target": "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension enforcing shared SQLite WAL relation-arity evolution safety: collects live_policy_relation_arity facts across policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json (checked against locked_policy_relation_arity and cross-file conflicts in Datalog), detects internal rule/fact/invariant arity mismatches, and enforces the runtime WAL arity-evolution guard in packages/metrics/src/mcp-repo.ts.",
+  "description": "Modular policy extension enforcing shared SQLite WAL relation-arity evolution safety: collects live_policy_relation_arity facts across policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json (checked against locked_policy_relation_arity and cross-file conflicts in Datalog), detects internal rule/fact/invariant arity mismatches, and enforces the runtime WAL arity-evolution guard in packages/metrics/src/mcp-repo.ts.",
   "imports": [
     {
       "from": "node:fs",
@@ -55,7 +55,7 @@
     {
       "name": "auditWalRelationArityEvolution",
       "export": true,
-      "doc": "Audits policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json for declared relation arities and internal arity mismatches, and checks packages/metrics/src/mcp-repo.ts for runtime WAL arity-evolution guard tokens.",
+      "doc": "Audits policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json for declared relation arities and internal arity mismatches, and checks packages/metrics/src/mcp-repo.ts for runtime WAL arity-evolution guard tokens.",
       "params": [["repoRoot", "string"]],
       "returns": "WalRelationArityAudit",
       "runtimeOnly": true,

@@ -2,7 +2,7 @@
   "module": "metrics-wal-schema-evolution",
   "target": "packages/metrics/src/wal-schema-evolution.ts",
   "tier": "compiled-module",
-  "description": "Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.",
+  "description": "Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.",
   "imports": [
     {
       "from": "node:fs",
@@ -38,7 +38,8 @@
         "array/make",
         ["quote", "policy/work-queue.json"],
         ["quote", "policy/project-db.json"],
-        ["quote", "packages/agent/src/board-ontology.json"]
+        ["quote", "packages/agent/src/board-ontology.json"],
+        ["quote", "packages/metrics/src/message-rules.json"]
       ]
     }
   ],
@@ -604,7 +605,7 @@
     {
       "name": "scanPolicyInvariantRelationArities",
       "export": true,
-      "doc": "Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches.",
+      "doc": "Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches.",
       "params": [["repoRoot", "string"]],
       "returns": "{ readonly entries: readonly PolicyRelationArityEntry[]; readonly internalIssues: readonly PolicyRelationArityIssue[] }",
       "runtimeOnly": true,
