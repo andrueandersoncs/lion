@@ -772,126 +772,124 @@ describe("modular policy extension: spec-unused-imports-constants", () => {
   );
 
   it.prop(
-    "skips property-name slot (node[2]) for set-prop! in collectFromExpr while preserving receiver (node[1]) and value (node[3]) refs in parity with findUnusedSpecSymbols",
+    "skips loop and catch binding slots (for-of, for-await, for-range, try) while preserving iterable, bounds, body, catch, and finally refs to match spec-unused-symbols",
     {
       a: identArb,
       b: identArb,
-      c: identArb,
-      dynamicTypes: Schema.Boolean,
-      importKind: Arbitrary.schema(
-        Schema.Literals(["default", "value", "aliased", "type"])
+      bindingStyle: Arbitrary.schema(
+        Schema.Literals(["ident", "tuple", "destr"])
       ),
-      nestedTarget: Schema.Boolean,
-      site: Arbitrary.schema(
-        Schema.Literals(["function", "method", "statement", "lambda"])
+      dynamicTypes: Schema.Boolean,
+      formKind: Arbitrary.schema(
+        Schema.Literals([
+          "for-of",
+          "for-await",
+          "for-range",
+          "try-catch",
+          "try-catch-finally",
+        ])
       ),
     },
-    ({ a, b, c, dynamicTypes, importKind, nestedTarget, site }) => {
-      const deadPropImport = `deadPropImp_${a}`;
-      const deadPropConst = `DEAD_PROP_CONST_${b}`;
-      const liveTargetImport = `liveTargetImp_${c}`;
-      const liveValueConst = `LIVE_VAL_CONST_${a}`;
-      const liveValueImport = `liveValImp_${b}`;
+    ({ a, b, bindingStyle, dynamicTypes, formKind }) => {
+      const deadImp = `deadImp_${a}`;
+      const deadConst = `DEAD_CONST_${b}`;
+      const liveImpA = `liveImpA_${a}`;
+      const liveImpB = `liveImpB_${b}`;
+      const liveConstA = `LIVE_CONST_A_${a}`;
+      const liveConstB = `LIVE_CONST_B_${b}`;
 
-      const targetExpr = nestedTarget
-        ? [".", liveTargetImport, "sub"]
-        : liveTargetImport;
-      const setPropImportStmt = [
-        "set-prop!",
-        targetExpr,
-        deadPropImport,
-        liveValueConst,
-      ];
-      const setPropConstStmt = [
-        "set-prop!",
-        targetExpr,
-        deadPropConst,
-        ["array/make", liveValueImport],
-      ];
-      const bodyBlock = ["begin", setPropImportStmt, setPropConstStmt];
+      let bodyStmt: unknown;
 
-      const functions: Record<string, unknown>[] = [];
-      const classes: Record<string, unknown>[] = [];
-      const statements: unknown[] = [];
-
-      if (site === "function") {
-        functions.push({
-          body: bodyBlock,
-          export: true,
-          name: "entryFn",
-          params: [],
-          returns: "void",
-          runtimeOnly: true,
-        });
-      } else if (site === "method") {
-        classes.push({
-          export: true,
-          methods: [
-            {
-              body: bodyBlock,
-              name: "run",
-              params: [],
-              returns: "void",
-            },
-          ],
-          name: "EntryClass",
-        });
-      } else if (site === "statement") {
-        statements.push(setPropImportStmt, setPropConstStmt);
+      if (formKind === "for-of" || formKind === "for-await") {
+        let binder: unknown;
+        if (bindingStyle === "ident") {
+          binder = deadImp;
+        } else if (bindingStyle === "tuple") {
+          binder = [deadImp, deadConst];
+        } else {
+          binder = [
+            "destr",
+            `{ ${deadImp}, ${deadConst} }`,
+            [deadImp, deadConst],
+          ];
+        }
+        bodyStmt = [
+          formKind,
+          binder,
+          [liveImpA, liveConstA],
+          [liveImpB, liveConstB],
+        ];
+      } else if (formKind === "for-range") {
+        const rangeVar = bindingStyle === "ident" ? deadImp : deadConst;
+        bodyStmt = [
+          "for-range",
+          rangeVar,
+          liveConstA,
+          liveConstB,
+          [liveImpA, liveImpB],
+        ];
+      } else if (formKind === "try-catch") {
+        const catchVar = bindingStyle === "ident" ? deadImp : deadConst;
+        bodyStmt = [
+          "try",
+          [liveImpA, liveConstA],
+          catchVar,
+          [liveImpB, liveConstB],
+        ];
       } else {
-        functions.push({
-          body: ["return", ["lambda", [], bodyBlock]],
-          export: true,
-          name: "makeUpdater",
-          params: [],
-          returns: "unknown",
-          runtimeOnly: true,
-        });
+        const catchVar = bindingStyle === "ident" ? deadImp : deadConst;
+        bodyStmt = [
+          "try",
+          [liveImpA],
+          catchVar,
+          [liveConstA],
+          [liveImpB, liveConstB],
+        ];
       }
 
-      const deadImportEntryByKind: Record<
-        typeof importKind,
-        Record<string, unknown>
-      > = {
-        aliased: {
-          from: "./dead-dep.ts",
-          names: [`orig_${a} as ${deadPropImport}`],
-        },
-        default: { defaultName: deadPropImport, from: "./dead-dep.ts" },
-        type: { from: "./dead-dep.ts", typeNames: [deadPropImport] },
-        value: { from: "./dead-dep.ts", names: [deadPropImport] },
-      };
-
       const spec: Record<string, unknown> = {
-        ...(classes.length > 0 ? { classes } : {}),
         constants: [
           {
             export: false,
-            name: deadPropConst,
+            name: deadConst,
             runtimeOnly: true,
             value: 0,
           },
           {
             export: false,
-            name: liveValueConst,
+            name: liveConstA,
             runtimeOnly: true,
             value: 1,
           },
-        ],
-        description:
-          "property test spec for set-prop! property-name slot skipping in unused imports/constants analysis",
-        dynamicTypes,
-        ...(functions.length > 0 ? { functions } : {}),
-        imports: [
-          deadImportEntryByKind[importKind],
           {
-            from: "./live-dep.ts",
-            names: [liveTargetImport, liveValueImport],
+            export: false,
+            name: liveConstB,
+            runtimeOnly: true,
+            value: 2,
           },
         ],
-        module: "test-set-prop-unused-imports-constants",
-        ...(statements.length > 0 ? { statements } : {}),
-        target: "packages/metrics/src/tmp-set-prop-unused-imports-constants.ts",
+        description:
+          "property test spec for loop/catch binding slots in unused imports/constants analysis",
+        dynamicTypes,
+        functions: [
+          {
+            body: ["begin", bodyStmt, ["return", 0]],
+            export: true,
+            name: "entryFn",
+            params: [],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+        imports: [
+          {
+            from: "./dep.ts",
+            names: [deadImp, liveImpA, liveImpB],
+          },
+        ],
+        module: "test-loop-catch-binders-unused-imports-constants",
+        target:
+          "packages/metrics/src/tmp-loop-catch-binders-unused-imports-constants.ts",
         theorems: [],
         tier: "compiled-module",
       };
@@ -904,32 +902,33 @@ describe("modular policy extension: spec-unused-imports-constants", () => {
         findings.filter((f) => f.kind === "private-constant").map((f) => f.name)
       );
 
-      // Symbols appearing only in set-prop! property-name slot (node[2]) must be flagged as unused.
-      expect(flaggedImports.has(deadPropImport)).toBe(true);
-      expect(flaggedConsts.has(deadPropConst)).toBe(true);
+      // Binding-slot-only symbols must be flagged as unused.
+      expect(flaggedImports.has(deadImp)).toBe(true);
+      expect(flaggedConsts.has(deadConst)).toBe(true);
 
-      // Receiver (node[1]) and assigned value (node[3]) references remain live.
-      expect(flaggedImports.has(liveTargetImport)).toBe(false);
-      expect(flaggedImports.has(liveValueImport)).toBe(false);
-      expect(flaggedConsts.has(liveValueConst)).toBe(false);
+      // Symbols referenced in iterable, bounds, loop body, try, catch, and finally slots remain live.
+      expect(flaggedImports.has(liveImpA)).toBe(false);
+      expect(flaggedImports.has(liveImpB)).toBe(false);
+      expect(flaggedConsts.has(liveConstA)).toBe(false);
+      expect(flaggedConsts.has(liveConstB)).toBe(false);
 
-      // Parity with shared spec-unused-symbols analyzer.
+      // Exact parity with shared spec-unused-symbols analyzer for imports and private constants.
       const sharedFindings = findUnusedSpecSymbols(spec);
-      const sharedImportSyms = new Set(
+      const sharedImports = new Set(
         sharedFindings
           .filter(
             (f) => f.kind === "unused-import" || f.kind === "unused-type-import"
           )
           .map((f) => f.symbol)
       );
-      const sharedConstSyms = new Set(
+      const sharedConsts = new Set(
         sharedFindings
           .filter((f) => f.kind === "unused-const")
           .map((f) => f.symbol)
       );
-      expect(flaggedImports).toEqual(sharedImportSyms);
-      expect(flaggedConsts).toEqual(sharedConstSyms);
+      expect(flaggedImports).toEqual(sharedImports);
+      expect(flaggedConsts).toEqual(sharedConsts);
     },
-    { arbitrary: { runs: 24 } }
+    { arbitrary: { runs: 30 } }
   );
 });
