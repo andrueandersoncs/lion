@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
+  ARTIFACT_OUTPUT_FILES,
+  ARTIFACT_OUTPUT_PREFIXES,
   GENERATED_PREFIXES,
   HISTORY_OUTPUT_FILES,
   STATIC_GENERATED_FILES,
@@ -99,7 +101,7 @@ describe("regen conflict classification", () => {
 
 describe("lion-generated git merge driver", () => {
   it.prop(
-    "classifies regenActionsFor accurately across history outputs, doc outputs, and handwritten files",
+    "classifies regenActionsFor accurately across history outputs, doc outputs, site artifact outputs, and handwritten files",
     {
       paths: Arbitrary.schema(
         Schema.Array(
@@ -110,6 +112,9 @@ describe("lion-generated git merge driver", () => {
             "AGENTS.md",
             "guidelines/testing.md",
             "docs/artifacts/demo.html",
+            "docs/artifacts/capability-atlas.html",
+            "packages/examples/capability-atlas.json",
+            "docs/playground.html",
             "packages/metrics/src/reach.ts",
           ])
         )
@@ -118,14 +123,23 @@ describe("lion-generated git merge driver", () => {
     ({ paths }) => {
       const actions = regenActionsFor(paths);
       const historySet = new Set<string>(HISTORY_OUTPUT_FILES);
+      const artifactSet = new Set<string>(ARTIFACT_OUTPUT_FILES);
+      const isArtifact = (p: string) =>
+        artifactSet.has(p) ||
+        ARTIFACT_OUTPUT_PREFIXES.some((prefix) => p.startsWith(prefix));
       const expectHistory = paths.some((p) => historySet.has(p));
+      const expectArtifacts = paths.some(isArtifact);
       const expectDocs = paths.some(
         (p) =>
-          !historySet.has(p) &&
+          !(historySet.has(p) || isArtifact(p)) &&
           (STATIC_GENERATED_FILES.has(p) ||
             GENERATED_PREFIXES.some((prefix) => p.startsWith(prefix)))
       );
-      expect(actions).toEqual({ docs: expectDocs, history: expectHistory });
+      expect(actions).toEqual({
+        artifacts: expectArtifacts,
+        docs: expectDocs,
+        history: expectHistory,
+      });
     },
     { arbitrary: { runs: 40 } }
   );
