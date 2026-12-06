@@ -2179,8 +2179,10 @@
           ]
         ],
         "ts/async-lambda": "walkLambdaForm",
+        "ts/call-t": "walkTypeArgForm",
         "ts/fn": "walkLambdaForm",
         "ts/gen": "walkLambdaForm",
+        "ts/inst": "walkTypeArgForm",
         "ts/opt-mcall": "walkDotForm",
         "ts/satisfies": "walkAsForm",
         "while": "walkWhileForm",
@@ -6591,6 +6593,135 @@
       ]
     },
     {
+      "name": "checkBareGlobalTarget",
+      "export": false,
+      "params": [
+        [
+          "head",
+          "string"
+        ],
+        [
+          "target",
+          "unknown"
+        ],
+        [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "if",
+        [
+          "and",
+          [
+            "value/equals?",
+            [
+              "typeof",
+              "target"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "hasOwn",
+            "BARE_GLOBAL_HINTS",
+            [
+              "as",
+              "target",
+              "string"
+            ]
+          ],
+          [
+            "not",
+            [
+              ".call",
+              "shadowed",
+              "has",
+              [
+                "as",
+                "target",
+                "string"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              ".call",
+              [
+                ".",
+                "ctx",
+                "declaredNames"
+              ],
+              "has",
+              [
+                "as",
+                "target",
+                "string"
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "ctx",
+            "errors"
+          ],
+          "push",
+          [
+            "template",
+            [
+              ".",
+              "ctx",
+              "where"
+            ],
+            [
+              "quote",
+              ": bare global \""
+            ],
+            [
+              "as",
+              "target",
+              "string"
+            ],
+            [
+              "quote",
+              "\" in \""
+            ],
+            "head",
+            [
+              "quote",
+              "\" emits a string literal — wrap it as [\"global\", \""
+            ],
+            [
+              "as",
+              "target",
+              "string"
+            ],
+            [
+              "quote",
+              "\"]"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "walkCallForm",
       "export": false,
       "params": [
@@ -7445,147 +7576,33 @@
           [
             "and",
             [
-              "or",
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "ts/call"
-                ]
-              ],
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "ts/call-t"
-                ]
-              ]
-            ],
-            [
               "value/equals?",
-              [
-                "typeof",
-                [
-                  "index",
-                  "expr",
-                  1
-                ]
-              ],
-              [
-                "quote",
-                "string"
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Object"
-              ],
-              "hasOwn",
-              "BARE_GLOBAL_HINTS",
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
-                "shadowed",
-                "has",
-                [
-                  "as",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ],
-                  "string"
-                ]
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
-                [
-                  ".",
-                  "ctx",
-                  "declaredNames"
-                ],
-                "has",
-                [
-                  "as",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ],
-                  "string"
-                ]
-              ]
-            ]
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "ctx",
-              "errors"
-            ],
-            "push",
-            [
-              "template",
-              [
-                ".",
-                "ctx",
-                "where"
-              ],
-              [
-                "quote",
-                ": bare global \""
-              ],
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ],
-              [
-                "quote",
-                "\" in \""
-              ],
               "head",
               [
                 "quote",
-                "\" emits a string literal — wrap it as [\"global\", \""
-              ],
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ],
-              [
-                "quote",
-                "\"]"
+                "ts/call"
               ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              1
             ]
+          ],
+          [
+            "checkBareGlobalTarget",
+            "head",
+            [
+              "index",
+              "expr",
+              1
+            ],
+            "shadowed",
+            "ctx"
           ]
         ],
         [
@@ -7637,65 +7654,16 @@
             "ctx"
           ],
           [
-            "if",
+            "checkCallArity",
+            "head",
             [
-              "and",
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "ts/call-t"
-                ]
-              ],
-              [
-                "value/equals?",
-                [
-                  "typeof",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ]
-                ],
-                [
-                  "quote",
-                  "string"
-                ]
-              ]
+              ".call",
+              "expr",
+              "slice",
+              1
             ],
-            [
-              "checkCallArity",
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ],
-              [
-                ".call",
-                "expr",
-                "slice",
-                3
-              ],
-              "shadowed",
-              "ctx"
-            ],
-            [
-              "checkCallArity",
-              "head",
-              [
-                ".call",
-                "expr",
-                "slice",
-                1
-              ],
-              "shadowed",
-              "ctx"
-            ]
+            "shadowed",
+            "ctx"
           ]
         ]
       ]
@@ -8623,139 +8591,82 @@
         [
           "if",
           [
-            "and",
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "expr",
-                "length"
-              ],
-              1
-            ],
-            [
-              "value/equals?",
-              [
-                "typeof",
-                [
-                  "index",
-                  "expr",
-                  1
-                ]
-              ],
-              [
-                "quote",
-                "string"
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Object"
-              ],
-              "hasOwn",
-              "BARE_GLOBAL_HINTS",
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
-                "shadowed",
-                "has",
-                [
-                  "as",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ],
-                  "string"
-                ]
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
-                [
-                  ".",
-                  "ctx",
-                  "declaredNames"
-                ],
-                "has",
-                [
-                  "as",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ],
-                  "string"
-                ]
-              ]
-            ]
-          ],
-          [
-            ".call",
+            "number/greaterThan",
             [
               ".",
-              "ctx",
-              "errors"
+              "expr",
+              "length"
             ],
-            "push",
+            1
+          ],
+          [
+            "begin",
             [
-              "template",
-              [
-                ".",
-                "ctx",
-                "where"
-              ],
-              [
-                "quote",
-                ": bare global \""
-              ],
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ],
-              [
-                "quote",
-                "\" in \""
-              ],
+              "checkBareGlobalTarget",
               "head",
               [
-                "quote",
-                "\" emits a string literal — wrap it as [\"global\", \""
+                "index",
+                "expr",
+                1
               ],
+              "shadowed",
+              "ctx"
+            ],
+            [
+              "walkSpecExpr",
               [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
+                "index",
+                "expr",
+                1
               ],
-              [
-                "quote",
-                "\"]"
-              ]
+              "shadowed",
+              "ctx",
+              false
             ]
+          ]
+        ],
+        [
+          "walkSlice",
+          "expr",
+          3,
+          "shadowed",
+          "ctx",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "walkTypeArgForm",
+      "export": false,
+      "params": [
+        [
+          "expr",
+          "readonly unknown[]"
+        ],
+        [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "head",
+          [
+            "as",
+            [
+              "index",
+              "expr",
+              0
+            ],
+            "string"
           ]
         ],
         [
@@ -8770,24 +8681,98 @@
             1
           ],
           [
-            "walkSpecExpr",
+            "begin",
             [
-              "index",
-              "expr",
-              1
+              "checkBareGlobalTarget",
+              "head",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "shadowed",
+              "ctx"
             ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "ts/call-t"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "expr",
+                      1
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "string"
+                  ]
+                ]
+              ],
+              [
+                "checkCallArity",
+                [
+                  "as",
+                  [
+                    "index",
+                    "expr",
+                    1
+                  ],
+                  "string"
+                ],
+                [
+                  ".call",
+                  "expr",
+                  "slice",
+                  3
+                ],
+                "shadowed",
+                "ctx"
+              ]
+            ],
+            [
+              "walkSpecExpr",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "shadowed",
+              "ctx",
+              false
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "ts/call-t"
+            ]
+          ],
+          [
+            "walkSlice",
+            "expr",
+            3,
             "shadowed",
             "ctx",
             false
           ]
-        ],
-        [
-          "walkSlice",
-          "expr",
-          3,
-          "shadowed",
-          "ctx",
-          false
         ]
       ]
     },
@@ -8865,22 +8850,28 @@
             "valIdx"
           ],
           [
-            "checkBareNullishLiteral",
+            "begin",
             [
-              "index",
-              "expr",
-              "valIdx"
+              "checkBareNullishLiteral",
+              [
+                "index",
+                "expr",
+                "valIdx"
+              ],
+              "ctx"
             ],
-            "ctx"
+            [
+              "walkSpecExpr",
+              [
+                "index",
+                "expr",
+                "valIdx"
+              ],
+              "shadowed",
+              "ctx",
+              false
+            ]
           ]
-        ],
-        [
-          "walkSlice",
-          "expr",
-          "valIdx",
-          "shadowed",
-          "ctx",
-          false
         ]
       ]
     },

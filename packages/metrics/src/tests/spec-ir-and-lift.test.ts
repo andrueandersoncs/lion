@@ -361,13 +361,18 @@ export function ${fnName}(
       modSlug: identArb,
     },
     ({ globalName, methodName, modSlug }) => {
-      // Dot/method forms live exclusively in SPECIAL_WALKER_HEADS; ts/call and ts/call-t live in walkCallForm.
-      for (const dotHead of [".", "?.", ".call", "ts/opt-mcall"]) {
-        expect(SPECIAL_WALKER_HEADS.has(dotHead)).toBe(true);
+      // Dot/method and type-arg forms live exclusively in SPECIAL_WALKER_HEADS; ts/call lives in walkCallForm.
+      for (const specialHead of [
+        ".",
+        "?.",
+        ".call",
+        "ts/opt-mcall",
+        "ts/call-t",
+        "ts/inst",
+      ]) {
+        expect(SPECIAL_WALKER_HEADS.has(specialHead)).toBe(true);
       }
-      for (const callHead of ["ts/call", "ts/call-t"]) {
-        expect(SPECIAL_WALKER_HEADS.has(callHead)).toBe(false);
-      }
+      expect(SPECIAL_WALKER_HEADS.has("ts/call")).toBe(false);
 
       const forms: readonly {
         readonly expr: unknown;
@@ -382,6 +387,7 @@ export function ${fnName}(
         },
         { expr: ["ts/call", globalName, 1], head: "ts/call" },
         { expr: ["ts/call-t", globalName, "string", 1], head: "ts/call-t" },
+        { expr: ["ts/inst", globalName, "string"], head: "ts/inst" },
       ];
       for (const { expr, head } of forms) {
         const badSpec = {
@@ -421,7 +427,13 @@ export function ${fnName}(
               ["define", "a", [".", ["global", globalName], methodName]],
               ["define", "b", [".call", ["global", globalName], methodName]],
               ["define", "c", ["ts/call", ["global", globalName], "a", "b"]],
-              ["return", "c"],
+              [
+                "define",
+                "d",
+                ["ts/call-t", ["global", globalName], "string", "c"],
+              ],
+              ["define", "e", ["ts/inst", ["global", globalName], "string"]],
+              ["return", ["array/make", "d", "e"]],
             ],
             export: true,
             name: "probeOk",

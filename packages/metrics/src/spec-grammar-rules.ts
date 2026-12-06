@@ -534,6 +534,12 @@ const walkTryForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ct
   }
 };
 
+const checkBareGlobalTarget = (head: string, target: unknown, shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+  if (((typeof target) === "string") && Object.hasOwn(BARE_GLOBAL_HINTS, (target as string)) && !(shadowed.has((target as string))) && !(ctx.declaredNames.has((target as string)))) {
+    ctx.errors.push(`${ctx.where}: bare global "${target as string}" in "${head}" emits a string literal — wrap it as ["global", "${target as string}"]`);
+  }
+};
+
 const walkCallForm = (head: string, expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   const genericMatch = GENERIC_CALL_HEAD_REGEX.exec(head);
   const unshadowed = !((shadowed.has(head) || ctx.declaredNames.has(head)));
@@ -578,13 +584,11 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
   if (((head === "map/new") || (head === "weakmap/new")) && (expr.length > 2)) {
     ctx.errors.push(`${ctx.where}: "${head}" takes at most 1 comma-separated type-args string (use ["${head}", "K, V"]), got ${expr.length - 1}`);
   }
-  if (((head === "ts/call") || (head === "ts/call-t")) && ((typeof expr[1]) === "string") && Object.hasOwn(BARE_GLOBAL_HINTS, (expr[1] as string)) && !(shadowed.has((expr[1] as string))) && !(ctx.declaredNames.has((expr[1] as string)))) {
-    ctx.errors.push(`${ctx.where}: bare global "${expr[1] as string}" in "${head}" emits a string literal — wrap it as ["global", "${expr[1] as string}"]`);
+  if ((head === "ts/call") && (expr.length > 1)) {
+    checkBareGlobalTarget(head, expr[1], shadowed, ctx);
   }
   if ((head === "ts/call") && ((typeof expr[1]) === "string")) {
     checkCallArity((expr[1] as string), expr.slice(2), shadowed, ctx);
-  } else if ((head === "ts/call-t") && ((typeof expr[1]) === "string")) {
-    checkCallArity((expr[1] as string), expr.slice(3), shadowed, ctx);
   } else {
     checkCallArity(head, expr.slice(1), shadowed, ctx);
   }
@@ -680,21 +684,33 @@ const walkDotForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ct
   if (!(((head === ".") || (head === "?."))) && ((expr[2] === "replace") || (expr[2] === "replaceAll")) && (expr.length < 5)) {
     ctx.errors.push(`${ctx.where}: "${expr[2] as string}" requires 2 arguments (pattern, replacement); missing replacement emits undefined`);
   }
-  if ((expr.length > 1) && ((typeof expr[1]) === "string") && Object.hasOwn(BARE_GLOBAL_HINTS, (expr[1] as string)) && !(shadowed.has((expr[1] as string))) && !(ctx.declaredNames.has((expr[1] as string)))) {
-    ctx.errors.push(`${ctx.where}: bare global "${expr[1] as string}" in "${head}" emits a string literal — wrap it as ["global", "${expr[1] as string}"]`);
-  }
   if (expr.length > 1) {
+    checkBareGlobalTarget(head, expr[1], shadowed, ctx);
     walkSpecExpr(expr[1], shadowed, ctx, false);
   }
   walkSlice(expr, 3, shadowed, ctx, false);
+};
+
+const walkTypeArgForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+  const head = expr[0] as string;
+  if (expr.length > 1) {
+    checkBareGlobalTarget(head, expr[1], shadowed, ctx);
+    if ((head === "ts/call-t") && ((typeof expr[1]) === "string")) {
+      checkCallArity((expr[1] as string), expr.slice(3), shadowed, ctx);
+    }
+    walkSpecExpr(expr[1], shadowed, ctx, false);
+  }
+  if (head === "ts/call-t") {
+    walkSlice(expr, 3, shadowed, ctx, false);
+  }
 };
 
 const walkBindingValueForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   const valIdx = (expr[0] === "define-destr") || (expr[0] === "let-destr") ? 3 : 2;
   if (expr.length > valIdx) {
     checkBareNullishLiteral(expr[valIdx], ctx);
+    walkSpecExpr(expr[valIdx], shadowed, ctx, false);
   }
-  walkSlice(expr, valIdx, shadowed, ctx, false);
 };
 
 const walkSetPropForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
@@ -835,6 +851,6 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
 const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { ".": walkDotForm, ".call": walkDotForm, "?.": walkDotForm, "??": walkNullishCoalesceForm, "as": walkAsForm, "begin": walkBeginForm, "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": walkBindingValueForm, "define-destr": walkBindingValueForm, "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, (ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx))), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": walkBindingValueForm, "let-destr": walkBindingValueForm, "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "return": walkReturnForm, "set!": walkBindingValueForm, "set-prop!": walkSetPropForm, "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
   walkSpecExpr(expr[1], shadowed, ctx, true);
   return walkSpecExpr(expr[2], shadowed, ctx, true);
-}), "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "while": walkWhileForm, "for-await": walkForOfForm };
+}), "ts/async-lambda": walkLambdaForm, "ts/call-t": walkTypeArgForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/inst": walkTypeArgForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "while": walkWhileForm, "for-await": walkForOfForm };
 
 export const SPECIAL_WALKER_HEADS: ReadonlySet<string> = new Set(Object.keys(SPECIAL_WALKERS));
