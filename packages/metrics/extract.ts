@@ -31,6 +31,11 @@ import {
   SUPPORTED_SPEC_OPERATORS,
 } from "./src/extract-ts-core.ts";
 import { assertWorktreeGitHealthy } from "./src/git-env.ts";
+import type {
+  MutatedSourceParseError,
+  Mutation,
+  StaleMutationAnchor,
+} from "./src/mutation.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import {
   hydrateBarrelSpec,
@@ -551,6 +556,92 @@ const reportSingleSpec = (
   }
 };
 
+export interface ExtractedMutationWarnings {
+  readonly parseErrors: readonly MutatedSourceParseError[];
+  readonly staleAnchors: readonly StaleMutationAnchor[];
+  readonly warnings: readonly string[];
+}
+
+export const formatExtractedMutationWarnings = (
+  staleAnchors: readonly StaleMutationAnchor[],
+  parseErrors: readonly MutatedSourceParseError[]
+): string[] => {
+  const lines: string[] = [];
+  if (staleAnchors.length > 0) {
+    const byFile = new Map<string, number>();
+    for (const anchor of staleAnchors) {
+      byFile.set(anchor.file, (byFile.get(anchor.file) ?? 0) + 1);
+    }
+    lines.push(
+      `[WARN] ${staleAnchors.length} stale mutation anchor(s) across ${byFile.size} extracted file(s) in packages/metrics/src/mutations.ts:`
+    );
+    for (const [file, count] of [...byFile.entries()].sort((a, b) =>
+      a[0].localeCompare(b[0])
+    )) {
+      lines.push(`  ${file}: ${count} stale`);
+    }
+  }
+  if (parseErrors.length > 0) {
+    const byFile = new Map<string, MutatedSourceParseError[]>();
+    for (const err of parseErrors) {
+      const list = byFile.get(err.file) ?? [];
+      list.push(err);
+      byFile.set(err.file, list);
+    }
+    lines.push(
+      `[WARN] ${parseErrors.length} mutated source parse error(s) across ${byFile.size} extracted file(s) in packages/metrics/src/mutations.ts:`
+    );
+    for (const [file, errors] of [...byFile.entries()].sort((a, b) =>
+      a[0].localeCompare(b[0])
+    )) {
+      lines.push(`  ${file}: ${errors.length} parse error(s)`);
+      for (const err of [...errors].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      )) {
+        const firstDiag = err.diagnostics[0] ?? "TypeScript parse diagnostic";
+        const extra =
+          err.diagnostics.length > 1
+            ? ` (+${err.diagnostics.length - 1} more)`
+            : "";
+        lines.push(`    - ${err.name}: ${firstDiag}${extra}`);
+      }
+    }
+  }
+  return lines;
+};
+
+export const collectExtractedMutationWarnings = (
+  mutationMod: Pick<
+    Stage1Modules["mutationMod"],
+    "findMutatedSourceParseErrors" | "findStaleMutations"
+  >,
+  mutations: readonly Mutation[],
+  repoRoot: string,
+  targets: ReadonlySet<string>,
+  readText?: (file: string) => string | undefined
+): ExtractedMutationWarnings => {
+  if (targets.size === 0) {
+    return { parseErrors: [], staleAnchors: [], warnings: [] };
+  }
+  const staleAnchors = mutationMod.findStaleMutations(
+    mutations,
+    repoRoot,
+    targets,
+    readText
+  );
+  const parseErrors = mutationMod.findMutatedSourceParseErrors(
+    mutations,
+    repoRoot,
+    targets,
+    readText
+  );
+  return {
+    parseErrors,
+    staleAnchors,
+    warnings: formatExtractedMutationWarnings(staleAnchors, parseErrors),
+  };
+};
+
 const reportExtractionResults = (
   stage1: Stage1Modules,
   results: readonly ExtractionResult[],
@@ -576,22 +667,14 @@ const reportExtractionResults = (
     process.exitCode = 1;
   }
   const targets = new Set(results.map((r) => r.target));
-  const staleAnchors = stage1.mutationMod.findStaleMutations(
+  const { warnings } = collectExtractedMutationWarnings(
+    stage1.mutationMod,
     stage1.mutationsMod.MUTATIONS,
     REPOSITORY,
     targets
   );
-  if (staleAnchors.length > 0) {
-    const byFile = new Map<string, number>();
-    for (const anchor of staleAnchors) {
-      byFile.set(anchor.file, (byFile.get(anchor.file) ?? 0) + 1);
-    }
-    console.warn(
-      `[WARN] ${staleAnchors.length} stale mutation anchor(s) across ${byFile.size} extracted file(s) in packages/metrics/src/mutations.ts:`
-    );
-    for (const [file, count] of [...byFile.entries()].sort()) {
-      console.warn(`  ${file}: ${count} stale`);
-    }
+  for (const warning of warnings) {
+    console.warn(warning);
   }
 };
 
