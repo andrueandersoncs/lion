@@ -51,6 +51,8 @@ history/core.json merge=lion-generated
 docs-model/repo/*.json merge=lion-generated
 docs-model/pages/**/*.json merge=lion-generated
 packages/*/package.json merge=lion-generated
+packages/metrics/ops/formal-spec.lion.json merge=lion-generated
+packages/metrics/ops/tla-model.lion.json merge=lion-generated
 
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
@@ -408,6 +410,8 @@ packages/metrics/src/ops-alignment.ts merge=lion-generated
 packages/metrics/src/ops-board.ts merge=lion-generated
 packages/metrics/src/ops-conductor.ts merge=lion-generated
 packages/metrics/src/ops-kernel.ts merge=lion-generated
+packages/metrics/src/ops-proof-cache.ts merge=lion-generated
+packages/metrics/src/ops-proof-merge.ts merge=lion-generated
 packages/metrics/src/ops-server-helpers.ts merge=lion-generated
 packages/metrics/src/ops-server.ts merge=lion-generated
 packages/metrics/src/ops-snapshot.ts merge=lion-generated

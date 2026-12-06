@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 638 questions have been decided, 394 records explain them, and of what the records assert, 2039 hold when Lion is run, 0 are broken, 813 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 639 questions have been decided, 395 records explain them, and of what the records assert, 2043 hold when Lion is run, 0 are broken, 814 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -644,6 +644,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
+| 2026-12-06 | [`ops-proof-cache-and-merge-driver-design`](#ops-proof-cache-and-merge-driver-design) | `content-hash-single-flight-cache-and-ast-union-merge-driver` | [Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model](#ops-proof-cache-and-merge-driver) |
 
 <a id="program-representation"></a>
 
@@ -16418,3 +16419,36 @@ Recorded 2026-12-06 in `history/notes/gradual-enrichment-dynamic-documents.json`
 - Holds when Lion is run: `dynamic-document-ui-engine` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 - Holds when Lion is run: `dynamic-document-repl-wiring` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 - Holds when Lion is run: `dynamic-document-formal-and-tla-models` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+
+<a id="ops-proof-cache-and-merge-driver-design"></a>
+
+## ops-proof-cache-and-merge-driver-design
+
+Now: `content-hash-single-flight-cache-and-ast-union-merge-driver`.
+
+- 2026-12-06 `ops-proof-cache-and-merge-driver-design`: `content-hash-single-flight-cache-and-ast-union-merge-driver` over `per-process-mtime-cache-and-line-merge`, `unlocked-mtime-disk-cache`: "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests." (`ops-proof-cache-and-merge-driver.json`)
+
+<a id="ops-proof-cache-and-merge-driver"></a>
+
+### Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model
+
+Recorded 2026-12-06 in `history/notes/ops-proof-cache-and-merge-driver.json`.
+
+**Context.** 11 Vitest test files in @lionlang/metrics call runOpsFormalVerification() in separate worker processes, each spending ~54 seconds re-evaluating packages/metrics/ops/formal-spec.lion.json (61 proofs) and packages/metrics/ops/tla-model.lion.json (99 TLA+ checks) because caching was in-memory per process and 4 tests bypassed it with force=true. Simultaneously, parallel autonomous workers adding proofs to those two append-heavy Lion JSON files frequently conflicted on git merge because no AST-union semantic merge driver was registered for them.
+
+**Decision.** Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests.
+
+**Consequences.** Eliminates redundant ~54s/worker formal-spec and tla-model re-evaluations across Vitest workers while keeping verification exact under @lionlang/core or spec edits, and eliminates end-of-file merge conflicts when parallel workers append proofs to packages/metrics/ops/{formal-spec,tla-model}.lion.json.
+
+**Alternatives considered.**
+
+- Keep per-process mtime-only Map caching in ops-ui.ts and leave packages/metrics/ops/{formal-spec,tla-model}.lion.json on default git line-merge. Each of the 11+ Vitest worker processes re-evaluates all 160 formal and TLA+ proofs (~54s per worker, ~590 CPU-seconds per run), and concurrent workers appending theorems to formal-spec.lion.json or tla-model.lion.json hit guaranteed end-of-file merge conflicts.
+- Use a naive disk cache keyed only by file path/mtime without core-source hashing or cross-process lock coordination. Mtime-only keys serve stale results when @lionlang/core proof logic changes or git checkouts reuse mtimes, and unlocked parallel Vitest workers trigger a thundering herd where every worker simultaneously evaluates the 54-second suite on a cold cache.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-proof-cache-and-merge-driver-design`: `content-hash-single-flight-cache-and-ast-union-merge-driver`. "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation, wire it into ops-ui.ts and vitest callers, add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json, and certify both with formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: rule `ops-proof-cache-and-merge-driver-invariant` holds. "Eliminates redundant ~54s/worker formal-spec and tla-model re-evaluations across Vitest workers while keeping verification exact under @lionlang/core or spec edits, and eliminates end-of-file merge conflicts when parallel workers append proofs to packages/metrics/ops/{formal-spec,tla-model}.lion.json."
+- Holds when Lion is run: `ops-proof-content-hash-cache` is `supported`. "Add a Lion-extracted cross-worker content-hash proof cache (specs/metrics/ops-proof-cache.lion.json -> packages/metrics/src/ops-proof-cache.ts) keyed by SHA-256(version, @lionlang/core source hash, program bytes) with single-flight atomic lockfile deduplication and stale-lock reclamation"
+- Holds when Lion is run: `ops-proof-ast-union-merge-driver` is `supported`. "add a Lion-extracted fail-closed 3-way AST-union merge driver (specs/metrics/ops-proof-merge.lion.json -> packages/metrics/src/ops-proof-merge.ts) registered in SEMANTIC_MERGE_RULES and .gitattributes for packages/metrics/ops/{formal-spec,tla-model}.lion.json"
+- Holds when Lion is run: `ops-proof-cache-and-merge-formal-tla` is `supported`. "certify both with formal proofs, TLA+ models, and property-based tests."

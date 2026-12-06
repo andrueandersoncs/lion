@@ -26,6 +26,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 import { shouldBroadcastTabUpdate } from "./ops-kernel.ts";
+import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainWorkers: boolean;
@@ -117,8 +118,6 @@ export interface OpsUiState {
 
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
-const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Map<string, readonly OpsProofCheckResult[]>();
-
 const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
 
 const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
@@ -151,45 +150,38 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 export const createDefaultOpsUiState = (): OpsUiState =>
   ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
-/** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
+/** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion, deduplicated across Vitest workers via SHA-256 content-hash + @lionlang/core source-hash single-flight cache unless force=true. */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
   const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
   const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
-  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
-  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
-  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const formalProg = JSON.parse(readFileSync(fPath, "utf8"));
-  const tlaProg = JSON.parse(readFileSync(tPath, "utf8"));
-  const formalRes = Effect.runSync(run(formalProg, stdlib)) as readonly OpsProofCheckResult[];
-  const tlaRes = Effect.runSync(run(tlaProg, stdlib)) as readonly OpsProofCheckResult[];
-  const combined = formalRes.concat(tlaRes);
-  CACHED_PROOF_RESULTS.clear();
-  CACHED_PROOF_RESULTS.set(cacheKey, combined);
-  return combined;
+  const fBytes = readFileSync(fPath, "utf8");
+  const tBytes = readFileSync(tPath, "utf8");
+  const coreHash = computeCoreVerifierFingerprint(repoRoot);
+  const formalRes = runCachedOpsProofProgram(fBytes, (() => Effect.runSync(run(JSON.parse(fBytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
+  const tlaRes = runCachedOpsProofProgram(tBytes, (() => Effect.runSync(run(JSON.parse(tBytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
+  return formalRes.concat(tlaRes);
 };
 
-/** Non-blocking async variant of runOpsFormalVerification running formal-spec.lion.json and tla-model.lion.json in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models. */
+/** Non-blocking async variant of runOpsFormalVerification checking the cross-worker SHA-256 content-hash cache first (0ms hit with no subprocess) and otherwise running formal-spec.lion.json and tla-model.lion.json in a background bun worker process deduplicated per content-hash cacheKey. */
 export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
   const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
   const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
-  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
-  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
-  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
-  if (cached !== undefined) {
-    return cached;
+  const fBytes = readFileSync(fPath, "utf8");
+  const tBytes = readFileSync(tPath, "utf8");
+  const coreHash = computeCoreVerifierFingerprint(repoRoot);
+  const fLookup = readCachedOpsProofProgram(fBytes, repoRoot, { coreHash, force });
+  const tLookup = readCachedOpsProofProgram(tBytes, repoRoot, { coreHash, force });
+  if (!(force) && fLookup.hit && tLookup.hit && (fLookup.results !== undefined) && (tLookup.results !== undefined)) {
+    return fLookup.results.concat(tLookup.results);
   }
+  const cacheKey = `${fLookup.cacheKey}|${tLookup.cacheKey}`;
   const inFlight = INFLIGHT_PROOF_RUNS.get(cacheKey);
   if (!(force) && (inFlight !== undefined)) {
     return await inFlight;
   }
-  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], true); process.stdout.write(JSON.stringify(res));";
+  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], process.argv[2] === '1'); process.stdout.write(JSON.stringify(res));";
   const work = new Promise<readonly OpsProofCheckResult[]>(((resolve) => {
-  const child = spawn("bun", ["-e", evalScript, repoRoot], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const child = spawn("bun", ["-e", evalScript, repoRoot, (force ? "1" : "0")], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const chunks = [] as string[];
   if (child.stdout !== null) {
     {
@@ -204,9 +196,6 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   }
   settled = true;
   INFLIGHT_PROOF_RUNS.delete(cacheKey);
-  if (res.length > 0) {
-    CACHED_PROOF_RESULTS.set(cacheKey, res);
-  }
   return resolve(res);
 };
   child.on("error", (() => done(runOpsFormalVerification(repoRoot, force))));

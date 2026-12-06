@@ -595,7 +595,7 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
   );
 
   it("formal-spec and tla-model pass 100% including gated Auto-Resolve & Merge proofs", () => {
-    const checks = runOpsFormalVerification(REPOSITORY, true);
+    const checks = runOpsFormalVerification(REPOSITORY);
     expect(checks.length).toBeGreaterThanOrEqual(75);
     const failed = checks.filter((c) => !(c.holds && c.valid));
     expect(failed).toEqual([]);
