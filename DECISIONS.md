@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 626 questions have been decided, 382 records explain them, and of what the records assert, 1974 hold when Lion is run, 0 are broken, 801 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 627 questions have been decided, 383 records explain them, and of what the records assert, 1978 hold when Lion is run, 0 are broken, 802 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -632,6 +632,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-symbols-invariant-design`](#spec-unused-symbols-invariant-design) | `shared-lion-verified-unused-spec-symbol-guard` | [Enforce no unused imports or non-exported constants across Lion specs](#spec-unused-symbols-invariant) |
 | 2026-12-06 | [`spec-unused-private-functions-invariant-design`](#spec-unused-private-functions-invariant-design) | `unified-private-const-and-function-liveness-fixpoint` | [Enforce no unused non-exported helper functions across Lion specs](#spec-unused-private-functions-invariant) |
 | 2026-12-06 | [`spec-unused-imports-constants-design`](#spec-unused-imports-constants-design) | `modular-policy-spec-unused-imports-constants` | [Enforce no unused spec imports and private constants repo-wide](#spec-unused-imports-constants) |
+| 2026-12-06 | [`spec-unused-private-types-and-classes-design`](#spec-unused-private-types-and-classes-design) | `unified-private-const-function-class-type-liveness-fixpoint` | [Enforce no unused non-exported classes or private: types/interfaces across Lion specs](#spec-unused-private-types-and-classes) |
 
 <a id="program-representation"></a>
 
@@ -15992,3 +15993,36 @@ Recorded 2026-12-06 in `history/notes/spec-unused-imports-constants.json`.
 - Holds when Lion is run: `spec-unused-imports-constants-policy-extension` is `supported`. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."
 - Holds when Lion is run: `spec-unused-imports-constants-invariant-rules` is `supported`. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."
 - Holds when Lion is run: `spec-unused-imports-constants-blog-published` is `supported`. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."
+
+<a id="spec-unused-private-types-and-classes-design"></a>
+
+## spec-unused-private-types-and-classes-design
+
+Now: `unified-private-const-function-class-type-liveness-fixpoint`.
+
+- 2026-12-06 `spec-unused-private-types-and-classes-design`: `unified-private-const-function-class-type-liveness-fixpoint` over `separate-class-and-type-dead-code-pass`, `naive-raw-key-token-scanning`: "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant" (`spec-unused-private-types-and-classes.json`)
+
+<a id="spec-unused-private-types-and-classes"></a>
+
+### Enforce no unused non-exported classes or private: types/interfaces across Lion specs
+
+Recorded 2026-12-06 in `history/notes/spec-unused-private-types-and-classes.json`.
+
+**Context.** The spec-unused-symbols analyzer previously treated all classes in spec.classes and all entries in spec.interfaces and spec.types (including private: entries) as live roots. As a result, unreferenced non-exported classes and unreferenced private: types/interfaces survived both bun run extract and bun run policy and could keep otherwise-dead imports, constants, and helper functions alive.
+
+**Decision.** Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant, unify non-exported classes and private: interfaces/types into propagatePrivateLiveness in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json and specs/metrics/policy-spec-unused-symbols.lion.json, and verify with property-based tests and TLA+/proof models.
+
+**Consequences.** Dead non-exported classes and dead private: interfaces/types — including generic/extends headers, self-recursive or mutually recursive dead cycles across classes, types, functions, constants, and imports — fail closed in both bun run extract and bun run policy while preserving all live declarations referenced from exports, statements, theorems, exportNames, public types, or live private chains.
+
+**Alternatives considered.**
+
+- Check non-exported classes and private: types/interfaces in a separate second pass while leaving them as live roots in collectRootRefs. Treating dead non-exported classes or private: types/interfaces as live roots would hide dead imports, private constants, private helper functions, and other private types referenced exclusively by unreachable classes or private types.
+- Use naive key-token scanning on private: interface/type keys without stripping private: or declared identifier headers. Scanning the full raw key string adds both the 'private' prefix token and the declared type name itself to liveRefs, masking dead private types and failing to distinguish generic type-parameter constraints and extends clauses from the declared identifier.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-unused-private-types-and-classes-design`: `unified-private-const-function-class-type-liveness-fixpoint`. "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant"
+- Holds when Lion is run: rule `spec-unused-private-types-and-classes-invariant-rule` holds. "Dead non-exported classes and dead private: interfaces/types — including generic/extends headers, self-recursive or mutually recursive dead cycles across classes, types, functions, constants, and imports — fail closed in both bun run extract and bun run policy"
+- Holds when Lion is run: `spec-unused-private-types-and-classes-kernel-verified` is `supported`. "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant"
+- Holds when Lion is run: `spec-unused-private-types-and-classes-unified-fixpoint` is `supported`. "unify non-exported classes and private: interfaces/types into propagatePrivateLiveness in specs/metrics/spec-unused-symbols.lion.json"
+- Holds when Lion is run: `spec-unused-private-types-and-classes-policy-and-tests` is `supported`. "update policy/invariants/spec-unused-symbols.json and specs/metrics/policy-spec-unused-symbols.lion.json, and verify with property-based tests and TLA+/proof models"
