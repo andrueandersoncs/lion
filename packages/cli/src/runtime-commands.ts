@@ -18,7 +18,8 @@ import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { contentHashForLive, verifyProgramFile } from "./ast-tools.ts";
-import { ingestFromDirectory, type IngestionManifest } from "./ingest.ts";
+import { computeArchitectureDiffBlastRadius, contractReportToCatalogSnapshot, renderArchitectureDiffMarkdown } from "./arch-diff.ts";
+import { ingestContractSpecFromFile, ingestFromDirectory, type IngestionManifest } from "./ingest.ts";
 import { serveMcpStdio } from "./mcp.ts";
 import { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES } from "./ossie.ts";
 import { startLionServer } from "./server.ts";
@@ -108,7 +109,9 @@ const storeFlag = (Flag.String("store")).pipe(Flag.withDescription("Durable obje
 
 const replicaFlag = (Flag.Boolean("replica")).pipe(Flag.withDescription("Run as a read-only SWMR replica tailing --store without fencing the writer"), Flag.withDefault(false));
 
-export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Flag.Boolean("allow-insecure-no-auth")).pipe(Flag.withDefault(false)), "authToken": (Flag.String("auth-token")).pipe(Flag.optional), "cacheDir": (Flag.String("cache-dir")).pipe(Flag.optional), "compactEvery": (Flag.Int("compact-every")).pipe(Flag.withDefault(0)), "corsOrigins": (Flag.String("cors-origin")).pipe(Flag.withDescription("Exact browser Origin to allow via CORS (repeatable; never \"*\")"), Flag.atLeast(0)), "groupCommitMs": (Flag.Int("group-commit-ms")).pipe(Flag.withDefault(0)), "host": (Flag.String("host")).pipe(Flag.withDefault("127.0.0.1")), "idleMs": (Flag.Int("idle-ms")).pipe(Flag.withDefault(60_000)), "live": (Flag.String("live")).pipe(Flag.optional), "maxBodyBytes": (Flag.Int("max-body-bytes")).pipe(Flag.optional), "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "maxTenants": (Flag.Int("max-tenants")).pipe(Flag.withDefault(128)), "multiTenant": (Flag.Boolean("multi-tenant")).pipe(Flag.withDefault(false)), "peerSyncMs": (Flag.Int("peer-sync-ms")).pipe(Flag.withDefault(5000)), "peers": (Flag.String("peer")).pipe(Flag.atLeast(0)), "port": (Flag.Int("port")).pipe(Flag.withDefault(4100)), "quorumNode": (Flag.String("quorum-node")).pipe(Flag.optional), "quorumPeers": (Flag.String("quorum-peer")).pipe(Flag.atLeast(0)), "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "spillThreshold": (Flag.Int("spill-threshold")).pipe(Flag.withDefault(0)), "store": storeFlag, "syncMs": (Flag.Int("sync-ms")).pipe(Flag.withDefault(1000)) }, ((args) => (Effect.gen(function* () {
+const scopeDomainFlag = (Flag.String("scope-domain")).pipe(Flag.withDescription("Pin reads and ui:// MCP resources to one domain via native Lion db/filter isolation"), Flag.optional);
+
+export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Flag.Boolean("allow-insecure-no-auth")).pipe(Flag.withDefault(false)), "scopeDomain": scopeDomainFlag, "authToken": (Flag.String("auth-token")).pipe(Flag.optional), "cacheDir": (Flag.String("cache-dir")).pipe(Flag.optional), "compactEvery": (Flag.Int("compact-every")).pipe(Flag.withDefault(0)), "corsOrigins": (Flag.String("cors-origin")).pipe(Flag.withDescription("Exact browser Origin to allow via CORS (repeatable; never \"*\")"), Flag.atLeast(0)), "groupCommitMs": (Flag.Int("group-commit-ms")).pipe(Flag.withDefault(0)), "host": (Flag.String("host")).pipe(Flag.withDefault("127.0.0.1")), "idleMs": (Flag.Int("idle-ms")).pipe(Flag.withDefault(60_000)), "live": (Flag.String("live")).pipe(Flag.optional), "maxBodyBytes": (Flag.Int("max-body-bytes")).pipe(Flag.optional), "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "maxTenants": (Flag.Int("max-tenants")).pipe(Flag.withDefault(128)), "multiTenant": (Flag.Boolean("multi-tenant")).pipe(Flag.withDefault(false)), "peerSyncMs": (Flag.Int("peer-sync-ms")).pipe(Flag.withDefault(5000)), "peers": (Flag.String("peer")).pipe(Flag.atLeast(0)), "port": (Flag.Int("port")).pipe(Flag.withDefault(4100)), "quorumNode": (Flag.String("quorum-node")).pipe(Flag.optional), "quorumPeers": (Flag.String("quorum-peer")).pipe(Flag.atLeast(0)), "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "spillThreshold": (Flag.Int("spill-threshold")).pipe(Flag.withDefault(0)), "store": storeFlag, "syncMs": (Flag.Int("sync-ms")).pipe(Flag.withDefault(1000)) }, ((args) => (Effect.gen(function* () {
   if ((args.port < 1) || (args.port > 65_535)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Port must be between 1 and 65535.") }));
   }
@@ -221,6 +224,10 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
   if (args.spillThreshold > 0) {
     serverOpts.spillThreshold = args.spillThreshold;
   }
+  const serveScopeVal = Option.getOrUndefined(args.scopeDomain);
+  if (!(((serveScopeVal) === undefined)) && (serveScopeVal.length > 0)) {
+    serverOpts.scopeDomain = serveScopeVal;
+  }
   const running = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => startLionServer(((serverOpts as unknown) as Parameters<typeof startLionServer>[0]))) });
   reportServeOsc(running.url, storeSpec, args.host, args.port);
   const modeLabel = args.multiTenant ? "multi-tenant" : running.session.mode;
@@ -228,7 +235,7 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
   return yield* Effect.never;
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with --store, --replica, --multi-tenant, --group-commit-ms, --compact-every, --peer gossip, and --auth-token)"));
 
-export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "operatorToken": operatorTokenFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
+export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "operatorToken": operatorTokenFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "scopeDomain": scopeDomainFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
   const storeSpec = Option.getOrUndefined(args.store);
   if (args.replica && ((storeSpec) === undefined)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("--replica requires --store <path-or-s3-url>.") }));
@@ -264,6 +271,10 @@ export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxS
   const operatorTokenVal = Option.getOrUndefined(args.operatorToken) ?? process.env.LION_MCP_OPERATOR_TOKEN;
   if (!(((operatorTokenVal) === undefined)) && (operatorTokenVal.length > 0)) {
     mcpOpts.operatorToken = operatorTokenVal;
+  }
+  const mcpScopeVal = Option.getOrUndefined(args.scopeDomain);
+  if (!(((mcpScopeVal) === undefined)) && (mcpScopeVal.length > 0)) {
+    mcpOpts.scopeDomain = mcpScopeVal;
   }
   return yield* (serveMcpStdio(((mcpOpts as unknown) as Parameters<typeof serveMcpStdio>[0]))).pipe(Effect.mapError(toUserError));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio (with optional --store durability and --replica SWMR mode)"));
@@ -326,7 +337,32 @@ const ossieImportCommand = (Command.make("import", { "database": dbOptFlag, "sou
 
 export const ossieCommand = (Command.make("ossie")).pipe(Command.withSubcommands([ossieExportCommand, ossieImportCommand]), Command.withDescription("Export or import Apache Ossie (Open Semantic Interchange) YAML bundles"));
 
-export const ingestCommand = (Command.make("ingest", { "database": dbOptFlag, "manifest": (Argument.String("manifest")).pipe(Argument.withDescription("Path to a JSON ingestion manifest declaring target relation, sources, landmarks, and checks")), "printProgram": (Flag.Boolean("program")).pipe(Flag.withDescription("Print the generated Lion program (rows + ingest_finding facts) instead of the JSON summary"), Flag.withDefault(false)), "root": (Flag.String("root")).pipe(Flag.withDescription("Directory to scan for ingestion sources (defaults to the manifest file's directory)"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+export const ingestCommand = (Command.make("ingest", { "contract": (Flag.Boolean("contract")).pipe(Flag.withDescription("Ingest an AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contract file (JSON or YAML) with safe root-contained local $ref resolution"), Flag.withDefault(false)), "database": dbOptFlag, "manifest": (Argument.String("manifest")).pipe(Argument.withDescription("Path to a JSON ingestion manifest declaring target relation, sources, landmarks, and checks")), "printProgram": (Flag.Boolean("program")).pipe(Flag.withDescription("Print the generated Lion program (rows + ingest_finding facts) instead of the JSON summary"), Flag.withDefault(false)), "root": (Flag.String("root")).pipe(Flag.withDescription("Directory to scan for ingestion sources (defaults to the manifest file's directory)"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+  if (args.contract) {
+    {
+      const cReport = yield* Effect.try({ "catch": toUserError, "try": (() => ingestContractSpecFromFile(args.manifest, Option.getOrUndefined(args.root))) });
+      const cDbPath = Option.getOrUndefined(args.database);
+      if (!(((cDbPath) === undefined))) {
+        {
+          const cLoaded = yield* readDatabaseOrEmpty(cDbPath);
+          yield* run(cReport.lionProgram, stdlib, { "database": cLoaded.store });
+          const cSaved = yield* saveDatabase(cLoaded.store);
+          const cJson = yield* writeJson(cSaved);
+          yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(cDbPath, `${cJson}\n`, "utf8")) });
+          yield* Console.log(JSON.stringify({ "database": cDbPath, "edges": cReport.edges, "findings": cReport.findings, "kind": cReport.kind, "messages": cReport.messages.length, "services": cReport.services, "sha256": cReport.sha256, "sourceUri": cReport.sourceUri }, null, 2));
+          return;
+        }
+      }
+      if (args.printProgram) {
+        {
+          yield* Console.log(JSON.stringify(cReport.lionProgram, null, 2));
+          return;
+        }
+      }
+      yield* Console.log(JSON.stringify({ "edges": cReport.edges, "findings": cReport.findings, "kind": cReport.kind, "messages": cReport.messages.length, "schemas": Object.keys(cReport.schemas), "services": cReport.services, "sha256": cReport.sha256, "sourceUri": cReport.sourceUri }, null, 2));
+      return;
+    }
+  }
   const rawManifest = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.manifest, "utf8")) });
   const parsedManifest = yield* Effect.try({ "catch": toUserError, "try": (() => JSON.parse(rawManifest) as IngestionManifest) });
   const absManifest = resolvePath(args.manifest);
@@ -385,3 +421,20 @@ const traceIngestCommand = (Command.make("ingest", { "database": dbOptFlag, "for
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Ingest an execution trace (ATIF-v1.6, OpenTelemetry GenAI, Lion snapshot, or CLI JSONL) with secret redaction, SHA-256 hashes, spill handles, and pre-distillation screening"));
 
 export const traceCommand = (Command.make("trace")).pipe(Command.withSubcommands([traceIngestCommand]), Command.withDescription("Ingest, redact, and screen multi-format agent execution traces into canonical Lion memory facts"));
+
+export const contractDiffCommand = (Command.make("contract-diff", { "baseline": (Argument.String("baseline")).pipe(Argument.withDescription("Path to baseline contract file (AsyncAPI, OpenAPI, Avro, or JSON Schema in JSON or YAML)")), "failOnBreaking": (Flag.Boolean("fail-on-breaking")).pipe(Flag.withDescription("Exit non-zero if breaking schema or topology changes are detected"), Flag.withDefault(false)), "markdown": (Flag.Boolean("markdown")).pipe(Flag.withDescription("Render blast-radius report as PR Markdown instead of JSON"), Flag.withDefault(false)), "proposed": (Argument.String("proposed")).pipe(Argument.withDescription("Path to proposed contract file (AsyncAPI, OpenAPI, Avro, or JSON Schema in JSON or YAML)")), "root": (Flag.String("root")).pipe(Flag.withDescription("Root directory boundary for symlink-safe local $ref resolution"), Flag.optional), "strategy": (Flag.String("strategy")).pipe(Flag.withDescription("Directional compatibility strategy: BACKWARD, FORWARD, FULL, or NONE (default: BACKWARD)"), Flag.withDefault("BACKWARD")) }, ((args) => (Effect.gen(function* () {
+  const rootOpt = Option.getOrUndefined(args.root);
+  const baseReport = yield* Effect.try({ "catch": toUserError, "try": (() => ingestContractSpecFromFile(args.baseline, rootOpt)) });
+  const propReport = yield* Effect.try({ "catch": toUserError, "try": (() => ingestContractSpecFromFile(args.proposed, rootOpt)) });
+  const baseSnap = contractReportToCatalogSnapshot(baseReport);
+  const propSnap = contractReportToCatalogSnapshot(propReport);
+  const diffReport = computeArchitectureDiffBlastRadius(baseSnap, propSnap, args.strategy);
+  if (args.markdown) {
+    yield* Console.log(renderArchitectureDiffMarkdown(diffReport));
+  } else {
+    yield* Console.log(JSON.stringify(diffReport, null, 2));
+  }
+  if (args.failOnBreaking && (diffReport.breakingCount > 0)) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error(`Detected ${diffReport.breakingCount} breaking contract change(s) under ${diffReport.strategy}.`) }));
+  }
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Diff two AsyncAPI, OpenAPI, Avro, or JSON Schema contracts (JSON or YAML) for directional BACKWARD/FORWARD/FULL breaking changes and blast radius"));

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 612 questions have been decided, 368 records explain them, and of what the records assert, 1903 hold when Lion is run, 0 are broken, 786 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 613 questions have been decided, 369 records explain them, and of what the records assert, 1908 hold when Lion is run, 0 are broken, 787 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -616,6 +616,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
 | 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
+| 2026-12-05 | [`eventcatalog-cli-viewer-polish-design`](#eventcatalog-cli-viewer-polish-design) | `eventcatalog-cli-viewer-polish` | [EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests](#eventcatalog-cli-viewer-polish) |
 | 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -15433,6 +15434,40 @@ Recorded 2026-12-05 in `history/notes/research-promote-all-stage1-filter.json`.
 - Stated, not checked by running Lion: decided `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
 - Holds when Lion is run: rule `research-promote-all-stage1-conjunctive-filter-rule` holds. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
 - Holds when Lion is run: `research-promote-all-stage1-conjunctive-filter` is `supported`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+
+<a id="eventcatalog-cli-viewer-polish-design"></a>
+
+## eventcatalog-cli-viewer-polish-design
+
+Now: `eventcatalog-cli-viewer-polish`.
+
+- 2026-12-05 `eventcatalog-cli-viewer-polish-design`: `eventcatalog-cli-viewer-polish` over `external-yaml-dependency`, `library-only-without-cli-or-viewer-ux`: "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC." (`eventcatalog-cli-viewer-polish.json`)
+
+<a id="eventcatalog-cli-viewer-polish"></a>
+
+### EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-cli-viewer-polish.json`.
+
+**Context.** After landing the four EventCatalog v5 Stage-1 outer-package adoptions as verified library and MCP-protocol APIs, follow-up QA identified four concrete polish items: CLI command/flag wiring, interactive viewer zoom/swimlane toolbar controls, YAML + symlink-safe local $ref contract ingestion, and isolating probes.test.ts from concurrent multi-worktree .git churn.
+
+**Decision.** Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.
+
+**Consequences.** Users can ingest JSON or YAML AsyncAPI/OpenAPI/Avro contracts with root-contained local $ref resolution via lion ingest --contract, gate breaking changes in CI with lion contract-diff, pin MCP/HTTP servers to a domain via --scope-domain, switch Overview/Services/Full zoom and Owner/Domain/System swimlanes live in offline viewers, and run probes.test.ts without cross-worktree flakes.
+
+**Alternatives considered.**
+
+- Add an external npm YAML dependency (e.g. js-yaml) to @lionlang/cli. Duplicates Lion's existing spec-extracted parseYaml in specs/cli/ossie.lion.json and adds third-party parser surface.
+- Keep zoom and swimlanes as TypeScript library functions only without interactive viewer toolbar controls or CLI flags. Leaves users unable to use contract ingestion, directional contract diffing, --scope-domain isolation, or progressive zoom/swimlanes directly from lion CLI and offline HTML viewers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-cli-viewer-polish-design`: `eventcatalog-cli-viewer-polish`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: rule `eventcatalog-cli-viewer-polish-invariant` holds. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `contract-ingest-yaml-and-safe-local-ref-supported` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `cli-contract-ingest-diff-and-scope-domain-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `static-viewer-zoom-and-swimlanes-toolbar-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `history-probes-fingerprint-test-isolated` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
 
 <a id="teamwork-followups-and-guards-design"></a>
 

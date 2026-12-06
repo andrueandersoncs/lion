@@ -7,6 +7,7 @@
  * - [prove] isSafeLocalRefPath blocks remote HTTP/HTTPS/file URLs and parent directory traversal while allowing internal pointers and clean local paths (proved: true, proof/valid?: true)
  * - [prove] classifyRefDiagnostic maps blocked external URLs to external_blocked and requires ingest_finding emission (proved: true, proof/valid?: true)
  * - [prove] classifyContractEdgePresence strictly separates inferred broker links from observed edges (proved: true, proof/valid?: true)
+ * - [prove] isPathContainedInRoot accepts paths inside root and rejects sibling prefix spoofs and escaped paths (proved: true, proof/valid?: true)
  */
 
 export type ContractSpecKind = "asyncapi" | "openapi" | "avro" | "json-schema" | "unknown";
@@ -69,3 +70,7 @@ export const classifyContractEdgePresence = (observed: boolean): ContractEdgePre
 /** Returns true iff a $ref diagnostic kind must be recorded as a queryable ingest_finding row without aborting ingestion. */
 export const shouldEmitRefFinding = (diag: RefDiagnosticKind): boolean =>
   diag !== "internal";
+
+/** Symlink-safe root containment check: returns true iff canonical realCandidate equals realRoot or resides strictly inside realRoot + '/'. Rejects prefix-spoof siblings like /repo-evil. */
+export const isPathContainedInRoot = (realRoot: string, realCandidate: string): boolean =>
+  ((realRoot).length > 0) && ((realCandidate === realRoot) || (realCandidate).startsWith(`${realRoot}${"/"}`));
