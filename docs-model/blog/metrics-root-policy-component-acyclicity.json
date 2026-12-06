@@ -1,0 +1,108 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "metrics-root-policy-component-acyclicity",
+      "2026-12-05",
+      "Breaking the metrics/(root) <-> metrics/policy Component Cycle with Stratified Lion Specs, Formal Proofs, and TLA+",
+      "Eliminating all 3 upward runtime imports from packages/metrics/src/ into packages/metrics/src/policy/ via declarative Lion specs, hoisting the auto-discovery extension loader out of TLA cycles, and locking in strict intra-package stratification (metrics/(top) -> metrics/policy -> metrics/(root)) with 6 kernel-proved theorems, 7 TLA+ checks, and an auto-discovered policy gate (metrics-root-imports-policy).",
+      [
+        "quote",
+        ["architecture", "metrics", "policy", "formal-verification", "tla-plus", "specs"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Inside `@lionlang/metrics`, 20 modular policy collectors under `packages/metrics/src/policy/` (`metrics/policy`) depend downward on shared AST, quality, manifest, and kernel utilities in `packages/metrics/src/` (`metrics/(root)`). Yet three reverse runtime imports quietly formed a 2-component strongly connected component (`metrics/(root) <-> metrics/policy`): `policy.ts -> ./policy/extensions.ts`, `policy.ts -> ./policy/site-catalog-sync.ts`, and `release.ts -> ./policy/lockfile-workspace-version-sync.ts`.",
+              "Rather than papering over the cycle with an exemption, we hoisted all three shared dependencies into `metrics/(root)` via declarative Lion specs, converted the formerly handwritten `packages/metrics/src/policy/extensions.ts` host module into spec-extracted modules with zero ESM top-level-await cycles, and locked in the stratified DAG permanently with a verified Lion kernel, a TLA+ behavioral model, and a new auto-discovered modular policy invariant (`metrics-root-imports-policy`) — with **0 lines changed in `@lionlang/core`**."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Upward Root -> Policy Edges",
+                "note": "policy.ts -> extensions/site-catalog-sync, release.ts -> lockfile-sync",
+                "value": "3 -> 0"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "specs/metrics/metrics-component-acyclicity-kernel.lion.json (proof/valid? = true)",
+                "value": "6 proved"
+              },
+              {
+                "label": "TLA+ Model Checks",
+                "note": "invariant, safe BMC, injected-bug BMC, fair liveness (wf/sf), refinement",
+                "value": "7 / 7"
+              },
+              {
+                "label": "Core Engine Delta",
+                "note": "All refactors, proofs, and policy gates live in @lionlang/metrics",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Eliminating All Three Upward Edges Without Breaking Backward Compatibility"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Inspecting the static non-test runtime import graph via `analyzeTypeScriptCorpus` showed that `metrics/policy -> metrics/(root)` is the natural dependency direction (20 collector modules importing shared analyzers and kernels), while only three edges pointed upward:",
+              "- **`readTextOrEmpty` (`specs/metrics/repo-helpers.lion.json`)**: Moved the tiny UTF-8 file reader out of `packages/metrics/src/policy/site-catalog-sync.ts` into `packages/metrics/src/repo-helpers.ts`. `policy.ts` now imports `readTextOrEmpty as readIfExists` from `./repo-helpers.ts`, while `policy/site-catalog-sync.ts` imports and re-exports it downward from `../repo-helpers.ts`.",
+              "- **Lockfile workspace-version helpers (`specs/metrics/lockfile-workspace-versions.lion.json`)**: Extracted `LockfileWorkspaceVersionRecord`, `parseLockfileWorkspaceVersions`, `auditLockfileWorkspaceVersions`, and `collectDeclaredWorkspaceVersions` into `packages/metrics/src/lockfile-workspace-versions.ts`. `release.ts` imports them intra-component, and `policy/lockfile-workspace-version-sync.ts` re-exports them downward.",
+              "- **Policy extension discovery host (`policy-types.ts`, `policy-extensions-loader.ts`, `policy-extensions.ts`)**: Hoisted the leaf `PolicyExtensionSpec` interfaces and auto-discovery loader into `metrics/(root)` while separating the pure discovery functions (`policy-extensions-loader.ts`, zero top-level `await`) from the top-level-await `POLICY_EXTENSIONS` singleton (`policy-extensions.ts`). That simultaneously broke the `metrics/(root) -> metrics/policy` edge AND eliminated an ESM top-level-await TDZ cycle when `policy-modularity.ts` and `policy-extension-exports.ts` import `discoverPolicyExtensionFiles` during dynamic extension discovery. `packages/metrics/src/policy/extensions.ts` remains a spec-generated downward facade preserving every existing export and historical probe."
+            ]
+          },
+          {
+            "code": "# Verify zero upward runtime imports from metrics/(root) into metrics/policy\nbun run extract --check && bun run policy\n\n# Run the property-based test suite and live 7-check TLA+ verification\nbunx vitest run packages/metrics/src/tests/policy-metrics-component-acyclicity.test.ts",
+            "kind": "code",
+            "label": "Verifying stratified metrics component acyclicity and TLA+ proofs",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Formal Kernel Proofs, TLA+ Model, and Permanent Policy Gate"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "To prevent the problem class from ever recurring, we modeled `@lionlang/metrics` intra-package layering (`metrics/(root) = 0`, `metrics/policy = 1`, `metrics/(top) = 2`) directly in Lion:",
+              "- **Verified Kernel (`specs/metrics/metrics-component-acyclicity-kernel.lion.json`)**: Proves 6 universal integer theorems via `proof/prove` (`proof/valid? = true`): upward `metrics/(root) -> metrics/policy` edges are always disallowed, intra-layer and downward edges (`src >= tgt`) are allowed, strict stratification forbids all 2-cycles and 3-cycles across `{0, 1, 2}`, allowed/disallowed are exact Boolean complements, and upward-edge removal shrinks monotonically to `0`.",
+              "- **TLA+ Behavioral Model (`packages/metrics/src/metrics-component-acyclicity-tla.lion.json`)**: Verifies 7 checks live in Lion: `proof/prove`, `proof/smt` (`3 - 1 - 1 - 1 = 0`), inductive safety (`proof/invariant`), safe bounded model checking (`proof/bmc` depth 6), a negative injected-bug `proof/bmc` proving that reintroducing an upward edge under an active gate yields a concrete counterexample trace, fair liveness (`proof/liveness` with `wf` and `sf`), and protocol refinement (`proof/refines`) onto the 2-state `{Cyclic, Acyclic}` shrink-only ratchet.",
+              "- **Modular Policy Gate (`policy/invariants/metrics-component-acyclicity.json` + `packages/metrics/src/policy/metrics-component-acyclicity.ts`)**: Auto-discovered by `policy-extensions.ts` with zero edits to `policy/repo-invariants.json` or `policy.ts`, enforcing `metrics-root-imports-policy` across the workspace runtime import graph on every `bun run policy` run."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Measured verification result: 15 changed/added specs verified by bun run extract --changed (6 kernel-checked universal theorems), 7/7 TLA+ model checks passing live in Lion, 6/6 property-based tests passing in policy-metrics-component-acyclicity.test.ts, and 0 violations across 19,656+ facts in bun run policy.",
+            "title": "End-to-end verification summary",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Deferred `.lion/model.json` baseline shrink**: `comp_cycle_baseline` is not yet on `main` (it resides on the queued `component-exposes-boundaries` branch). Avoiding a speculative `.lion/model.json` edit here prevents a 3-way merge conflict in the speculative merge queue; once `component-exposes-boundaries` lands, a clean follow-up removes `metrics/(root)` and `metrics/policy` from `comp_cycle_baseline`.",
+              "**Thin downward facades retained**: `packages/metrics/src/policy/extensions.ts`, `types.ts`, `site-catalog-sync.ts`, and `lockfile-workspace-version-sync.ts` retain spec-generated downward re-export facades so all existing tests and historical `history/research/probes/*.json` assertions keep passing without churn.",
+              "**Zero `@lionlang/core` complexity or runtime cost**: All changes live strictly in `@lionlang/metrics` and `policy/invariants/` with `0` LOC delta in `@lionlang/core`."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

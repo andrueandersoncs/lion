@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hasExportModifier } from "../policy-ast-helpers.ts";
-import { discoverPolicyExtensionFiles } from "./extensions.ts";
+import { discoverPolicyExtensionFiles } from "../policy-extensions-loader.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 import { createSourceFile, type ExportDeclaration, type Expression, isAsExpression, isExportDeclaration, isIdentifier, isMethodDeclaration, isNamedExports, isObjectLiteralExpression, isPropertyAssignment, isSatisfiesExpression, isShorthandPropertyAssignment, isStringLiteral, isTypeReferenceNode, isVariableStatement, ScriptTarget, type VariableDeclaration, type VariableStatement } from "typescript";
 

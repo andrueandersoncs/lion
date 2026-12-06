@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
-import { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, parseLockfileWorkspaceVersions } from "./policy/lockfile-workspace-version-sync.ts";
+import { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, parseLockfileWorkspaceVersions } from "./lockfile-workspace-versions.ts";
 import { classifyReleaseTagAction, findPackedManifestDrift, formatReleaseTagName, isRegistryPropagated, shouldSkipPublishedVersion } from "./release-kernel.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { REPOSITORY } from "./sources.ts";
