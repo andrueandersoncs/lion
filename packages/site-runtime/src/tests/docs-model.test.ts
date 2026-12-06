@@ -114,8 +114,6 @@ const quadArb = element([
 ] as const);
 
 const validBlockKindArb = element([
-  "heading",
-  "prose",
   "example",
   "code",
   "ui",
@@ -123,8 +121,19 @@ const validBlockKindArb = element([
 ] as const);
 
 const retiredOrInvalidBlockKindArb = Arbitrary.map(
-  Arbitrary.all([element([true, false] as const), word, int(1, 99)]),
-  ([useRetiredHtml, w, n]) => (useRetiredHtml ? "html" : `invalid-${w}-${n}`)
+  Arbitrary.all([
+    element([
+      "html",
+      "heading",
+      "prose",
+      "markdown",
+      "text",
+      "invalid",
+    ] as const),
+    word,
+    int(1, 99),
+  ]),
+  ([kind, w, n]) => (kind === "invalid" ? `invalid-${w}-${n}` : kind)
 );
 
 const invalidQuadArb = Arbitrary.map(
@@ -386,10 +395,13 @@ describe("docs-model Datalog invariants", () => {
   );
 
   it.effect.prop(
-    "rejects doc_block facts with retired legacy html or unknown kinds while accepting active BlockKind values",
+    "accepts active BlockKind variants and rejects retired html/heading/prose or unknown doc_block kinds",
     {
       badKind: retiredOrInvalidBlockKindArb,
-      id: word,
+      id: Arbitrary.map(
+        Arbitrary.all([word, int(1, 999)]),
+        ([w, n]) => `${w}-${n}`
+      ),
       quadrant: quadArb,
       seq: int(1, 50),
       validKind: validBlockKindArb,
@@ -452,7 +464,7 @@ describe("docs-model Datalog invariants", () => {
   );
 
   it.effect.prop(
-    "keeps build-docs expandSingleBlock switch cases aligned with active BlockKind schema without legacy html branch",
+    "keeps build-docs expandSingleBlock switch cases aligned with active BlockKind schema without retired html/heading/prose branches",
     {
       id: word,
       quadrant: quadArb,
@@ -463,6 +475,8 @@ describe("docs-model Datalog invariants", () => {
         const cases = extractExpandSingleBlockCases();
         expect(cases.length).toBeGreaterThan(0);
         expect(cases).not.toContain("html");
+        expect(cases).not.toContain("heading");
+        expect(cases).not.toContain("prose");
         expect(
           BUILD_DOCS_SPEC.functions?.some((f) => f.name === "wrapPlainTables")
         ).toBe(false);

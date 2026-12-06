@@ -15,15 +15,7 @@
   [
     "schema",
     "BlockKind",
-    [
-      "schema/anyOf",
-      "heading",
-      "prose",
-      "example",
-      "code",
-      "ui",
-      "docs-map"
-    ]
+    ["schema/anyOf", "example", "code", "ui", "docs-map"]
   ],
   [
     "schema",
@@ -138,7 +130,7 @@
     ["page_id", "seq", "kind", "payload"],
     {
       "certified": true,
-      "description": "An ordered content block (prose, live Lion example, Lion @lionlang/ui program, code, heading, or docs-map) inside a doc_page",
+      "description": "An ordered content block (Lion @lionlang/ui program, live Lion example, code, or docs-map) inside a doc_page",
       "key": ["page_id", "seq"],
       "references": {
         "page_id": ["doc_page", "id"]
