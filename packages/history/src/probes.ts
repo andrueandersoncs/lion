@@ -6,7 +6,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -15,7 +15,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { over } from "@lionlang/core/modules/lib/shared";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { Cause, Effect, Exit, Schema } from "effect";
-import { type CachedProbeEntry, isHistoryCacheDisabled, probeFingerprint, readProbeCache, shouldCacheProbeObservation, writeProbeCache } from "./cache.ts";
+import { type CachedProbeEntry, isHistoryCacheDisabled, probeFingerprint, readProbeCache, shouldCacheProbeObservation, writeHistoryFileAtomic, writeProbeCache } from "./cache.ts";
 import { ownEnvironment } from "./git.ts";
 import { readCommands, repositoryFunctions } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
@@ -265,7 +265,7 @@ export const mergeProbesFromRef = (repository: string, ref: string, baseRef?: st
     {
       const file = __item2[0];
       const list = __item2[1];
-      writeFileSync(join(dir, file), `${JSON.stringify(list, null, 2)}\n`);
+      writeHistoryFileAtomic(join(dir, file), `${JSON.stringify(list, null, 2)}\n`);
     }
   }
   return { "added": merged.added, "updated": merged.updated };
@@ -280,7 +280,7 @@ export const writeIfChanged = (file: string, content: string): boolean => {
       return false;
     }
   }
-  writeFileSync(file, content);
+  writeHistoryFileAtomic(file, content);
   return true;
 };
 
@@ -355,7 +355,7 @@ export const writeObservations = (repository: string, published: number, folder:
   const probe = __p0.probe;
   return { "id": runId(probe), "kind": "primary", published, "publisher": RUNNER, "title": (isFeature(probe) ? `What the repository holds now: ${probe.feature}` : `What Lion does now: ${probe.case}`), "url": "" };
 })) };
-  writeFileSync(join(repository, folder, "notes", "20-runs.json"), `${JSON.stringify(notes, null, 2)}\n`);
+  writeHistoryFileAtomic(join(repository, folder, "notes", "20-runs.json"), `${JSON.stringify(notes, null, 2)}\n`);
   return { observations, problems };
 });
 

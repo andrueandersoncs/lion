@@ -1,0 +1,374 @@
+{
+  "module": "metrics-policy-extensions-loader",
+  "target": "packages/metrics/src/policy-extensions-loader.ts",
+  "tier": "compiled-module",
+  "description": "Top-level-await-free discovery and loader utilities for modular repository policy collector extensions under packages/metrics/src/policy/. Separating discovery functions from the top-level-await POLICY_EXTENSIONS singleton prevents ESM TLA circular TDZ when policy-modularity.ts or policy-extension-exports.ts imports discoverPolicyExtensionFiles during dynamic extension loading.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync"]
+    },
+    {
+      "from": "node:module",
+      "names": ["createRequire"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "node:url",
+      "names": ["pathToFileURL"]
+    },
+    {
+      "from": "./policy-types.ts",
+      "typeNames": ["PolicyExtensionSpec"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "EXCLUDED_EXTENSION_FILES",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        ["array/make", ["quote", "extensions.ts"], ["quote", "types.ts"]]
+      ]
+    },
+    {
+      "name": "DEFAULT_POLICY_EXTENSIONS_DIR",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": [
+        "join",
+        [".", ["global", "import.meta"], "dirname"],
+        ["quote", "policy"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "discoverPolicyExtensionFiles",
+      "doc": "Returns sorted plugin .ts filenames in dir, excluding registry, type, and test files.",
+      "export": true,
+      "params": [
+        ["dir", "string", "DEFAULT_POLICY_EXTENSIONS_DIR"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return", ["array/make"]]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                ["readdirSync", "dir", { "withFileTypes": true }],
+                "filter",
+                [
+                  "lambda",
+                  ["entry"],
+                  [
+                    "and",
+                    [".call", "entry", "isFile"],
+                    [".call", [".", "entry", "name"], "endsWith", ["quote", ".ts"]],
+                    ["not", [".call", [".", "entry", "name"], "endsWith", ["quote", ".test.ts"]]],
+                    ["not", [".call", [".", "entry", "name"], "endsWith", ["quote", ".d.ts"]]],
+                    ["not", [".call", "EXCLUDED_EXTENSION_FILES", "has", [".", "entry", "name"]]]
+                  ]
+                ]
+              ],
+              "map",
+              ["lambda", ["entry"], [".", "entry", "name"]]
+            ],
+            "sort"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isPolicyExtensionSpec",
+      "doc": "Runtime type guard identifying exported PolicyExtensionSpec objects.",
+      "export": true,
+      "params": [["value", "unknown"]],
+      "returns": "value is PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["value/equals?", ["typeof", "value"], ["quote", "object"]]],
+            ["value/equals?", "value", ["null"]],
+            [".call", ["global", "Array"], "isArray", "value"]
+          ],
+          ["return", false]
+        ],
+        ["define", "candidate", ["as", "value", "Record<string, unknown>"]],
+        [
+          "return",
+          [
+            "and",
+            ["value/equals?", ["typeof", [".", "candidate", "name"]], ["quote", "string"]],
+            ["number/greaterThan", [".", ["as", [".", "candidate", "name"], "string"], "length"], 0],
+            ["value/equals?", ["typeof", [".", "candidate", "collectAtoms"]], ["quote", "function"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "loadPolicyExtensions",
+      "doc": "Strictly imports every discovered policy extension module in dir, validating that each exports at least one PolicyExtensionSpec and that all extension names are unique.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["dir", "string", "DEFAULT_POLICY_EXTENSIONS_DIR"]
+      ],
+      "returns": "Promise<readonly PolicyExtensionSpec[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "files", ["discoverPolicyExtensionFiles", "dir"]],
+        ["define", "loaded", ["as", ["array/make"], "PolicyExtensionSpec[]"]],
+        ["define", "seenNames", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            [
+              "define",
+              "mod",
+              [
+                "as",
+                [
+                  "ts/await",
+                  [
+                    "ts/call",
+                    ["global", "import"],
+                    [".", ["pathToFileURL", ["join", "dir", "file"]], "href"]
+                  ]
+                ],
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "define",
+              "specs",
+              [
+                ".call",
+                [".call", ["global", "Object"], "values", "mod"],
+                "filter",
+                "isPolicyExtensionSpec"
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", [".", "specs", "length"], 0],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "template",
+                    ["quote", "Policy extension module "],
+                    "file",
+                    ["quote", " exports no PolicyExtensionSpec object."]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "spec",
+              "specs",
+              [
+                "block",
+                [
+                  "if",
+                  [".call", "seenNames", "has", [".", "spec", "name"]],
+                  [
+                    "throw",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "template",
+                        ["quote", "Duplicate PolicyExtensionSpec name \""],
+                        [".", "spec", "name"],
+                        ["quote", "\" exported by "],
+                        "file",
+                        ["quote", "."]
+                      ]
+                    ]
+                  ]
+                ],
+                [".call", "seenNames", "add", [".", "spec", "name"]],
+                [".call", "loaded", "push", "spec"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "loaded",
+            "sort",
+            ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "loadPolicyExtensionsFromDir",
+      "doc": "Dynamically imports every discovered plugin file in dir and returns all exported PolicyExtensionSpec instances in deterministic name order.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["dir", "string", "DEFAULT_POLICY_EXTENSIONS_DIR"]
+      ],
+      "returns": "Promise<readonly PolicyExtensionSpec[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "files", ["discoverPolicyExtensionFiles", "dir"]],
+        ["define", "byName", ["new", "Map<string, PolicyExtensionSpec>"]],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            [
+              "define",
+              "mod",
+              [
+                "as",
+                [
+                  "ts/await",
+                  [
+                    "ts/call",
+                    ["global", "import"],
+                    [".", ["pathToFileURL", ["join", "dir", "file"]], "href"]
+                  ]
+                ],
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "for-of",
+              "exported",
+              [".call", ["global", "Object"], "values", "mod"],
+              [
+                "block",
+                [
+                  "if",
+                  ["isPolicyExtensionSpec", "exported"],
+                  [".call", "byName", "set", [".", "exported", "name"], "exported"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            ["array/make", ["spread", [".call", "byName", "values"]]],
+            "sort",
+            ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "discoverPolicyExtensions",
+      "doc": "Synchronously discovers and loads every exported PolicyExtensionSpec in dir in deterministic name order (throwing on duplicate names).",
+      "export": true,
+      "params": [
+        ["dir", "string", "DEFAULT_POLICY_EXTENSIONS_DIR"]
+      ],
+      "returns": "readonly PolicyExtensionSpec[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "req", ["createRequire", ["join", "dir", ["quote", "extensions.ts"]]]],
+        ["define", "found", ["as", ["array/make"], "PolicyExtensionSpec[]"]],
+        ["define", "seenNames", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "file",
+          ["discoverPolicyExtensionFiles", "dir"],
+          [
+            "block",
+            [
+              "define",
+              "mod",
+              [
+                "as",
+                ["ts/call", "req", ["template", ["quote", "./"], "file"]],
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "for-of",
+              "value",
+              [".call", ["global", "Object"], "values", "mod"],
+              [
+                "block",
+                [
+                  "if",
+                  ["isPolicyExtensionSpec", "value"],
+                  [
+                    "block",
+                    [
+                      "if",
+                      [".call", "seenNames", "has", [".", "value", "name"]],
+                      [
+                        "throw",
+                        [
+                          "new",
+                          "Error",
+                          [
+                            "template",
+                            ["quote", "Duplicate PolicyExtensionSpec name \""],
+                            [".", "value", "name"],
+                            ["quote", "\" discovered in "],
+                            "file"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [".call", "seenNames", "add", [".", "value", "name"]],
+                    [".call", "found", "push", "value"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "found",
+            "sort",
+            ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

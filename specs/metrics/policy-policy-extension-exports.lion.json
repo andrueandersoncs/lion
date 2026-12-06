@@ -711,7 +711,7 @@
       ]
     },
     {
-      "from": "./extensions.ts",
+      "from": "../policy-extensions-loader.ts",
       "names": [
         "discoverPolicyExtensionFiles"
       ]

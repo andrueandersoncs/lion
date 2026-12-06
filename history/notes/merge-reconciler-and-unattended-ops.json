@@ -1,0 +1,95 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave merge-item settlement in two non-atomic DB commits, require manual queue resets for stuck testing/merging states, and require separate manual worker --watch processes alongside bun run ops",
+      "rejected": "Split-brain rejections and mid-validation crashes permanently strand work/task in merging and work/merge_item in testing, and 24/7 research + worker execution stalls whenever no separate watch daemon is started."
+    }
+  ],
+  "commits": [
+    {
+      "commit": "1ed5ae7",
+      "quote": "feat(metrics): add atomic merge settlement, stuck-state reconciler, and single-command 24/7 ops autonomy"
+    },
+    {
+      "commit": "1337da3",
+      "quote": "fix(metrics,ops): guard reconciler and ops auto-land with external merge-queue PID lock"
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control.",
+      "says": {
+        "area": "record",
+        "because": "Live dogfooding exposed stranded merging tasks and stale testing merge items after split-brain rejections/crashes and showed that unattended operation requires one supervisor for research, workers, and merge landing.",
+        "chose": "atomic-merge-reconciler-and-unified-ops-autonomy",
+        "decision": "merge-reconciler-and-unattended-ops-design",
+        "over": [
+          "two-commit-settlement-and-manual-recovery"
+        ]
+      }
+    },
+    {
+      "quote": "settleMergeItemAndTaskAtomic commits work/merge_item status and work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding.",
+      "says": {
+        "area": "record",
+        "behavior": "atomic-merge-item-and-task-settlement",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "reconcileStuckMergeStates recovers stale testing/bisected merge items (using compute-slot liveness and git ancestry/branch existence) and orphaned merging tasks automatically in both merge-queue and Mission Control.",
+      "says": {
+        "area": "record",
+        "behavior": "stuck-merge-and-testing-reconciler",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "bun run ops supports --autonomy, --auto-workers, --worker-run, and --research-interval with formally verified supervision guards in ops-kernel so one Mission Control daemon sustains 24/7 research, worker execution, and merge-queue landing.",
+      "says": {
+        "area": "record",
+        "behavior": "single-command-24x7-ops-autonomy",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Formal Lion proofs, TLA+ crash-recovery invariant/negative-BMC/liveness/refinement checks, and worker-autonomy-guards policy checks enforce atomic merge settlement, stuck-state recovery, and auto-worker supervision permanently.",
+      "says": {
+        "area": "record",
+        "behavior": "merge-crash-recovery-formal-and-policy-gates",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control.",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "atomic-merge-item-and-task-settlement",
+            "is": "supported"
+          },
+          {
+            "behavior": "stuck-merge-and-testing-reconciler",
+            "is": "supported"
+          },
+          {
+            "behavior": "single-command-24x7-ops-autonomy",
+            "is": "supported"
+          },
+          {
+            "behavior": "merge-crash-recovery-formal-and-policy-gates",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-reconciler-and-unattended-ops-invariant",
+        "statement": "Lion's speculative merge queue settles merge items and tasks atomically, reconciles crashed testing and orphaned merging states automatically without losing merged commits, and Mission Control supervises 24/7 research and worker pools from a single command."
+      }
+    }
+  ],
+  "consequences": "Eliminates permanently stranded merging tasks and stale testing merge items after crashes or mixed-version runs, and enables single-command 24/7 autonomous operation via bun run ops --autonomy.",
+  "context": "Live Wave-2 dogfooding of the autonomous worker and merge queue landed res-single-source-core-grammar-tables-and-ast-walk onto main, but exposed two remaining gaps blocking 24/7 hands-off autonomy: (1) non-atomic merge rejection left res-dom-free-ui-html-graph-viewport-and-site-chrome stranded in merging and 3 merge items stuck in testing with no reconciler, and (2) bun run ops had no auto-worker supervision or CLI autonomy flags.",
+  "decision": "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control. settleMergeItemAndTaskAtomic commits work/merge_item status and work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding. reconcileStuckMergeStates recovers stale testing/bisected merge items (using compute-slot liveness and git ancestry/branch existence) and orphaned merging tasks automatically in both merge-queue and Mission Control. bun run ops supports --autonomy, --auto-workers, --worker-run, and --research-interval with formally verified supervision guards in ops-kernel so one Mission Control daemon sustains 24/7 research, worker execution, and merge-queue landing. Formal Lion proofs, TLA+ crash-recovery invariant/negative-BMC/liveness/refinement checks, and worker-autonomy-guards policy checks enforce atomic merge settlement, stuck-state recovery, and auto-worker supervision permanently.",
+  "title": "Atomic merge settlement, crash-safe stuck-state reconciler, and single-command 24/7 Mission Control autonomy"
+}

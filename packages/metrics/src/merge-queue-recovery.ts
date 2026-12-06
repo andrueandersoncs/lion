@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 
 export interface MergeQueueBranchState {
   readonly ahead: number;
@@ -24,6 +25,7 @@ export interface MergeQueueLockHandle {
 
 export interface MergeQueueRecoveryReport {
   readonly closedReconciles: readonly string[];
+  readonly prunedBranches?: readonly string[] | undefined;
   readonly prunedPhantoms: readonly string[];
   readonly recoveredTesting: readonly string[];
   readonly supersededMerged: readonly string[];
@@ -141,6 +143,17 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
 };
   const mergedBranches = new Set<string>();
   const mergedSlugs = new Set<string>();
+  const taskStatusById = new Map<string, string>();
+  for (const tRow of taskRows) {
+    {
+      const tid = String((tRow["id"] ?? ""));
+      const tst = String((tRow["status"] ?? ""));
+      taskStatusById.set(tid, tst);
+      if (tst === "done") {
+        mergedSlugs.add(normalizeBranchSlug(tid));
+      }
+    }
+  }
   for (const row of itemRows) {
     {
       const br = String((row["branch"] ?? ""));
@@ -157,10 +170,6 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   const itemUpdates = [] as { readonly baseSha: string; readonly branch: string; readonly epoch: number; readonly headSha: string; readonly id: string; readonly status: "merged" | "queued" | "rejected" }[];
   const tasksToComplete = new Set<string>();
   const phantomTasksToReopen = [] as { readonly epoch: number; readonly taskId: string }[];
-  const taskStatusById = new Map<string, string>();
-  for (const tRow of taskRows) {
-    taskStatusById.set(String((tRow["id"] ?? "")), String((tRow["status"] ?? "")));
-  }
   for (const row of itemRows) {
     {
       const id = String((row["id"] ?? ""));
@@ -244,19 +253,100 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   }
 }));
   }
-  return { closedReconciles, prunedPhantoms, recoveredTesting, supersededMerged };
+  for (const doneTid of tasksToComplete) {
+    taskStatusById.set(doneTid, "done");
+  }
+  const prunedBranches = lockHeld ? pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById) : ([] as readonly string[]);
+  return { closedReconciles, prunedBranches, prunedPhantoms, recoveredTesting, supersededMerged };
 };
 
-/** Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs) and auto-closes open reconcile-<slug>-r* tasks. */
-export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: string | undefined, mergedBranches: readonly string[]): Promise<{ readonly closedReconciles: readonly string[]; readonly supersededItems: readonly string[] }> => {
+/** Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent. */
+const extractBranchEpoch = (branch: string): number => {
+  const m = branch.match(/-e(\d+)$/);
+  if ((m === null) || (m[1] === undefined)) {
+    return 0;
+  }
+  const parsed = Number.parseInt(m[1], 10);
+  return Number.isFinite(parsed) && (parsed > 0) ? parsed : 0;
+};
+
+/** Safely deletes local worker/* branches that are not checked out in any active worktree and are already merged into targetBranch, belong to a done task, or are superseded by a higher-epoch branch. */
+export const pruneSupersededWorkerBranches = (repoRoot: string, targetBranch: string, taskStatusById: ReadonlyMap<string, string>): readonly string[] => {
+  const pruned = [] as string[];
+  const listRes = gitExec(repoRoot, ["for-each-ref", "--format=%(refname:short)", "refs/heads/worker/"]);
+  if (!(listRes.ok) || (listRes.stdout.length === 0)) {
+    return pruned;
+  }
+  const branches = ((listRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.startsWith("worker/")));
+  if (branches.length === 0) {
+    return pruned;
+  }
+  const activeWtBranches = new Set<string>();
+  const wtRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (wtRes.ok) {
+    for (const rawLine of wtRes.stdout.split("\n")) {
+      {
+        const line = rawLine.trim();
+        if (line.startsWith("branch refs/heads/")) {
+          activeWtBranches.add(line.slice(18));
+        }
+      }
+    }
+  }
+  const maxEpochBySlug = new Map<string, number>();
+  for (const br of branches) {
+    {
+      const slug = normalizeBranchSlug(br);
+      const ep = extractBranchEpoch(br);
+      const prev = maxEpochBySlug.get(slug) ?? 0;
+      if (ep > prev) {
+        maxEpochBySlug.set(slug, ep);
+      }
+    }
+  }
+  const doneSlugs = new Set<string>();
+  for (const entry of taskStatusById.entries()) {
+    {
+      const tid = entry[0];
+      const st = entry[1];
+      if (st === "done") {
+        doneSlugs.add(normalizeBranchSlug(tid));
+      }
+    }
+  }
+  for (const br of branches) {
+    {
+      const hasActiveWorktree = activeWtBranches.has(br);
+      const bState = inspectBranchState(repoRoot, targetBranch, br);
+      const slug = normalizeBranchSlug(br);
+      const ep = extractBranchEpoch(br);
+      const maxEp = maxEpochBySlug.get(slug) ?? ep;
+      const isSupersededEpoch = (ep > 0) && (maxEp > ep);
+      const isTaskDone = doneSlugs.has(slug);
+      if (shouldPruneOrphanWorkerBranch(br.startsWith("worker/"), hasActiveWorktree, bState.mergedIntoTarget, isTaskDone, isSupersededEpoch)) {
+        {
+          const delRes = gitExec(repoRoot, ["branch", "-D", br]);
+          if (delRes.ok) {
+            pruned.push(br);
+          }
+        }
+      }
+    }
+  }
+  return pruned;
+};
+
+/** Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs), auto-closes open reconcile-<slug>-r* tasks, and safely prunes superseded/merged local worker/* branches. */
+export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: string | undefined, mergedBranches: readonly string[], targetBranch = "main"): Promise<{ readonly closedReconciles: readonly string[]; readonly prunedBranches: readonly string[]; readonly supersededItems: readonly string[] }> => {
   const closedReconciles = [] as string[];
   const supersededItems = [] as string[];
   if (mergedBranches.length === 0) {
-    return { closedReconciles, supersededItems };
+    return { closedReconciles, "prunedBranches": ([] as string[]), supersededItems };
   }
   const exactSet = new Set<string>(mergedBranches);
   const slugSet = new Set<string>();
   const reconciledSlugs = new Set<string>();
+  const taskStatusById = new Map<string, string>();
   for (const br of mergedBranches) {
     {
       const sl = normalizeBranchSlug(br);
@@ -290,24 +380,28 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
     {
       const tid = String((tRow["id"] ?? ""));
       const tst = String((tRow["status"] ?? ""));
+      taskStatusById.set(tid, tst);
       if (tst === "done") {
         continue;
       }
       if (tid.startsWith("reconcile-") && slugSet.has(normalizeBranchSlug(tid))) {
         {
           await completeMergedWorkTask(h.session, tid);
+          taskStatusById.set(tid, "done");
           closedReconciles.push(tid);
         }
       }
       if (reconciledSlugs.has(normalizeBranchSlug(tid))) {
         {
           await completeMergedWorkTask(h.session, tid);
+          taskStatusById.set(tid, "done");
         }
       }
     }
   }
 }));
-  return { closedReconciles, supersededItems };
+  const prunedBranches = pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById);
+  return { closedReconciles, prunedBranches, supersededItems };
 };
 
 /** Best-effort non-fatal git push origin <targetBranch> when --auto-push is enabled and an origin remote exists. */
@@ -329,4 +423,80 @@ export const resolveMergeLockDir = (repoRoot: string, storePath: string | undefi
     return dirname(storePath);
   }
   return join(repoRoot, ".cache/project-db");
+};
+
+/** Loads existing non-merged work/merge_item rows indexed by branch so explicit --branches merge runs reuse existing item IDs instead of minting duplicate branch:<name> rows. */
+export const loadExistingMergeItemsByBranch = async (repoRoot: string, storePath: string | undefined): Promise<Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>> => {
+  const existingMergeByBranch = new Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>();
+  const exHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  try {
+    {
+      const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
+      exHandle.close();
+      for (const mRow of allMergeRows) {
+        {
+          const mBr = String((mRow["branch"] ?? ""));
+          const mId = String((mRow["id"] ?? ""));
+          const mSt = String((mRow["status"] ?? ""));
+          const mEp = Number((mRow["epoch"] ?? 1));
+          if ((mBr.length === 0) || (mId.length === 0) || (mSt === "merged")) {
+            continue;
+          }
+          const prev = existingMergeByBranch.get(mBr);
+          if ((prev === undefined) || (mSt === "queued") || ((mSt === "testing") && (prev.status !== "queued")) || ((mSt === "rejected") && mId.startsWith("mq-") && !(prev.id.startsWith("mq-")))) {
+            existingMergeByBranch.set(mBr, { "epoch": mEp, "id": mId, "status": mSt });
+          }
+        }
+      }
+    }
+  } catch (exErr) {
+    {
+      exHandle.close();
+      throw exErr;
+    }
+  }
+  return existingMergeByBranch;
+};
+
+/** Finds the worktree directory (primary or sibling) that currently has refs/heads/<targetBranch> checked out, if any. */
+export const findCheckedOutBranchWorktree = (repoRoot: string, targetBranch: string): string | undefined => {
+  const res = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (!(res.ok)) {
+    return undefined;
+  }
+  const wantRef = `branch refs/heads/${targetBranch}`;
+  let currentWt: string | undefined = undefined;
+  for (const line of res.stdout.split("\n")) {
+    {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("worktree ")) {
+        currentWt = trimmed.slice(9);
+      } else if ((trimmed === wantRef) && (currentWt !== undefined)) {
+        return currentWt;
+      }
+    }
+  }
+  return undefined;
+};
+
+/** Atomically advances refs/heads/<targetBranch> from expectedOldSha to newSha using git update-ref compare-and-swap, verifying cleanliness and synchronizing whichever worktree has targetBranch checked out. */
+export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newSha: string, expectedOldSha: string): void => {
+  const ref = `refs/heads/${targetBranch}`;
+  const checkedOutWt = findCheckedOutBranchWorktree(repoRoot, targetBranch);
+  if (checkedOutWt !== undefined) {
+    {
+      const dirty = gitExec(checkedOutWt, ["status", "--porcelain", "--untracked-files=no"]);
+      if (dirty.ok && (dirty.stdout.length > 0)) {
+        throw new Error(`Refusing CAS update-ref for ${ref}: checked-out worktree ${checkedOutWt} has uncommitted changes.`);
+      }
+    }
+  }
+  const upd = gitExec(repoRoot, ["update-ref", ref, newSha, expectedOldSha]);
+  if (!(upd.ok)) {
+    throw new Error(`Atomic CAS git update-ref failed for ${ref}: ${upd.stderr}`);
+  }
+  if (checkedOutWt !== undefined) {
+    gitExec(checkedOutWt, ["reset", "--hard", newSha]);
+  }
+  return;
 };

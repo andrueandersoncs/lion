@@ -14,6 +14,7 @@ import { collectToolingFileSizeMeasurements } from "./src/policy/tooling-file-si
 import { collectRepoFacts, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgram } from "./src/policy.ts";
 import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
+import { retireFloorEntryWithDecision, writeOrAppendRatchetSnapshots } from "./src/ratchet-retire-cli.ts";
 
 interface CeilingBudgetRow {
   readonly actual: number;
@@ -87,8 +88,33 @@ const printCeilingBudget = (rows: readonly CeilingBudgetRow[]): void => {
 };
 
 const main = Effect.gen(function* () {
-  const args = readArguments(process.argv.slice(2), []);
-  assertKnownFlags("policy", args, ["budget", "json"]);
+  const args = readArguments(process.argv.slice(2), ["retire-floor", "reason", "topic"]);
+  assertKnownFlags("policy", args, ["budget", "json", "ratchet-snapshot", "retire-floor", "reason", "topic"]);
+  const retireFloorId = args.option("retire-floor");
+  if (retireFloorId !== undefined) {
+    const reason = args.option("reason") ?? "";
+    if ((reason.trim()).length === 0) {
+      console.error("Usage: bun run policy --retire-floor <id> --reason \"<why>\" [--topic <slug>]");
+      process.exitCode = 1;
+      return;
+    }
+    const res = retireFloorEntryWithDecision(REPOSITORY, retireFloorId, reason, args.option("topic"), undefined);
+    console.log(`${"Created decision note "}${res.notePath}${" and appended SHA-256 override "}${res.snapshotId}${" to "}${res.floorPath}`);
+    return;
+  }
+  if (args.flag("ratchet-snapshot")) {
+    const snapRes = writeOrAppendRatchetSnapshots(REPOSITORY, undefined);
+    if (!(snapRes.ok)) {
+      console.error("Ratchet snapshot REFUSED (widening or tampering detected):");
+      for (const msg of snapRes.violations) {
+        console.error(`${"  "}${msg}`);
+      }
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`${"Updated SHA-256 ledgers "}${snapRes.baselinePath}${" & "}${snapRes.floorPath}${" ("}${String(snapRes.ceilingCount)}${" ceilings/floors, "}${String(snapRes.policyRuleCount)}${" verified policy rules)"}`);
+    return;
+  }
   const showBudget = args.flag("budget");
   const showJson = args.flag("json");
   const lion = yield* load(join(REPOSITORY, CORE));

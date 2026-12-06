@@ -5,15 +5,23 @@
  * model: such a claim is unsaid exactly when its source is a document and
  * its words are not in the document's text.
  */
+import { execFileSync } from "node:child_process";
 import {
+  closeSync,
+  fstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
   rmSync,
+  statSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
@@ -27,13 +35,16 @@ import {
   discoverDistBuiltPackages,
   distFreshnessDigest,
   findStaleBuiltPackages,
+  historyFingerprint,
   probeFingerprint,
   probeInputPaths,
   shouldCacheProbeObservation,
+  writeHistoryFileAtomic,
 } from "../cache.ts";
-import { unsaidClaims } from "../model.ts";
+import { ownEnvironment } from "../git.ts";
+import { buildModel, pruneStaleSteps, unsaidClaims } from "../model.ts";
 import { reportTextsOf } from "../pages.ts";
-import { REPOSITORY } from "../record.ts";
+import { DOCS as RECORD_DOCS, REPOSITORY } from "../record.ts";
 import { skillScripts } from "../research.ts";
 
 const int = (minimum: number, maximum: number) =>
@@ -420,5 +431,262 @@ describe("history content-addressed cache", () => {
       expect(shouldReexecAfterAutoBuild(command, rebuilt, env)).toBe(expected);
     },
     { arbitrary: { runs: 30 } }
+  );
+});
+
+describe("atomic history step writes", () => {
+  it.prop(
+    "writeHistoryFileAtomic replaces targets via temp-file rename without altering open-reader inodes or leaving .tmp files",
+    {
+      first: Arbitrary.schema(Schema.String),
+      second: Arbitrary.schema(Schema.String),
+      stepName: pick([
+        "00-core.json",
+        "01-frame.json",
+        "03-record.json",
+        "20-runs.json",
+        "30-findings.json",
+      ]),
+    },
+    ({ first, second, stepName }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-atomic-step-"));
+      try {
+        const target = join(root, "steps", stepName);
+        const payload1 = `${JSON.stringify({ payload: first, rev: 1 })}\n`;
+        const payload2 = `${JSON.stringify({ payload: second, rev: 2 })}\n`;
+
+        writeHistoryFileAtomic(target, payload1);
+        expect(readFileSync(target, "utf8")).toBe(payload1);
+        expect(
+          readdirSync(join(root, "steps")).filter((f) => f.includes(".tmp."))
+        ).toEqual([]);
+
+        // Hold an open descriptor on the first inode so POSIX cannot reuse it;
+        // atomic temp-file rename must install a new inode and leave the open
+        // reader's bytes untouched.
+        const fd = openSync(target, "r");
+        try {
+          const oldIno = fstatSync(fd).ino;
+          writeHistoryFileAtomic(target, payload2);
+          const newIno = statSync(target).ino;
+          expect(newIno).not.toBe(oldIno);
+          expect(readFileSync(fd, "utf8")).toBe(payload1);
+          expect(readFileSync(target, "utf8")).toBe(payload2);
+        } finally {
+          closeSync(fd);
+        }
+
+        expect(
+          readdirSync(join(root, "steps")).filter((f) => f.includes(".tmp."))
+        ).toEqual([]);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "pruneStaleSteps removes only stale generated .json files while preserving .src.json, kept steps, and in-flight .tmp files",
+    {
+      includeStaleA: Arbitrary.schema(Schema.Boolean),
+      includeStaleB: Arbitrary.schema(Schema.Boolean),
+      includeTmp: Arbitrary.schema(Schema.Boolean),
+      keepRuns: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ includeStaleA, includeStaleB, includeTmp, keepRuns }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-prune-steps-"));
+      try {
+        const stepsDir = join(root, "steps");
+        mkdirSync(stepsDir, { recursive: true });
+
+        const sources = ["01-frame.src.json", "05-links.src.json"];
+        const live = ["00-core.json", "03-record.json", "30-findings.json"];
+        if (keepRuns) {
+          live.push("20-runs.json");
+        }
+        const stale: string[] = [];
+        if (includeStaleA) {
+          stale.push("02-obsolete.json");
+        }
+        if (includeStaleB) {
+          stale.push("99-stale.json");
+        }
+        const tmpFiles = includeTmp
+          ? [
+              "03-record.json.tmp.1234.abcdef012345",
+              "20-runs.json.tmp.5678.fedcba987654",
+            ]
+          : [];
+
+        for (const name of [...sources, ...live, ...stale, ...tmpFiles]) {
+          writeFileSync(join(stepsDir, name), '{"ok":true}\n');
+        }
+
+        const keep = new Set(live);
+        const removed = pruneStaleSteps(stepsDir, keep);
+        expect([...removed].sort()).toEqual([...stale].sort());
+
+        // Calling a second time is idempotent and never throws ENOENT.
+        expect(pruneStaleSteps(stepsDir, keep)).toEqual([]);
+
+        const remaining = readdirSync(stepsDir).sort();
+        expect(remaining).toEqual([...sources, ...live, ...tmpFiles].sort());
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.effect.prop(
+    "concurrent buildModel runs never race on ENOENT or truncated steps/*.json and ignore transient .tmp files in historyFingerprint",
+    {
+      concurrency: int(2, 4),
+      staleCount: int(0, 2),
+    },
+    ({ concurrency, staleCount }) =>
+      Effect.gen(function* () {
+        const root = mkdtempSync(join(tmpdir(), "lion-concurrent-history-"));
+        try {
+          const git = (...args: string[]) =>
+            execFileSync("git", args, {
+              cwd: root,
+              encoding: "utf8",
+              env: ownEnvironment(),
+              stdio: ["ignore", "pipe", "pipe"],
+            });
+
+          mkdirSync(join(root, "skills"), { recursive: true });
+          symlinkSync(
+            join(REPOSITORY, "skills", "lion-research"),
+            join(root, "skills", "lion-research"),
+            "dir"
+          );
+
+          for (const doc of RECORD_DOCS) {
+            const p = join(root, doc.path);
+            mkdirSync(dirname(p), { recursive: true });
+            writeFileSync(p, `# ${doc.id}\n`);
+          }
+
+          mkdirSync(join(root, "history", "notes"), { recursive: true });
+          mkdirSync(join(root, "history", "research", "probes"), {
+            recursive: true,
+          });
+          mkdirSync(join(root, "history", "research", "steps"), {
+            recursive: true,
+          });
+
+          writeFileSync(
+            join(root, "history", "core.json"),
+            readFileSync(join(REPOSITORY, "history", "core.json"), "utf8")
+          );
+          writeFileSync(
+            join(root, "history", "research", "steps", "01-frame.src.json"),
+            readFileSync(
+              join(
+                REPOSITORY,
+                "history",
+                "research",
+                "steps",
+                "01-frame.src.json"
+              ),
+              "utf8"
+            )
+          );
+          writeFileSync(
+            join(root, "history", "research", "probes", "record.json"),
+            `${JSON.stringify([
+              {
+                area: "record",
+                case: "atomic-smoke",
+                program: ["quote", "fit"],
+              },
+            ])}\n`
+          );
+
+          git("init", "-q");
+          git("config", "user.name", "Test");
+          git("config", "user.email", "test@example.com");
+          git("add", "-A");
+          git("commit", "-q", "-m", "initial");
+
+          // Pre-populate stale generated step files that must be pruned without
+          // disturbing concurrent readers.
+          for (let i = 0; i < staleCount; i += 1) {
+            writeFileSync(
+              join(root, "history", "research", "steps", `9${i}-stale.json`),
+              '["begin", "stale"]\n'
+            );
+          }
+
+          // Run N concurrent buildModel fibers while continuously reading all
+          // generated steps/*.json files to verify zero ENOENT or partial JSON.
+          const stepsDir = join(root, "history", "research", "steps");
+          let readerRunning = true;
+          const readerLoop = Effect.promise(async () => {
+            while (readerRunning) {
+              for (const name of readdirSync(stepsDir)) {
+                if (name.endsWith(".json") && !name.endsWith(".src.json")) {
+                  if (name.startsWith("9")) {
+                    continue;
+                  }
+                  const raw = readFileSync(join(stepsDir, name), "utf8");
+                  JSON.parse(raw);
+                }
+              }
+              await new Promise((r) => setTimeout(r, 1));
+            }
+          });
+
+          const builds = Effect.all(
+            Array.from({ length: concurrency }, () => buildModel(root)),
+            { concurrency: "unbounded" }
+          ).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                readerRunning = false;
+              })
+            )
+          );
+
+          const [results] = yield* Effect.all([builds, readerLoop], {
+            concurrency: "unbounded",
+          });
+
+          const expectedSteps = [
+            "00-core.json",
+            "01-frame.json",
+            "03-record.json",
+            "20-runs.json",
+            "30-findings.json",
+          ];
+          for (const built of results) {
+            expect(built.problems).toEqual([]);
+            expect(built.steps).toEqual(expectedSteps);
+          }
+
+          const finalSteps = readdirSync(stepsDir).sort();
+          expect(finalSteps).toEqual(
+            [...expectedSteps, "01-frame.src.json"].sort()
+          );
+
+          // Transient .tmp. files under history/research/ must not perturb
+          // historyFingerprint.
+          const fpBefore = historyFingerprint(root);
+          const tmpFile = join(
+            stepsDir,
+            "03-record.json.tmp.9999.deadbeef0000"
+          );
+          writeFileSync(tmpFile, '{"transient":true}\n');
+          const fpDuring = historyFingerprint(root);
+          rmSync(tmpFile, { force: true });
+          expect(fpDuring).toBe(fpBefore);
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 6 } }
   );
 });

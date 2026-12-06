@@ -1,0 +1,167 @@
+// Generated from specs/metrics/ops-board.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lifted from packages/metrics/src/ops-board.ts
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { type BoardSnapshot, collectBoardSnapshotFromDatabase, createJournalBoard, evaluateAndCertifyBoardProof } from "../../agent/src/board.ts";
+import { createSqliteSharedBoard } from "../../agent/src/board-sqlite.ts";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { Effect } from "effect";
+import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+
+export interface OpsBoardEvalResult {
+  readonly engine: string;
+  readonly error?: string | undefined;
+  readonly holds: boolean;
+  readonly ok: boolean;
+  readonly outputJson: string;
+  readonly queryJson: string;
+  readonly revision: number;
+  readonly summary: string;
+  readonly valid: boolean;
+}
+
+export interface OpsBoardActionDrafts {
+  readonly boardAuthor: string;
+  readonly boardBody: string;
+  readonly boardChannel: string;
+  readonly boardChannelFilter: string;
+  readonly boardClaimTopic: string;
+  readonly boardEvalQuery: string;
+  readonly boardKind: string;
+  readonly boardMentions: string;
+  readonly boardPath: string;
+  readonly boardProofProgram: string;
+  readonly boardReplyTo: string;
+  readonly boardRequireProof: boolean;
+  readonly boardTaskId: string;
+}
+
+export interface OpsBoardActionOutcome {
+  readonly boardEvalResult?: OpsBoardEvalResult | undefined;
+  readonly draftPatch?: Partial<OpsBoardActionDrafts> | undefined;
+  readonly message: string;
+  readonly refreshSnapshot: boolean;
+}
+
+export const OPS_BOARD_QUERY_PRESETS: Readonly<Record<string, string>> = { "active-claims": "[\"query\", [\"board/active_claim\", \"?id\", \"?msg_id\", \"?topic\", \"?statement\", \"?author\"]]", "contradictions": "[\"query\", [\"board/unresolved_contradiction\", \"?id_a\", \"?id_b\", \"?reason\"]]", "open-blockers": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "smt-unread-check": "[\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"number/greaterThanOrEqualTo\", \"mentioned\", 0], [\"number/greaterThanOrEqualTo\", \"acked\", 0], [\"number/lessThanOrEqualTo\", \"acked\", \"mentioned\"], [\"=\", \"unread\", [\"number/subtract\", \"mentioned\", \"acked\"]], [\"number/lessThan\", \"unread\", 0]]], \"sorts\": [\"quote\", {\"acked\": \"int\", \"mentioned\": \"int\", \"unread\": \"int\"}]}]", "task-blockers": "[\"query\", [\"board/task_blocker\", \"?task_id\", \"?msg_id\", \"?author\", \"?body\"]]", "verified-proofs": "[\"query\", [\"board/verified_message\", \"?msg_id\", \"?proof_id\", \"?engine\", \"?summary\"]]" };
+
+export const collectOpsBoardFromSession = (session: LionRuntimeSession, storePath: string): BoardSnapshot =>
+  collectBoardSnapshotFromDatabase(session.database, session.revision, { "limit": 60, storePath });
+
+export const handleOpsBoardAction = async (params: {
+  readonly action: Record<string, unknown>;
+  readonly drafts: OpsBoardActionDrafts;
+  readonly replicaHandle: SharedQueueSessionHandle;
+  readonly repoRoot: string;
+  readonly storePath: string | undefined;
+}): Promise<OpsBoardActionOutcome> => {
+  const actType = String((params.action.type ?? ""));
+  if ((actType === "board-eval") || (actType === "board-eval-preset")) {
+    {
+      const presetKey = (String((params.action.preset ?? ""))).trim();
+      const presetQuery = presetKey.length > 0 ? OPS_BOARD_QUERY_PRESETS[presetKey] : undefined;
+      const rawQuery = actType === "board-eval-preset" ? (presetQuery ?? params.drafts.boardEvalQuery) : (((typeof params.action.programJson) === "string") && ((params.action.programJson.trim()).length > 0) ? params.action.programJson.trim() : params.drafts.boardEvalQuery.trim());
+      if (rawQuery.length === 0) {
+        {
+          throw new Error("Enter a Lion JSON Datalog, proof/prove, or proof/smt expression to evaluate.");
+        }
+      }
+      await Effect.runPromise(params.replicaHandle.session.syncReplica());
+      const cert = evaluateAndCertifyBoardProof(params.replicaHandle.session.database, rawQuery);
+      const outText = cert.error !== undefined ? cert.error : JSON.stringify((cert.value ?? null), null, 2);
+      const evalResult: OpsBoardEvalResult = { "engine": cert.engine, ...((cert.error !== undefined ? { "error": cert.error } : {  })), "holds": cert.holds, "ok": cert.ok, "outputJson": outText.length > 4000 ? `${outText.slice(0, 3999)}…` : outText, "queryJson": rawQuery, "revision": params.replicaHandle.session.revision, "summary": cert.summary, "valid": cert.valid };
+      return { "boardEvalResult": evalResult, ...((presetQuery !== undefined ? { "draftPatch": { "boardEvalQuery": presetQuery } } : {  })), "message": cert.ok ? `Evaluated (${cert.engine}): ${cert.summary}` : `Board eval error: ${cert.error ?? "failed"}`, "refreshSnapshot": false };
+    }
+  }
+  if (actType === "board-post") {
+    {
+      const d = params.drafts;
+      const author = ((((typeof params.action.author) === "string") && ((params.action.author.trim()).length > 0) ? params.action.author : (d.boardAuthor || "operator"))).trim();
+      const body = ((((typeof params.action.body) === "string") && ((params.action.body.trim()).length > 0) ? params.action.body : d.boardBody)).trim();
+      if (body.length === 0) {
+        {
+          throw new Error("Message body is required to post to the shared Lion messaging board.");
+        }
+      }
+      const channel = ((((typeof params.action.channel) === "string") && ((params.action.channel.trim()).length > 0) ? params.action.channel : (d.boardChannel || "general"))).trim();
+      const kind = ((((typeof params.action.kind) === "string") && ((params.action.kind.trim()).length > 0) ? params.action.kind : (d.boardKind || "note"))).trim();
+      const rawMentions = (typeof params.action.mentions) === "string" ? params.action.mentions : d.boardMentions;
+      const mentions = ((rawMentions.split(",")).map(((s) => s.trim()))).filter(((s) => s.length > 0));
+      const proofText = (((typeof params.action.proofProgramJson) === "string" ? params.action.proofProgramJson : d.boardProofProgram)).trim();
+      const replyTo = (((typeof params.action.replyTo) === "string" ? params.action.replyTo : d.boardReplyTo)).trim();
+      const taskId = (((typeof params.action.taskId) === "string" ? params.action.taskId : d.boardTaskId)).trim();
+      const path = (((typeof params.action.path) === "string" ? params.action.path : d.boardPath)).trim();
+      const claimTopic = (((typeof params.action.claimTopic) === "string" ? params.action.claimTopic : d.boardClaimTopic)).trim();
+      const requireValidProof = (params.action.requireValidProof === true) || (d.boardRequireProof === true);
+      const postRes = await withSharedQueueRetry(params.repoRoot, params.storePath, (async (h) => {
+  const b = h.session.journal !== undefined ? createJournalBoard(h.session.journal, { "storePath": h.storePath }) : createSqliteSharedBoard({ "storePath": h.storePath });
+  return await b.post({ author, body, channel, ...((claimTopic.length > 0 ? { claimTopic } : {  })), kind, ...((mentions.length > 0 ? { mentions } : {  })), ...((path.length > 0 ? { path } : {  })), ...((proofText.length > 0 ? { "proofProgramJson": proofText } : {  })), ...((replyTo.length > 0 ? { replyTo } : {  })), requireValidProof, ...((taskId.length > 0 ? { taskId } : {  })) });
+}));
+      if (!(postRes.ok)) {
+        {
+          throw new Error((postRes.error ?? "Failed to post message to board."));
+        }
+      }
+      const proofSuffix = postRes.proof !== undefined ? (postRes.proof.holds && postRes.proof.valid ? ` (verified ${postRes.proof.engine})` : ` (${postRes.proof.engine}: unverified)`) : "";
+      return { "draftPatch": { "boardBody": "", "boardClaimTopic": "", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardTaskId": "" }, "message": `Posted ${postRes.messageId ?? "message"} to #${channel}${proofSuffix}`, "refreshSnapshot": true };
+    }
+  }
+  if (actType === "board-ack") {
+    {
+      const msgId = (String((params.action.msgId ?? ""))).trim();
+      if (msgId.length === 0) {
+        {
+          throw new Error("Missing msgId for board-ack.");
+        }
+      }
+      const agentId = ((((typeof params.action.agentId) === "string") && ((params.action.agentId.trim()).length > 0) ? params.action.agentId : (params.drafts.boardAuthor || "operator"))).trim();
+      const res = await withSharedQueueRetry(params.repoRoot, params.storePath, (async (h) => {
+  const b = h.session.journal !== undefined ? createJournalBoard(h.session.journal, { "storePath": h.storePath }) : createSqliteSharedBoard({ "storePath": h.storePath });
+  return await b.ack({ agentId, msgId, "note": "ack via Mission Control" });
+}));
+      if (!(res.ok)) {
+        {
+          throw new Error((res.error ?? `Failed to acknowledge ${msgId}.`));
+        }
+      }
+      return { "message": `Acknowledged ${msgId} as ${agentId}`, "refreshSnapshot": true };
+    }
+  }
+  if (actType === "board-resolve") {
+    {
+      const msgId = (String((params.action.msgId ?? ""))).trim();
+      if (msgId.length === 0) {
+        {
+          throw new Error("Missing msgId for board-resolve.");
+        }
+      }
+      const resolvedBy = ((((typeof params.action.agentId) === "string") && ((params.action.agentId.trim()).length > 0) ? params.action.agentId : (params.drafts.boardAuthor || "operator"))).trim();
+      const res = await withSharedQueueRetry(params.repoRoot, params.storePath, (async (h) => {
+  const b = h.session.journal !== undefined ? createJournalBoard(h.session.journal, { "storePath": h.storePath }) : createSqliteSharedBoard({ "storePath": h.storePath });
+  return await b.resolve({ msgId, resolvedBy });
+}));
+      if (!(res.ok)) {
+        {
+          throw new Error((res.error ?? `Failed to resolve ${msgId}.`));
+        }
+      }
+      return { "message": `Resolved open board item ${msgId} as ${resolvedBy}`, "refreshSnapshot": true };
+    }
+  }
+  throw new Error(`Unsupported board action: ${actType}`);
+};
+
+/** Executes a Mission Control board-* action, applies draft/eval patches to uiState, and triggers snapshot refresh when mutated. */
+export const dispatchOpsBoardAction = async <U extends { readonly drafts: OpsBoardActionDrafts; readonly boardEvalResult?: OpsBoardEvalResult | undefined }>(params: { readonly action: Record<string, unknown>; readonly applyState: (next: U) => void; readonly refresh: () => Promise<void>; readonly replicaHandle: SharedQueueSessionHandle; readonly repoRoot: string; readonly storePath?: string | undefined; readonly uiState: U }): Promise<string> => {
+  const out = await handleOpsBoardAction({ "action": params.action, "drafts": params.uiState.drafts, "replicaHandle": params.replicaHandle, "repoRoot": params.repoRoot, "storePath": params.storePath });
+  if ((out.draftPatch !== undefined) || (out.boardEvalResult !== undefined)) {
+    params.applyState(({ ...(params.uiState), ...((out.draftPatch === undefined ? {  } : { "drafts": { ...(params.uiState.drafts), ...(out.draftPatch) } })), ...((out.boardEvalResult === undefined ? {  } : { "boardEvalResult": out.boardEvalResult })) } as U));
+  }
+  if (out.refreshSnapshot) {
+    await params.refresh();
+  }
+  return out.message;
+};

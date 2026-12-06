@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/board-kernel.lion.json",
+      "target": "packages/agent/src/board-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/board-sqlite.lion.json",
+      "target": "packages/agent/src/board-sqlite.ts"
+    },
+    {
+      "spec": "specs/agent/board.lion.json",
+      "target": "packages/agent/src/board.ts"
+    },
+    {
       "spec": "specs/agent/context-helpers.lion.json",
       "target": "packages/agent/src/context-helpers.ts"
     },
@@ -101,6 +113,14 @@
       "target": "packages/cli/src/arch-commands.ts"
     },
     {
+      "spec": "specs/cli/arch-diff-kernel.lion.json",
+      "target": "packages/cli/src/arch-diff-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/arch-diff.lion.json",
+      "target": "packages/cli/src/arch-diff.ts"
+    },
+    {
       "spec": "specs/cli/arch-kernel.lion.json",
       "target": "packages/cli/src/arch-kernel.ts"
     },
@@ -127,6 +147,14 @@
     {
       "spec": "specs/cli/citation-ingest.lion.json",
       "target": "packages/cli/src/citation-ingest.ts"
+    },
+    {
+      "spec": "specs/cli/contract-ingest-kernel.lion.json",
+      "target": "packages/cli/src/contract-ingest-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/contract-ingest.lion.json",
+      "target": "packages/cli/src/contract-ingest.ts"
     },
     {
       "spec": "specs/cli/db-diff-ops.lion.json",
@@ -163,6 +191,14 @@
     {
       "spec": "specs/cli/mcp-protocol.lion.json",
       "target": "packages/cli/src/mcp-protocol.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-scope-kernel.lion.json",
+      "target": "packages/cli/src/mcp-scope-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-ui-resources.lion.json",
+      "target": "packages/cli/src/mcp-ui-resources.ts"
     },
     {
       "spec": "specs/cli/memory-commands.lion.json",
@@ -937,6 +973,10 @@
       "target": "packages/metrics/bench.ts"
     },
     {
+      "spec": "specs/metrics/board-entry.lion.json",
+      "target": "packages/metrics/board.ts"
+    },
+    {
       "spec": "specs/metrics/capability-cli.lion.json",
       "target": "packages/metrics/capability.ts"
     },
@@ -959,6 +999,10 @@
     {
       "spec": "specs/metrics/merge-queue-entry.lion.json",
       "target": "packages/metrics/merge-queue.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-entry.lion.json",
+      "target": "packages/metrics/mirrors.ts"
     },
     {
       "spec": "specs/metrics/mutate-cli.lion.json",
@@ -1069,6 +1113,10 @@
       "target": "packages/metrics/src/benchmarks.ts"
     },
     {
+      "spec": "specs/metrics/board-cli.lion.json",
+      "target": "packages/metrics/src/board-cli.ts"
+    },
+    {
       "spec": "specs/metrics/bongard-induce.lion.json",
       "target": "packages/metrics/src/bongard-induce.ts"
     },
@@ -1095,6 +1143,14 @@
     {
       "spec": "specs/metrics/codelet-credit.lion.json",
       "target": "packages/metrics/src/codelet-credit.ts"
+    },
+    {
+      "spec": "specs/metrics/component-boundaries-kernel.lion.json",
+      "target": "packages/metrics/src/component-boundaries-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/component-cohesion.lion.json",
+      "target": "packages/metrics/src/component-cohesion.ts"
     },
     {
       "spec": "specs/metrics/compute-slots.lion.json",
@@ -1213,6 +1269,10 @@
       "target": "packages/metrics/src/lion-compiler.ts"
     },
     {
+      "spec": "specs/metrics/lockfile-workspace-versions.lion.json",
+      "target": "packages/metrics/src/lockfile-workspace-versions.ts"
+    },
+    {
       "spec": "specs/metrics/loop-diff.lion.json",
       "target": "packages/metrics/src/loop-diff.ts"
     },
@@ -1261,12 +1321,36 @@
       "target": "packages/metrics/src/message-rules.ts"
     },
     {
+      "spec": "specs/metrics/metrics-component-acyclicity-kernel.lion.json",
+      "target": "packages/metrics/src/metrics-component-acyclicity-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-advice.lion.json",
+      "target": "packages/metrics/src/mirrors-advice.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-kernel.lion.json",
+      "target": "packages/metrics/src/mirrors-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-migrations.lion.json",
+      "target": "packages/metrics/src/mirrors-migrations.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-restatements.lion.json",
+      "target": "packages/metrics/src/mirrors-restatements.ts"
+    },
+    {
       "spec": "specs/metrics/mutation.lion.json",
       "target": "packages/metrics/src/mutation.ts"
     },
     {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-board.lion.json",
+      "target": "packages/metrics/src/ops-board.ts"
     },
     {
       "spec": "specs/metrics/ops-kernel.lion.json",
@@ -1305,6 +1389,18 @@
       "target": "packages/metrics/src/policy-ast-helpers.ts"
     },
     {
+      "spec": "specs/metrics/policy-extensions-loader.lion.json",
+      "target": "packages/metrics/src/policy-extensions-loader.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-extensions.lion.json",
+      "target": "packages/metrics/src/policy-extensions.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-types-core.lion.json",
+      "target": "packages/metrics/src/policy-types.ts"
+    },
+    {
       "spec": "specs/metrics/policy.lion.json",
       "target": "packages/metrics/src/policy.ts"
     },
@@ -1315,6 +1411,10 @@
     {
       "spec": "specs/metrics/policy-cli-docs-parity.lion.json",
       "target": "packages/metrics/src/policy/cli-docs-parity.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-component-boundaries.lion.json",
+      "target": "packages/metrics/src/policy/component-boundaries.ts"
     },
     {
       "spec": "specs/metrics/policy-composite-vitest-tsconfig.lion.json",
@@ -1331,6 +1431,10 @@
     {
       "spec": "specs/metrics/policy-duplicate-tooling-exports.lion.json",
       "target": "packages/metrics/src/policy/duplicate-tooling-exports.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-extensions-facade.lion.json",
+      "target": "packages/metrics/src/policy/extensions.ts"
     },
     {
       "spec": "specs/metrics/policy-external-cli-contracts.lion.json",
@@ -1363,6 +1467,10 @@
     {
       "spec": "specs/metrics/policy-metrics-cli-flag-validation.lion.json",
       "target": "packages/metrics/src/policy/metrics-cli-flag-validation.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-metrics-component-acyclicity.lion.json",
+      "target": "packages/metrics/src/policy/metrics-component-acyclicity.ts"
     },
     {
       "spec": "specs/metrics/policy-no-inline-js-strings.lion.json",
@@ -1511,6 +1619,18 @@
     {
       "spec": "specs/metrics/queue-cli.lion.json",
       "target": "packages/metrics/src/queue-cli.ts"
+    },
+    {
+      "spec": "specs/metrics/ratchet-baseline-engine.lion.json",
+      "target": "packages/metrics/src/ratchet-baseline-engine.ts"
+    },
+    {
+      "spec": "specs/metrics/ratchet-floor-kernel.lion.json",
+      "target": "packages/metrics/src/ratchet-floor-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/ratchet-retire-cli.lion.json",
+      "target": "packages/metrics/src/ratchet-retire-cli.ts"
     },
     {
       "spec": "specs/metrics/reach-health-kernel.lion.json",
@@ -1691,6 +1811,10 @@
     {
       "spec": "specs/metrics/vitest-failures.lion.json",
       "target": "packages/metrics/src/vitest-failures.ts"
+    },
+    {
+      "spec": "specs/metrics/vocabulary-kernel.lion.json",
+      "target": "packages/metrics/src/vocabulary-kernel.ts"
     },
     {
       "spec": "specs/metrics/vocabulary.lion.json",
@@ -2021,6 +2145,10 @@
       "target": "packages/typesafe-ai/src/shadow-proxy.ts"
     },
     {
+      "spec": "specs/ui/arch-zoom-kernel.lion.json",
+      "target": "packages/ui/src/arch-zoom-kernel.ts"
+    },
+    {
       "spec": "specs/ui/artifact.lion.json",
       "target": "packages/ui/src/artifact.ts"
     },
@@ -2134,6 +2262,9 @@
     }
   ],
   "targets": [
+    "packages/agent/src/board-kernel.ts",
+    "packages/agent/src/board-sqlite.ts",
+    "packages/agent/src/board.ts",
     "packages/agent/src/context-helpers.ts",
     "packages/agent/src/declarative-workflow.ts",
     "packages/agent/src/diagnostics.ts",
@@ -2159,6 +2290,8 @@
     "packages/agent/src/workflow-compiler.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/arch-commands.ts",
+    "packages/cli/src/arch-diff-kernel.ts",
+    "packages/cli/src/arch-diff.ts",
     "packages/cli/src/arch-kernel.ts",
     "packages/cli/src/arch-ops.ts",
     "packages/cli/src/ast-commands.ts",
@@ -2166,6 +2299,8 @@
     "packages/cli/src/ast-transform-ops.ts",
     "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/citation-ingest.ts",
+    "packages/cli/src/contract-ingest-kernel.ts",
+    "packages/cli/src/contract-ingest.ts",
     "packages/cli/src/db-diff-ops.ts",
     "packages/cli/src/hook-commands.ts",
     "packages/cli/src/hook-install.ts",
@@ -2175,6 +2310,8 @@
     "packages/cli/src/ingest.ts",
     "packages/cli/src/mcp-memory-tools.ts",
     "packages/cli/src/mcp-protocol.ts",
+    "packages/cli/src/mcp-scope-kernel.ts",
+    "packages/cli/src/mcp-ui-resources.ts",
     "packages/cli/src/memory-commands.ts",
     "packages/cli/src/memory-vector-index.ts",
     "packages/cli/src/ossie-kernel.ts",
@@ -2368,12 +2505,14 @@
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
     "packages/metrics/bench.ts",
+    "packages/metrics/board.ts",
     "packages/metrics/capability.ts",
     "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
     "packages/metrics/mcp-repo.ts",
     "packages/metrics/merge-queue.ts",
+    "packages/metrics/mirrors.ts",
     "packages/metrics/mutate.ts",
     "packages/metrics/ops.ts",
     "packages/metrics/oracle.ts",
@@ -2401,6 +2540,7 @@
     "packages/metrics/src/at-risk.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/benchmarks.ts",
+    "packages/metrics/src/board-cli.ts",
     "packages/metrics/src/bongard-induce.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/capability.ts",
@@ -2408,6 +2548,8 @@
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/component-boundaries-kernel.ts",
+    "packages/metrics/src/component-cohesion.ts",
     "packages/metrics/src/compute-slots.ts",
     "packages/metrics/src/corpus-agents.ts",
     "packages/metrics/src/corpus-run.ts",
@@ -2437,6 +2579,7 @@
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
     "packages/metrics/src/lion-compiler.ts",
+    "packages/metrics/src/lockfile-workspace-versions.ts",
     "packages/metrics/src/loop-diff.ts",
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",
@@ -2449,8 +2592,14 @@
     "packages/metrics/src/merge-queue-recovery.ts",
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/message-rules.ts",
+    "packages/metrics/src/metrics-component-acyclicity-kernel.ts",
+    "packages/metrics/src/mirrors-advice.ts",
+    "packages/metrics/src/mirrors-kernel.ts",
+    "packages/metrics/src/mirrors-migrations.ts",
+    "packages/metrics/src/mirrors-restatements.ts",
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/ops-board.ts",
     "packages/metrics/src/ops-kernel.ts",
     "packages/metrics/src/ops-server-helpers.ts",
     "packages/metrics/src/ops-server.ts",
@@ -2460,13 +2609,18 @@
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/pairs.ts",
     "packages/metrics/src/policy-ast-helpers.ts",
+    "packages/metrics/src/policy-extensions-loader.ts",
+    "packages/metrics/src/policy-extensions.ts",
+    "packages/metrics/src/policy-types.ts",
     "packages/metrics/src/policy.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
+    "packages/metrics/src/policy/component-boundaries.ts",
     "packages/metrics/src/policy/composite-vitest-tsconfig.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
     "packages/metrics/src/policy/duplicate-tooling-exports.ts",
+    "packages/metrics/src/policy/extensions.ts",
     "packages/metrics/src/policy/external-cli-contracts.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
@@ -2475,6 +2629,7 @@
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
+    "packages/metrics/src/policy/metrics-component-acyclicity.ts",
     "packages/metrics/src/policy/no-inline-js-strings.ts",
     "packages/metrics/src/policy/outer-host-boundary.ts",
     "packages/metrics/src/policy/policy-extension-exports.ts",
@@ -2512,6 +2667,9 @@
     "packages/metrics/src/quality-metrics-kernel.ts",
     "packages/metrics/src/quality.ts",
     "packages/metrics/src/queue-cli.ts",
+    "packages/metrics/src/ratchet-baseline-engine.ts",
+    "packages/metrics/src/ratchet-floor-kernel.ts",
+    "packages/metrics/src/ratchet-retire-cli.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
     "packages/metrics/src/reach-map-merge-kernel.ts",
@@ -2557,6 +2715,7 @@
     "packages/metrics/src/turbo-test-deps-kernel.ts",
     "packages/metrics/src/variants.ts",
     "packages/metrics/src/vitest-failures.ts",
+    "packages/metrics/src/vocabulary-kernel.ts",
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
@@ -2639,6 +2798,7 @@
     "packages/typesafe-ai/src/index.ts",
     "packages/typesafe-ai/src/shadow-kernel.ts",
     "packages/typesafe-ai/src/shadow-proxy.ts",
+    "packages/ui/src/arch-zoom-kernel.ts",
     "packages/ui/src/artifact.ts",
     "packages/ui/src/barrel.ts",
     "packages/ui/src/bindings.ts",

@@ -609,7 +609,7 @@
         ],
         [
           "define",
-          "projectDbOntology",
+          "boardOntology",
           [
             "??",
             [
@@ -619,7 +619,7 @@
                 "repoRoot",
                 [
                   "quote",
-                  "policy/project-db.json"
+                  "packages/agent/src/board-ontology.json"
                 ]
               ]
             ],
@@ -630,7 +630,7 @@
                 "REPOSITORY",
                 [
                   "quote",
-                  "policy/project-db.json"
+                  "packages/agent/src/board-ontology.json"
                 ]
               ]
             ]
@@ -642,7 +642,7 @@
             "not",
             [
               "=",
-              "projectDbOntology",
+              "boardOntology",
               [
                 "undefined"
               ]
@@ -654,7 +654,7 @@
               ".call",
               "forms",
               "push",
-              "projectDbOntology"
+              "boardOntology"
             ]
           ]
         ],
@@ -706,6 +706,57 @@
               "forms",
               "push",
               "workQueueOntology"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "projectDbOntology",
+          [
+            "??",
+            [
+              "loadJsonIfPresent",
+              [
+                "join",
+                "repoRoot",
+                [
+                  "quote",
+                  "policy/project-db.json"
+                ]
+              ]
+            ],
+            [
+              "loadJsonIfPresent",
+              [
+                "join",
+                "REPOSITORY",
+                [
+                  "quote",
+                  "policy/project-db.json"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "projectDbOntology",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "forms",
+              "push",
+              "projectDbOntology"
             ]
           ]
         ],
@@ -1658,30 +1709,185 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["or", ["not", ["value/array?", "form"]], ["=", [".", "form", "length"], 0]], ["return", "form"]],
-        ["define", "head", ["index", "form", 0]],
-        ["if", ["and", ["=", "head", ["quote", "relation"]], ["=", ["typeof", ["index", "form", 1]], ["quote", "string"]], [".call", "existingRelations", "has", ["index", "form", 1]]], ["return", ["undefined"]]],
         [
           "if",
-          ["=", "head", ["quote", "begin"]],
+          [
+            "or",
+            [
+              "not",
+              [
+                "value/array?",
+                "form"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "form",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            "form"
+          ]
+        ],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "form",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "head",
+              [
+                "quote",
+                "relation"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  "index",
+                  "form",
+                  1
+                ]
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              ".call",
+              "existingRelations",
+              "has",
+              [
+                "index",
+                "form",
+                1
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "head",
+            [
+              "quote",
+              "begin"
+            ]
+          ],
           [
             "block",
-            ["define", "kept", ["as", ["array/make"], "unknown[]"]],
+            [
+              "define",
+              "kept",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "unknown[]"
+              ]
+            ],
             [
               "for-of",
               "item",
-              [".call", "form", "slice", 1],
+              [
+                ".call",
+                "form",
+                "slice",
+                1
+              ],
               [
                 "block",
-                ["define", "sub", ["stripDeclaredRelations", "existingRelations", "item"]],
-                ["if", ["!=", "sub", ["undefined"]], [".call", "kept", "push", "sub"]]
+                [
+                  "define",
+                  "sub",
+                  [
+                    "stripDeclaredRelations",
+                    "existingRelations",
+                    "item"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "sub",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "kept",
+                    "push",
+                    "sub"
+                  ]
+                ]
               ]
             ],
-            ["if", ["=", [".", "kept", "length"], 0], ["return", ["undefined"]]],
-            ["return", ["array/make", ["quote", "begin"], ["spread", "kept"]]]
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "kept",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "begin"
+                ],
+                [
+                  "spread",
+                  "kept"
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", "form"]
+        [
+          "return",
+          "form"
+        ]
       ]
     },
     {
@@ -1702,18 +1908,54 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "out", ["as", ["array/make"], "unknown[]"]],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
         [
           "for-of",
           "form",
           "schemaForms",
           [
             "block",
-            ["define", "filtered", ["stripDeclaredRelations", "existingRelations", "form"]],
-            ["if", ["!=", "filtered", ["undefined"]], [".call", "out", "push", "filtered"]]
+            [
+              "define",
+              "filtered",
+              [
+                "stripDeclaredRelations",
+                "existingRelations",
+                "form"
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "filtered",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".call",
+                "out",
+                "push",
+                "filtered"
+              ]
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -1893,62 +2135,169 @@
             "unknown[]"
           ]
         ],
+        [
+          "define",
+          "existingClockMs",
+          [
+            "yield*",
+            [
+              "effect/gen",
+              [
+                "if",
+                [
+                  "not",
                   [
-                    "define",
-                    "existingClockMs",
+                    ".call",
                     [
-                      "yield*",
+                      ".",
                       [
-                        "effect/gen",
-                        [
-                          "if",
-                          [
-                            "not",
-                            [
-                              ".call",
-                              [".", [".", "session", "database"], "relations"],
-                              "has",
-                              ["quote", "work/clock"]
-                            ]
-                          ],
-                          ["return", 0]
-                        ],
-                        [
-                          "define",
-                          "cRes",
-                          [
-                            "yield*",
-                            [
-                              ".call",
-                              [
-                                ".call",
-                                "session",
-                                "evalReadOnly",
-                                ["array/make", ["quote", "query"], ["array/make", ["quote", "work/clock"], ["q", ["quote", "now"]], ["quote", "?now"]]]
-                              ],
-                              "pipe",
-                              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
-                            ]
-                          ]
-                        ],
-                        ["define", "cRows", ["as", ["??", ["?.", "cRes", "value"], ["array/make"]], "readonly Record<string, unknown>[]"]],
-                        ["return", ["ts/call", ["global", "Number"], ["??", ["?.", ["index", "cRows", 0], "now"], 0]]]
-                      ]
+                        ".",
+                        "session",
+                        "database"
+                      ],
+                      "relations"
+                    ],
+                    "has",
+                    [
+                      "quote",
+                      "work/clock"
                     ]
-                  ],
+                  ]
+                ],
+                [
+                  "return",
+                  0
+                ]
+              ],
+              [
+                "define",
+                "cRes",
+                [
+                  "yield*",
                   [
-                    "if",
-                    ["number/greaterThan", "existingClockMs", 0],
+                    ".call",
                     [
                       ".call",
-                      "atoms",
-                      "push",
-                      ["array/make", ["quote", "work/clock"], ["q", ["quote", "now"]], "existingClockMs"]
+                      "session",
+                      "evalReadOnly",
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "query"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/clock"
+                          ],
+                          [
+                            "q",
+                            [
+                              "quote",
+                              "now"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "?now"
+                          ]
+                        ]
+                      ]
+                    ],
+                    "pipe",
+                    [
+                      ".call",
+                      "Effect",
+                      "orElseSucceed",
+                      [
+                        "lambda",
+                        [],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "cRows",
+                [
+                  "as",
+                  [
+                    "??",
+                    [
+                      "?.",
+                      "cRes",
+                      "value"
+                    ],
+                    [
+                      "array/make"
                     ]
                   ],
+                  "readonly Record<string, unknown>[]"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "ts/call",
                   [
-                    "define",
-                    "declaredRelations",
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "??",
+                    [
+                      "?.",
+                      [
+                        "index",
+                        "cRows",
+                        0
+                      ],
+                      "now"
+                    ],
+                    0
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            "existingClockMs",
+            0
+          ],
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              [
+                "quote",
+                "work/clock"
+              ],
+              [
+                "q",
+                [
+                  "quote",
+                  "now"
+                ]
+              ],
+              "existingClockMs"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "declaredRelations",
           [
             "new",
             "Set<string>",
@@ -2210,12 +2559,31 @@
         [
           "define",
           "envOpToken",
-          [".", [".", ["global", "process"], "env"], "LION_MCP_OPERATOR_TOKEN"]
+          [
+            ".",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "env"
+            ],
+            "LION_MCP_OPERATOR_TOKEN"
+          ]
         ],
         [
           "define",
           "baseMcpOpts",
-          ["??", [".", "options", "mcpOptions"], {}]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "mcpOptions"
+            ],
+            {}
+          ]
         ],
         [
           "define",
@@ -2228,8 +2596,45 @@
               "create",
               [
                 "object/spread",
-                ["...", "baseMcpOpts"],
-                ["when", ["and", ["=", [".", "baseMcpOpts", "operatorToken"], ["undefined"]], ["!=", "envOpToken", ["undefined"]], ["number/greaterThan", [".", "envOpToken", "length"], 0]], "operatorToken", "envOpToken"],
+                [
+                  "...",
+                  "baseMcpOpts"
+                ],
+                [
+                  "when",
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "baseMcpOpts",
+                        "operatorToken"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      "envOpToken",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "envOpToken",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  "operatorToken",
+                  "envOpToken"
+                ],
                 [
                   "prop",
                   "replica",
@@ -2242,13 +2647,25 @@
         [
           "define",
           "schemaForms",
-          ["buildSchemaForms", "repoRoot", "options"]
+          [
+            "buildSchemaForms",
+            "repoRoot",
+            "options"
+          ]
         ],
         [
           "if",
           [
             "hasMissingSchemaRelations",
-            [".", [".", "session", "database"], "relations"],
+            [
+              ".",
+              [
+                ".",
+                "session",
+                "database"
+              ],
+              "relations"
+            ],
             "schemaForms"
           ],
           [
@@ -2258,27 +2675,63 @@
               "missingForms",
               [
                 "filterNewSchemaForms",
-                [".", [".", "session", "database"], "relations"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "session",
+                    "database"
+                  ],
+                  "relations"
+                ],
                 "schemaForms"
               ]
             ],
             [
               "if",
-              ["number/greaterThan", [".", "missingForms", "length"], 0],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "missingForms",
+                  "length"
+                ],
+                0
+              ],
               [
                 "block",
                 [
                   "define",
                   "schemaProgram",
-                  ["array/make", ["quote", "begin"], ["spread", "missingForms"]]
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "begin"
+                    ],
+                    [
+                      "spread",
+                      "missingForms"
+                    ]
+                  ]
                 ],
                 [
                   "yield*",
                   [
                     "run",
                     "schemaProgram",
-                    [".", "session", "environment"],
-                    { "database": [".", "session", "database"] }
+                    [
+                      ".",
+                      "session",
+                      "environment"
+                    ],
+                    {
+                      "database": [
+                        ".",
+                        "session",
+                        "database"
+                      ]
+                    }
                   ]
                 ]
               ]
@@ -2379,12 +2832,31 @@
                 [
                   "define",
                   "envOpToken",
-                  [".", [".", ["global", "process"], "env"], "LION_MCP_OPERATOR_TOKEN"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "env"
+                    ],
+                    "LION_MCP_OPERATOR_TOKEN"
+                  ]
                 ],
                 [
                   "define",
                   "baseMcpOpts",
-                  ["??", [".", "options", "mcpOptions"], {}]
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "mcpOptions"
+                    ],
+                    {}
+                  ]
                 ],
                 [
                   "define",
@@ -2397,8 +2869,45 @@
                       "create",
                       [
                         "object/spread",
-                        ["...", "baseMcpOpts"],
-                        ["when", ["and", ["=", [".", "baseMcpOpts", "operatorToken"], ["undefined"]], ["!=", "envOpToken", ["undefined"]], ["number/greaterThan", [".", "envOpToken", "length"], 0]], "operatorToken", "envOpToken"]
+                        [
+                          "...",
+                          "baseMcpOpts"
+                        ],
+                        [
+                          "when",
+                          [
+                            "and",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "baseMcpOpts",
+                                "operatorToken"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "!=",
+                              "envOpToken",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                "envOpToken",
+                                "length"
+                              ],
+                              0
+                            ]
+                          ],
+                          "operatorToken",
+                          "envOpToken"
+                        ]
                       ]
                     ]
                   ]
@@ -2419,7 +2928,11 @@
                     [
                       "define",
                       "schemaForms",
-                      ["buildSchemaForms", "repoRoot", "options"]
+                      [
+                        "buildSchemaForms",
+                        "repoRoot",
+                        "options"
+                      ]
                     ],
                     [
                       "if",
@@ -2427,13 +2940,24 @@
                         "not",
                         [
                           "hasMissingSchemaRelations",
-                          [".", [".", "session", "database"], "relations"],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "session",
+                              "database"
+                            ],
+                            "relations"
+                          ],
                           "schemaForms"
                         ]
                       ],
                       [
                         "block",
-                        ["return", "session"]
+                        [
+                          "return",
+                          "session"
+                        ]
                       ]
                     ],
                     [
@@ -2441,16 +2965,35 @@
                       "missingForms",
                       [
                         "filterNewSchemaForms",
-                        [".", [".", "session", "database"], "relations"],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "session",
+                            "database"
+                          ],
+                          "relations"
+                        ],
                         "schemaForms"
                       ]
                     ],
                     [
                       "if",
-                      ["=", [".", "missingForms", "length"], 0],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "missingForms",
+                          "length"
+                        ],
+                        0
+                      ],
                       [
                         "block",
-                        ["return", "session"]
+                        [
+                          "return",
+                          "session"
+                        ]
                       ]
                     ],
                     [
@@ -2466,31 +3009,78 @@
                             ".call",
                             "session",
                             "commit",
-                            ["array/make", ["quote", "begin"], ["spread", "missingForms"]]
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "begin"
+                              ],
+                              [
+                                "spread",
+                                "missingForms"
+                              ]
+                            ]
                           ]
                         ]
                       ]
                     ],
                     [
                       "if",
-                      [".call", "Result", "isSuccess", "migrateOutcome"],
+                      [
+                        ".call",
+                        "Result",
+                        "isSuccess",
+                        "migrateOutcome"
+                      ],
                       [
                         "block",
-                        ["return", "session"]
+                        [
+                          "return",
+                          "session"
+                        ]
                       ]
                     ],
                     [
                       "define",
                       "migJournal",
-                      ["?.", [".", "options", "mcpOptions"], "objectStoreJournal"]
+                      [
+                        "?.",
+                        [
+                          ".",
+                          "options",
+                          "mcpOptions"
+                        ],
+                        "objectStoreJournal"
+                      ]
                     ],
                     [
                       "if",
                       [
                         "and",
-                        ["number/lessThan", ["number/add", "attempt", 1], "maxAttempts"],
-                        ["!=", "migJournal", ["undefined"]],
-                        ["isTransientWalFenceError", [".", "migrateOutcome", "failure"]]
+                        [
+                          "number/lessThan",
+                          [
+                            "number/add",
+                            "attempt",
+                            1
+                          ],
+                          "maxAttempts"
+                        ],
+                        [
+                          "!=",
+                          "migJournal",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "isTransientWalFenceError",
+                          [
+                            ".",
+                            "migrateOutcome",
+                            "failure"
+                          ]
+                        ]
                       ],
                       [
                         "block",
@@ -2508,18 +3098,60 @@
                                 "Promise",
                                 [
                                   "lambda",
-                                  ["r"],
-                                  ["ts/call", ["global", "setTimeout"], "r", ["number/multiply", 25, ["number/add", "attempt", 1]]]
+                                  [
+                                    "r"
+                                  ],
+                                  [
+                                    "ts/call",
+                                    [
+                                      "global",
+                                      "setTimeout"
+                                    ],
+                                    "r",
+                                    [
+                                      "number/multiply",
+                                      25,
+                                      [
+                                        "number/add",
+                                        "attempt",
+                                        1
+                                      ]
+                                    ]
+                                  ]
                                 ]
                               ]
                             ]
                           ]
                         ],
-                        ["yield*", [".call", "migJournal", "claimWriter"]],
-                        ["continue"]
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            "migJournal",
+                            "claimWriter"
+                          ]
+                        ],
+                        [
+                          "continue"
+                        ]
                       ]
                     ],
-                    ["return", ["yield*", [".call", "Effect", "fail", [".", "migrateOutcome", "failure"]]]]
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            ".",
+                            "migrateOutcome",
+                            "failure"
+                          ]
+                        ]
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -3929,12 +4561,18 @@
                             ".",
                             [
                               ".",
-                              ["global", "process"],
+                              [
+                                "global",
+                                "process"
+                              ],
                               "env"
                             ],
                             "LION_WORKER_ID"
                           ],
-                          ["quote", ""]
+                          [
+                            "quote",
+                            ""
+                          ]
                         ],
                         "length"
                       ],
@@ -3963,8 +4601,14 @@
                             "isWorkerEnv",
                             [
                               "=",
-                              [".", "args", "storePath"],
-                              ["undefined"]
+                              [
+                                ".",
+                                "args",
+                                "storePath"
+                              ],
+                              [
+                                "undefined"
+                              ]
                             ]
                           ]
                         ],
@@ -4240,13 +4884,41 @@
                           [
                             "lambda",
                             [],
-                            ["selectPromptGuardrailsForTask", [".", "session", "database"], [".call", "targetFiles", "join", ["quote", " "]], 4]
+                            [
+                              "selectPromptGuardrailsForTask",
+                              [
+                                ".",
+                                "session",
+                                "database"
+                              ],
+                              [
+                                ".call",
+                                "targetFiles",
+                                "join",
+                                [
+                                  "quote",
+                                  " "
+                                ]
+                              ],
+                              4
+                            ]
                           ]
                         ],
                         [
                           "lambda",
                           [],
-                          [".call", "Effect", "succeed", ["as", ["array/make"], "readonly PromptMemoryGuardrailItem[]"]]
+                          [
+                            ".call",
+                            "Effect",
+                            "succeed",
+                            [
+                              "as",
+                              [
+                                "array/make"
+                              ],
+                              "readonly PromptMemoryGuardrailItem[]"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -5647,6 +6319,42 @@
         [
           "quote",
           "work/child_approval_request"
+        ],
+        [
+          "quote",
+          "board/channel"
+        ],
+        [
+          "quote",
+          "board/presence"
+        ],
+        [
+          "quote",
+          "board/message"
+        ],
+        [
+          "quote",
+          "board/mention"
+        ],
+        [
+          "quote",
+          "board/ack"
+        ],
+        [
+          "quote",
+          "board/resolved"
+        ],
+        [
+          "quote",
+          "board/claim"
+        ],
+        [
+          "quote",
+          "board/supersedes"
+        ],
+        [
+          "quote",
+          "board/contradicts"
         ]
       ]
     },

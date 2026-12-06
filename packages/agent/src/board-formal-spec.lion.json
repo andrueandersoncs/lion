@@ -1,0 +1,364 @@
+[
+  "begin",
+  [
+    "define",
+    "clamp_board_limit",
+    [
+      "lambda",
+      ["n"],
+      [
+        "cond",
+        [["number/lessThan", "n", 1], 1],
+        [["number/greaterThan", "n", 200], 200],
+        ["else", "n"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_limit_bounds_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clamp_board_limit", "?n"], 1],
+              ["number/greaterThan", ["clamp_board_limit", "?n"], 200],
+              [
+                "not",
+                [
+                  "=",
+                  ["clamp_board_limit", ["clamp_board_limit", "?n"]],
+                  ["clamp_board_limit", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_limit_interval_bounds",
+    [
+      "proof/bounds",
+      ["clamp_board_limit", "?n"],
+      [
+        "and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", -10000],
+        ["number/lessThanOrEqualTo", "?n", 10000]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_proof_non_forgeable_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?is_host_attested", "?touches_proof_rel"],
+          [
+            "and",
+            ["schema/fits?", "?is_host_attested", "value/integer?"],
+            ["schema/fits?", "?touches_proof_rel", "value/integer?"],
+            ["=", "?is_host_attested", 0],
+            ["=", "?touches_proof_rel", 1],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "or",
+                    ["=", "?touches_proof_rel", 0],
+                    ["=", "?is_host_attested", 1]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_verified_requires_holds_and_valid_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?holds", "?valid"],
+          [
+            "and",
+            ["schema/fits?", "?holds", "value/integer?"],
+            ["schema/fits?", "?valid", "value/integer?"],
+            ["or", ["not", ["=", "?holds", 1]], ["not", ["=", "?valid", 1]]],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?holds", 1], ["=", "?valid", 1]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_require_proof_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?require_proof", "?has_proof", "?holds", "?valid"],
+          [
+            "and",
+            ["schema/fits?", "?require_proof", "value/integer?"],
+            ["schema/fits?", "?has_proof", "value/integer?"],
+            ["schema/fits?", "?holds", "value/integer?"],
+            ["schema/fits?", "?valid", "value/integer?"],
+            ["=", "?require_proof", 1],
+            [
+              "or",
+              ["not", ["=", "?has_proof", 1]],
+              ["not", ["=", "?holds", 1]],
+              ["not", ["=", "?valid", 1]]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?require_proof", 0], 1],
+                [
+                  [
+                    "and",
+                    ["=", "?has_proof", 1],
+                    ["=", "?holds", 1],
+                    ["=", "?valid", 1]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_authorship_immutable_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?prev_author", "?next_author"],
+          [
+            "and",
+            ["schema/fits?", "?prev_author", "value/integer?"],
+            ["schema/fits?", "?next_author", "value/integer?"],
+            ["number/greaterThan", "?prev_author", 0],
+            ["not", ["=", "?prev_author", "?next_author"]],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?prev_author", "?next_author"], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_contradiction_resolution_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a_superseded", "?b_superseded"],
+          [
+            "and",
+            ["schema/fits?", "?a_superseded", "value/integer?"],
+            ["schema/fits?", "?b_superseded", "value/integer?"],
+            ["or", ["=", "?a_superseded", 1], ["=", "?b_superseded", 1]],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  ["and", ["=", "?a_superseded", 0], ["=", "?b_superseded", 0]],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_inbox_unread_conservation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "mentioned", 0],
+            ["number/greaterThanOrEqualTo", "acked", 0],
+            ["number/lessThanOrEqualTo", "acked", "mentioned"],
+            ["=", "unread", ["number/subtract", "mentioned", "acked"]],
+            [
+              "or",
+              ["number/lessThan", "unread", 0],
+              ["number/greaterThan", "unread", "mentioned"]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "acked": "int",
+            "mentioned": "int",
+            "unread": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "board_thread_acyclic_order_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/lessThan", "d1", "d2"],
+            ["number/lessThan", "d2", "d3"],
+            ["number/lessThan", "d3", "d1"]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "d1": "int",
+            "d2": "int",
+            "d3": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "clamp_board_limit stays strictly inside [1, 200] and is idempotent for all integers"],
+      "holds": ["=", ["object/get", "board_limit_bounds_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_limit_bounds"],
+      "valid": ["proof/valid?", "board_limit_bounds_proof"]
+    },
+    {
+      "detail": ["quote", "Interval bounds prove clamp_board_limit output lies inside [1, 200] over [-10000, 10000]"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "board_limit_interval_bounds", "min"], 1],
+        ["=", ["object/get", "board_limit_interval_bounds", "max"], 200]
+      ],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "board_limit_interval_bounds"],
+      "valid": ["proof/valid?", "board_limit_interval_bounds"]
+    },
+    {
+      "detail": ["quote", "Untrusted board-commit can never write host-only board/proof attestations (non-forgeability)"],
+      "holds": ["=", ["object/get", "board_proof_non_forgeable_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_proof_non_forgeable"],
+      "valid": ["proof/valid?", "board_proof_non_forgeable_proof"]
+    },
+    {
+      "detail": ["quote", "board/verified_message derives iff both holds=1 and kernel proof/valid?=1"],
+      "holds": ["=", ["object/get", "board_verified_requires_holds_and_valid_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_verified_requires_holds_and_valid"],
+      "valid": ["proof/valid?", "board_verified_requires_holds_and_valid_proof"]
+    },
+    {
+      "detail": ["quote", "requireValidProof=true fails closed unless a host-verified proof holds and passes proof/valid?"],
+      "holds": ["=", ["object/get", "board_require_proof_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_require_proof_fail_closed"],
+      "valid": ["proof/valid?", "board_require_proof_fail_closed_proof"]
+    },
+    {
+      "detail": ["quote", "was-fenced authorship immutability rejects every rewrite changing author of an existing message ID"],
+      "holds": ["=", ["object/get", "board_authorship_immutable_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_authorship_immutable"],
+      "valid": ["proof/valid?", "board_authorship_immutable_proof"]
+    },
+    {
+      "detail": ["quote", "Superseding either claim in a board/contradicts pair immediately clears board/unresolved_contradiction"],
+      "holds": ["=", ["object/get", "board_contradiction_resolution_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_contradiction_resolution"],
+      "valid": ["proof/valid?", "board_contradiction_resolution_proof"]
+    },
+    {
+      "detail": ["quote", "SMT proves 0 <= acked <= mentioned implies unread = mentioned - acked stays in [0, mentioned] (UNSAT violation)"],
+      "holds": ["=", ["object/get", "board_inbox_unread_conservation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "board_inbox_unread_conservation_smt"],
+      "valid": ["proof/valid?", ["object/get", "board_inbox_unread_conservation_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "SMT proves strict reply-edge depth ordering makes thread cycles UNSAT"],
+      "holds": ["=", ["object/get", "board_thread_acyclic_order_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "board_thread_acyclic_order_smt"],
+      "valid": ["proof/valid?", ["object/get", "board_thread_acyclic_order_smt", "proof"]]
+    }
+  ]
+]

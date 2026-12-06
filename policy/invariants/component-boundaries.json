@@ -1,0 +1,101 @@
+[
+  "begin",
+  [
+    "relation",
+    "component_surface_violation",
+    ["src_file", "tgt_file", "tgt_comp"],
+    {
+      "certified": true,
+      "description": "Cross-component runtime import reaching into a non-exposed file of a component that declares a public file_exposed surface in .lion/model.json",
+      "key": ["src_file", "tgt_file"]
+    }
+  ],
+  [
+    "relation",
+    "component_new_cycle",
+    ["component", "scc"],
+    {
+      "certified": true,
+      "description": "Component participating in an intra-package component SCC cycle outside the frozen shrink-only comp_cycle_baseline set in .lion/model.json",
+      "key": ["component"]
+    }
+  ],
+  [
+    "relation",
+    "component_stale_cycle_baseline",
+    ["component"],
+    {
+      "certified": true,
+      "description": "Component still listed in comp_cycle_baseline in .lion/model.json even though it no longer participates in any intra-package component SCC cycle",
+      "key": ["component"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "component-surface-violation",
+      "import only declared file_exposed entry points of the target component ({detail}), or explicitly declare an intentional facade in .lion/model.json"
+    ],
+    [
+      "policy_hint",
+      "component-new-cycle",
+      "break the new intra-package component cycle involving {subject} ({detail}); never widen comp_cycle_baseline without a cited architectural decision"
+    ],
+    [
+      "policy_hint",
+      "component-stale-cycle-baseline",
+      "remove stale comp_cycle_baseline entry {subject} from .lion/model.json to lock in the broken component cycle"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "component-surface-violation",
+      "?src",
+      "?detail"
+    ],
+    ["component_surface_violation", "?src", "?tgt", "?comp"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "reaches into non-exposed ",
+        "?tgt",
+        " of bounded component ",
+        "?comp"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "component-new-cycle",
+      "?comp",
+      "?detail"
+    ],
+    ["component_new_cycle", "?comp", "?scc"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "unbaselined intra-package component cycle SCC: ",
+        "?scc"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "component-stale-cycle-baseline",
+      "?comp",
+      "comp_cycle_baseline entry is no longer in an intra-package component cycle; remove it from .lion/model.json to tighten the shrink-only baseline"
+    ],
+    ["component_stale_cycle_baseline", "?comp"]
+  ]
+]

@@ -15,14 +15,13 @@ import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { SEMANTIC_MERGE_RULES, SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
-import { POLICY_EXTENSIONS } from "./policy/extensions.ts";
+import { POLICY_EXTENSIONS } from "./policy-extensions.ts";
 import { findReachIsolationViolations, type ReachIsolationViolation, type ReachMapLike } from "./reach-health.ts";
-import { isCliSubcommandName, isFrictionGateVerified as isGateVerified } from "./repo-helpers.ts";
+import { isCliSubcommandName, isFrictionGateVerified as isGateVerified, readTextOrEmpty as readIfExists } from "./repo-helpers.ts";
 import { REPOSITORY, type Source } from "./sources.ts";
 import { listSpecFilesRecursive } from "./spec-manifest.ts";
 import { messagesIn } from "./vocabulary.ts";
 import { createSourceFile, type ExportDeclaration, type ImportClause, isExportDeclaration, isImportDeclaration, isNamedExports, isNamedImports, isStringLiteral, ScriptKind, ScriptTarget } from "typescript";
-import { readTextOrEmpty as readIfExists } from "./policy/site-catalog-sync.ts";
 
 export interface WorkspacePackageFact {
   readonly dir: string;

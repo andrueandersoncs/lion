@@ -1,0 +1,456 @@
+[
+  "begin",
+  [
+    "define",
+    "lexicon_and_calibration_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?has_citation", "?proj_override", "?later_defect", "?later_fail", "?later_pass"],
+          [
+            "and",
+            ["schema/fits?", "?has_citation", "value/integer?"],
+            ["schema/fits?", "?proj_override", "value/integer?"],
+            ["schema/fits?", "?later_defect", "value/integer?"],
+            ["schema/fits?", "?later_fail", "value/integer?"],
+            ["schema/fits?", "?later_pass", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?has_citation", 0],
+            ["number/lessThanOrEqualTo", "?has_citation", 1],
+            ["number/greaterThanOrEqualTo", "?proj_override", 0],
+            ["number/lessThanOrEqualTo", "?proj_override", 1],
+            ["number/greaterThanOrEqualTo", "?later_defect", 0],
+            ["number/lessThanOrEqualTo", "?later_defect", 1],
+            ["number/greaterThanOrEqualTo", "?later_fail", 0],
+            ["number/lessThanOrEqualTo", "?later_fail", 1],
+            ["number/greaterThanOrEqualTo", "?later_pass", 0],
+            ["number/lessThanOrEqualTo", "?later_pass", 1],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?has_citation", 0],
+                ["=", ["cond", [["=", "?has_citation", 1], 1], ["else", 0]], 1]
+              ],
+              [
+                "and",
+                ["=", "?proj_override", 1],
+                ["=", ["cond", [["=", "?proj_override", 1], 0], ["else", 1]], 1]
+              ],
+              [
+                "and",
+                ["or", ["=", "?later_defect", 1], ["=", "?later_fail", 1]],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "cond",
+                      [["or", ["=", "?later_defect", 1], ["=", "?later_fail", 1]], 2],
+                      [["=", "?later_pass", 1], 1],
+                      ["else", 0]
+                    ],
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "budget_and_mass_conservation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "max_tokens", 0],
+            ["number/lessThanOrEqualTo", "max_tokens", 2000],
+            ["number/greaterThanOrEqualTo", "emitted_tokens", 0],
+            ["number/lessThanOrEqualTo", "emitted_tokens", "max_tokens"],
+            ["number/greaterThanOrEqualTo", "total_prod", 0],
+            ["number/greaterThanOrEqualTo", "reached_prod", 0],
+            ["number/lessThanOrEqualTo", "reached_prod", "total_prod"],
+            ["=", "unreached_prod", ["number/subtract", "total_prod", "reached_prod"]],
+            [
+              "or",
+              ["number/greaterThan", "emitted_tokens", 2000],
+              ["number/lessThan", "unreached_prod", 0],
+              ["not", ["=", ["number/add", "unreached_prod", "reached_prod"], "total_prod"]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "emitted_tokens": "int",
+            "max_tokens": "int",
+            "reached_prod": "int",
+            "total_prod": "int",
+            "unreached_prod": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "lexicon_token_budget_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?chars", 4],
+      [
+        "and",
+        ["schema/fits?", "?chars", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?chars", 0],
+        ["number/lessThanOrEqualTo", "?chars", 8000]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "read_trace_coverage_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/multiply", "?overlap", 100], "?read"],
+      [
+        "and",
+        ["schema/fits?", "?overlap", "value/integer?"],
+        ["schema/fits?", "?read", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?overlap", 0],
+        ["number/lessThanOrEqualTo", "?overlap", 10],
+        ["number/greaterThanOrEqualTo", "?read", 10],
+        ["number/lessThanOrEqualTo", "?read", 20]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "lexicon_and_trace_isolation_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "emittedTokens"], 0],
+            ["=", ["object/get", "s", "budgetCap"], 2000],
+            ["=", ["object/get", "s", "uncitedLifts"], 0],
+            ["=", ["object/get", "s", "gitCommittedTraces"], 0],
+            ["=", ["object/get", "s", "cacheTraces"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "emittedTokens"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "emittedTokens"], ["object/get", "s", "budgetCap"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "budgetCap"], 2000],
+            ["=", ["object/get", "s", "uncitedLifts"], 0],
+            ["=", ["object/get", "s", "gitCommittedTraces"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "cacheTraces"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["object/get", "s2", "emittedTokens"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s2", "emittedTokens"], ["object/get", "s", "budgetCap"]],
+              ["=", ["object/get", "s2", "budgetCap"], ["object/get", "s", "budgetCap"]],
+              ["=", ["object/get", "s2", "uncitedLifts"], ["object/get", "s", "uncitedLifts"]],
+              ["=", ["object/get", "s2", "gitCommittedTraces"], ["object/get", "s", "gitCommittedTraces"]],
+              ["=", ["object/get", "s2", "cacheTraces"], ["object/get", "s", "cacheTraces"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "emittedTokens"], ["object/get", "s", "emittedTokens"]],
+              ["=", ["object/get", "s2", "budgetCap"], ["object/get", "s", "budgetCap"]],
+              ["=", ["object/get", "s2", "uncitedLifts"], ["object/get", "s", "uncitedLifts"]],
+              ["=", ["object/get", "s2", "gitCommittedTraces"], ["object/get", "s", "gitCommittedTraces"]],
+              ["=", ["object/get", "s2", "cacheTraces"], ["number/add", ["object/get", "s", "cacheTraces"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "emittedTokens"], ["object/get", "s", "emittedTokens"]],
+              ["=", ["object/get", "s2", "budgetCap"], ["object/get", "s", "budgetCap"]],
+              ["=", ["object/get", "s2", "uncitedLifts"], ["object/get", "s", "uncitedLifts"]],
+              ["=", ["object/get", "s2", "gitCommittedTraces"], ["object/get", "s", "gitCommittedTraces"]],
+              ["=", ["object/get", "s2", "cacheTraces"], ["object/get", "s", "cacheTraces"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "emittedTokens"], 2000],
+            ["=", ["object/get", "s", "uncitedLifts"], 0],
+            ["=", ["object/get", "s", "gitCommittedTraces"], 0]
+          ]
+        ],
+        "vars": {
+          "budgetCap": "value/integer?",
+          "cacheTraces": "value/integer?",
+          "emittedTokens": "value/integer?",
+          "gitCommittedTraces": "value/integer?",
+          "uncitedLifts": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "coherence_no_project_layer_overflow_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "hasProjectLayer"], 0],
+            ["=", ["object/get", "s", "emittedTokens"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "hasProjectLayer"], 0],
+            ["=", ["object/get", "s2", "emittedTokens"], 2400]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "emittedTokens"], 2000]
+        ],
+        "vars": {
+          "emittedTokens": "value/integer?",
+          "hasProjectLayer": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "presnapshot_defect_misattribution_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "snapshotAt"], 100],
+            ["=", ["object/get", "s", "defectAt"], 90],
+            ["=", ["object/get", "s", "labeledDefect"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "snapshotAt"], ["object/get", "s", "snapshotAt"]],
+            ["=", ["object/get", "s2", "defectAt"], ["object/get", "s", "defectAt"]],
+            ["=", ["object/get", "s2", "labeledDefect"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "labeledDefect"], 0],
+            ["number/greaterThan", ["object/get", "s", "defectAt"], ["object/get", "s", "snapshotAt"]]
+          ]
+        ],
+        "vars": {
+          "defectAt": "value/integer?",
+          "labeledDefect": "value/integer?",
+          "snapshotAt": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "read_trace_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["and", ["=", "action", "record_file_read"], ["=", "s", "idle"]], "reading"],
+        [["and", ["=", "action", "record_file_read"], ["=", "s", "reading"]], "reading"],
+        [["and", ["=", "action", "stop_snapshot"], ["=", "s", "reading"]], "snapshotted"],
+        [["and", ["=", "action", "stop_snapshot"], ["=", "s", "idle"]], "snapshotted"],
+        [["and", ["=", "action", "wait_no_evidence"], ["=", "s", "snapshotted"]], "snapshotted"],
+        [["and", ["=", "action", "later_run_clean"], ["=", "s", "snapshotted"]], "calibrated_clean"],
+        [["and", ["=", "action", "later_defect_or_fail"], ["=", "s", "snapshotted"]], "calibrated_defect"],
+        [["and", ["=", "action", "later_defect_overrides_clean"], ["=", "s", "calibrated_clean"]], "calibrated_defect"],
+        [["and", ["=", "action", "archive_calibration"], ["=", "s", "calibrated_clean"]], "archived"],
+        [["and", ["=", "action", "archive_calibration"], ["=", "s", "calibrated_defect"]], "archived"],
+        [["and", ["=", "action", "stay_archived"], ["=", "s", "archived"]], "archived"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "read_trace_actions",
+    [
+      "array/make",
+      "record_file_read",
+      "stop_snapshot",
+      "wait_no_evidence",
+      "later_run_clean",
+      "later_defect_or_fail",
+      "later_defect_overrides_clean",
+      "archive_calibration",
+      "stay_archived"
+    ]
+  ],
+  [
+    "define",
+    "read_trace_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "read_trace_actions",
+        "init": ["array/make", "idle"],
+        "p": "snapshotted",
+        "q": "archived",
+        "step": "read_trace_step",
+        "wf": ["array/make", "later_run_clean", "later_defect_or_fail", "archive_calibration"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "read_trace_liveness_no_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "read_trace_actions",
+        "init": ["array/make", "idle"],
+        "p": "snapshotted",
+        "q": "archived",
+        "step": "read_trace_step"
+      }
+    ]
+  ],
+  [
+    "define",
+    "read_trace_refines_economy_model",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "idle"], ["=", "a2", "idle"]],
+              ["and", ["=", "a1", "idle"], ["=", "a2", "pending"]],
+              ["and", ["=", "a1", "pending"], ["=", "a2", "pending"]],
+              ["and", ["=", "a1", "pending"], ["=", "a2", "labeled"]],
+              ["and", ["=", "a1", "labeled"], ["=", "a2", "labeled"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": "read_trace_actions",
+          "init": ["array/make", "idle"],
+          "step": "read_trace_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["or", ["=", "s", "idle"], ["=", "s", "reading"]], "idle"],
+            [["=", "s", "snapshotted"], "pending"],
+            ["else", "labeled"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "holds": ["=", ["object/get", "lexicon_and_calibration_safety", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "lexicon_and_calibration_safety"],
+      "valid": ["proof/valid?", "lexicon_and_calibration_safety"]
+    },
+    {
+      "holds": ["=", ["object/get", "budget_and_mass_conservation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "budget_and_mass_conservation_smt"],
+      "valid": ["proof/valid?", ["object/get", "budget_and_mass_conservation_smt", "proof"]]
+    },
+    {
+      "holds": ["and", ["proof/valid?", "lexicon_token_budget_bounds", { "atLeast": 0, "atMost": 2000 }], ["proof/valid?", "read_trace_coverage_bounds", { "atLeast": 0, "atMost": 100 }]],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "lexicon_token_and_coverage_bounds"],
+      "valid": ["and", ["proof/valid?", "lexicon_token_budget_bounds", { "atLeast": 0, "atMost": 2000 }], ["proof/valid?", "read_trace_coverage_bounds", { "atLeast": 0, "atMost": 100 }]]
+    },
+    {
+      "holds": ["=", ["object/get", "lexicon_and_trace_isolation_invariant", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "lexicon_and_trace_isolation_invariant"],
+      "valid": ["proof/valid?", ["object/get", "lexicon_and_trace_isolation_invariant", "proof"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "coherence_no_project_layer_overflow_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "coherence_no_project_layer_overflow_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "coherence_no_project_layer_overflow_bug_caught"],
+      "valid": ["=", ["object/get", "coherence_no_project_layer_overflow_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "presnapshot_defect_misattribution_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "presnapshot_defect_misattribution_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "presnapshot_defect_misattribution_bug_caught"],
+      "valid": ["=", ["object/get", "presnapshot_defect_misattribution_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "read_trace_liveness_wf", "holds"], true], ["=", ["object/get", "read_trace_liveness_no_wf", "holds"], false]],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "read_trace_liveness_wf_and_lasso"],
+      "valid": ["proof/valid?", "read_trace_liveness_wf"]
+    },
+    {
+      "holds": ["=", ["object/get", "read_trace_refines_economy_model", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "read_trace_refines_economy_model"],
+      "valid": ["proof/valid?", "read_trace_refines_economy_model"]
+    }
+  ]
+]

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 598 questions have been decided, 354 records explain them, and of what the records assert, 1851 hold when Lion is run, 0 are broken, 772 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 611 questions have been decided, 367 records explain them, and of what the records assert, 1901 hold when Lion is run, 0 are broken, 785 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -597,13 +597,26 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`agent-trace-memory-stage5-agy-neon-and-cleanup`](#agent-trace-memory-stage5-agy-neon-and-cleanup) | `agy-gemini-4-neon-agent-dogfooding-and-cleanup` | [Agent execution trace-to-memory Stage 5 (Antigravity/agy + Gemini 4 Neon @lionlang/agent dogfooding, grep/glob, ATIF bounce telemetry, and structural cleanup)](#agent-trace-memory-stage5) |
 | 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
+| 2026-12-05 | [`component-exposes-boundaries-cohesion-design`](#component-exposes-boundaries-cohesion-design) | `datalog-component-exposes-and-advisory-cnm-cohesion` | [Component-level file_exposed boundaries, intra-package cycle detection, and CNM cohesion diagnostics](#component-exposes-boundaries-cohesion) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`merge-queue-live-dogfood-hardening-design`](#merge-queue-live-dogfood-hardening-design) | `hook-free-temp-worktrees-and-post-hydrate-writer-claim` | [Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims](#merge-queue-live-dogfood-hardening) |
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
 | 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
 | 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
+| 2026-12-05 | [`merge-reconciler-and-unattended-ops-design`](#merge-reconciler-and-unattended-ops-design) | `atomic-merge-reconciler-and-unified-ops-autonomy` | [Atomic merge settlement, crash-safe stuck-state reconciler, and single-command 24/7 Mission Control autonomy](#merge-reconciler-and-unattended-ops) |
+| 2026-12-05 | [`shrink-only-ratchet-baseline-and-invariant-floor-design`](#shrink-only-ratchet-baseline-and-invariant-floor-design) | `verified-shrink-only-baseline-and-invariant-floor` | [SHA-256 verified shrink-only ratchet baseline and invariant-floor anti-demotion policy](#shrink-only-ratchet-baseline-and-invariant-floor) |
 | 2026-12-05 | [`self-updating-autonomy-and-hardening-design`](#self-updating-autonomy-and-hardening-design) | `supervised-drain-hot-reload-and-crash-safe-merge-recovery` | [Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery](#self-updating-autonomy-and-hardening) |
-| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-05 | [`project-lexicon-and-read-trace-economy-calibration-design`](#project-lexicon-and-read-trace-economy-calibration-design) | `verified-project-lexicon-and-read-trace-economy` | [Project-scoped settled lexicon, advisory unreached production-file mass, and read-trace economy calibration](#project-lexicon-and-read-trace-economy-calibration) |
+| 2026-12-05 | [`eventcatalog-stage1-adoptions-design`](#eventcatalog-stage1-adoptions-design) | `eventcatalog-stage1-outer-package-adoptions` | [EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes](#eventcatalog-stage1-adoptions) |
+| 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
+| 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
+| 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
+| 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
+| 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
+| 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
+| 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
 | 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
+| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
 
@@ -14799,6 +14812,41 @@ Recorded 2026-12-05 in `history/notes/antigravity-teamwork-stage1-adoptions.json
 - Holds when Lion is run: `teamwork-brief-scoping-milestone-handoffs-and-ops-ui` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
 - Holds when Lion is run: `teamwork-stage1-formal-proofs-and-tla` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
 
+<a id="component-exposes-boundaries-cohesion-design"></a>
+
+## component-exposes-boundaries-cohesion-design
+
+Now: `datalog-component-exposes-and-advisory-cnm-cohesion`.
+
+- 2026-12-05 `component-exposes-boundaries-cohesion-design`: `datalog-component-exposes-and-advisory-cnm-cohesion` over `hard-blocking-modularity-heuristics`, `in-core-boundary-analyzer`: "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC." (`component-exposes-boundaries-cohesion.json`)
+
+<a id="component-exposes-boundaries-cohesion"></a>
+
+### Component-level file_exposed boundaries, intra-package cycle detection, and CNM cohesion diagnostics
+
+Recorded 2026-12-05 in `history/notes/component-exposes-boundaries-cohesion.json`.
+
+**Context.** PostHog/coherence research (research/runs/posthog-coherence/report.md) proved that Lion's 0 file-level import cycles still concealed 2 intra-package component SCC cycles (core/{errors,evaluation,logic,modules,schemas} and metrics/{(root),policy}) and 30 non-index gravity wells, with no component-level file_exposed surface enforcement or Clauset-Newman-Moore split-cluster diagnostics.
+
+**Decision.** Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.
+
+**Consequences.** Adds zero LOC to @lionlang/core while enforcing public component file_exposed surfaces and shrink-only component-cycle baselines in bun run policy, surfacing advisory gravity-well and CNM split-cluster diagnostics in bun run quality and @lionlang/metrics, shipping kernel-verified proofs plus a TLA+ behavioral model, and flipping both PostHog/coherence component-boundary capability probes.
+
+**Alternatives considered.**
+
+- Enforce gravity-well fan-in and CNM modularity Q >= 0.30 as hard CI policy failures without exposing intentional facades or baselining pre-existing cycles. Modularity resolution limits and Lion's 2 pre-existing brownfield component cycles plus intentional facades would cause false-positive CI failures; keeping cohesion diagnostics advisory while enforcing closed exposes surfaces and a shrink-only set-inclusion cycle baseline honors both research caveats.
+- Add component boundary checking directly into @lionlang/core. Breaks the 0 @lionlang/core LOC boundary constraint and adds filesystem/AST analysis to core; all static graph, CNM, and policy logic belongs strictly in @lionlang/metrics and .lion/model.json.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `component-exposes-boundaries-cohesion-design`: `datalog-component-exposes-and-advisory-cnm-cohesion`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: rule `component-exposes-boundaries-cohesion-invariant` holds. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-boundaries-kernel-verified` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-cohesion-cnm-and-gravity-wells` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `dot-lion-model-file-exposed-and-datalog-rules` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-boundaries-policy-gate` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-boundaries-docs-and-blog` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+
 <a id="composable-agent-hook-steering-and-subagent-gates-design"></a>
 
 ## composable-agent-hook-steering-and-subagent-gates-design
@@ -14831,6 +14879,34 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="merge-queue-live-dogfood-hardening-design"></a>
+
+## merge-queue-live-dogfood-hardening-design
+
+Now: `hook-free-temp-worktrees-and-post-hydrate-writer-claim`.
+
+- 2026-12-05 `merge-queue-live-dogfood-hardening-design`: `hook-free-temp-worktrees-and-post-hydrate-writer-claim` over `default-hooks-and-pre-hydrate-writer-claim`: "Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration." (`merge-queue-live-dogfood-hardening.json`)
+
+<a id="merge-queue-live-dogfood-hardening"></a>
+
+### Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims
+
+Recorded 2026-12-05 in `history/notes/merge-queue-live-dogfood-hardening.json`.
+
+**Context.** Running bun run merge-queue --auto-resolve-conflicts live against a fast-moving main branch with concurrent worker heartbeats surfaced three operational failure classes: post-checkout hooks modifying tracked artifacts in temp worktrees, semantic post-merge build conflicts in specs/agent/runtime.lion.json, and pre-hydration openObjectStoreJournal writer-epoch fencing during 20s WAL replays.
+
+**Decision.** Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration.
+
+**Consequences.** Temporary merge-queue worktrees never dirty tracked files via post-checkout hooks, textual and semantic conflicts both flow through the bounded resolver, back-to-back concurrent landings on main re-validate cleanly up to 3 CAS retries, and shared SQLite WAL compaction and queue mutations succeed without pre-hydration epoch fencing livelock.
+
+**Alternatives considered.**
+
+- Leave post-checkout hooks enabled in detached temp merge worktrees and claim SQLite writerEpoch before WAL hydration. Post-checkout turbo builds dirty tracked artifacts before git merge starts, and pre-hydration writer claims starve under concurrent worker heartbeats.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-live-dogfood-hardening-design`: `hook-free-temp-worktrees-and-post-hydrate-writer-claim`. "Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration."
 
 <a id="mission-control-auto-drain-workers-and-docs"></a>
 
@@ -14930,6 +15006,72 @@ Recorded 2026-12-05 in `history/notes/autonomous-fleet-hardening-followups.json`
 - Holds when Lion is run: rule `autonomous-fleet-hardening-followups-invariant` holds. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
 - Holds when Lion is run: `autonomous-fleet-hardening-followups-ready` is `supported`. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
 
+<a id="merge-reconciler-and-unattended-ops-design"></a>
+
+## merge-reconciler-and-unattended-ops-design
+
+Now: `atomic-merge-reconciler-and-unified-ops-autonomy`.
+
+- 2026-12-05 `merge-reconciler-and-unattended-ops-design`: `atomic-merge-reconciler-and-unified-ops-autonomy` over `two-commit-settlement-and-manual-recovery`: "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control." (`merge-reconciler-and-unattended-ops.json`)
+
+<a id="merge-reconciler-and-unattended-ops"></a>
+
+### Atomic merge settlement, crash-safe stuck-state reconciler, and single-command 24/7 Mission Control autonomy
+
+Recorded 2026-12-05 in `history/notes/merge-reconciler-and-unattended-ops.json`.
+
+**Context.** Live Wave-2 dogfooding of the autonomous worker and merge queue landed res-single-source-core-grammar-tables-and-ast-walk onto main, but exposed two remaining gaps blocking 24/7 hands-off autonomy: (1) non-atomic merge rejection left res-dom-free-ui-html-graph-viewport-and-site-chrome stranded in merging and 3 merge items stuck in testing with no reconciler, and (2) bun run ops had no auto-worker supervision or CLI autonomy flags.
+
+**Decision.** Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control. settleMergeItemAndTaskAtomic commits work/merge_item status and work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding. reconcileStuckMergeStates recovers stale testing/bisected merge items (using compute-slot liveness and git ancestry/branch existence) and orphaned merging tasks automatically in both merge-queue and Mission Control. bun run ops supports --autonomy, --auto-workers, --worker-run, and --research-interval with formally verified supervision guards in ops-kernel so one Mission Control daemon sustains 24/7 research, worker execution, and merge-queue landing. Formal Lion proofs, TLA+ crash-recovery invariant/negative-BMC/liveness/refinement checks, and worker-autonomy-guards policy checks enforce atomic merge settlement, stuck-state recovery, and auto-worker supervision permanently.
+
+**Consequences.** Eliminates permanently stranded merging tasks and stale testing merge items after crashes or mixed-version runs, and enables single-command 24/7 autonomous operation via bun run ops --autonomy.
+
+**Alternatives considered.**
+
+- Leave merge-item settlement in two non-atomic DB commits, require manual queue resets for stuck testing/merging states, and require separate manual worker --watch processes alongside bun run ops. Split-brain rejections and mid-validation crashes permanently strand work/task in merging and work/merge_item in testing, and 24/7 research + worker execution stalls whenever no separate watch daemon is started.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-reconciler-and-unattended-ops-design`: `atomic-merge-reconciler-and-unified-ops-autonomy`. "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control."
+- Holds when Lion is run: `atomic-merge-item-and-task-settlement` is `supported`. "settleMergeItemAndTaskAtomic commits work/merge_item status and work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding."
+- Holds when Lion is run: `stuck-merge-and-testing-reconciler` is `supported`. "reconcileStuckMergeStates recovers stale testing/bisected merge items (using compute-slot liveness and git ancestry/branch existence) and orphaned merging tasks automatically in both merge-queue and Mission Control."
+- Holds when Lion is run: `single-command-24x7-ops-autonomy` is `supported`. "bun run ops supports --autonomy, --auto-workers, --worker-run, and --research-interval with formally verified supervision guards in ops-kernel so one Mission Control daemon sustains 24/7 research, worker execution, and merge-queue landing."
+- Holds when Lion is run: `merge-crash-recovery-formal-and-policy-gates` is `supported`. "Formal Lion proofs, TLA+ crash-recovery invariant/negative-BMC/liveness/refinement checks, and worker-autonomy-guards policy checks enforce atomic merge settlement, stuck-state recovery, and auto-worker supervision permanently."
+- Holds when Lion is run: rule `merge-reconciler-and-unattended-ops-invariant` holds. "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control."
+
+<a id="shrink-only-ratchet-baseline-and-invariant-floor-design"></a>
+
+## shrink-only-ratchet-baseline-and-invariant-floor-design
+
+Now: `verified-shrink-only-baseline-and-invariant-floor`.
+
+- 2026-12-05 `shrink-only-ratchet-baseline-and-invariant-floor-design`: `verified-shrink-only-baseline-and-invariant-floor` over `cardinality-only-overwritten-baseline`, `unguarded-mutable-policy-ceilings`: "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC" (`shrink-only-ratchet-baseline-and-invariant-floor.json`)
+
+<a id="shrink-only-ratchet-baseline-and-invariant-floor"></a>
+
+### SHA-256 verified shrink-only ratchet baseline and invariant-floor anti-demotion policy
+
+Recorded 2026-12-05 in `history/notes/shrink-only-ratchet-baseline-and-invariant-floor.json`.
+
+**Context.** The PostHog/coherence research audit uncovered 62 hardcoded mutable policy ceilings/floors across 4 Lion policy modules (quality-ratchet.ts, outer-host-boundary.json, policy-modularity.ts, tooling-file-size-ceiling.ts) with zero shrink-only set-inclusion history or invariant-floor anti-demotion enforcement, while proving that Coherence's own cardinality-only file baseline and unprotected retraction verb can be bypassed via key-swaps and retractions.
+
+**Decision.** We will implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC.
+
+**Consequences.** Adds a verified-kernel (specs/metrics/ratchet-floor-kernel.lion.json), a 9-check Lion formal and TLA+ model (packages/metrics/ratchet-floor-tla.lion.json), a spec-extracted baseline and invariant-floor engine (specs/metrics/ratchet-baseline-engine.lion.json), append-only SHA-256 ledgers (policy/ratchet-baseline.json and policy/invariant-floor.json), Datalog enforcement in quality-ratchet, and one-command retirement/snapshot flags in bun run policy with 0 @lionlang/core LOC, flipping both posthog-coherence ratchet/floor capability probes to true.
+
+**Alternatives considered.**
+
+- Check only baseline key cardinality (count > lastCount) on a single overwritten baseline JSON file and allow retracting baseline decisions. The PostHog/coherence study formally refuted cardinality-only baselines with solver counterexample {retained:0, removed:1, added:1} (key-swap bypass) and caught unprotected baseline retraction in a 3-state proof/bmc trace; true set inclusion over immutable append-only SHA-256 snapshots intersected oldest-first is required.
+- Keep Lion's 62 mutable policy ceilings/floors and policy/invariants/*.json rules unguarded against silent in-place edits or key-name-only floors that block legitimate refactors. Unprotected ceilings permit silent widening or policy deletion without an auditable decision, while name-only floors create rename friction during refactoring; tracking canonical enforces signatures allows automatic safe rename recognition alongside a one-command history decision retirement flow.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shrink-only-ratchet-baseline-and-invariant-floor-design`: `verified-shrink-only-baseline-and-invariant-floor`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `shrink-only-ratchet-baseline-and-invariant-floor-invariant` holds. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: `ratchet-verified-kernel-and-tla` is `supported`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: `ratchet-shrink-only-baseline-ledger` is `supported`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+- Holds when Lion is run: `ratchet-invariant-floor-and-retire-cli` is `supported`. "implement SHA-256 verified shrink-only baseline intersection and invariant-floor anti-demotion policy across all 62 mutable ceilings and policy invariants in @lionlang/metrics with 0 @lionlang/core LOC"
+
 <a id="self-updating-autonomy-and-hardening-design"></a>
 
 ## self-updating-autonomy-and-hardening-design
@@ -14969,37 +15111,297 @@ Recorded 2026-12-05 in `history/notes/self-updating-autonomy-and-hardening.json`
 - Holds when Lion is run: rule `merge-queue-auto-push-and-24x7-ops-controls-rule` holds. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."
 - Holds when Lion is run: `merge-queue-auto-push-and-24x7-ops-controls` is `supported`. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."
 
-<a id="eventcatalog-research-dogfooding-design"></a>
+<a id="project-lexicon-and-read-trace-economy-calibration-design"></a>
 
-## eventcatalog-research-dogfooding-design
+## project-lexicon-and-read-trace-economy-calibration-design
 
-Now: `eventcatalog-verified-research-and-dogfood-hardening`.
+Now: `verified-project-lexicon-and-read-trace-economy`.
 
-- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+- 2026-12-05 `project-lexicon-and-read-trace-economy-calibration-design`: `verified-project-lexicon-and-read-trace-economy` over `unbudgeted-tool-default-lexicon-injection`, `git-tracked-read-traces-and-threshold-mass-gates`: "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC" (`project-lexicon-and-read-trace-economy-calibration.json`)
 
-<a id="eventcatalog-research-dogfooding"></a>
+<a id="project-lexicon-and-read-trace-economy-calibration"></a>
 
-### EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo
+### Project-scoped settled lexicon, advisory unreached production-file mass, and read-trace economy calibration
 
-Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
+Recorded 2026-12-05 in `history/notes/project-lexicon-and-read-trace-economy-calibration.json`.
 
-**Context.** Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.
+**Context.** The PostHog/coherence research run identified project-scoped settled vocabulary lexicons and unreached production-file mass plus automatic read-trace economy calibration as Stage-1 outer-package adoptions gated by caveat poco-c-lexicon-false-rejections-and-trace-privacy.
 
-**Decision.** Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.
+**Decision.** We will implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC.
 
-**Consequences.** Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.
+**Consequences.** Adds verified-kernel vocabulary and reach-health rules, project-scoped lexicon checking and recency-decayed <=2000-token injection in packages/metrics/src/vocabulary.ts, advisory unreached production-file mass and gitignored .lion/cache/traces/ read-trace economy calibration in packages/metrics/src/reach-health.ts, SessionStart lexicon grounding and PostToolUse read-trace capture in packages/cli/src/hook-runner.ts, a comprehensive Lion TLA+ behavioral model, 0 @lionlang/core LOC, and flips both posthog-coherence lexicon and read-trace capability probes to true.
 
 **Alternatives considered.**
 
-- Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants. Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open.
+- Inject tool-owned default vocabulary unconditionally without token budgeting or project silencing. The PostHog/coherence study documented tool-owned vocabulary consuming 1,979 of 1,999 start tokens in adopters and its own adversarial review found renderCompactWithin returning unchecked text with no project layer; project terms must silence tool defaults and injection must strictly enforce <= 2,000 tokens in all layers.
+- Commit raw per-session read traces to git or gate unreached production-file mass as a failing threshold. Raw read traces expose local session history and cause multi-megabyte repository bloat (.coherence/runs/ hit 47.5 MB), while unreached mass is an advisory signal whose remedy is adding specs/invariants rather than a failing growth threshold; raw traces must stay gitignored under .lion/cache/traces/.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: rule `eventcatalog-dogfooding-and-spec-return-invariant` holds. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
-- Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Stated, not checked by running Lion: decided `project-lexicon-and-read-trace-economy-calibration-design`: `verified-project-lexicon-and-read-trace-economy`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `project-lexicon-and-read-trace-economy-calibration-invariant` holds. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `lexicon-verified-kernel-and-budgeted-injection` is `supported`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `unreached-mass-and-read-trace-calibration` is `supported`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `lexicon-read-trace-tla-and-hook-integration` is `supported`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="eventcatalog-stage1-adoptions-design"></a>
+
+## eventcatalog-stage1-adoptions-design
+
+Now: `eventcatalog-stage1-outer-package-adoptions`.
+
+- 2026-12-05 `eventcatalog-stage1-adoptions-design`: `eventcatalog-stage1-outer-package-adoptions` over `core-engine-contract-and-ui-bloat`, `astro-mdx-jiti-bsl-runtime-adoption`: "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests." (`eventcatalog-stage1-adoptions.json`)
+
+<a id="eventcatalog-stage1-adoptions"></a>
+
+### EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-stage1-adoptions.json`.
+
+**Context.** The 100/100 verified EventCatalog v5 autonomous research study identified four Stage-1 outer-package adoptions in @lionlang/cli and @lionlang/ui (contract-spec-discovery-ingestor, semantic-arch-diff-and-blast-radius, scoped-mcp-and-ui-app-views, progressive-zoom-and-owner-swimlanes), all requiring 0 @lionlang/core LOC.
+
+**Decision.** Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests.
+
+**Consequences.** Closes all four empirical EventCatalog v5 outer-package gaps in @lionlang/cli and @lionlang/ui with zero @lionlang/core LOC added, flipping the live EventCatalog capability probes cleanly while preserving SSRF safety, schema default normalization, zero-leak MCP scoping, compact tools/call JSON, and deterministic graph projections.
+
+**Alternatives considered.**
+
+- Add contract-spec importers, schema compatibility checkers, or UI projections inside @lionlang/core. Bloats @lionlang/core unnecessarily; EventCatalog v5 research proved @lionlang/core's native schema/includes? and db/filter already satisfy all core semantics with 0 core LOC required.
+- Adopt EventCatalog's Astro/MDX CMS, jiti imperative TypeScript fitness scripts, or BSL 1.1 @eventcatalog/core runtime. Violates Lion's valid-JSON invariant, breaks sandboxed why/assuming composability, and adds BSL 1.1 commercial licensing constraints.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-stage1-adoptions-design`: `eventcatalog-stage1-outer-package-adoptions`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: rule `eventcatalog-stage1-adoptions-invariant` holds. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `contract-spec-discovery-ingestor-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `semantic-arch-diff-blast-radius-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `scoped-mcp-and-ui-app-views-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `ui-progressive-zoom-and-swimlanes-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `eventcatalog-adoptions-formal-and-tla-verified` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+
+<a id="wal-write-lock-and-worker-slot-isolation-design"></a>
+
+## wal-write-lock-and-worker-slot-isolation-design
+
+Now: `cross-process-write-lock-and-worker-slot-isolation`.
+
+- 2026-12-05 `wal-write-lock-and-worker-slot-isolation-design`: `cross-process-write-lock-and-worker-slot-isolation` over `retry-count-increase-only`: "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled" (`wal-write-lock-and-worker-slot-isolation.json`)
+
+<a id="wal-write-lock-and-worker-slot-isolation"></a>
+
+### Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation
+
+Recorded 2026-12-05 in `history/notes/wal-write-lock-and-worker-slot-isolation.json`.
+
+**Context.** Live multi-worker PostHog/coherence runs alongside multiple host ops daemons exposed two second-order concurrency failure classes: (1) SHARED_STORE_CHAINS in withSharedQueueRetry only serialized in-process, allowing concurrent OS processes to fence SQLite WAL writer epochs during openSharedQueueSession; and (2) an uncaught CAS-race re-validation throw from onBatchMerged inside runSpeculativeMergeCycle left items in [testing] and aborted sibling worker slots via Promise.all in runWorkerPool.
+
+**Decision.** We will serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled, backed by formal kernel theorems and TLA+ liveness/invariant proofs with 0 @lionlang/core LOC.
+
+**Consequences.** Eliminates cross-process SQLite WAL writer-epoch fencing storms across queue/worker/ops daemons, ensures CAS-race commit failures never strand [testing] rows or crash merge-queue, and guarantees a single slot failure never kills healthy sibling workers, with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Only increase retry attempt counts in withSharedQueueRetry without adding a cross-process write lock or isolating worker slots. Retry loops without cross-process serialization still suffer live writer-epoch fencing storms (~1000 epochs/hr) under multi-daemon load, and throwing CAS-race errors out of onBatchMerged still strands [testing] rows and aborts sibling worker slots inside Promise.all.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wal-write-lock-and-worker-slot-isolation-design`: `cross-process-write-lock-and-worker-slot-isolation`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: rule `wal-write-lock-and-worker-slot-isolation-invariant` holds. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `wal-write-lock-verified-kernel` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `queue-cli-cross-process-write-lock` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `merge-queue-non-throwing-cas-and-worker-slot-isolation` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+
+<a id="shared-agent-messaging-board-design"></a>
+
+## shared-agent-messaging-board-design
+
+Now: `shared-lion-db-agent-messaging-board`.
+
+- 2026-12-05 `shared-agent-messaging-board-design`: `shared-lion-db-agent-messaging-board` over `external-plain-text-chat-log`: "Build a shared Lion database messaging board (board/*) directly in Lion" (`shared-agent-messaging-board.json`)
+
+<a id="shared-agent-messaging-board"></a>
+
+### Add shared Lion database agent messaging board for Mission Control and Lion Agent
+
+Recorded 2026-12-05 in `history/notes/shared-agent-messaging-board.json`.
+
+**Context.** Mission Control (bun run ops), @lionlang/agent (interactive TUI, AgentHost, recursive CoW subagents, and dogfood worker runner), MCP-connected agents, and parallel autonomous worktree workers previously lacked a shared Lion-native messaging board where agents can exchange threaded messages, @mentions, handoffs, claims, decisions, contradictions, and machine-checked Lion proofs/SMT/Datalog queries over the shared SQLite WAL database.
+
+**Decision.** Build a shared Lion database messaging board (board/*) directly in Lion (ontology, formal specs, TLA+ models, pure Lion Mission Control Board tab, and verified-kernel/compiled-module specs) connecting Mission Control, @lionlang/agent, MCP, CLI, and workers.
+
+**Consequences.** All Lion agents (TUI, AgentHost + parallel subagents, autonomous workers via --runner agy|claude|cmd|lion, MCP clients, and Mission Control operators) share one durable SQLite WAL Lion LogicDatabase messaging board with deductive Datalog inbox/open-item/claim/contradiction derivation, non-forgeable host-attested proof/prove & proof/smt certificates, cross-domain work/preflight joins, a live Mission Control Board tab & logic workbench, bun run board CLI, zero @lionlang/core changes, and comprehensive formal proofs & TLA+ models.
+
+**Alternatives considered.**
+
+- Add an external plain-text JSONL chat log or ad-hoc SQLite message table outside Lion's LogicDatabase. Text logs cannot derive unread mentions, open blockers, claim supersessions, or unresolved contradictions via Datalog, cannot join across work/task and work/preflight, and cannot attach kernel-checked proof/prove, proof/smt, or TLA+ certificates.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-agent-messaging-board-design`: `shared-lion-db-agent-messaging-board`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: rule `shared-agent-messaging-board-invariant` holds. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `shared-agent-messaging-board-ready` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `ui-verify-stdlib-label-quoting` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `project-db-cross-ontology-self-contained` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+
+<a id="break-metrics-root-policy-component-cycle"></a>
+
+## break-metrics-root-policy-component-cycle
+
+Now: `stratified-metrics-root-below-policy`.
+
+- 2026-12-05 `break-metrics-root-policy-component-cycle`: `stratified-metrics-root-below-policy` over `move-policy-engine-into-policy-subdir`, `keep-metrics-cycle-baselined`: "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy" (`metrics-root-policy-acyclicity.json`)
+
+<a id="metrics-root-policy-acyclicity"></a>
+
+### Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity
+
+Recorded 2026-12-05 in `history/notes/metrics-root-policy-acyclicity.json`.
+
+**Context.** In @lionlang/metrics, 20 policy collectors under packages/metrics/src/policy/ (component metrics/policy) import shared AST, manifest, and quality utilities from packages/metrics/src/ (component metrics/(root)), while 3 reverse imports (policy.ts -> ./policy/extensions.ts, policy.ts -> ./policy/site-catalog-sync.ts, and release.ts -> ./policy/lockfile-workspace-version-sync.ts) created a 2-component intra-package cycle metrics/(root) <-> metrics/policy.
+
+**Decision.** Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy. Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts). Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/.
+
+**Consequences.** Eliminates all 3 upward runtime imports from metrics/(root) into metrics/policy (policy.ts -> policy/extensions.ts, policy.ts -> policy/site-catalog-sync.ts, release.ts -> policy/lockfile-workspace-version-sync.ts), making @lionlang/metrics intra-package components strictly acyclic (metrics/(top) -> metrics/policy -> metrics/(root)) with 0 LOC added to @lionlang/core. Backed by a kernel-proved Lion spec, a TLA+ model with injected-bug BMC counterexample + fair liveness + refinement, property-based tests, and a permanent auto-discovered policy gate (metrics-root-imports-policy). Once res-component-exposes-boundaries-and-cohesion-diagnostics lands on main, metrics/(root) and metrics/policy can be removed cleanly from comp_cycle_baseline in .lion/model.json.
+
+**Alternatives considered.**
+
+- Move packages/metrics/src/policy.ts into packages/metrics/src/policy/. Leaves metrics/(root) modules (mcp-repo.ts, quality.ts, affected-new-files.ts) importing into metrics/policy, preserving the cycle while breaking standing monolith-ratchet paths and history probes.
+- Keep metrics/(root) and metrics/policy permanently baselined in comp_cycle_baseline. Leaves a real two-component strongly connected component in @lionlang/metrics unfixed and allows further upward coupling from core metrics utilities into leaf policy collectors.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `break-metrics-root-policy-component-cycle`: `stratified-metrics-root-below-policy`. "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy"
+- Holds when Lion is run: rule `metrics-root-never-imports-metrics-policy` holds. "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy"
+- Holds when Lion is run: rule `metrics-component-acyclicity-policy-gate` holds. "Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts)"
+- Holds when Lion is run: rule `metrics-component-acyclicity-blog-published` holds. "Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/"
+
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene-design"></a>
+
+## ops-merge-rejection-ux-and-reconcile-hygiene-design
+
+Now: `verified-merge-rejection-disposition-and-reconcile-hygiene`.
+
+- 2026-12-05 `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene` over `unconditional-rejected-autoresolve-button`: "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs." (`ops-merge-rejection-ux-and-reconcile-hygiene.json`)
+
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene"></a>
+
+### Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections
+
+Recorded 2026-12-05 in `history/notes/ops-merge-rejection-ux-and-reconcile-hygiene.json`.
+
+**Context.** In live Mission Control, the Speculative Merge Queue rendered red rejected badges and active Auto-Resolve & Merge buttons on every work/merge_item with status=rejected—including deleted test fixtures, already-landed branches, and duplicate mq-* rows superseded by branch:<name> merges—with no explanation of why each item was rejected.
+
+**Decision.** Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs. Specifically: ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items. ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed. merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning.
+
+**Consequences.** Operators immediately see why a merge item was rejected, only actionable conflicted branches with unmerged commits show Auto-Resolve & Merge, historical deleted or already-landed rows show muted closed/landed badges with one-click Prune Closed, and auto-resolved merges no longer leave duplicate rejected rows or obsolete reconcile tasks behind.
+
+**Alternatives considered.**
+
+- Leave Auto-Resolve & Merge unconditionally rendered on all rejected work/merge_item rows and manually edit SQLite rows without fixing merge-queue ID splitting. Misleading red rejected badges and broken Auto-Resolve & Merge buttons would immediately reappear whenever a rejected branch is later merged via --branches (creating a duplicate branch:<name> row) or pruned, and obsolete reconcile-* tasks would keep piling up.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene`. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
+- Holds when Lion is run: `ops-kernel-merge-rejection-classifier` is `supported`. "ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items."
+- Holds when Lion is run: `ops-snapshot-and-ui-gated-autoresolve` is `supported`. "ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed."
+- Holds when Lion is run: `merge-queue-id-reuse-and-reconcile-hygiene` is `supported`. "merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery."
+- Holds when Lion is run: `ops-merge-rejection-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning."
+- Holds when Lion is run: rule `ops-merge-rejection-ux-and-reconcile-hygiene-invariant` holds. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
+
+<a id="fast-write-time-mirrors-and-git-migration-advice-design"></a>
+
+## fast-write-time-mirrors-and-git-migration-advice-design
+
+Now: `verified-fast-write-time-mirrors-and-git-migration-advice`.
+
+- 2026-12-05 `fast-write-time-mirrors-and-git-migration-advice-design`: `verified-fast-write-time-mirrors-and-git-migration-advice` over `raw-heuristic-pretool-matching`, `quadratic-reaches-blocking-hooks`: "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC" (`fast-write-time-mirrors-and-git-migration-advice.json`)
+
+<a id="fast-write-time-mirrors-and-git-migration-advice"></a>
+
+### Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice
+
+Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-advice.json`.
+
+**Context.** Lion's PostHog/coherence research audit uncovered 22 repeated cross-file hand-typed string arrays across production TypeScript files hiding under 0 AST clones, while proving that raw heuristic write-time advice suffers a 52.63%-68.42% false-positive rate and that PreToolUse hooks must stay under 10ms without loading the TypeScript compiler or spawning git. Implementing IDF-surprisal restatements, scoped git-history migration arrows, and a precomputed version-2 .lion/advice.json snapshot closes this gap cleanly outside @lionlang/core.
+
+**Decision.** We will implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC, backed by a verified-kernel Lion spec, a TLA+ behavioral model, and property-based tests.
+
+**Consequences.** Adds a verified-kernel (specs/metrics/mirrors-kernel.lion.json), a formal and TLA+ behavioral model (packages/metrics/mirrors-tla.lion.json), spec-extracted restatement, migration-arrow, snapshot, and CLI modules (specs/metrics/mirrors-{restatements,migrations,advice,entry}.lion.json), re-exports in quality-analysis, upgraded sub-10ms PreToolUse v2 advice matching in @lionlang/cli without TypeScript imports, and a precomputed .lion/advice.json snapshot with 0 @lionlang/core LOC, flipping all three posthog-coherence fast-write-time-mirrors capability probes to true.
+
+**Alternatives considered.**
+
+- Run raw heuristic literal matching or invoke the TypeScript compiler inside PreToolUse hooks. The PostHog/coherence study proved raw heuristics suffer a 52.63% to 68.42% false-positive rate (6-9 of 19 real due to Tailwind classes and story fixtures) and loading TypeScript/tree-sitter at PreToolUse blows the <10ms edit-time latency budget; PreToolUse must query a precomputed version-2 .lion/advice.json snapshot restricted strictly to four verified restatement classes plus scoped git-mined migration arrows.
+- Store quadratic transitive reaches closure in .lion/advice.json or make write-time advice blocking. Quadratic transitive closure bloats snapshot size and cold load time on deep import chains, while blocking on stale snapshots lags uncommitted edits; storing direct importsOf edges tagged with HEAD and keeping PreToolUse advice strictly advisory (exit 0, once per family/session, silent when cold) keeps lookup linear and non-disruptive.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `fast-write-time-mirrors-and-git-migration-advice-design`: `verified-fast-write-time-mirrors-and-git-migration-advice`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `fast-write-time-mirrors-and-git-migration-advice-invariant` holds. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `mirrors-verified-kernel-and-tla` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="stale-comp-cycle-baseline-shrink-design"></a>
+
+## stale-comp-cycle-baseline-shrink-design
+
+Now: `policy-enforced-stale-cycle-baseline-shrink`.
+
+- 2026-12-05 `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink` over `manual-cycle-baseline-pruning`: "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs" (`stale-comp-cycle-baseline-shrink.json`)
+
+<a id="stale-comp-cycle-baseline-shrink"></a>
+
+### Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy
+
+Recorded 2026-12-05 in `history/notes/stale-comp-cycle-baseline-shrink.json`.
+
+**Context.** When metrics/(root) <-> metrics/policy was broken, its entries remained in .lion/model.json comp_cycle_baseline until a separate manual follow-up task removed them. Without an invariant flagging stale comp_cycle_baseline entries, broken cycles do not automatically lock in the shrink.
+
+**Decision.** We will enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs so broken component cycles immediately require tightening the shrink-only baseline.
+
+**Consequences.** Adds 0 @lionlang/core LOC, 1 new kernel-verified theorem (7/7 total in component-boundaries-kernel), 2 new TLA+ checks (stale_cycle_baseline_tightening_invariant + stale_baseline_injected_bug_bmc) in component-boundaries-tla.lion.json, Datalog stale_comp_cycle_baseline in .lion/model.json, and component-stale-cycle-baseline enforcement in bun run policy; also fixes cap-poco-loopback-http-guard probe path drift to check ops-ui.ts alongside ops-server.ts.
+
+**Alternatives considered.**
+
+- Rely on manual follow-up tasks to prune comp_cycle_baseline after a component cycle is broken. Leaves stale comp_cycle_baseline entries in .lion/model.json indefinitely, silently allowing a broken intra-package component cycle to be re-introduced without tripping bun run policy.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: rule `stale-comp-cycle-baseline-shrink-invariant` holds. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+- Holds when Lion is run: `stale-comp-cycle-baseline-shrink-ready` is `supported`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+
+<a id="merge-queue-cas-conflict-resolve-design"></a>
+
+## merge-queue-cas-conflict-resolve-design
+
+Now: `cas-conflict-resolve-and-orphan-branch-pruning`.
+
+- 2026-12-05 `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning` over `single-resolve-no-cas-budget`, `unbounded-cas-conflict-retries`: "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post." (`merge-queue-cas-conflict-resolve.json`)
+
+<a id="merge-queue-cas-conflict-resolve"></a>
+
+### CAS-race bounded conflict resolution and safe orphan worker-branch pruning
+
+Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
+
+**Context.** Live autonomous fleet dogfooding exposed two remaining high-concurrency landing stalls: (1) branches that used 1 initial conflict resolution exhausted the default maxConflictResolves=1 budget when main advanced mid-validation, failing with CAS-race re-validation git-merge-conflict while advanceTargetRefCas also sat outside the CAS retry loop; and (2) recoverStaleMergeQueueItems did not seed mergedSlugs from work/task done statuses or prune merged/superseded worker/* git branches, leaving stale reconcile tasks and 10+ dead worker branches behind.
+
+**Decision.** Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post.
+
+**Consequences.** Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Leave default maxConflictResolves at 1 and leave advanceTargetRefCas outside the CAS retry loop without orphan branch pruning. Branches that resolved one initial conflict immediately fail CAS-race re-validation under concurrent main updates, and completed/superseded worker/* branches and reconcile tasks pile up indefinitely.
+- Allow unbounded CAS-race conflict resolution retries per branch. Unbounded retries can livelock the merge queue on hot files; the shared kernel bound (<= 2 total conflict resolutions, <= 3 CAS retries) guarantees finite termination and fail-closed rejection.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post."
+- Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
 
 <a id="teamwork-followups-and-guards-design"></a>
 
@@ -15032,3 +15434,35 @@ Recorded 2026-12-05 in `history/notes/teamwork-followups-and-guards.json`.
 - Holds when Lion is run: `ops-child-approval-bubbling-live` is `supported`. "surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs"
 - Holds when Lion is run: `capability-atlas-cli-subcommands-synced` is `supported`. "parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0"
 - Holds when Lion is run: `policy-turbo-and-wal-guards-enforced` is `supported`. "enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants"
+
+<a id="eventcatalog-research-dogfooding-design"></a>
+
+## eventcatalog-research-dogfooding-design
+
+Now: `eventcatalog-verified-research-and-dogfood-hardening`.
+
+- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+
+<a id="eventcatalog-research-dogfooding"></a>
+
+### EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
+
+**Context.** Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.
+
+**Decision.** Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.
+
+**Consequences.** Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.
+
+**Alternatives considered.**
+
+- Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants. Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: rule `eventcatalog-dogfooding-and-spec-return-invariant` holds. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."

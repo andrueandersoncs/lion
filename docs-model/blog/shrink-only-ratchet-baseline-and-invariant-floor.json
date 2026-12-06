@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "shrink-only-ratchet-baseline-and-invariant-floor",
+      "2026-12-05",
+      "SHA-256 Shrink-Only Ratchet Baselines & Invariant-Floor Anti-Demotion in Lion",
+      "Append-only SHA-256 shrink-only baselines intersected oldest-first plus an anti-demotion invariant floor locking all 62 mutable policy ceilings and 98 verified policy rules — backed by an 8-theorem Lion kernel, a 9-check TLA+ behavioral model, automatic target-preserving rename recognition, and one-command history/notes/ retirement with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["policy", "formal-verification", "tla+", "ratchets", "architecture"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Our `PostHog/coherence` research audit uncovered two complementary gaps. Inside Lion itself, `62` hardcoded mutable policy ceilings and floors across `4` policy modules (`quality-ratchet.ts`, `outer-host-boundary.json`, `policy-modularity.ts`, `tooling-file-size-ceiling.ts`) could be widened in place — and verified rules inside `policy/invariants/*.json` could be silently deleted — without leaving an auditable decision trail. Meanwhile, auditing Coherence's own `readBoundaryBaseline` and `retract` code exposed two structural bypasses: checking only cardinality (`count > lastCount`) on an overwritten baseline file allows key-swaps (refuted by Lion's solver with counterexample `{?retained: 0, ?removed: 1, ?added: 1}`), and retracting a baseline decision erases the ratchet history (caught by a 3-state `proof/bmc` trace).",
+              "We closed the entire failure class permanently inside `@lionlang/metrics` and `policy/` (`0` `@lionlang/core` LOC): an 8-theorem `verified-kernel` (`specs/metrics/ratchet-floor-kernel.lion.json`), a 9-check Lion formal & TLA+ model (`packages/metrics/ratchet-floor-tla.lion.json`), a spec-extracted SHA-256 ledger engine (`specs/metrics/ratchet-baseline-engine.lion.json`), compact append-only ledgers (`policy/ratchet-baseline.json` and `policy/invariant-floor.json`), Datalog enforcement inside `quality-ratchet`, and one-command snapshot & retirement flags in `bun run policy`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Verified kernel, TLA+ model, engine, ledgers, and CLI live in @lionlang/metrics",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "specs/metrics/ratchet-floor-kernel.lion.json (proof/valid? = true)",
+                "value": "8/8 proved"
+              },
+              {
+                "label": "TLA+ & Formal Checks",
+                "note": "refutation, prove, smt, bounds, 2x invariant, neg-BMC, WF liveness + lasso, refines",
+                "value": "9/9 valid"
+              },
+              {
+                "label": "Guarded Surface",
+                "note": "All 4 policy modules + policy/invariants/*.json",
+                "value": "62 ceilings / 98 rules"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. True Set-Inclusion Baselines vs Cardinality Key-Swaps"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "A shrink-only baseline that only checks `count <= lastCount` on an overwritten file can be defeated by deleting one legacy debt item and introducing a brand-new debt item of equal or smaller count (`{retained: 0, removed: 1, added: 1}`). `policy/ratchet-baseline.json` stores immutable append-only key-set snapshots, each authenticated with a canonical 64-hex SHA-256 digest over `{ scope, keys }`, and `verifyShrinkOnlyBaselineLedger` intersects snapshots oldest-first ($B_{\\text{eff}} = \\bigcap_i B_i$).",
+              "Every transition passes through the verified kernel `classifyBaselineTransition`: tampered hashes fail closed as `shrink-only-baseline-hash-mismatch`, any key-swap or new key outside the oldest-first intersection fails closed as `shrink-only-baseline-widened`, and any `retraction` entry is rejected (`shrink-only-baseline-retraction-blocked`) unless backed by a verified `history/notes/<slug>.json` override explicitly citing the retracted entry ID and every widened key."
+            ]
+          },
+          {
+            "code": "# Run full Lion repository policy including SHA-256 shrink-only baseline & invariant floor\nbun run policy\n\n# Append strictly tighter SHA-256 snapshots (refuses to write on any widening)\nbun run policy --ratchet-snapshot\n\n# Explicitly retire or adjust a ceiling/rule with a cited history/notes/ decision\nbun run policy --retire-floor ceiling:quality-ratchet:DUPLICATE_SPEC_EXPORT_CEILING \\\n  --reason \"Documented architectural pivot\"\n\n# Evaluate the 9-check formal & TLA+ ratchet/floor behavioral model\nbun packages/cli/dist/bin.mjs packages/metrics/ratchet-floor-tla.lion.json",
+            "kind": "code",
+            "label": "Operating the SHA-256 shrink-only baseline, invariant floor, and TLA+ model",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Invariant-Floor Anti-Demotion with Zero Rename Friction"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`policy/invariant-floor.json` locks an append-only SHA-256 chain covering all `62` mutable ceilings/floors across `quality-ratchet.ts` (`6`), `outer-host-boundary.json` (`44` across `11` packages), `policy-modularity.ts` (`2`), and `tooling-file-size-ceiling.ts` (`10`) plus all `98` verified `policy_violation` rules across `policy/invariants/*.json` (including the anti-demotion rules themselves).",
+              "To eliminate refactor friction without weakening guarantees, `canAutoRecognizeRename` automatically accepts a renamed policy rule or ceiling constant when it preserves the exact non-empty `enforces` target (body predicate signature or relation target) without weakening its numeric threshold, and `isEffectiveCeilingTightenedOnRetirement` automatically recognizes retiring a grandfathered `>1,000`-line legacy tooling file back to `DEFAULT_TOOLING_FILE_LINE_CEILING = 1000` as strict tightening."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Deleting ledgers fails closed**: Removing `policy/ratchet-baseline.json` or `policy/invariant-floor.json` while `policy/invariants/quality-ratchet.json` exists immediately triggers a hash-mismatch policy failure.",
+              "**Append-only ledgers stay compact**: `policy/ratchet-baseline.json` is ~1.1 KB and `policy/invariant-floor.json` stores only compact sorted ceiling/rule metadata (never per-edit run transcripts or LSP reference shards).",
+              "**Zero `@lionlang/core` complexity growth**: All logic is spec-extracted inside `@lionlang/metrics` (`packages/metrics/src/ratchet-floor-kernel.ts`, `ratchet-baseline-engine.ts`, `ratchet-retire-cli.ts`), preserving `assuming`, `why`, `proof/valid?`, `db/*`, `excise`, `LsmSpine`, `Prolly`, and `CALM` untouched.",
+              "**Live research roadmap impact**: Both offline `posthog-coherence` ratchet/floor capability probes (`cap-poco-shrink-only-baseline` and `cap-poco-invariant-floor-guard`) now pass."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

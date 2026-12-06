@@ -1,0 +1,469 @@
+{
+  "module": "cli-contract-ingest",
+  "target": "packages/cli/src/contract-ingest.ts",
+  "tier": "compiled-module",
+  "description": "Declarative outer-package contract-specification ingestor for AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, and JSON Schema emitting Lion Datalog relations, executable Lion schemas, SSRF-safe $ref findings, and presence=inferred broker links.",
+  "imports": [
+    { "from": "node:crypto", "names": ["createHash"] },
+    { "from": "node:fs", "names": ["readFileSync"] },
+    { "from": "@lionlang/core/logic/terms", "names": ["isPlainObject"] },
+    {
+      "from": "./contract-ingest-kernel.ts",
+      "fromSpec": "specs/cli/contract-ingest-kernel.lion.json",
+      "names": ["classifyContractEdgePresence", "classifyRefDiagnostic", "detectContractSpecKind", "isSafeLocalRefPath", "shouldEmitRefFinding"],
+      "typeNames": ["ContractEdgePresence", "ContractSpecKind", "RefDiagnosticKind"]
+    }
+  ],
+  "interfaces": {
+    "ContractIngestFinding": "{\n  readonly detail: string;\n  readonly kind: \"external_ref_blocked\" | \"unresolved_local_ref\" | \"vendor_extension_preserved\" | \"unsupported_spec\";\n  readonly path: string;\n  readonly sourceUri: string;\n}",
+    "ContractServiceRecord": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly kind: ContractSpecKind;\n  readonly owner: string;\n  readonly version: string;\n}",
+    "ContractMessageRecord": "{\n  readonly channel: string;\n  readonly id: string;\n  readonly lionSchema: unknown;\n  readonly rawSchema: Record<string, unknown> | undefined;\n  readonly serviceId: string;\n}",
+    "ContractEdgeRecord": "{\n  readonly channel: string;\n  readonly from: string;\n  readonly messageId: string;\n  readonly presence: ContractEdgePresence;\n  readonly role: \"send\" | \"receive\" | \"http_operation\";\n  readonly to: string;\n}",
+    "ContractIngestReport": "{\n  readonly edges: readonly ContractEdgeRecord[];\n  readonly findings: readonly ContractIngestFinding[];\n  readonly kind: ContractSpecKind;\n  readonly lionProgram: readonly unknown[];\n  readonly messages: readonly ContractMessageRecord[];\n  readonly schemas: Readonly<Record<string, unknown>>;\n  readonly services: readonly ContractServiceRecord[];\n  readonly sha256: string;\n  readonly sourceUri: string;\n}"
+  },
+  "functions": [
+    {
+      "name": "convertJsonSchemaToLionSchema",
+      "export": true,
+      "doc": "Converts a JSON Schema object into an executable Lion schema AST form (value/string?, value/number?, value/integer?, value/boolean?, schema/optional, schema/arrayOf, schema/oneOf, record shapes).",
+      "params": [["raw", "unknown"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["isPlainObject", "raw"]], ["return", ["quote", "value/any?"]]],
+        ["define", "rec", ["as", "raw", "Record<string, unknown>"]],
+        ["define", "enumVals", ["index", "rec", ["quote", "enum"]]],
+        [
+          "if",
+          ["and", [".call", ["global", "Array"], "isArray", "enumVals"], ["number/greaterThan", [".", "enumVals", "length"], 0]],
+          ["return", ["array/concat", ["array/make", ["quote", "schema/oneOf"]], [".call", "enumVals", "map", ["lambda", [["v", "unknown"]], ["cond", [["=", ["typeof", "v"], ["quote", "string"]], ["array/make", ["quote", "quote"], "v"]], ["else", "v"]]]]]]
+        ],
+        ["define", "t", ["index", "rec", ["quote", "type"]]],
+        ["if", ["=", "t", ["quote", "string"]], ["return", ["quote", "value/string?"]]],
+        ["if", ["=", "t", ["quote", "integer"]], ["return", ["quote", "value/integer?"]]],
+        ["if", ["=", "t", ["quote", "number"]], ["return", ["quote", "value/number?"]]],
+        ["if", ["=", "t", ["quote", "boolean"]], ["return", ["quote", "value/boolean?"]]],
+        [
+          "if",
+          ["=", "t", ["quote", "array"]],
+          ["return", ["array/make", ["quote", "schema/arrayOf"], ["convertJsonSchemaToLionSchema", ["index", "rec", ["quote", "items"]]]]]
+        ],
+        ["define", "props", ["index", "rec", ["quote", "properties"]]],
+        [
+          "if",
+          ["or", ["=", "t", ["quote", "object"]], ["isPlainObject", "props"]],
+          [
+            "block",
+            ["define", "reqArr", ["index", "rec", ["quote", "required"]]],
+            ["define", "reqSet", ["new", "Set<string>"]],
+            ["if", [".call", ["global", "Array"], "isArray", "reqArr"], ["for-of", "rq", "reqArr", [".call", "reqSet", "add", ["ts/call", ["global", "String"], "rq"]]]],
+            ["define", "shape", ["as", {}, "Record<string, unknown>"]],
+            [
+              "if",
+              ["isPlainObject", "props"],
+              [
+                "for-of",
+                "entry",
+                [".call", ["global", "Object"], "entries", ["as", "props", "Record<string, unknown>"]],
+                [
+                  "block",
+                  ["define", "k", ["index", "entry", 0]],
+                  ["define", "v", ["index", "entry", 1]],
+                  ["define", "sub", ["convertJsonSchemaToLionSchema", "v"]],
+                  ["set!", ["index", "shape", "k"], ["cond", [[".call", "reqSet", "has", "k"], "sub"], ["else", ["array/make", ["quote", "schema/optional"], "sub"]]]]
+                ]
+              ]
+            ],
+            ["return", "shape"]
+          ]
+        ],
+        ["return", ["quote", "value/any?"]]
+      ]
+    },
+    {
+      "name": "convertAvroToLionSchema",
+      "export": true,
+      "doc": "Converts an Apache Avro 1.12 record, enum, array, union, or primitive schema into an executable Lion schema AST form (marking nullable unions as schema/optional).",
+      "params": [["raw", "unknown"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "raw", ["quote", "string"]], ["return", ["quote", "value/string?"]]],
+        ["if", ["or", ["=", "raw", ["quote", "int"]], ["=", "raw", ["quote", "long"]]], ["return", ["quote", "value/integer?"]]],
+        ["if", ["or", ["=", "raw", ["quote", "float"]], ["=", "raw", ["quote", "double"]]], ["return", ["quote", "value/number?"]]],
+        ["if", ["=", "raw", ["quote", "boolean"]], ["return", ["quote", "value/boolean?"]]],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "raw"],
+          [
+            "block",
+            ["define", "arr", ["as", "raw", "unknown[]"]],
+            ["define", "hasNull", [".call", "arr", "includes", ["quote", "null"]]],
+            ["define", "nonNull", [".call", "arr", "filter", ["lambda", [["x", "unknown"]], ["!=", "x", ["quote", "null"]]]]],
+            ["define", "inner", ["cond", [["=", [".", "nonNull", "length"], 1], ["convertAvroToLionSchema", ["index", "nonNull", 0]]], ["else", ["quote", "value/any?"]]]],
+            ["return", ["cond", ["hasNull", ["array/make", ["quote", "schema/optional"], "inner"]], ["else", "inner"]]]
+          ]
+        ],
+        ["if", ["not", ["isPlainObject", "raw"]], ["return", ["quote", "value/any?"]]],
+        ["define", "rec", ["as", "raw", "Record<string, unknown>"]],
+        ["define", "t", ["index", "rec", ["quote", "type"]]],
+        [
+          "if",
+          ["=", "t", ["quote", "enum"]],
+          [
+            "block",
+            ["define", "syms", ["index", "rec", ["quote", "symbols"]]],
+            ["if", [".call", ["global", "Array"], "isArray", "syms"], ["return", ["array/concat", ["array/make", ["quote", "schema/oneOf"]], [".call", "syms", "map", ["lambda", [["s", "unknown"]], ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], "s"]]]]]]]
+          ]
+        ],
+        ["if", ["=", "t", ["quote", "array"]], ["return", ["array/make", ["quote", "schema/arrayOf"], ["convertAvroToLionSchema", ["index", "rec", ["quote", "items"]]]]]],
+        [
+          "if",
+          ["=", "t", ["quote", "record"]],
+          [
+            "block",
+            ["define", "fields", ["index", "rec", ["quote", "fields"]]],
+            ["define", "shape", ["as", {}, "Record<string, unknown>"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", "fields"],
+              [
+                "for-of",
+                "f",
+                "fields",
+                [
+                  "if",
+                  ["isPlainObject", "f"],
+                  [
+                    "block",
+                    ["define", "fRec", ["as", "f", "Record<string, unknown>"]],
+                    ["define", "fName", ["ts/call", ["global", "String"], ["??", ["index", "fRec", ["quote", "name"]], ["quote", ""]]]],
+                    ["if", ["number/greaterThan", [".", "fName", "length"], 0], ["set!", ["index", "shape", "fName"], ["convertAvroToLionSchema", ["index", "fRec", ["quote", "type"]]]]]
+                  ]
+                ]
+              ]
+            ],
+            ["return", "shape"]
+          ]
+        ],
+        ["return", ["convertAvroToLionSchema", "t"]]
+      ]
+    },
+    {
+      "name": "collectContractFindings",
+      "export": true,
+      "doc": "Scans a contract specification for $ref paths (enforcing SSRF-safe local path guards) and vendor x-* extensions, recording queryable ingest_finding rows without aborting.",
+      "params": [
+        ["doc", "unknown"],
+        ["sourceUri", "string"]
+      ],
+      "returns": "readonly ContractIngestFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "findings", ["as", ["array/make"], "ContractIngestFinding[]"]],
+        ["define", "stack", ["as", ["array/make", { "node": "doc", "path": ["quote", "$"] }], "{ readonly node: unknown; readonly path: string }[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "cur", [".call", "stack", "pop"]],
+            ["if", ["=", "cur", ["undefined"]], ["continue"]],
+            ["define", "node", [".", "cur", "node"]],
+            ["define", "p", [".", "cur", "path"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", "node"],
+              [
+                "block",
+                ["let", "idx", 0, "number"],
+                ["for-of", "item", "node", ["block", [".call", "stack", "push", { "node": "item", "path": ["template", "p", ["quote", "["], "idx", ["quote", "]"]] }], ["set!", "idx", ["number/add", "idx", 1]]]]
+              ],
+              [
+                "if",
+                ["isPlainObject", "node"],
+                [
+                  "for-of",
+                  "entry",
+                  [".call", ["global", "Object"], "entries", ["as", "node", "Record<string, unknown>"]],
+                  [
+                    "block",
+                    ["define", "k", ["index", "entry", 0]],
+                    ["define", "v", ["index", "entry", 1]],
+                    ["define", "childPath", ["template", "p", ["quote", "."], "k"]],
+                    [
+                      "if",
+                      ["and", ["=", "k", ["quote", "$ref"]], ["=", ["typeof", "v"], ["quote", "string"]]],
+                      [
+                        "block",
+                        ["define", "diag", ["classifyRefDiagnostic", "v"]],
+                        [
+                          "if",
+                          ["shouldEmitRefFinding", "diag"],
+                          [
+                            ".call",
+                            "findings",
+                            "push",
+                            {
+                              "detail": ["template", ["quote", "Unresolved $ref ("], "diag", ["quote", "): "], "v"],
+                              "kind": ["cond", [["=", "diag", ["quote", "local_file"]], ["quote", "unresolved_local_ref"]], ["else", ["quote", "external_ref_blocked"]]],
+                              "path": "childPath",
+                              "sourceUri": "sourceUri"
+                            }
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [".call", "k", "startsWith", ["quote", "x-"]],
+                      [".call", "findings", "push", { "detail": ["template", ["quote", "Preserved vendor extension "], "k"], "kind": ["quote", "vendor_extension_preserved"], "path": "childPath", "sourceUri": "sourceUri" }]
+                    ],
+                    [".call", "stack", "push", { "node": "v", "path": "childPath" }]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "findings"]
+      ]
+    },
+    {
+      "name": "ingestContractSpecDocument",
+      "export": true,
+      "doc": "Declaratively ingests an AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema document into Lion Datalog relations, executable Lion schemas, SHA-256 provenance, SSRF-safe $ref findings, and presence=inferred broker links.",
+      "params": [
+        ["doc", "unknown"],
+        ["sourceUri", "string = \"inline://contract.json\""]
+      ],
+      "returns": "ContractIngestReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "canonical", [".call", ["global", "JSON"], "stringify", "doc"]],
+        ["define", "digest", [".call", [".call", ["createHash", ["quote", "sha256"]], "update", ["??", "canonical", ["quote", "null"]]], "digest", ["quote", "hex"]]],
+        ["define", "rec", ["cond", [["isPlainObject", "doc"], ["as", "doc", "Record<string, unknown>"]], ["else", ["as", {}, "Record<string, unknown>"]]]],
+        ["define", "hasAsyncapi", ["=", ["typeof", ["index", "rec", ["quote", "asyncapi"]]], ["quote", "string"]]],
+        ["define", "hasOpenapi", ["=", ["typeof", ["index", "rec", ["quote", "openapi"]]], ["quote", "string"]]],
+        ["define", "hasAvroRecord", ["and", ["=", ["index", "rec", ["quote", "type"]], ["quote", "record"]], [".call", ["global", "Array"], "isArray", ["index", "rec", ["quote", "fields"]]]]],
+        ["define", "hasJsonSchema", ["or", ["=", ["typeof", ["index", "rec", ["quote", "$schema"]]], ["quote", "string"]], ["isPlainObject", ["index", "rec", ["quote", "properties"]]]]],
+        ["define", "kind", ["detectContractSpecKind", "hasAsyncapi", "hasOpenapi", "hasAvroRecord", "hasJsonSchema"]],
+        ["define", "findings", [".call", ["collectContractFindings", "doc", "sourceUri"], "slice"]],
+        ["define", "services", ["as", ["array/make"], "ContractServiceRecord[]"]],
+        ["define", "messages", ["as", ["array/make"], "ContractMessageRecord[]"]],
+        ["define", "edges", ["as", ["array/make"], "ContractEdgeRecord[]"]],
+        ["define", "schemas", ["as", {}, "Record<string, unknown>"]],
+        ["define", "infoRec", ["cond", [["isPlainObject", ["index", "rec", ["quote", "info"]]], ["as", ["index", "rec", ["quote", "info"]], "Record<string, unknown>"]], ["else", ["as", {}, "Record<string, unknown>"]]]],
+        ["define", "svcId", ["ts/call", ["global", "String"], ["??", ["index", "infoRec", ["quote", "title"]], ["index", "rec", ["quote", "name"]], ["index", "rec", ["quote", "title"]], "sourceUri"]]],
+        ["define", "svcVer", ["ts/call", ["global", "String"], ["??", ["index", "infoRec", ["quote", "version"]], ["quote", "1.0.0"]]]],
+        ["define", "svcDomain", ["ts/call", ["global", "String"], ["??", ["index", "infoRec", ["quote", "x-domain"]], ["index", "rec", ["quote", "namespace"]], ["quote", "default"]]]],
+        ["define", "svcOwner", ["ts/call", ["global", "String"], ["??", ["index", "infoRec", ["quote", "x-owner"]], ["quote", "unassigned"]]]],
+        ["if", ["!=", "kind", ["quote", "unknown"]], [".call", "services", "push", { "domain": "svcDomain", "id": "svcId", "kind": "kind", "owner": "svcOwner", "version": "svcVer" }]],
+        [
+          "if",
+          ["=", "kind", ["quote", "unknown"]],
+          [".call", "findings", "push", { "detail": ["quote", "Document does not match AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, or JSON Schema"], "kind": ["quote", "unsupported_spec"], "path": ["quote", "$"], "sourceUri": "sourceUri" }]
+        ],
+        [
+          "if",
+          ["=", "kind", ["quote", "asyncapi"]],
+          [
+            "block",
+            ["define", "channelsObj", ["index", "rec", ["quote", "channels"]]],
+            [
+              "if",
+              ["isPlainObject", "channelsObj"],
+              [
+                "for-of",
+                "chEntry",
+                [".call", ["global", "Object"], "entries", ["as", "channelsObj", "Record<string, unknown>"]],
+                [
+                  "block",
+                  ["define", "chName", ["index", "chEntry", 0]],
+                  ["define", "chVal", ["index", "chEntry", 1]],
+                  [
+                    "if",
+                    ["isPlainObject", "chVal"],
+                    [
+                      "block",
+                      ["define", "chRec", ["as", "chVal", "Record<string, unknown>"]],
+                      ["define", "msgsObj", ["index", "chRec", ["quote", "messages"]]],
+                      [
+                        "if",
+                        ["isPlainObject", "msgsObj"],
+                        [
+                          "for-of",
+                          "mEntry",
+                          [".call", ["global", "Object"], "entries", ["as", "msgsObj", "Record<string, unknown>"]],
+                          [
+                            "block",
+                            ["define", "mName", ["index", "mEntry", 0]],
+                            ["define", "mVal", ["index", "mEntry", 1]],
+                            ["define", "payload", ["cond", [["isPlainObject", "mVal"], ["index", ["as", "mVal", "Record<string, unknown>"], ["quote", "payload"]]], ["else", ["undefined"]]]],
+                            ["define", "lionSch", ["convertJsonSchemaToLionSchema", "payload"]],
+                            ["set!", ["index", "schemas", "mName"], "lionSch"],
+                            [".call", "messages", "push", { "channel": "chName", "id": "mName", "lionSchema": "lionSch", "rawSchema": ["cond", [["isPlainObject", "payload"], ["as", "payload", "Record<string, unknown>"]], ["else", ["undefined"]]], "serviceId": "svcId" }]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "opsObj", ["index", "rec", ["quote", "operations"]]],
+            [
+              "if",
+              ["isPlainObject", "opsObj"],
+              [
+                "for-of",
+                "opEntry",
+                [".call", ["global", "Object"], "entries", ["as", "opsObj", "Record<string, unknown>"]],
+                [
+                  "block",
+                  ["define", "opName", ["index", "opEntry", 0]],
+                  ["define", "opVal", ["index", "opEntry", 1]],
+                  [
+                    "if",
+                    ["isPlainObject", "opVal"],
+                    [
+                      "block",
+                      ["define", "opRec", ["as", "opVal", "Record<string, unknown>"]],
+                      ["define", "act", ["ts/call", ["global", "String"], ["??", ["index", "opRec", ["quote", "action"]], ["quote", "send"]]]],
+                      ["define", "chRefObj", ["index", "opRec", ["quote", "channel"]]],
+                      ["define", "chRef", ["cond", [["and", ["isPlainObject", "chRefObj"], ["=", ["typeof", ["index", ["as", "chRefObj", "Record<string, unknown>"], ["quote", "$ref"]]], ["quote", "string"]]], [".call", ["ts/call", ["global", "String"], ["index", ["as", "chRefObj", "Record<string, unknown>"], ["quote", "$ref"]]], "replace", ["quote", "#/channels/"], ["quote", ""]]], ["else", "opName"]]],
+                      ["define", "role", ["cond", [["=", "act", ["quote", "receive"]], ["quote", "receive"]], ["else", ["quote", "send"]]]],
+                      [".call", "edges", "push", { "channel": "chRef", "from": ["cond", [["=", "role", ["quote", "send"]], "svcId"], ["else", "chRef"]], "messageId": "opName", "presence": ["classifyContractEdgePresence", false], "role": "role", "to": ["cond", [["=", "role", ["quote", "send"]], "chRef"], ["else", "svcId"]] }]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "kind", ["quote", "openapi"]],
+          [
+            "block",
+            ["define", "comps", ["index", "rec", ["quote", "components"]]],
+            [
+              "if",
+              ["and", ["isPlainObject", "comps"], ["isPlainObject", ["index", ["as", "comps", "Record<string, unknown>"], ["quote", "schemas"]]]],
+              [
+                "for-of",
+                "sEntry",
+                [".call", ["global", "Object"], "entries", ["as", ["index", ["as", "comps", "Record<string, unknown>"], ["quote", "schemas"]], "Record<string, unknown>"]],
+                [
+                  "block",
+                  ["define", "sName", ["index", "sEntry", 0]],
+                  ["define", "sVal", ["index", "sEntry", 1]],
+                  ["define", "lionSch", ["convertJsonSchemaToLionSchema", "sVal"]],
+                  ["set!", ["index", "schemas", "sName"], "lionSch"],
+                  [".call", "messages", "push", { "channel": ["quote", "http"], "id": "sName", "lionSchema": "lionSch", "rawSchema": ["cond", [["isPlainObject", "sVal"], ["as", "sVal", "Record<string, unknown>"]], ["else", ["undefined"]]], "serviceId": "svcId" }]
+                ]
+              ]
+            ],
+            ["define", "pathsObj", ["index", "rec", ["quote", "paths"]]],
+            [
+              "if",
+              ["isPlainObject", "pathsObj"],
+              [
+                "for-of",
+                "pEntry",
+                [".call", ["global", "Object"], "entries", ["as", "pathsObj", "Record<string, unknown>"]],
+                [
+                  "block",
+                  ["define", "route", ["index", "pEntry", 0]],
+                  ["define", "pVal", ["index", "pEntry", 1]],
+                  [
+                    "if",
+                    ["isPlainObject", "pVal"],
+                    [
+                      "for-of",
+                      "mEntry",
+                      [".call", ["global", "Object"], "entries", ["as", "pVal", "Record<string, unknown>"]],
+                      [
+                        "block",
+                        ["define", "meth", ["index", "mEntry", 0]],
+                        ["if", ["and", ["!=", "meth", ["quote", "parameters"]], ["not", [".call", "meth", "startsWith", ["quote", "x-"]]]], [".call", "edges", "push", { "channel": "route", "from": "svcId", "messageId": ["template", [".call", "meth", "toUpperCase"], ["quote", " "], "route"], "presence": ["classifyContractEdgePresence", false], "role": ["quote", "http_operation"], "to": "route" }]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "kind", ["quote", "avro"]],
+          [
+            "block",
+            ["define", "lionSch", ["convertAvroToLionSchema", "rec"]],
+            ["set!", ["index", "schemas", "svcId"], "lionSch"],
+            [".call", "messages", "push", { "channel": "svcDomain", "id": "svcId", "lionSchema": "lionSch", "rawSchema": "rec", "serviceId": "svcId" }]
+          ]
+        ],
+        [
+          "if",
+          ["=", "kind", ["quote", "json-schema"]],
+          [
+            "block",
+            ["define", "lionSch", ["convertJsonSchemaToLionSchema", "rec"]],
+            ["set!", ["index", "schemas", "svcId"], "lionSch"],
+            [".call", "messages", "push", { "channel": "svcDomain", "id": "svcId", "lionSchema": "lionSch", "rawSchema": "rec", "serviceId": "svcId" }]
+          ]
+        ],
+        [
+          "define",
+          "program",
+          [
+            "as",
+            [
+              "array/make",
+              ["quote", "begin"],
+              ["array/make", ["quote", "relation"], ["quote", "contract_source"], ["array/make", ["quote", "uri"], ["quote", "kind"], ["quote", "sha256"]]],
+              ["array/make", ["quote", "relation"], ["quote", "contract_service"], ["array/make", ["quote", "id"], ["quote", "domain"], ["quote", "owner"], ["quote", "version"], ["quote", "kind"]]],
+              ["array/make", ["quote", "relation"], ["quote", "contract_message"], ["array/make", ["quote", "id"], ["quote", "service"], ["quote", "channel"]]],
+              ["array/make", ["quote", "relation"], ["quote", "contract_edge"], ["array/make", ["quote", "from"], ["quote", "to"], ["quote", "role"], ["quote", "channel"], ["quote", "presence"]]],
+              ["array/make", ["quote", "relation"], ["quote", "ingest_finding"], ["array/make", ["quote", "source"], ["quote", "kind"], ["quote", "path"], ["quote", "detail"]]],
+              ["array/make", ["quote", "fact"], ["array/make", ["quote", "contract_source"], "sourceUri", "kind", "digest"]]
+            ],
+            "unknown[]"
+          ]
+        ],
+        ["for-of", "s", "services", [".call", "program", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "contract_service"], [".", "s", "id"], [".", "s", "domain"], [".", "s", "owner"], [".", "s", "version"], [".", "s", "kind"]]]]],
+        ["for-of", "m", "messages", [".call", "program", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "contract_message"], [".", "m", "id"], [".", "m", "serviceId"], [".", "m", "channel"]]]]],
+        ["for-of", "e", "edges", [".call", "program", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "contract_edge"], [".", "e", "from"], [".", "e", "to"], [".", "e", "role"], [".", "e", "channel"], [".", "e", "presence"]]]]],
+        ["for-of", "f", "findings", [".call", "program", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "ingest_finding"], [".", "f", "sourceUri"], [".", "f", "kind"], [".", "f", "path"], [".", "f", "detail"]]]]],
+        [
+          "for-of",
+          "schEntry",
+          [".call", ["global", "Object"], "entries", "schemas"],
+          [".call", "program", "push", ["array/make", ["quote", "schema"], ["template", ["quote", "Contract_"], [".call", ["index", "schEntry", 0], "replaceAll", ["new", "RegExp", ["quote", "[^A-Za-z0-9_]"], ["quote", "g"]], ["quote", "_"]]], ["index", "schEntry", 1]]]
+        ],
+        ["return", { "edges": "edges", "findings": "findings", "kind": "kind", "lionProgram": "program", "messages": "messages", "schemas": "schemas", "services": "services", "sha256": "digest", "sourceUri": "sourceUri" }]
+      ]
+    },
+    {
+      "name": "ingestContractSpecFile",
+      "export": true,
+      "doc": "Reads a local JSON AsyncAPI/OpenAPI/Avro/JSON-Schema contract file and emits its Lion Datalog + schema report.",
+      "params": [["filePath", "string"]],
+      "returns": "ContractIngestReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rawText", ["readFileSync", "filePath", ["quote", "utf8"]]],
+        ["define", "parsed", [".call", ["global", "JSON"], "parse", "rawText"]],
+        ["return", ["ingestContractSpecDocument", "parsed", "filePath"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

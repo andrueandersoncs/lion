@@ -327,6 +327,86 @@
       [
         "quote",
         {
+          "html": "<h2>Enforce component boundaries and detect hidden cycles</h2>\n<p>Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public <code>file_exposed</code> surface. Combine component projections with <code>graph/cycles</code>, <code>assuming</code>, and <code>aggregate/countUnique</code>; for brownfield migrations, pair <code>comp_cycle_baseline</code> with a dual <code>stale_comp_cycle_baseline</code> rule so broken cycles automatically force the baseline to shrink:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      14,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Component exposes & cycles",
+          "program": [
+            "begin",
+            ["relation", "file_comp", ["file", "comp"]],
+            ["relation", "file_exposed", ["comp", "file"]],
+            ["relation", "file_imports", ["src", "tgt"]],
+            ["relation", "comp_imports", ["c1", "c2"]],
+            ["relation", "surface_violation", ["src", "tgt", "comp"]],
+            [
+              "fact",
+              ["file_comp", "core/index.ts", "core"],
+              ["file_comp", "core/internal.ts", "core"],
+              ["file_comp", "a/one.ts", "a"],
+              ["file_comp", "a/four.ts", "a"],
+              ["file_comp", "b/two.ts", "b"],
+              ["file_comp", "b/three.ts", "b"],
+              ["file_exposed", "core", "core/index.ts"],
+              ["file_imports", "a/one.ts", "b/two.ts"],
+              ["file_imports", "b/three.ts", "a/four.ts"],
+              ["file_imports", "a/one.ts", "core/internal.ts"]
+            ],
+            [
+              "rule",
+              ["comp_imports", "?c1", "?c2"],
+              ["file_imports", "?f1", "?f2"],
+              ["file_comp", "?f1", "?c1"],
+              ["file_comp", "?f2", "?c2"],
+              ["not", ["=", "?c1", "?c2"]]
+            ],
+            [
+              "rule",
+              ["surface_violation", "?f1", "?f2", "?c2"],
+              ["file_imports", "?f1", "?f2"],
+              ["file_comp", "?f1", "?c1"],
+              ["file_comp", "?f2", "?c2"],
+              ["not", ["=", "?c1", "?c2"]],
+              ["file_exposed", "?c2", "?_"],
+              ["not", ["file_exposed", "?c2", "?f2"]]
+            ],
+            {
+              "fileCycles": ["array/length", ["query", ["graph/cycles", "file_imports", "?c", "?cyc"]]],
+              "compCycles": ["array/length", ["query", ["graph/cycles", "comp_imports", "?c", "?cyc"]]],
+              "surfaceViolations": ["query", ["surface_violation", "?src", "?tgt", "?comp"]],
+              "afterExposing": [
+                "assuming",
+                ["fact", ["file_exposed", "core", "core/internal.ts"]],
+                ["array/length", ["query", ["surface_violation", "?s", "?t", "?c"]]]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"file_comp\", [\"file\", \"comp\"]],\n  [\"relation\", \"file_exposed\", [\"comp\", \"file\"]],\n  [\"relation\", \"file_imports\", [\"src\", \"tgt\"]],\n  [\"relation\", \"comp_imports\", [\"c1\", \"c2\"]],\n  [\"relation\", \"surface_violation\", [\"src\", \"tgt\", \"comp\"]],\n  [\"fact\",\n    [\"file_comp\", \"core/index.ts\", \"core\"],\n    [\"file_comp\", \"core/internal.ts\", \"core\"],\n    [\"file_comp\", \"a/one.ts\", \"a\"],\n    [\"file_comp\", \"a/four.ts\", \"a\"],\n    [\"file_comp\", \"b/two.ts\", \"b\"],\n    [\"file_comp\", \"b/three.ts\", \"b\"],\n    [\"file_exposed\", \"core\", \"core/index.ts\"],\n    [\"file_imports\", \"a/one.ts\", \"b/two.ts\"],\n    [\"file_imports\", \"b/three.ts\", \"a/four.ts\"],\n    [\"file_imports\", \"a/one.ts\", \"core/internal.ts\"]],\n  [\"rule\", [\"comp_imports\", \"?c1\", \"?c2\"],\n    [\"file_imports\", \"?f1\", \"?f2\"], [\"file_comp\", \"?f1\", \"?c1\"],\n    [\"file_comp\", \"?f2\", \"?c2\"], [\"not\", [\"=\", \"?c1\", \"?c2\"]]],\n  [\"rule\", [\"surface_violation\", \"?f1\", \"?f2\", \"?c2\"],\n    [\"file_imports\", \"?f1\", \"?f2\"], [\"file_comp\", \"?f1\", \"?c1\"],\n    [\"file_comp\", \"?f2\", \"?c2\"], [\"not\", [\"=\", \"?c1\", \"?c2\"]],\n    [\"file_exposed\", \"?c2\", \"?_\"], [\"not\", [\"file_exposed\", \"?c2\", \"?f2\"]]],\n  {\"fileCycles\": [\"array/length\", [\"query\", [\"graph/cycles\", \"file_imports\", \"?c\", \"?cyc\"]]],\n   \"compCycles\": [\"array/length\", [\"query\", [\"graph/cycles\", \"comp_imports\", \"?c\", \"?cyc\"]]],\n   \"surfaceViolations\": [\"query\", [\"surface_violation\", \"?src\", \"?tgt\", \"?comp\"]],\n   \"afterExposing\": [\"assuming\", [\"fact\", [\"file_exposed\", \"core\", \"core/internal.ts\"]],\n     [\"array/length\", [\"query\", [\"surface_violation\", \"?s\", \"?t\", \"?c\"]]]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "graph-questions",
+      15,
+      "html",
+      [
+        "quote",
+        {
           "html": "<p>An algorithm runs once its input relation is complete, the first time a goal asks for its rows. So it cannot be part of a recursive cycle, and its relation cannot have facts or rules of its own.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#module-graph\">The <code>graph</code> module</a> describes each algorithm's columns.</li>\n  <li><a href=\"#extend-with-host-code\">Add your own functions and algorithms</a> shows how to write one.</li>\n</ul>"
         }
       ]

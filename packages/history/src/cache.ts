@@ -236,7 +236,7 @@ export const sharedHistoryCacheDir = (repository: string, folder: string = RESEA
   return join(canonical, SHARED_CACHE_SUBDIR);
 };
 
-const writeFileAtomic = (file: string, content: string): void => {
+export const writeHistoryFileAtomic = (file: string, content: string): void => {
   const dir = resolve(file, "..");
   mkdirSync(dir, { "recursive": true });
   const tmp = `${file}.tmp.${process.pid}.${(randomBytes(6)).toString("hex")}`;
@@ -298,7 +298,7 @@ export const readProbeCache = (repository: string, folder: string = RESEARCH): R
 export const writeProbeCache = (repository: string, entries: Record<string, CachedProbeEntry>, folder: string = RESEARCH): void => {
   const localFile = join(cacheDirOf(repository, folder), "probes.json");
   const payload = { entries, "version": CACHE_VERSION };
-  writeFileAtomic(localFile, `${JSON.stringify(payload)}\n`);
+  writeHistoryFileAtomic(localFile, `${JSON.stringify(payload)}\n`);
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   if (sharedDir !== undefined) {
     {
@@ -306,7 +306,7 @@ export const writeProbeCache = (repository: string, entries: Record<string, Cach
         {
           const sharedFile = join(sharedDir, "probes.json");
           const merged = { "entries": { ...(readProbeCacheFile(sharedFile)), ...(entries) }, "version": CACHE_VERSION };
-          writeFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
+          writeHistoryFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
         }
       } catch (_err) {
         {
@@ -330,7 +330,7 @@ const runGit = (repository: string, args: readonly string[]): string | undefined
 };
 
 const isIgnoredForHistoryKey = (path: string, folder: string): boolean =>
-  ((((((HISTORY_GENERATED_PAGES.has(path) || path.startsWith(`${folder}/.cache/`)) || path.startsWith(`${folder}/sources/`)) || (path === `${folder}/model.json`)) || (path === `${folder}/notes/20-runs.json`)) || ((path.startsWith(`${folder}/steps/`) && path.endsWith(".json")) && !(path.endsWith(".src.json")))) || path.startsWith("out/")) || path.startsWith("dist/");
+  ((((((HISTORY_GENERATED_PAGES.has(path) || path.startsWith(`${folder}/.cache/`)) || path.startsWith(`${folder}/sources/`)) || (path === `${folder}/model.json`)) || (path === `${folder}/notes/20-runs.json`)) || (((path.startsWith(`${folder}/steps/`) && path.endsWith(".json")) && !(path.endsWith(".src.json"))) || (path.startsWith(`${folder}/`) && path.includes(".tmp.")))) || path.startsWith("out/")) || path.startsWith("dist/");
 
 const dirtyPathsFromPorcelain = (raw: string): string[] => {
   const paths = new Set<string>();
@@ -449,13 +449,13 @@ export const readReportCache = (repository: string, folder: string = RESEARCH): 
 export const writeReportCache = (repository: string, entry: Omit<CachedHistoryReport, "version">, folder: string = RESEARCH): void => {
   const payload = { ...(entry), "version": CACHE_VERSION };
   const serialized = `${JSON.stringify(payload)}\n`;
-  writeFileAtomic(join(cacheDirOf(repository, folder), "report.json"), serialized);
+  writeHistoryFileAtomic(join(cacheDirOf(repository, folder), "report.json"), serialized);
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   if (sharedDir !== undefined) {
     {
       try {
         {
-          writeFileAtomic(join(sharedDir, "report.json"), serialized);
+          writeHistoryFileAtomic(join(sharedDir, "report.json"), serialized);
         }
       } catch (_err) {
         {
@@ -528,7 +528,7 @@ export const readQueryCache = (repository: string, folder: string = RESEARCH): R
 
 export const writeQueryCache = (repository: string, entries: Record<string, CachedQueryEntry>, folder: string = RESEARCH): void => {
   const payload = { entries, "version": CACHE_VERSION };
-  writeFileAtomic(join(cacheDirOf(repository, folder), "queries.json"), `${JSON.stringify(payload)}\n`);
+  writeHistoryFileAtomic(join(cacheDirOf(repository, folder), "queries.json"), `${JSON.stringify(payload)}\n`);
   const sharedDir = sharedHistoryCacheDir(repository, folder);
   if (sharedDir !== undefined) {
     {
@@ -536,7 +536,7 @@ export const writeQueryCache = (repository: string, entries: Record<string, Cach
         {
           const sharedFile = join(sharedDir, "queries.json");
           const merged = { "entries": { ...(readQueryCacheFile(sharedFile)), ...(entries) }, "version": CACHE_VERSION };
-          writeFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
+          writeHistoryFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
         }
       } catch (_err) {
         {
