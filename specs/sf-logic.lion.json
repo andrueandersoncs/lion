@@ -106,7 +106,9 @@
     {
       "from": "@/logic/fit",
       "names": [
-        "makeSchema"
+        "makeSchema",
+        "schemaShapeKnownMsg",
+        "schemaShapeNoQuestionMsg"
       ]
     },
     {
@@ -2641,23 +2643,11 @@
               [
                 "logicError",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "The shape of schema \""
-                  ],
+                  "schemaShapeNoQuestionMsg",
                   "name",
-                  [
-                    "quote",
-                    "\" asks "
-                  ],
                   [
                     "show",
                     "question"
-                  ],
-                  [
-                    "quote",
-                    " while it is declared, so it would depend on the facts of the moment. Ask inside a lambda, or use the relation itself as a schema."
                   ]
                 ]
               ]
@@ -3091,23 +3081,11 @@
                   [
                     "logicError",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "The shape of schema \""
-                      ],
+                      "schemaShapeKnownMsg",
                       "name",
-                      [
-                        "quote",
-                        "\" must be known when it is declared, but "
-                      ],
                       [
                         "show",
                         "shape"
-                      ],
-                      [
-                        "quote",
-                        " waits for a logic variable."
                       ]
                     ]
                   ]

@@ -13,6 +13,12 @@
       ]
     },
     {
+      "from": "./src/hot-reload.ts",
+      "names": [
+        "runSupervisedHotReloadLoop"
+      ]
+    },
+    {
       "from": "./src/queue-cli.ts",
       "names": [
         "clampLeaseTtlMs"
@@ -34,6 +40,7 @@
       "from": "./src/worker-cli.ts",
       "names": [
         "DEFAULT_WORKER_PRINT_TIMEOUT",
+        "normalizeIntegrityMode",
         "runWorkerCli"
       ],
       "typeNames": [
@@ -66,6 +73,10 @@
         [
           "quote",
           "no-drain-merge-queue"
+        ],
+        [
+          "quote",
+          "no-hot-reload"
         ],
         [
           "quote",
@@ -193,6 +204,10 @@
               ],
               [
                 "quote",
+                "integrity-mode"
+              ],
+              [
+                "quote",
                 "match"
               ],
               [
@@ -214,6 +229,10 @@
               [
                 "quote",
                 "max-turns"
+              ],
+              [
+                "quote",
+                "max-verifier-rounds"
               ],
               [
                 "quote",
@@ -270,6 +289,10 @@
               [
                 "quote",
                 "validate-cmd"
+              ],
+              [
+                "quote",
+                "verifier-model"
               ]
             ]
           ]
@@ -333,6 +356,17 @@
               [
                 "quote",
                 "help"
+              ]
+            ],
+            "integrityMode": [
+              "cond",
+              [
+                ["=", [".call", "args", "option", ["quote", "integrity-mode"]], ["undefined"]],
+                ["undefined"]
+              ],
+              [
+                "else",
+                ["normalizeIntegrityMode", [".call", "args", "option", ["quote", "integrity-mode"]]]
               ]
             ],
             "json": [
@@ -402,6 +436,10 @@
                 ]
               ]
             ],
+            "maxVerifierRounds": [
+              "parseWorkerOptInt",
+              [".call", "args", "option", ["quote", "max-verifier-rounds"]]
+            ],
             "model": [
               "??",
               [
@@ -422,6 +460,15 @@
               [
                 "quote",
                 "no-default-validate"
+              ]
+            ],
+            "noHotReload": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "no-hot-reload"
               ]
             ],
             "once": [
@@ -664,6 +711,12 @@
                 "validate-cmd"
               ]
             ],
+            "verifierModel": [
+              ".call",
+              "args",
+              "option",
+              ["quote", "verifier-model"]
+            ],
             "watch": [
               ".call",
               "args",
@@ -706,24 +759,21 @@
             "ts/async-lambda",
             [],
             [
-              "ts/await",
+              "begin",
+              ["define", "rawArgv", [".call", [".", ["global", "process"], "argv"], "slice", 2]],
+              ["define", "parsed", ["parseWorkerArgs", "rawArgv"]],
+              ["define", "isChild", ["=", [".", [".", ["global", "process"], "env"], "LION_WORKER_CHILD"], ["quote", "1"]]],
               [
-                "runWorkerCli",
+                "if",
+                ["and", [".", "parsed", "watch"], ["not", [".", "parsed", "noHotReload"]], ["not", [".", "parsed", "help"]], ["=", [".", [".", "parsed", "unknownFlags"], "length"], 0], ["not", "isChild"]],
                 [
-                  "parseWorkerArgs",
-                  [
-                    ".call",
-                    [
-                      ".",
-                      [
-                        "global",
-                        "process"
-                      ],
-                      "argv"
-                    ],
-                    "slice",
-                    2
-                  ]
+                  "block",
+                  ["define", "code", ["ts/await", ["runSupervisedHotReloadLoop", { "argv": "rawArgv", "childEnvKey": ["quote", "LION_WORKER_CHILD"], "entryScript": ["quote", "worker.ts"], "label": ["quote", "worker"] }]]],
+                  [".call", ["global", "process"], "exit", "code"]
+                ],
+                [
+                  "ts/await",
+                  ["runWorkerCli", ["object/spread", "parsed", { "exitOnHotReload": ["and", [".", "parsed", "watch"], ["not", [".", "parsed", "noHotReload"]], "isChild"] }]]
                 ]
               ]
             ]

@@ -380,6 +380,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
           git(tmpDir, ["commit", "-m", "feat: main conflicting edit"]);
 
           // Without autoResolveConflicts, handwritten conflict rejects immediately with 0 resolver calls
+          const isolatedStorePath = join(tmpDir, "project.sqlite");
           let callsDisabled = 0;
           const repOff = await runGitSpeculativeMergeCycle({
             autoResolveConflicts: false,
@@ -390,6 +391,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               callsDisabled += 1;
               return Promise.resolve({ ok: true });
             },
+            storePath: isolatedStorePath,
             validateCmd: "true",
           });
           expect(callsDisabled).toBe(0);
@@ -408,6 +410,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               callsFail += 1;
               return Promise.resolve({ error: "left markers", ok: false });
             },
+            storePath: isolatedStorePath,
             validateCmd: "true",
           });
           expect(callsFail).toBe(1);
@@ -432,6 +435,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               );
               return Promise.resolve({ ok: true });
             },
+            storePath: isolatedStorePath,
             validateCmd: "true",
           });
           expect(callsOk).toBe(1);

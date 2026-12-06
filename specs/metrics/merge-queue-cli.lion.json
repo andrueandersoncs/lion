@@ -14,8 +14,12 @@
       "from": "node:fs",
       "names": [
         "existsSync",
+        "mkdirSync",
         "mkdtempSync",
-        "rmSync"
+        "readFileSync",
+        "rmSync",
+        "unlinkSync",
+        "writeFileSync"
       ]
     },
     {
@@ -27,6 +31,7 @@
     {
       "from": "node:path",
       "names": [
+        "dirname",
         "join"
       ]
     },
@@ -45,7 +50,14 @@
     {
       "from": "./git-env.ts",
       "names": [
-        "cleanGitEnv"
+        "cleanGitEnv",
+        "healAccidentalBareWorktreeConfig"
+      ]
+    },
+    {
+      "from": "./hot-reload.ts",
+      "names": [
+        "gitExec"
       ]
     },
     {
@@ -58,6 +70,14 @@
       ]
     },
     {
+      "from": "./merge-queue-lock-kernel.ts",
+      "names": [
+        "classifyStrandedTestingItem",
+        "decideMergeLockAction",
+        "MERGE_QUEUE_LOCK_STALE_MS"
+      ]
+    },
+    {
       "from": "./merge-queue.ts",
       "names": [
         "runSpeculativeMergeCycle"
@@ -66,6 +86,21 @@
         "MergeBatchValidationResult",
         "MergeCycleResult",
         "MergeQueueCandidate"
+      ]
+    },
+    {
+      "from": "./merge-queue-recovery.ts",
+      "names": [
+        "normalizeBranchSlug",
+        "reconcileMergedBranchesInDb",
+        "recoverStaleMergeQueueItems",
+        "tryAutoPushTargetBranch"
+      ]
+    },
+    {
+      "from": "./project-db-collectors.ts",
+      "names": [
+        "resolveSharedProjectDbPath"
       ]
     },
     {
@@ -110,10 +145,12 @@
       "from": "./work-queue.ts",
       "names": [
         "completeMergedWorkTask",
+        "dedupeMergeItemsByBranch",
         "enqueueMergeItem",
         "enqueueWorkTask",
         "extractTaskIdFromMergeItem",
         "queryRows",
+        "recordMergeRejection",
         "reopenOrQuarantineWorkTask"
       ]
     },
@@ -134,13 +171,25 @@
         "canEnqueueReconcile",
         "shouldRunConflictResolve"
       ]
+    },
+    {
+      "from": "./worker-verifier.ts",
+      "names": [
+        "checkMergeCandidateVerificationGate"
+      ]
+    },
+    {
+      "from": "./work-queue.ts",
+      "typeNames": [
+        "WorkVerificationGateRow"
+      ]
     }
   ],
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
-    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
-    "GitMergeCycleReport": "{\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
-    "MergeQueueCliOptions": "{\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
+    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
+    "GitMergeCycleReport": "{\n  readonly closedReconciles?: readonly string[] | undefined;\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly prunedPhantoms?: readonly string[] | undefined;\n  readonly pushError?: string | undefined;\n  readonly pushed?: boolean | undefined;\n  readonly recoveredTesting?: readonly string[] | undefined;\n  readonly skippedBusy?: boolean | undefined;\n  readonly supersededMerged?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
+    "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
     {
@@ -149,7 +198,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run"
+        "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
       ]
     },
     {
@@ -167,104 +216,11 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
+        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-push                 Push target branch to origin automatically after successful landings\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
       ]
     }
   ],
   "functions": [
-    {
-      "name": "gitExec",
-      "export": true,
-      "params": [
-        [
-          "cwd",
-          "string"
-        ],
-        [
-          "args",
-          "readonly string[]"
-        ]
-      ],
-      "returns": "{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "res",
-          [
-            "spawnSync",
-            [
-              "quote",
-              "git"
-            ],
-            [
-              "array/make",
-              [
-                "spread",
-                "args"
-              ]
-            ],
-            {
-              "cwd": "cwd",
-              "encoding": [
-                "quote",
-                "utf8"
-              ],
-              "env": [
-                "cleanGitEnv"
-              ]
-            }
-          ]
-        ],
-        [
-          "return",
-          {
-            "ok": [
-              "=",
-              [
-                ".",
-                "res",
-                "status"
-              ],
-              0
-            ],
-            "stderr": [
-              ".call",
-              [
-                "??",
-                [
-                  ".",
-                  "res",
-                  "stderr"
-                ],
-                [
-                  "quote",
-                  ""
-                ]
-              ],
-              "trim"
-            ],
-            "stdout": [
-              ".call",
-              [
-                "??",
-                [
-                  ".",
-                  "res",
-                  "stdout"
-                ],
-                [
-                  "quote",
-                  ""
-                ]
-              ],
-              "trim"
-            ]
-          }
-        ]
-      ]
-    },
     {
       "name": "resolveGitSha",
       "doc": "Resolves a git ref to its full commit SHA using cleanGitEnv.",
@@ -1009,20 +965,13 @@
     {
       "name": "buildReconcileSlug",
       "export": true,
-      "doc": "Normalizes a rejected worker or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter.",
+      "doc": "Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter.",
       "params": [
         ["branch", "string"]
       ],
       "returns": "string",
       "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "step1", ["if", [".call", "branch", "startsWith", ["quote", "worker/"]], [".call", "branch", "slice", 7], "branch"]],
-        ["define", "step2", [".call", "step1", "replace", ["regex", "-e\\d+$", ""], ["quote", ""]]],
-        ["define", "step3", [".call", [".call", "step2", "replace", ["regex", "^reconcile-", ""], ["quote", ""]], "replace", ["regex", "-r\\d+$", ""], ["quote", ""]]],
-        ["define", "clean", [".call", [".call", [".call", [".call", "step3", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]], "slice", 0, 56]],
-        ["return", ["if", ["number/greaterThan", [".", "clean", "length"], 0], "clean", ["quote", "branch"]]]
-      ]
+      "body": ["normalizeBranchSlug", "branch"]
     },
     {
       "name": "ensureWorktreeDepsInstalled",
@@ -1248,7 +1197,7 @@
         ],
         [
           "resolveStats",
-          "{ count: number; readonly attemptsByBranch: Map<string, number> }"
+          "{ count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }"
         ]
       ],
       "returns": "Promise<MergeBatchValidationResult>",
@@ -1359,6 +1308,7 @@
                     ["define", "maxRes", [".call", ["global", "Math"], "min", 2, [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxConflictResolves"], 1]]]]],
                     ["define", "prevAtt", ["??", [".call", [".", "resolveStats", "attemptsByBranch"], "get", [".", "item", "branch"]], 0]],
                     ["define", "hasHw", ["and", ["!=", [".", "genRes", "handwritten"], ["undefined"]], ["number/greaterThan", [".", [".", "genRes", "handwritten"], "length"], 0]]],
+                    ["if", "hasHw", [".call", [".", "resolveStats", "conflictedFilesByBranch"], "set", [".", "item", "branch"], ["??", [".", "genRes", "handwritten"], ["array/make"]]]],
                     [
                       "if",
                       ["and", ["=", [".", "options", "autoResolveConflicts"], true], ["!=", [".", "options", "dryRun"], true], ["=", [".", "batch", "length"], 1], ["shouldRunConflictResolve", "hasHw", "prevAtt", "maxRes"]],
@@ -1376,6 +1326,7 @@
                           [
                             "block",
                             ["define", "retryGen", ["resolveGeneratedMergeConflicts", "wtDir", [".", "item", "branch"]]],
+                            ["if", ["and", ["!=", [".", "retryGen", "handwritten"], ["undefined"]], ["number/greaterThan", [".", [".", "retryGen", "handwritten"], "length"], 0]], [".call", [".", "resolveStats", "conflictedFilesByBranch"], "set", [".", "item", "branch"], [".", "retryGen", "handwritten"]]],
                             ["if", ["not", [".", "retryGen", "ok"]], ["return", { "error": ["??", [".", "retryGen", "error"], ["template", ["quote", "git-merge-conflict:"], [".", "item", "branch"]]], "ok": false }]]
                           ]
                         ]
@@ -1580,94 +1531,382 @@
       ]
     },
     {
-      "name": "runGitSpeculativeMergeCycle",
-      "doc": "Executes one live speculative merge cycle over real git branches using detached temporary worktrees, TCP-AIMD batching, binary bisection, and atomic git update-ref compare-and-swap.",
-      "export": true,
-      "async": true,
+      "name": "isProcessAlive",
+      "export": false,
       "params": [
+        ["pid", "number"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
         [
-          "options",
-          "GitMergeCycleOptions",
+          "if",
           [
-            "object/spread"
+            "or",
+            ["not", [".call", ["global", "Number"], "isInteger", "pid"]],
+            ["number/lessThanOrEqualTo", "pid", 0]
+          ],
+          ["return", false]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [".call", ["global", "process"], "kill", "pid", 0],
+            ["return", true]
+          ],
+          "err",
+          [
+            "return",
+            [
+              "=",
+              ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"],
+              ["quote", "EPERM"]
+            ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "acquireMergeQueueLock",
+      "export": false,
+      "params": [
+        ["lockPath", "string"],
+        ["staleMs", "number", "MERGE_QUEUE_LOCK_STALE_MS"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["mkdirSync", ["dirname", "lockPath"], { "recursive": true }],
+        [
+          "for-range",
+          "attempt",
+          0,
+          2,
+          [
+            "try",
+            [
+              "begin",
+              [
+                "writeFileSync",
+                "lockPath",
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  {
+                    "pid": [".", ["global", "process"], "pid"],
+                    "startedAtMs": [".call", ["global", "Date"], "now"]
+                  }
+                ],
+                { "encoding": ["quote", "utf8"], "flag": ["quote", "wx"] }
+              ],
+              ["return", true]
+            ],
+            "err",
+            [
+              "begin",
+              [
+                "define",
+                "errCode",
+                ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"]
+              ],
+              [
+                "if",
+                ["not", ["=", "errCode", ["quote", "EEXIST"]]],
+                ["throw", "err"]
+              ],
+              ["let", "ownerPid", -1, "number"],
+              ["let", "startedAtMs", 0, "number"],
+              ["let", "lockExists", true, "boolean"],
+              [
+                "try",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "parsed",
+                    [
+                      "as",
+                      [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+                      "{ readonly pid?: unknown; readonly startedAtMs?: unknown }"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "rawPid",
+                    ["ts/call", ["global", "Number"], [".", "parsed", "pid"]]
+                  ],
+                  [
+                    "define",
+                    "rawStart",
+                    ["ts/call", ["global", "Number"], [".", "parsed", "startedAtMs"]]
+                  ],
+                  [
+                    "if",
+                    [".call", ["global", "Number"], "isInteger", "rawPid"],
+                    ["set!", "ownerPid", "rawPid"]
+                  ],
+                  [
+                    "if",
+                    [".call", ["global", "Number"], "isFinite", "rawStart"],
+                    ["set!", "startedAtMs", "rawStart"]
+                  ]
+                ],
+                "readErr",
+                [
+                  "if",
+                  [
+                    "=",
+                    ["?.", ["as", "readErr", "{ readonly code?: string } | undefined"], "code"],
+                    ["quote", "ENOENT"]
+                  ],
+                  ["set!", "lockExists", false]
+                ]
+              ],
+              [
+                "define",
+                "ageMs",
+                [
+                  "if",
+                  ["number/greaterThan", "startedAtMs", 0],
+                  ["number/max", 0, ["number/subtract", [".call", ["global", "Date"], "now"], "startedAtMs"]],
+                  "staleMs"
+                ]
+              ],
+              [
+                "define",
+                "action",
+                ["decideMergeLockAction", "lockExists", ["isProcessAlive", "ownerPid"], "ageMs", "staleMs"]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "skip_busy"]],
+                ["return", false]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "reclaim_stale"]],
+                [
+                  "try",
+                  ["unlinkSync", "lockPath"],
+                  "unlinkErr",
+                  ["undefined"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "releaseMergeQueueLock",
+      "export": false,
+      "params": [
+        ["lockPath", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "begin",
+          [
+            "define",
+            "parsed",
+            [
+              "as",
+              [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+              "{ readonly pid?: unknown }"
+            ]
+          ],
+          [
+            "if",
+            ["=", [".", "parsed", "pid"], [".", ["global", "process"], "pid"]],
+            ["unlinkSync", "lockPath"]
+          ]
+        ],
+        "err",
+        ["undefined"]
+      ]
+    },
+    {
+      "name": "recoverStrandedTestingItems",
+      "export": false,
+      "async": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["targetBranch", "string"],
+        ["initialTargetSha", "string"],
+        ["storePath", "string | undefined"],
+        ["testingRows", "readonly Record<string, unknown>[]"],
+        ["candidates", "MergeQueueCandidate[]"],
+        ["seenIds", "Set<string>"]
+      ],
+      "returns": "Promise<readonly string[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "recovered", ["array/make"], "string[]"],
+        [
+          "for-of",
+          "row",
+          "testingRows",
+          ["define", "branch", ["ts/call", ["global", "String"], ["??", [".", "row", "branch"], ["quote", ""]]]],
+          ["define", "id", ["ts/call", ["global", "String"], ["??", [".", "row", "id"], "branch"]]],
+          ["define", "baseSha", ["ts/call", ["global", "String"], ["??", [".", "row", "base_sha"], "initialTargetSha"]]],
+          ["define", "rawHeadSha", ["ts/call", ["global", "String"], ["??", [".", "row", "head_sha"], ["quote", ""]]]],
+          ["define", "epoch", ["ts/call", ["global", "Number"], ["??", [".", "row", "epoch"], 1]]],
+          [
+            "define",
+            "branchExists",
+            [
+              "and",
+              ["number/greaterThan", [".", "branch", "length"], 0],
+              [".", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["template", ["quote", "refs/heads/"], "branch"]]], "ok"]
+            ]
+          ],
+          ["let", "commitsAhead", 0, "number"],
+          [
+            "if",
+            "branchExists",
+            [
+              "block",
+              [
+                "define",
+                "aheadRes",
+                ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", "targetBranch", ["quote", ".."], "branch"]]]
+              ],
+              [
+                "define",
+                "parsedAhead",
+                ["if", [".", "aheadRes", "ok"], ["ts/call", ["global", "Number"], [".", "aheadRes", "stdout"]], 0]
+              ],
+              [
+                "set!",
+                "commitsAhead",
+                ["if", [".call", ["global", "Number"], "isFinite", "parsedAhead"], "parsedAhead", 0]
+              ]
+            ]
+          ],
+          ["define", "decision", ["classifyStrandedTestingItem", "branchExists", "commitsAhead"]],
+          [
+            "if",
+            ["=", "decision", ["quote", "mark_rejected"]],
+            [
+              "block",
+              [
+                "ts/await",
+                [
+                  "withSharedQueueRetry",
+                  "repoRoot",
+                  "storePath",
+                  [
+                    "ts/async-lambda",
+                    [["h", "SharedQueueSessionHandle"]],
+                    ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "rawHeadSha", "id": "id", "status": ["quote", "rejected"] }]]
+                  ]
+                ]
+              ],
+              [".call", "recovered", "push", ["template", "id", ["quote", ":rejected"]]]
+            ],
+            [
+              "if",
+              ["=", "decision", ["quote", "mark_merged"]],
+              [
+                "block",
+                [
+                  "ts/await",
+                  [
+                    "withSharedQueueRetry",
+                    "repoRoot",
+                    "storePath",
+                    [
+                      "ts/async-lambda",
+                      [["h", "SharedQueueSessionHandle"]],
+                      [
+                        "begin",
+                        ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "rawHeadSha", "id": "id", "status": ["quote", "merged"] }]],
+                        ["define", "tid", ["extractTaskIdFromMergeItem", "id", "branch"]],
+                        ["if", ["not", ["=", "tid", ["undefined"]]], ["ts/await", ["completeMergedWorkTask", [".", "h", "session"], "tid"]]]
+                      ]
+                    ]
+                  ]
+                ],
+                [".call", "recovered", "push", ["template", "id", ["quote", ":merged"]]]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "liveHeadSha",
+                  ["if", ["number/greaterThan", [".", "rawHeadSha", "length"], 0], "rawHeadSha", ["resolveGitSha", "repoRoot", "branch"]]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "withSharedQueueRetry",
+                    "repoRoot",
+                    "storePath",
+                    [
+                      "ts/async-lambda",
+                      [["h", "SharedQueueSessionHandle"]],
+                      ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "liveHeadSha", "id": "id", "status": ["quote", "queued"] }]]
+                    ]
+                  ]
+                ],
+                [".call", "recovered", "push", ["template", "id", ["quote", ":requeued"]]],
+                [
+                  "if",
+                  ["not", [".call", "seenIds", "has", "id"]],
+                  [
+                    "block",
+                    [".call", "seenIds", "add", "id"],
+                    [
+                      ".call",
+                      "candidates",
+                      "push",
+                      {
+                        "baseSha": "baseSha",
+                        "branch": "branch",
+                        "epoch": "epoch",
+                        "headSha": "liveHeadSha",
+                        "id": "id",
+                        "touchedPaths": ["listBranchTouchedPaths", "repoRoot", "targetBranch", "branch"]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "recovered"]
+      ]
+    },
+    {
+      "name": "runGitSpeculativeMergeCycleBody",
+      "export": false,
+      "async": true,
+      "params": [
+        ["options", "GitMergeCycleOptions"],
+        ["repoRoot", "string"],
+        ["targetBranch", "string"],
+        ["dryRun", "boolean"],
+        ["useDb", "boolean"],
+        ["initialTargetSha", "string"]
       ],
       "returns": "Promise<GitMergeCycleReport>",
       "runtimeOnly": true,
       "body": [
         "begin",
         [
-          "define",
-          "repoRoot",
-          [
-            "??",
-            [
-              ".",
-              "options",
-              "repoRoot"
-            ],
-            "REPOSITORY"
-          ]
-        ],
-        [
-          "define",
-          "targetBranch",
-          [
-            "??",
-            [
-              ".",
-              "options",
-              "targetBranch"
-            ],
-            [
-              "quote",
-              "main"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "dryRun",
-          [
-            "=",
-            [
-              ".",
-              "options",
-              "dryRun"
-            ],
-            true
-          ]
-        ],
-        [
-          "define",
-          "initialTargetSha",
-          [
-            "resolveGitSha",
-            "repoRoot",
-            "targetBranch"
-          ]
-        ],
-        [
           "let",
           "currentTargetSha",
           "initialTargetSha"
-        ],
-        [
-          "define",
-          "useDb",
-          [
-            "not",
-            [
-              "=",
-              [
-                ".",
-                "options",
-                "useDb"
-              ],
-              false
-            ]
-          ]
         ],
         [
           "define",
@@ -1705,6 +1944,8 @@
           ],
           "MergeQueueCandidate[]"
         ],
+        ["define", "seenIds", ["new", "Set<string>"]],
+        ["let", "recoveredTesting", ["array/make"], "readonly string[]"],
         [
           "define",
           "explicitBranches",
@@ -1718,6 +1959,21 @@
             [
               "array/make"
             ]
+          ]
+        ],
+        ["let", "prunedPhantoms", ["as", ["array/make"], "readonly string[]"], "readonly string[]"],
+        ["let", "supersededMerged", ["as", ["array/make"], "string[]"], "string[]"],
+        ["let", "closedReconciles", ["as", ["array/make"], "string[]"], "string[]"],
+        [
+          "if",
+          ["and", "useDb", ["not", "dryRun"], ["=", [".", "explicitBranches", "length"], 0]],
+          [
+            "block",
+            ["define", "recRep", ["ts/await", ["recoverStaleMergeQueueItems", "repoRoot", "targetBranch", [".", "options", "storePath"], true]]],
+            ["set!", "recoveredTesting", [".", "recRep", "recoveredTesting"]],
+            ["set!", "prunedPhantoms", [".", "recRep", "prunedPhantoms"]],
+            ["set!", "supersededMerged", ["array/make", ["spread", [".", "recRep", "supersededMerged"]]]],
+            ["set!", "closedReconciles", ["array/make", ["spread", [".", "recRep", "closedReconciles"]]]]
           ]
         ],
         [
@@ -1783,6 +2039,7 @@
             "useDb",
             [
               "block",
+              ["let", "testingRows", ["array/make"], "readonly Record<string, unknown>[]"],
               [
                 "define",
                 "readHandle",
@@ -1887,116 +2144,235 @@
                     ]
                   ],
                   [
+                    "set!",
+                    "testingRows",
+                    [
+                      "as",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              "Effect",
+                              "runPromise",
+                              [
+                                ".call",
+                                [".", "readHandle", "session"],
+                                "evalReadOnly",
+                                [
+                                  "array/make",
+                                  ["quote", "query"],
+                                  ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["array/make", ["quote", "quote"], ["quote", "testing"]]]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "value"
+                        ],
+                        ["array/make"]
+                      ],
+                      "readonly Record<string, unknown>[]"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "gateRows",
+                    [
+                      "as",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              "Effect",
+                              "runPromise",
+                              [
+                                ".call",
+                                [".", "readHandle", "session"],
+                                "evalReadOnly",
+                                [
+                                  "array/make",
+                                  ["quote", "query"],
+                                  ["array/make", ["quote", "work/verification_gate"], ["quote", "?task_id"], ["quote", "?epoch"], ["quote", "?verifier_id"], ["quote", "?verifier_model"], ["quote", "?verdict"], ["quote", "?evidence_hash"], ["quote", "?cheating_flags"], ["quote", "?integrity_mode"], ["quote", "?verified_ms"]]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "value"
+                        ],
+                        ["array/make"]
+                      ],
+                      "readonly Record<string, unknown>[]"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "leaseRows",
+                    [
+                      "as",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              "Effect",
+                              "runPromise",
+                              [
+                                ".call",
+                                [".", "readHandle", "session"],
+                                "evalReadOnly",
+                                [
+                                  "array/make",
+                                  ["quote", "query"],
+                                  ["array/make", ["quote", "work/lease"], ["quote", "?task_id"], ["quote", "?agent_id"], ["quote", "?epoch"], ["quote", "?_exp"]]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "value"
+                        ],
+                        ["array/make"]
+                      ],
+                      "readonly Record<string, unknown>[]"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "gates",
+                    [
+                      "as",
+                      [
+                        ".call",
+                        "gateRows",
+                        "map",
+                        [
+                          "lambda",
+                          ["g"],
+                          {
+                            "cheatingFlags": ["ts/call", ["global", "Number"], ["??", [".", "g", "cheating_flags"], 0]],
+                            "epoch": ["ts/call", ["global", "Number"], ["??", [".", "g", "epoch"], 0]],
+                            "evidenceHash": ["ts/call", ["global", "String"], ["??", [".", "g", "evidence_hash"], ["quote", ""]]],
+                            "integrityMode": ["ts/call", ["global", "String"], ["??", [".", "g", "integrity_mode"], ["quote", "standard"]]],
+                            "taskId": ["ts/call", ["global", "String"], ["??", [".", "g", "task_id"], ["quote", ""]]],
+                            "verdict": ["ts/call", ["global", "String"], ["??", [".", "g", "verdict"], ["quote", "failed"]]],
+                            "verifiedMs": ["ts/call", ["global", "Number"], ["??", [".", "g", "verified_ms"], 0]],
+                            "verifierId": ["ts/call", ["global", "String"], ["??", [".", "g", "verifier_id"], ["quote", ""]]],
+                            "verifierModel": ["ts/call", ["global", "String"], ["??", [".", "g", "verifier_model"], ["quote", ""]]]
+                          }
+                        ]
+                      ],
+                      "readonly WorkVerificationGateRow[]"
+                    ]
+                  ],
+                  [
                     ".call",
                     "readHandle",
                     "close"
                   ],
                   [
+                    "define",
+                    "dedupRows",
+                    [
+                      "dedupeMergeItemsByBranch",
+                      [
+                        ".call",
+                        "rows",
+                        "map",
+                        [
+                          "lambda",
+                          [["row", "Record<string, unknown>"]],
+                          {
+                            "baseSha": ["ts/call", ["global", "String"], ["??", [".", "row", "base_sha"], "initialTargetSha"]],
+                            "branch": ["ts/call", ["global", "String"], ["??", [".", "row", "branch"], ["quote", ""]]],
+                            "epoch": ["ts/call", ["global", "Number"], ["??", [".", "row", "epoch"], 1]],
+                            "headSha": ["ts/call", ["global", "String"], ["??", [".", "row", "head_sha"], ["quote", ""]]],
+                            "id": ["ts/call", ["global", "String"], ["??", [".", "row", "id"], ["quote", ""]]],
+                            "status": ["quote", "queued"]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
                     "for-of",
-                    "row",
-                    "rows",
+                    "drow",
+                    "dedupRows",
                     [
                       "define",
                       "branch",
+                      [".", "drow", "branch"]
+                    ],
+                    [
+                      "define",
+                      "itemId",
+                      ["if", ["number/greaterThan", [".", [".", "drow", "id"], "length"], 0], [".", "drow", "id"], "branch"]
+                    ],
+                    [
+                      "define",
+                      "itemEpoch",
+                      [".", "drow", "epoch"]
+                    ],
+                    [
+                      "define",
+                      "taskId",
+                      ["extractTaskIdFromMergeItem", "itemId", "branch"]
+                    ],
+                    [
+                      "define",
+                      "leaseMatch",
                       [
-                        "ts/call",
+                        "cond",
+                        [["=", "taskId", ["undefined"]], ["undefined"]],
                         [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
+                          "else",
                           [
-                            ".",
-                            "row",
-                            "branch"
-                          ],
-                          [
-                            "quote",
-                            ""
+                            ".call",
+                            "leaseRows",
+                            "find",
+                            [
+                              "lambda",
+                              ["lr"],
+                              ["and", ["=", ["ts/call", ["global", "String"], ["??", [".", "lr", "task_id"], ["quote", ""]]], "taskId"], ["=", ["ts/call", ["global", "Number"], ["??", [".", "lr", "epoch"], 0]], "itemEpoch"]]
+                            ]
                           ]
                         ]
                       ]
                     ],
                     [
+                      "define",
+                      "workerId",
+                      ["cond", [["=", "leaseMatch", ["undefined"]], ["undefined"]], ["else", ["ts/call", ["global", "String"], ["??", [".", "leaseMatch", "agent_id"], ["quote", ""]]]]]
+                    ],
+                    [
+                      "if",
+                      ["!=", "taskId", ["undefined"]],
+                      [
+                        "block",
+                        ["define", "vgCheck", ["checkMergeCandidateVerificationGate", "gates", "taskId", "itemEpoch", "workerId", ["=", [".", "options", "requireVerificationGate"], true]]],
+                        ["if", ["not", [".", "vgCheck", "admitted"]], ["continue"]]
+                      ]
+                    ],
+                    [".call", "seenIds", "add", "itemId"],
+                    [
                       ".call",
                       "candidates",
                       "push",
                       {
-                        "baseSha": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "base_sha"
-                            ],
-                            "initialTargetSha"
-                          ]
-                        ],
+                        "baseSha": [".", "drow", "baseSha"],
                         "branch": "branch",
-                        "epoch": [
-                          "ts/call",
-                          [
-                            "global",
-                            "Number"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "epoch"
-                            ],
-                            1
-                          ]
-                        ],
-                        "headSha": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "head_sha"
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ],
-                        "id": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "id"
-                            ],
-                            "branch"
-                          ]
-                        ],
-                        "touchedPaths": [
-                          "listBranchTouchedPaths",
-                          "repoRoot",
-                          "targetBranch",
-                          "branch"
-                        ]
+                        "epoch": "itemEpoch",
+                        "headSha": [".", "drow", "headSha"],
+                        "id": "itemId",
+                        "touchedPaths": ["listBranchTouchedPaths", "repoRoot", "targetBranch", "branch"]
                       }
                     ]
                   ]
@@ -2014,6 +2390,31 @@
                     "readErr"
                   ]
                 ]
+              ],
+              [
+                "if",
+                ["and", ["not", "dryRun"], ["number/greaterThan", [".", "testingRows", "length"], 0]],
+                [
+                  "set!",
+                  "recoveredTesting",
+                  [
+                    "array/concat",
+                    "recoveredTesting",
+                    [
+                      "ts/await",
+                      [
+                        "recoverStrandedTestingItems",
+                        "repoRoot",
+                        "targetBranch",
+                        "initialTargetSha",
+                        [".", "options", "storePath"],
+                        "testingRows",
+                        "candidates",
+                        "seenIds"
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -2026,7 +2427,7 @@
             "Map<string, { readonly expectedBase: string; readonly mergedSha: string }>"
           ]
         ],
-        ["define", "resolveStats", { "attemptsByBranch": ["new", "Map<string, number>"], "count": 0 }],
+        ["define", "resolveStats", { "attemptsByBranch": ["new", "Map<string, number>"], "conflictedFilesByBranch": ["new", "Map<string, readonly string[]>"], "count": 0 }],
         [
           "define",
           "slotDir",
@@ -2398,78 +2799,21 @@
                     ],
                     [
                       "block",
+                      ["define", "taskId", ["extractTaskIdFromMergeItem", [".", "item", "id"], [".", "item", "branch"]]],
+                      ["define", "confFiles", ["??", [".call", [".", "resolveStats", "conflictedFilesByBranch"], "get", [".", "item", "branch"]], ["array/make"]]],
                       [
-                        "define",
-                        "taskId",
+                        "ts/await",
                         [
-                          "extractTaskIdFromMergeItem",
+                          "withSharedQueueRetry",
+                          "repoRoot",
+                          [".", "options", "storePath"],
                           [
-                            ".",
-                            "item",
-                            "id"
-                          ],
-                          [
-                            ".",
-                            "item",
-                            "branch"
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "not",
-                          [
-                            "=",
-                            "taskId",
+                            "ts/async-lambda",
+                            [["h", "SharedQueueSessionHandle"]],
                             [
-                              "undefined"
-                            ]
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "withSharedQueueRetry",
-                            "repoRoot",
-                            [
-                              ".",
-                              "options",
-                              "storePath"
-                            ],
-                            [
-                              "ts/async-lambda",
-                              [
-                                [
-                                  "h",
-                                  "SharedQueueSessionHandle"
-                                ]
-                              ],
-                              [
-                                "ts/await",
-                                [
-                                  "reopenOrQuarantineWorkTask",
-                                  [
-                                    ".",
-                                    "h",
-                                    "session"
-                                  ],
-                                  {
-                                    "agentId": [
-                                      "quote",
-                                      "merge-queue"
-                                    ],
-                                    "epoch": [
-                                      ".",
-                                      "item",
-                                      "epoch"
-                                    ],
-                                    "maxAttempts": "maxAttempts",
-                                    "reason": "reason",
-                                    "taskId": "taskId"
-                                  }
-                                ]
-                              ]
+                              "block",
+                              ["ts/await", ["recordMergeRejection", [".", "h", "session"], { "branch": [".", "item", "branch"], "conflictedFiles": "confFiles", "epoch": [".", "item", "epoch"], "itemId": [".", "item", "id"], "reason": "reason" }]],
+                              ["if", ["not", ["=", "taskId", ["undefined"]]], ["ts/await", ["reopenOrQuarantineWorkTask", [".", "h", "session"], { "agentId": ["quote", "merge-queue"], "epoch": [".", "item", "epoch"], "maxAttempts": "maxAttempts", "reason": "reason", "taskId": "taskId" }]]]
                             ]
                           ]
                         ]
@@ -2647,6 +2991,21 @@
           ]
         ],
         ["define", "probesRefreshed", ["if", ["and", ["not", "dryRun"], ["!=", [".", "options", "refreshProbes"], false], ["number/greaterThan", [".", [".", "cycle", "merged"], "length"], 0]], ["refreshResearchProbesAfterMerge", "repoRoot", [".", "cycle", "merged"]], false]],
+        [
+          "if",
+          ["and", ["not", "dryRun"], "useDb", ["number/greaterThan", [".", [".", "cycle", "merged"], "length"], 0]],
+          [
+            "try",
+            [
+              "block",
+              ["define", "postDedup", ["ts/await", ["reconcileMergedBranchesInDb", "repoRoot", [".", "options", "storePath"], [".call", [".", "cycle", "merged"], "map", ["lambda", [["m", "MergeQueueCandidate"]], [".", "m", "branch"]]]]]],
+              ["for-of", "si", [".", "postDedup", "supersededItems"], [".call", "supersededMerged", "push", "si"]],
+              ["for-of", "cr", [".", "postDedup", "closedReconciles"], [".call", "closedReconciles", "push", "cr"]]
+            ],
+            "dedupErr",
+            ["undefined"]
+          ]
+        ],
         ["define", "promotedTasks", ["as", ["array/make"], "string[]"]],
         [
           "if",
@@ -2678,9 +3037,22 @@
             ]
           ]
         ],
+        ["let", "pushed", false, "boolean"],
+        ["let", "pushError", ["undefined"], "string | undefined"],
+        [
+          "if",
+          ["and", ["not", "dryRun"], ["=", [".", "options", "autoPush"], true], ["number/greaterThan", [".", [".", "cycle", "merged"], "length"], 0], ["!=", "currentTargetSha", "initialTargetSha"]],
+          [
+            "block",
+            ["define", "pRes", ["tryAutoPushTargetBranch", "repoRoot", "targetBranch"]],
+            ["set!", "pushed", [".", "pRes", "pushed"]],
+            ["set!", "pushError", [".", "pRes", "error"]]
+          ]
+        ],
         [
           "return",
           {
+            "closedReconciles": "closedReconciles",
             "conflictResolutions": [".", "resolveStats", "count"],
             "cycle": "cycle",
             "dryRun": "dryRun",
@@ -2689,8 +3061,100 @@
             "initialTargetSha": "initialTargetSha",
             "probesRefreshed": "probesRefreshed",
             "promotedTasks": "promotedTasks",
+            "prunedPhantoms": "prunedPhantoms",
+            "pushError": "pushError",
+            "pushed": "pushed",
+            "recoveredTesting": "recoveredTesting",
+            "skippedBusy": false,
+            "supersededMerged": "supersededMerged",
             "targetBranch": "targetBranch"
           }
+        ]
+      ]
+    },
+    {
+      "name": "runGitSpeculativeMergeCycle",
+      "doc": "Executes one live speculative merge cycle over real git branches using detached temporary worktrees, TCP-AIMD batching, binary bisection, atomic PID-stamped advisory lock, stranded-[testing] recovery, bare-worktree self-heal, and atomic git update-ref compare-and-swap.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "options",
+          "GitMergeCycleOptions",
+          [
+            "object/spread"
+          ]
+        ]
+      ],
+      "returns": "Promise<GitMergeCycleReport>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "repoRoot", ["??", [".", "options", "repoRoot"], "REPOSITORY"]],
+        ["define", "targetBranch", ["??", [".", "options", "targetBranch"], ["quote", "main"]]],
+        ["define", "dryRun", ["=", [".", "options", "dryRun"], true]],
+        ["define", "useDb", ["not", ["=", [".", "options", "useDb"], false]]],
+        ["healAccidentalBareWorktreeConfig", "repoRoot"],
+        ["define", "initialTargetSha", ["resolveGitSha", "repoRoot", "targetBranch"]],
+        [
+          "define",
+          "lockPath",
+          [
+            "if",
+            ["and", "useDb", ["not", "dryRun"]],
+            ["template", ["resolveSharedProjectDbPath", "repoRoot", [".", "options", "storePath"]], ["quote", ".merge.lock"]],
+            ["undefined"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["not", ["=", "lockPath", ["undefined"]]], ["not", ["acquireMergeQueueLock", "lockPath"]]],
+          [
+            "return",
+            {
+              "conflictResolutions": 0,
+              "cycle": {
+                "batchSize": 0,
+                "bisectionSteps": 0,
+                "deferred": ["array/make"],
+                "merged": ["array/make"],
+                "nextWindow": ["clampMergeWindow", ["??", [".", "options", "window"], 4]],
+                "rejected": ["array/make"],
+                "validationsRun": 0
+              },
+              "dryRun": "dryRun",
+              "enqueuedReconciles": ["array/make"],
+              "finalTargetSha": "initialTargetSha",
+              "initialTargetSha": "initialTargetSha",
+              "probesRefreshed": false,
+              "promotedTasks": ["array/make"],
+              "recoveredTesting": ["array/make"],
+              "skippedBusy": true,
+              "targetBranch": "targetBranch"
+            }
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "define",
+              "report",
+              [
+                "ts/await",
+                ["runGitSpeculativeMergeCycleBody", "options", "repoRoot", "targetBranch", "dryRun", "useDb", "initialTargetSha"]
+              ]
+            ],
+            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releaseMergeQueueLock", "lockPath"]],
+            ["return", "report"]
+          ],
+          "cycleErr",
+          [
+            "block",
+            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releaseMergeQueueLock", "lockPath"]],
+            ["throw", "cycleErr"]
+          ]
         ]
       ]
     },
@@ -2997,6 +3461,11 @@
             [
               "runGitSpeculativeMergeCycle",
               {
+                "autoPush": [
+                  ".",
+                  "args",
+                  "autoPush"
+                ],
                 "autoResolveConflicts": [
                   ".",
                   "args",
@@ -3075,6 +3544,11 @@
                   "regenCmd"
                 ],
                 "repoRoot": "repoRoot",
+                "requireVerificationGate": [
+                  ".",
+                  "args",
+                  "requireVerificationGate"
+                ],
                 "storePath": [
                   ".",
                   "args",
@@ -3264,6 +3738,12 @@
       "from": "./agent-runner.ts",
       "names": [
         "clampWorkerConcurrency as clampMergeWindow"
+      ]
+    },
+    {
+      "from": "./hot-reload.ts",
+      "names": [
+        "gitExec"
       ]
     }
   ]

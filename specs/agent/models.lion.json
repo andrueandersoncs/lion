@@ -2483,6 +2483,31 @@
         ],
         [
           "if",
+          ["=", "explicit", ["quote", "agy"]],
+          [
+            "block",
+            ["define", "modelId", ["??", [".", "env", "LION_AGENT_AGY_MODEL"], "AGY_DEFAULT_MODEL_ID"]],
+            ["define", "effort", ["??", [".", "env", "LION_AGENT_EFFORT"], "AGY_DEFAULT_EFFORT"]],
+            ["define", "tier", ["resolveExplicitTier", [".", "env", "LION_AGENT_TIER"], ["quote", "frontier-minimal"]]],
+            ["define", "profile", ["index", "AGENT_TIER_PROFILES", "tier"]],
+            [
+              "return",
+              {
+                "autoCompactMode": [".", "profile", "autoCompactMode"],
+                "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+                "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+                "model": ["createAgyModelAdapter", { "effort": "effort", "modelId": "modelId", "systemPrompt": "systemPrompt", "tier": "tier" }],
+                "modelId": "modelId",
+                "pricingPerMillionTokens": "AGY_NEON_PRICING_PER_MILLION",
+                "provider": ["quote", "agy"],
+                "systemPrompt": "systemPrompt",
+                "tier": "tier"
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
           ["=", "explicit", ["quote", "claude"]],
           [
             "block",
@@ -2954,7 +2979,7 @@
                   [
                     "block",
                     ["define", "rc", ["as", ["index", "rawCalls", "ci"], "Record<string, unknown>"]],
-                    ["define", "tName", ["ts/call", ["global", "String"], ["??", [".", "rc", "tool"], [".", "rc", "name"], ["quote", ""]]]],
+                    ["define", "tName", ["ts/call", ["global", "String"], ["??", ["??", [".", "rc", "tool"], [".", "rc", "name"]], ["quote", ""]]]],
                     [
                       "if",
                       ["number/greaterThan", [".", "tName", "length"], 0],
@@ -2974,7 +2999,7 @@
                 [
                   "if",
                   ["number/greaterThan", [".", "calls", "length"], 0],
-                  ["return", { "text": ["ts/call", ["global", "String"], ["??", [".", "obj", "thought"], [".", "obj", "text"], ["quote", ""]]], "toolCalls": "calls" }]
+                  ["return", { "text": ["ts/call", ["global", "String"], ["??", ["??", [".", "obj", "thought"], [".", "obj", "text"]], ["quote", ""]]], "toolCalls": "calls" }]
                 ]
               ]
             ],
@@ -2991,9 +3016,320 @@
       ]
     },
     {
+      "name": "parseAgyCliJsonOutput",
+      "export": true,
+      "doc": "Parses headless `agy --output-format json` stdout into response text, conversation id, duration, status, and token usage.",
+      "params": [["rawStdout", "string"]],
+      "returns": "AgyCliJsonEnvelope",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "empty", { "conversationId": ["quote", ""], "durationMs": 0, "result": ["quote", ""], "status": ["quote", "UNKNOWN"], "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0, "reasoningTokens": 0 } }],
+        ["define", "trimmed", [".call", "rawStdout", "trim"]],
+        ["if", ["=", [".", "trimmed", "length"], 0], ["return", "empty"]],
+        ["define", "firstBrace", [".call", "trimmed", "indexOf", ["quote", "{"]]],
+        ["define", "lastBrace", [".call", "trimmed", "lastIndexOf", ["quote", "}"]]],
+        ["define", "candidate", ["cond", [["and", ["number/greaterThanOrEqualTo", "firstBrace", 0], ["number/greaterThan", "lastBrace", "firstBrace"]], [".call", "trimmed", "slice", "firstBrace", ["number/add", "lastBrace", 1]]], ["else", "trimmed"]]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "rec", ["as", [".call", ["global", "JSON"], "parse", "candidate"], "Record<string, unknown>"]],
+            ["define", "u", ["as", ["??", [".", "rec", "usage"], {}], "Record<string, unknown>"]],
+            ["define", "structured", [".", "rec", "structured_output"]],
+            [
+              "define",
+              "resultText",
+              [
+                "cond",
+                [["and", ["!=", "structured", ["undefined"]], ["!=", "structured", null]], ["cond", [["=", ["typeof", "structured"], ["quote", "string"]], "structured"], ["else", [".call", ["global", "JSON"], "stringify", "structured"]]]],
+                ["else", ["ts/call", ["global", "String"], ["??", [".", "rec", "response"], ["quote", ""]]]]
+              ]
+            ],
+            ["define", "durSec", ["ts/call", ["global", "Number"], ["??", [".", "rec", "duration_seconds"], 0]]],
+            [
+              "return",
+              {
+                "conversationId": ["ts/call", ["global", "String"], ["??", [".", "rec", "conversation_id"], ["quote", ""]]],
+                "durationMs": [".call", ["global", "Math"], "round", ["number/multiply", "durSec", 1000]],
+                "result": "resultText",
+                "status": ["ts/call", ["global", "String"], ["??", [".", "rec", "status"], ["quote", "SUCCESS"]]],
+                "usage": {
+                  "cachedTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "cache_read_tokens"], 0]],
+                  "completionTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "output_tokens"], 0]],
+                  "promptTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "input_tokens"], 0]],
+                  "reasoningTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "thinking_tokens"], 0]]
+                }
+              }
+            ]
+          ],
+          "_parseErr",
+          ["return", ["object/spread", ["...", "empty"], ["prop", "result", "trimmed"]]]
+        ]
+      ]
+    },
+    {
+      "name": "buildCliBackedModelAdapter",
+      "export": false,
+      "params": [
+        [
+          "cfg",
+          "{\n  readonly callIdPrefix: string;\n  readonly enableShellExec: boolean;\n  readonly hostLabel: string;\n  readonly invokeOnce: (sysPromptText: string, promptText: string) => Promise<{ readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens?: number } }>;\n  readonly onCost?: ((costUsd: number) => void) | undefined;\n  readonly systemPrompt?: string | undefined;\n}"
+        ]
+      ],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "toolProtocol",
+          [
+            "template",
+            ["quote", "LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in "],
+            [".", "cfg", "hostLabel"],
+            ["quote", " tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {\"thought\": \"brief plan\", \"toolCalls\": [{\"id\": \"c1\", \"tool\": \"<tool-name>\", \"args\": {...}}]}\n2) {\"answer\": \"final concise summary when the task is fully complete\"}\n\nAVAILABLE LION TOOLS:\n- glob-files: {\"pattern\": \"**/*.ts\", \"path\": \".\", \"maxResults\": 100}\n- grep-files: {\"pattern\": \"regex-or-literal\", \"path\": \".\", \"maxMatches\": 50}\n- read-directory: {\"path\": \".\"}\n- read-file: {\"path\": \"relative/path\"}\n- edit-file: {\"path\": \"relative/path\", \"old-string\": \"exact unique snippet\", \"new-string\": \"replacement\"}\n- write-file: {\"path\": \"relative/path\", \"content\": \"full utf8 content\"}\n- lion-check: {\"programJson\": \"[...]\", \"applyFixes\": false}\n- lion-eval: {\"programJson\": \"[...]\"}\n- memory-query: {\"programJson\": \"[...]\"}\n- memory-commit: {\"programJson\": \"[...]\"}\n- log-search: {\"query\": \"terms\", \"limit\": 5, \"relation\": \"message\"}\n- log-read: {\"fromSeq\": 1, \"toSeq\": 10, \"limit\": 10}"],
+            ["cond", [[".", "cfg", "enableShellExec"], ["quote", "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}"]], ["else", ["quote", ""]]]
+          ]
+        ],
+        ["let", "turnCounter", 0, "number"],
+        [
+          "return",
+          {
+            "generate": [
+              "lambda",
+              [["req", "AgentModelRequest"]],
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": "toError",
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["set!", "turnCounter", ["number/add", "turnCounter", 1]],
+                      ["define", "sys", ["??", ["??", [".", "req", "systemPrompt"], [".", "cfg", "systemPrompt"]], "DEFAULT_AGENT_SYSTEM_PROMPT"]],
+                      ["define", "fullSys", ["template", "sys", ["quote", "\n\n"], "toolProtocol"]],
+                      ["define", "lines", ["as", ["array/make", ["quote", "CONVERSATION:"]], "string[]"]],
+                      [
+                        "for-of",
+                        "m",
+                        [".", "req", "messages"],
+                        [".call", "lines", "push", ["template", ["quote", "["], ["if", ["=", [".", "m", "role"], ["quote", "assistant"]], ["quote", "assistant (prior step)"], [".", "m", "role"]], ["quote", "] "], [".", "m", "content"]]]
+                      ],
+                      [".call", "lines", "push", ["quote", "NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}."]],
+                      ["define", "promptBody", [".call", "lines", "join", ["quote", "\n\n"]]],
+                      ["define", "envRes", ["ts/await", [".call", "cfg", "invokeOnce", "fullSys", "promptBody"]]],
+                      ["let", "turn", ["parseClaudeCliStructuredTurn", [".", "envRes", "result"]], "AgentModelResponse"],
+                      ["let", "totalCost", [".", "envRes", "costUsd"], "number"],
+                      ["let", "usage", [".", "envRes", "usage"]],
+                      [
+                        "if",
+                        ["and", ["=", [".", "turn", "toolCalls"], ["undefined"]], ["not", [".call", [".", "envRes", "result"], "includes", ["quote", "\"answer\""]]]],
+                        [
+                          "block",
+                          ["define", "repairPrompt", ["template", "promptBody", ["quote", "\n\nFORMAT CORRECTION: Your previous reply was not valid JSON with `toolCalls` or `answer` (got: "], [".call", [".", "envRes", "result"], "slice", 0, 200], ["quote", "). Reply NOW with ONLY a raw JSON object containing either {\"thought\":\"...\",\"toolCalls\":[...]} to run your next Lion tool, or {\"answer\":\"...\"} if completely done."]]],
+                          ["define", "retryRes", ["ts/await", [".call", "cfg", "invokeOnce", "fullSys", "repairPrompt"]]],
+                          ["set!", "totalCost", ["number/add", "totalCost", [".", "retryRes", "costUsd"]]],
+                          ["set!", "usage", { "cachedTokens": ["number/add", [".", "usage", "cachedTokens"], [".", [".", "retryRes", "usage"], "cachedTokens"]], "completionTokens": ["number/add", [".", "usage", "completionTokens"], [".", [".", "retryRes", "usage"], "completionTokens"]], "promptTokens": ["number/add", [".", "usage", "promptTokens"], [".", [".", "retryRes", "usage"], "promptTokens"]], "reasoningTokens": ["number/add", ["??", [".", "usage", "reasoningTokens"], 0], ["??", [".", [".", "retryRes", "usage"], "reasoningTokens"], 0]] }],
+                          ["set!", "turn", ["parseClaudeCliStructuredTurn", [".", "retryRes", "result"]]]
+                        ]
+                      ],
+                      [
+                        "if",
+                        ["and", ["!=", [".", "turn", "toolCalls"], ["undefined"]], ["number/greaterThan", [".", [".", "turn", "toolCalls"], "length"], 0]],
+                        [
+                          "set!",
+                          "turn",
+                          [
+                            "object/spread",
+                            ["...", "turn"],
+                            [
+                              "prop",
+                              "toolCalls",
+                              [
+                                ".call",
+                                [".", "turn", "toolCalls"],
+                                "map",
+                                [
+                                  "lambda",
+                                  [["tc", "AgentToolCall"], ["idx", "number"]],
+                                  ["object/spread", ["...", "tc"], ["prop", "id", ["template", [".", "cfg", "callIdPrefix"], ["quote", "-t"], "turnCounter", ["quote", "-"], "idx", ["quote", "-"], [".", "tc", "id"]]]]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        ["and", ["!=", [".", "cfg", "onCost"], ["undefined"]], ["number/greaterThan", "totalCost", 0]],
+                        [".call", [".", "cfg", "onCost"], "call", ["undefined"], "totalCost"]
+                      ],
+                      ["return", ["object/spread", ["...", "turn"], ["prop", "usage", "usage"]]]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            "summarize": [
+              "lambda",
+              [["msgs", "readonly { readonly content: string; readonly role: string }[]"]],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                ["template", ["quote", "Compacted "], [".", "msgs", "length"], ["quote", " prior messages."]]
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildAgyCliArgs",
+      "export": true,
+      "doc": "Builds conflict-free headless `agy --output-format json` CLI arguments, omitting `--effort` when `modelId` already embeds an effort suffix (`-low`/`-medium`/`-high`/`-xhigh`/`-max`).",
+      "params": [
+        ["modelId", "string"],
+        ["effort", "string | undefined"],
+        ["prompt", "string"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["array/make", ["quote", "--model"], "modelId"]],
+        ["define", "trimmedEffort", ["??", ["ts/opt-mcall", "effort", "trim"], ["quote", ""]]],
+        ["define", "hasEffortSuffix", [".call", "AGY_MODEL_EFFORT_SUFFIX_RE", "test", "modelId"]],
+        ["if", ["and", ["number/greaterThan", [".", "trimmedEffort", "length"], 0], ["not", "hasEffortSuffix"]], [".call", "args", "push", ["quote", "--effort"], "trimmedEffort"]],
+        [".call", "args", "push", ["quote", "--output-format"], ["quote", "json"], ["quote", "--disable-slash-commands"], ["quote", "-p"], "prompt"],
+        ["return", "args"]
+      ]
+    },
+    {
+      "name": "createAgyModelAdapter",
+      "export": true,
+      "doc": "Creates a zero-API-key @lionlang/agent ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon in isolated stateless JSON mode so ONLY Lion Agent's confined workspace/shell tools and journal execute.",
+      "params": [["options", "AgyCliModelAdapterOptions", {}]],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "defaultBin", ["cond", [["existsSync", "AGY_CLI_DEFAULT_BIN"], "AGY_CLI_DEFAULT_BIN"], ["else", ["quote", "agy"]]]],
+        ["define", "agyBin", ["??", [".", "options", "agyBin"], ["??", [".", [".", ["global", "process"], "env"], "LION_AGENT_BIN"], "defaultBin"]]],
+        ["define", "modelId", ["??", [".", "options", "modelId"], "AGY_DEFAULT_MODEL_ID"]],
+        ["define", "effort", [".", "options", "effort"]],
+        ["define", "timeoutMs", [".call", ["global", "Math"], "max", 10000, [".call", ["global", "Math"], "floor", ["??", [".", "options", "timeoutMs"], 180000]]]],
+        ["define", "enableShell", ["!=", [".", "options", "enableShellExec"], false]],
+        [
+          "define",
+          "invokeOnce",
+          [
+            "lambda",
+            [["sysPromptText", "string"], ["promptText", "string"]],
+            [
+              "new",
+              "Promise<{ readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }>",
+              [
+                "lambda",
+                [["resolve", "(v: { readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void"], ["reject", "(e: Error) => void"]],
+                [
+                  "begin",
+                  ["define", "rawCombined", ["template", "sysPromptText", ["quote", "\n\n"], "promptText"]],
+                  ["define", "combined", ["cond", [["number/greaterThan", [".", "rawCombined", "length"], 180000], ["template", [".call", "rawCombined", "slice", 0, 12000], ["quote", "\n...[middle omitted]...\n"], [".call", "rawCombined", "slice", -160000]]], ["else", "rawCombined"]]],
+                  [
+                    "define",
+                    "child",
+                    [
+                      "spawn",
+                      "agyBin",
+                      ["buildAgyCliArgs", "modelId", "effort", "combined"],
+                      { "cwd": ["tmpdir"], "stdio": ["array/make", ["quote", "pipe"], ["quote", "pipe"], ["quote", "pipe"]] }
+                    ]
+                  ],
+                  ["stmt", [".call", [".", "child", "stdin"], "end"]],
+                  ["let", "out", ["quote", ""], "string"],
+                  ["let", "errOut", ["quote", ""], "string"],
+                  ["let", "settled", false, "boolean"],
+                  [
+                    "define",
+                    "timer",
+                    [
+                      "ts/call",
+                      ["global", "setTimeout"],
+                      [
+                        "lambda",
+                        [],
+                        [
+                          "if",
+                          ["not", "settled"],
+                          ["block", ["set!", "settled", true], [".call", "child", "kill", ["quote", "SIGKILL"]], ["reject", ["new", "Error", ["template", ["quote", "agy CLI timed out after "], "timeoutMs", ["quote", "ms"]]]]]
+                        ]
+                      ],
+                      "timeoutMs"
+                    ]
+                  ],
+                  [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["set!", "out", ["template", "out", [".call", "chunk", "toString", ["quote", "utf8"]]]]]],
+                  [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["block", ["define", "s", [".call", "chunk", "toString", ["quote", "utf8"]]], ["set!", "errOut", ["template", "errOut", "s"]], ["if", ["!=", [".", "options", "onLogChunk"], ["undefined"]], [".call", [".", "options", "onLogChunk"], "call", ["undefined"], ["quote", "stderr"], "s"]]]]],
+                  [".call", "child", "on", ["quote", "error"], ["lambda", [["e", "Error"]], ["if", ["not", "settled"], ["block", ["set!", "settled", true], ["ts/call", ["global", "clearTimeout"], "timer"], ["reject", "e"]]]]],
+                  [
+                    ".call",
+                    "child",
+                    "on",
+                    ["quote", "close"],
+                    [
+                      "lambda",
+                      [["code", "number | null"]],
+                      [
+                        "if",
+                        ["not", "settled"],
+                        [
+                          "block",
+                          ["set!", "settled", true],
+                          ["ts/call", ["global", "clearTimeout"], "timer"],
+                          [
+                            "if",
+                            ["!=", "code", 0],
+                            ["reject", ["new", "Error", ["template", ["quote", "agy CLI exited with code "], ["??", "code", -1], ["quote", ": "], [".call", "errOut", "slice", 0, 500]]]],
+                            [
+                              "block",
+                              ["define", "parsed", ["parseAgyCliJsonOutput", "out"]],
+                              ["resolve", { "costUsd": 0, "result": [".", "parsed", "result"], "usage": [".", "parsed", "usage"] }]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "buildCliBackedModelAdapter",
+            [
+              "object/spread",
+              ["prop", "callIdPrefix", ["quote", "agy"]],
+              ["prop", "enableShellExec", "enableShell"],
+              ["prop", "hostLabel", ["quote", "Antigravity"]],
+              ["prop", "invokeOnce", "invokeOnce"],
+              ["when", ["!=", [".", "options", "systemPrompt"], ["undefined"]], "systemPrompt", [".", "options", "systemPrompt"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "createClaudeCliModelAdapter",
       "export": true,
-      "doc": "Creates a zero-API-key @lionlang/agent ModelAdapter backed by the local `claude` CLI in pure stateless JSON mode (`--tools \"\" --no-session-persistence`) so ONLY Lion Agent's own tools and journal execute.",
+      "doc": "Creates a @lionlang/agent ModelAdapter backed by the local `claude` CLI in pure stateless JSON mode (`--tools \"\" --no-session-persistence`) so ONLY Lion Agent's own tools and journal execute.",
       "params": [["options", "ClaudeCliModelAdapterOptions", {}]],
       "returns": "ModelAdapter",
       "runtimeOnly": true,
@@ -3003,15 +3339,6 @@
         ["define", "modelId", ["??", [".", "options", "modelId"], "CLAUDE_CLI_DEFAULT_MODEL_ID"]],
         ["define", "timeoutMs", [".call", ["global", "Math"], "max", 10000, [".call", ["global", "Math"], "floor", ["??", [".", "options", "timeoutMs"], 120000]]]],
         ["define", "enableShell", ["!=", [".", "options", "enableShellExec"], false]],
-        [
-          "define",
-          "toolProtocol",
-          [
-            "template",
-            ["quote", "LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Claude built-in tools are disabled; ONLY Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {\"thought\": \"brief plan\", \"toolCalls\": [{\"id\": \"c1\", \"tool\": \"<tool-name>\", \"args\": {...}}]}\n2) {\"answer\": \"final concise summary when the task is fully complete\"}\n\nAVAILABLE LION TOOLS:\n- read-directory: {\"path\": \".\"}\n- read-file: {\"path\": \"relative/path\"}\n- edit-file: {\"path\": \"relative/path\", \"old-string\": \"exact unique snippet\", \"new-string\": \"replacement\"}\n- write-file: {\"path\": \"relative/path\", \"content\": \"full utf8 content\"}\n- lion-check: {\"programJson\": \"[...]\", \"applyFixes\": false}\n- lion-eval: {\"programJson\": \"[...]\"}\n- memory-query: {\"programJson\": \"[...]\"}\n- memory-commit: {\"programJson\": \"[...]\"}\n- log-search: {\"query\": \"terms\", \"limit\": 5, \"relation\": \"message\"}\n- log-read: {\"fromSeq\": 1, \"toSeq\": 10, \"limit\": 10}"],
-            ["cond", ["enableShell", ["quote", "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}"]], ["else", ["quote", ""]]]
-          ]
-        ],
         [
           "define",
           "invokeOnce",
@@ -3111,100 +3438,20 @@
             ]
           ]
         ],
-        ["let", "turnCounter", 0, "number"],
         [
           "return",
-          {
-            "generate": [
-              "lambda",
-              [["req", "AgentModelRequest"]],
-              [
-                ".call",
-                "Effect",
-                "tryPromise",
-                {
-                  "catch": "toError",
-                  "try": [
-                    "ts/async-lambda",
-                    [],
-                    [
-                      "begin",
-                      ["set!", "turnCounter", ["number/add", "turnCounter", 1]],
-                      ["define", "sys", ["??", [".", "req", "systemPrompt"], [".", "options", "systemPrompt"], "DEFAULT_AGENT_SYSTEM_PROMPT"]],
-                      ["define", "fullSys", ["template", "sys", ["quote", "\n\n"], "toolProtocol"]],
-                      ["define", "lines", ["as", ["array/make", ["quote", "CONVERSATION:"]], "string[]"]],
-                      [
-                        "for-of",
-                        "m",
-                        [".", "req", "messages"],
-                        [".call", "lines", "push", ["template", ["quote", "["], ["if", ["=", [".", "m", "role"], ["quote", "assistant"]], ["quote", "assistant (prior step)"], [".", "m", "role"]], ["quote", "] "], [".", "m", "content"]]]
-                      ],
-                      [".call", "lines", "push", ["quote", "NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}."]],
-                      ["define", "promptBody", [".call", "lines", "join", ["quote", "\n\n"]]],
-                      ["let", "envRes", ["ts/await", ["invokeOnce", "fullSys", "promptBody"]], "ClaudeCliJsonEnvelope"],
-                      ["let", "turn", ["parseClaudeCliStructuredTurn", [".", "envRes", "result"]], "AgentModelResponse"],
-                      ["let", "totalCost", [".", "envRes", "costUsd"], "number"],
-                      ["let", "usage", [".", "envRes", "usage"]],
-                      [
-                        "if",
-                        ["and", ["=", [".", "turn", "toolCalls"], ["undefined"]], ["not", [".call", [".", "envRes", "result"], "includes", ["quote", "\"answer\""]]]],
-                        [
-                          "block",
-                          ["define", "repairPrompt", ["template", "promptBody", ["quote", "\n\nFORMAT CORRECTION: Your previous reply was not valid JSON with `toolCalls` or `answer` (got: "], [".call", [".", "envRes", "result"], "slice", 0, 200], ["quote", "). Reply NOW with ONLY a raw JSON object containing either {\"thought\":\"...\",\"toolCalls\":[...]} to run your next Lion tool, or {\"answer\":\"...\"} if completely done."]]],
-                          ["define", "retryRes", ["ts/await", ["invokeOnce", "fullSys", "repairPrompt"]]],
-                          ["set!", "totalCost", ["number/add", "totalCost", [".", "retryRes", "costUsd"]]],
-                          ["set!", "usage", { "cachedTokens": ["number/add", [".", "usage", "cachedTokens"], [".", [".", "retryRes", "usage"], "cachedTokens"]], "completionTokens": ["number/add", [".", "usage", "completionTokens"], [".", [".", "retryRes", "usage"], "completionTokens"]], "promptTokens": ["number/add", [".", "usage", "promptTokens"], [".", [".", "retryRes", "usage"], "promptTokens"]] }],
-                          ["set!", "turn", ["parseClaudeCliStructuredTurn", [".", "retryRes", "result"]]]
-                        ]
-                      ],
-                      [
-                        "if",
-                        ["and", ["!=", [".", "turn", "toolCalls"], ["undefined"]], ["number/greaterThan", [".", [".", "turn", "toolCalls"], "length"], 0]],
-                        [
-                          "set!",
-                          "turn",
-                          [
-                            "object/spread",
-                            ["...", "turn"],
-                            [
-                              "prop",
-                              "toolCalls",
-                              [
-                                ".call",
-                                [".", "turn", "toolCalls"],
-                                "map",
-                                [
-                                  "lambda",
-                                  [["tc", "AgentToolCall"], ["idx", "number"]],
-                                  ["object/spread", ["...", "tc"], ["prop", "id", ["template", ["quote", "claude-t"], "turnCounter", ["quote", "-"], "idx", ["quote", "-"], [".", "tc", "id"]]]]
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        ["and", ["!=", [".", "options", "onCost"], ["undefined"]], ["number/greaterThan", "totalCost", 0]],
-                        [".call", [".", "options", "onCost"], "call", ["undefined"], "totalCost"]
-                      ],
-                      ["return", ["object/spread", ["...", "turn"], ["prop", "usage", "usage"]]]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            "summarize": [
-              "lambda",
-              [["msgs", "readonly { readonly content: string; readonly role: string }[]"]],
-              [
-                ".call",
-                "Effect",
-                "succeed",
-                ["template", ["quote", "Compacted "], [".", "msgs", "length"], ["quote", " prior messages."]]
-              ]
+          [
+            "buildCliBackedModelAdapter",
+            [
+              "object/spread",
+              ["prop", "callIdPrefix", ["quote", "claude"]],
+              ["prop", "enableShellExec", "enableShell"],
+              ["prop", "hostLabel", ["quote", "Claude"]],
+              ["prop", "invokeOnce", "invokeOnce"],
+              ["when", ["!=", [".", "options", "onCost"], ["undefined"]], "onCost", [".", "options", "onCost"]],
+              ["when", ["!=", [".", "options", "systemPrompt"], ["undefined"]], "systemPrompt", [".", "options", "systemPrompt"]]
             ]
-          }
+          ]
         ]
       ]
     }
@@ -3218,6 +3465,18 @@
       "from": "node:child_process",
       "names": [
         "spawn"
+      ]
+    },
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync"
+      ]
+    },
+    {
+      "from": "node:os",
+      "names": [
+        "tmpdir"
       ]
     },
     {
@@ -3310,13 +3569,15 @@
     "AgentModelPrompt": "{\n  readonly instructions?: string;\n  readonly messages: ModelMessage[];\n}",
     "SubqModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly baseRetryDelayMs?: number;\n  readonly baseURL?: string;\n  readonly enableShellExec?: boolean;\n  readonly fetch?: typeof fetch;\n  readonly maxConcurrentInputTokens?: number;\n  readonly maxConcurrentRequests?: number;\n  readonly maxOutputTokens?: number;\n  readonly maxRetries?: number;\n  readonly maxRetryDelayMs?: number;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly random?: () => number;\n  readonly reasoningEffort?: SubqReasoningEffort;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
     "FireworksModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly enableShellExec?: boolean;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
+    "AgyCliModelAdapterOptions": "{\n  readonly agyBin?: string;\n  readonly cwd?: string;\n  readonly effort?: string;\n  readonly enableShellExec?: boolean;\n  readonly modelId?: string;\n  readonly onLogChunk?: (stream: \"stderr\" | \"stdout\", chunk: string) => void;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n  readonly timeoutMs?: number;\n}",
+    "AgyCliJsonEnvelope": "{\n  readonly conversationId: string;\n  readonly durationMs: number;\n  readonly result: string;\n  readonly status: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number };\n}",
     "ClaudeCliModelAdapterOptions": "{\n  readonly claudeBin?: string;\n  readonly cwd?: string;\n  readonly enableShellExec?: boolean;\n  readonly modelId?: string;\n  readonly onCost?: (costUsd: number) => void;\n  readonly onLogChunk?: (stream: \"stderr\" | \"stdout\", chunk: string) => void;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n  readonly timeoutMs?: number;\n}",
     "ClaudeCliJsonEnvelope": "{\n  readonly costUsd: number;\n  readonly durationMs: number;\n  readonly model: string;\n  readonly result: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };\n}",
     "ResolvedAgentModelConfig": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly model: ModelAdapter;\n  readonly modelId: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly provider: AgentModelProvider;\n  readonly systemPrompt: string;\n  readonly tier: AgentHarnessTier;\n}"
   },
   "types": {
     "SubqReasoningEffort": "\"high\" | \"low\" | \"max\"",
-    "AgentModelProvider": "\"claude\" | \"fireworks\" | \"subq\"",
+    "AgentModelProvider": "\"agy\" | \"claude\" | \"fireworks\" | \"subq\"",
     "AgentHarnessTier": "\"frontier-minimal\" | \"guided-scaffold\"",
     "AtifTrajectoryDiff": "AtifTrajectoryDiffSpec",
     "RecordedModelTurn": "RecordedModelTurnSpec",
@@ -4005,6 +4266,74 @@
                     "quote",
                     "File path to edit."
                   ]
+                ]
+              }
+            ]
+          }
+        ],
+        "glob-files": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Find files matching a glob pattern inside the confined workspace root."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "maxResults": [
+                  ".call",
+                  [".call", [".call", [".call", "z", "number"], "int"], "nullable"],
+                  "describe",
+                  ["quote", "Maximum matching paths to return, or null for default (100)."]
+                ],
+                "path": [
+                  ".call",
+                  [".call", [".call", "z", "string"], "nullable"],
+                  "describe",
+                  ["quote", "Relative directory root to search under, or null for workspace root."]
+                ],
+                "pattern": [
+                  ".call",
+                  [".call", "z", "string"],
+                  "describe",
+                  ["quote", "Glob pattern such as '**/*.ts' or '*.json'."]
+                ]
+              }
+            ]
+          }
+        ],
+        "grep-files": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Search UTF-8 file contents inside the confined workspace root with a case-insensitive regex or substring pattern."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "maxMatches": [
+                  ".call",
+                  [".call", [".call", [".call", "z", "number"], "int"], "nullable"],
+                  "describe",
+                  ["quote", "Maximum matching lines to return, or null for default (50)."]
+                ],
+                "path": [
+                  ".call",
+                  [".call", [".call", "z", "string"], "nullable"],
+                  "describe",
+                  ["quote", "Relative directory or file path to search under, or null for workspace root."]
+                ],
+                "pattern": [
+                  ".call",
+                  [".call", "z", "string"],
+                  "describe",
+                  ["quote", "Regex or literal substring pattern to search for."]
                 ]
               }
             ]
@@ -4977,6 +5306,14 @@
           ],
           [
             "quote",
+            "glob-files"
+          ],
+          [
+            "quote",
+            "grep-files"
+          ],
+          [
+            "quote",
             "lion-check"
           ],
           [
@@ -5006,6 +5343,40 @@
         ],
         "const"
       ]
+    },
+    {
+      "export": true,
+      "name": "AGY_CLI_DEFAULT_BIN",
+      "type": "string",
+      "value": ["quote", "/Applications/Gemini.app/Contents/Helpers/agy"]
+    },
+    {
+      "export": true,
+      "name": "AGY_DEFAULT_MODEL_ID",
+      "type": "string",
+      "value": ["quote", "gemini-4-neon-medium"]
+    },
+    {
+      "export": true,
+      "name": "AGY_DEFAULT_EFFORT",
+      "type": "string",
+      "value": ["quote", "medium"]
+    },
+    {
+      "export": false,
+      "name": "AGY_MODEL_EFFORT_SUFFIX_RE",
+      "type": "RegExp",
+      "value": ["regex", "-(?:low|medium|high|xhigh|max)$", "i"]
+    },
+    {
+      "export": true,
+      "name": "AGY_NEON_PRICING_PER_MILLION",
+      "type": "AgentModelPricing",
+      "value": {
+        "cachedInput": 0.15,
+        "input": 1.25,
+        "output": 5.0
+      }
     },
     {
       "export": true,

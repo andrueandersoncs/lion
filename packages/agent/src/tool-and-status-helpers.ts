@@ -14,9 +14,9 @@ import { buildDiagnosticBundle, type DiagnosticBundle } from "./diagnostics.ts";
 import { type BudgetPool, ReturnValidationError } from "./governance.ts";
 import { type PersistedHelperInfo, readLatestSystemPromptEpoch } from "./meta-optimize.ts";
 import { buildCurationForms } from "./protocol-and-consolidation.ts";
-import { listMemoryEntries } from "./runtime-helpers.ts";
+import { globMemoryFiles, grepMemoryFiles, listMemoryEntries } from "./runtime-helpers.ts";
 import { estimateTokenCountFromLength, shouldEmitContextWindowWarning } from "./runtime-kernel.ts";
-import type { AgentApprovalAction, AgentContextMessage, AgentHostOptions, AgentModelPricing, AgentModelResponse, AgentPendingApproval, AgentResourceMeter, AgentStatus, AgentUsageSummary, ContextCurationRequest, ContextCurationResult, ExportDiagnosticBundleOptions, ShellAdapter, WorkspaceAdapter } from "./runtime.ts";
+import type { AgentApprovalAction, AgentContextMessage, AgentHostOptions, AgentModelPricing, AgentModelResponse, AgentPendingApproval, AgentResourceMeter, AgentStatus, AgentUsageSummary, ChildPendingApproval, ContextCurationRequest, ContextCurationResult, ExportDiagnosticBundleOptions, ShellAdapter, WorkspaceAdapter } from "./runtime.ts";
 
 export interface AgentCommitSummary {
   readonly error?: string;
@@ -81,7 +81,7 @@ export const buildMemoryWorkspace = (initialFiles: Readonly<Record<string, strin
   const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
   files.set(path, updated);
   return updated;
-}) })), files, "readDirectory": ((prefix: string) => Effect.sync((() => listMemoryEntries(files, prefix)))), "readFile": ((path: string) => Effect.try({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+}) })), files, "globFiles": ((pattern: string, prefix = ".", maxResults = 100) => Effect.sync((() => globMemoryFiles(files, pattern, prefix, maxResults)))), "grepFiles": ((pattern: string, prefix = ".", maxMatches = 50) => Effect.sync((() => grepMemoryFiles(files, pattern, prefix, maxMatches)))), "readDirectory": ((prefix: string) => Effect.sync((() => listMemoryEntries(files, prefix)))), "readFile": ((path: string) => Effect.try({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
   const content = files.get(path);
   if (content === undefined) {
     throw new Error(`File not found: ${path}`);
@@ -111,8 +111,9 @@ export const readAgentStatus = (journal: JournaledDatabase): AgentStatus => {
   const pauseReasons = Effect.runSync(journal.read(["find", "?r", ["control_paused", "?r"]])) as readonly string[];
   const rawApprovals = Effect.runSync(journal.read(["query", ["pending_approval", "?id", "?turn_seq", "?tool", "?args"], { "order": ["turn_seq", "id"] }])) as readonly { readonly args: Readonly<Record<string, unknown>>; readonly id: string; readonly tool: string; readonly turn_seq: number }[];
   const rawHeld = Effect.runSync(journal.read(["query", ["held_action", "?call_id", "?reason"], { "order": "call_id" }])) as readonly { readonly call_id: string; readonly reason: string }[];
+  const rawChildApprovals = Effect.runSync(journal.read(["query", ["child_pending_approval", "?child_run_id", "?call_id", "?tool", "?args", "pending"], { "order": ["child_run_id", "call_id"] }])) as readonly { readonly args: Readonly<Record<string, unknown>>; readonly call_id: string; readonly child_run_id: string; readonly tool: string }[];
   const pendingActs = Effect.runSync(listProposedActs(journal));
-  return { "activeTokens": (tokens[0] ?? 0), "compactionCutoff": (cutoffs[0] ?? 0), "heldActions": rawHeld.map(((row) => ({ "callId": row.call_id, "reason": row.reason }))), "paused": (pauseReasons.length > 0), pauseReasons, pendingActs, "pendingApprovals": rawApprovals.map(((row) => ({ "args": row.args, "id": row.id, "tool": row.tool, "turnSeq": row.turn_seq }))), "phase": (phases[0] ?? "idle"), "revision": journal.revision, unsafeTools };
+  return { "activeTokens": (tokens[0] ?? 0), "compactionCutoff": (cutoffs[0] ?? 0), "heldActions": rawHeld.map(((row) => ({ "callId": row.call_id, "reason": row.reason }))), "paused": (pauseReasons.length > 0), pauseReasons, pendingActs, "pendingApprovals": rawApprovals.map(((row) => ({ "args": row.args, "id": row.id, "tool": row.tool, "turnSeq": row.turn_seq }))), "pendingChildApprovals": rawChildApprovals.map(((row) => ({ "args": row.args, "callId": row.call_id, "childRunId": row.child_run_id, "status": "pending", "tool": row.tool }))), "phase": (phases[0] ?? "idle"), "revision": journal.revision, unsafeTools };
 };
 
 /** Validates seqs and commits context-curate omit/replace/restore facts. */

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1806 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 598 questions have been decided, 354 records explain them, and of what the records assert, 1851 hold when Lion is run, 0 are broken, 772 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -573,7 +573,6 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`quality-stage13-92pct-pareto-locality-and-sub15-extraction`](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) | `stage13-92pct-pareto-locality-and-sub15-extraction` | [Stage 13: Crossing 92%+ Unified Pareto Health via fail-closed spec-lift, core error locality centralization, sub-15% extraction, and script deduplication](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) |
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
-| 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
 | 2026-12-05 | [`rex-supervision-and-shell-adapter-fix-design`](#rex-supervision-and-shell-adapter-fix-design) | `timeout-safe-gated-rex-supervision` | [Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision](#rex-supervision-and-shell-adapter-fix) |
 | 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
 | 2026-12-05 | [`autonomous-worker-queue-resilience-design`](#autonomous-worker-queue-resilience-design) | `root-cause-autonomous-worker-queue-architecture` | [Autonomous worker queue resilience, WAL compaction, and derived-artifact-aware merge queue](#autonomous-worker-queue-resilience) |
@@ -585,16 +584,26 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
 | 2026-12-05 | [`autonomous-research-executor-and-ops-qa-design`](#autonomous-research-executor-and-ops-qa-design) | `verified-closed-loop-autonomous-research-executor-and-ops-qa` | [Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes](#autonomous-research-executor-and-ops-qa) |
+| 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
 | 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
 | 2026-12-05 | [`autonomous-research-executor-design`](#autonomous-research-executor-design) | `host-gated-autonomous-research-executor-and-ops-ux` | [End-to-End Autonomous Research Executor & Mission Control Research UX](#autonomous-research-executor) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 | 2026-12-05 | [`full-autonomous-landing-no-hitl-design`](#full-autonomous-landing-no-hitl-design) | `immediate-worker-landing-and-12-gate-research-auto-land` | [Immediate worker auto-landing, 12-gate research auto-merge, and unified zero-HITL Mission Control](#full-autonomous-landing-no-hitl) |
+| 2026-12-05 | [`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) | `stage14-94pct-pareto-merge-safety-and-sub12-extraction` | [Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) |
+| 2026-12-05 | [`ibelick-skills-autonomous-research-dogfood-design`](#ibelick-skills-autonomous-research-dogfood-design) | `github-repo-aware-research-and-nonblocking-ops-qa-hardening` | [Harden autonomous research for GitHub repos and non-blocking Mission Control UX via ibelick/skills dogfooding](#ibelick-skills-autonomous-research-dogfood) |
 | 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
+| 2026-12-05 | [`agent-trace-memory-stage5-agy-neon-and-cleanup`](#agent-trace-memory-stage5-agy-neon-and-cleanup) | `agy-gemini-4-neon-agent-dogfooding-and-cleanup` | [Agent execution trace-to-memory Stage 5 (Antigravity/agy + Gemini 4 Neon @lionlang/agent dogfooding, grep/glob, ATIF bounce telemetry, and structural cleanup)](#agent-trace-memory-stage5) |
+| 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
+| 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
+| 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
+| 2026-12-05 | [`self-updating-autonomy-and-hardening-design`](#self-updating-autonomy-and-hardening-design) | `supervised-drain-hot-reload-and-crash-safe-merge-recovery` | [Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery](#self-updating-autonomy-and-hardening) |
 | 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
+| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
 
@@ -14031,37 +14040,6 @@ Recorded 2026-12-05 in `history/notes/ops-autonomy-logs-and-multitab.json`.
 - Holds when Lion is run: `work-lease-active-claimed-only` is `fixed`. "policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status."
 - Holds when Lion is run: `ops-continuous-autonomy-controls` is `supported`. "Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks)."
 
-<a id="autonomous-research-execution-and-ops-qa-design"></a>
-
-## autonomous-research-execution-and-ops-qa-design
-
-Now: `autonomous-research-execution-pipeline-with-quality-gates`.
-
-- 2026-12-05 `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates` over `template-only-stage-worktree`: "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection" (`autonomous-research-execution-and-ops-qa.json`)
-
-<a id="autonomous-research-execution-and-ops-qa"></a>
-
-### Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades
-
-Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.json`.
-
-**Context.** Live browser QA dogfooding of Lion Mission Control (bun run ops) on https://arxiv.org/abs/2610.17184 revealed that Run Research Cycle only staged an empty worktree and 35-line template digest without actually executing research, Load/Refresh Adoption Roadmap blocked the HTTP event loop synchronously, Research Inbox had zero URL metadata auto-fill or Research Now trigger, and Staged Research Branches were read-only dead ends.
-
-**Decision.** We will execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection by implementing specs/metrics/research-quality-kernel.lion.json and specs/metrics/research-execute.lion.json, wiring bun run research-runner execute into Mission Control, adding loadResearchRoadmapAsync, upgrading Mission Control's pure Lion app/formal-spec/tla-model, and dogfooding end-to-end on arXiv:2610.17184.
-
-**Consequences.** Upgrades bun run research-runner and bun run ops to execute end-to-end autonomous deep research with formally verified 12-gate quality checks, automatic self-repair, non-blocking roadmap loading, arXiv/URL auto-fill, inline report inspection, and HITL merge/discard actions.
-
-**Alternatives considered.**
-
-- Leave Run Research Cycle staging template-only digest worktrees without executing deep research or quality audits. Fails to research submitted links (such as arXiv papers), leaves staged branches empty of Lion ontology/probes/reports, and blocks Mission Control event loop on roadmap refresh.
-- Run ad-hoc manual research without upgrading the autonomous research system. Leaves the structural pipeline gap unfixed and fails dogfooding parity with manual Lion research.
-
-**What it asserts, checked.**
-
-- Stated, not checked by running Lion: decided `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
-- Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
-- Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
-
 <a id="rex-supervision-and-shell-adapter-fix-design"></a>
 
 ## rex-supervision-and-shell-adapter-fix-design
@@ -14423,6 +14401,37 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-executor-and-ops-qa.js
 - Holds when Lion is run: `ui-dag-grid-select-flip-and-nowrap-controls` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
 - Holds when Lion is run: `autonomous-research-dogfood-teamwork-verified` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
 
+<a id="autonomous-research-execution-and-ops-qa-design"></a>
+
+## autonomous-research-execution-and-ops-qa-design
+
+Now: `autonomous-research-execution-pipeline-with-quality-gates`.
+
+- 2026-12-05 `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates` over `template-only-stage-worktree`: "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection" (`autonomous-research-execution-and-ops-qa.json`)
+
+<a id="autonomous-research-execution-and-ops-qa"></a>
+
+### Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.json`.
+
+**Context.** Live browser QA dogfooding of Lion Mission Control (bun run ops) on https://arxiv.org/abs/2610.17184 revealed that Run Research Cycle only staged an empty worktree and 35-line template digest without actually executing research, Load/Refresh Adoption Roadmap blocked the HTTP event loop synchronously, Research Inbox had zero URL metadata auto-fill or Research Now trigger, and Staged Research Branches were read-only dead ends.
+
+**Decision.** We will execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection by implementing specs/metrics/research-quality-kernel.lion.json and specs/metrics/research-execute.lion.json, wiring bun run research-runner execute into Mission Control, adding loadResearchRoadmapAsync, upgrading Mission Control's pure Lion app/formal-spec/tla-model, and dogfooding end-to-end on arXiv:2610.17184.
+
+**Consequences.** Upgrades bun run research-runner and bun run ops to execute end-to-end autonomous deep research with formally verified 12-gate quality checks, automatic self-repair, non-blocking roadmap loading, arXiv/URL auto-fill, inline report inspection, and HITL merge/discard actions.
+
+**Alternatives considered.**
+
+- Leave Run Research Cycle staging template-only digest worktrees without executing deep research or quality audits. Fails to research submitted links (such as arXiv papers), leaves staged branches empty of Lion ontology/probes/reports, and blocks Mission Control event loop on roadmap refresh.
+- Run ad-hoc manual research without upgrading the autonomous research system. Leaves the structural pipeline gap unfixed and fails dogfooding parity with manual Lion research.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+- Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+- Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+
 <a id="agent-trace-memory-stage4-operational-activation"></a>
 
 ## agent-trace-memory-stage4-operational-activation
@@ -14567,6 +14576,71 @@ Recorded 2026-12-05 in `history/notes/full-autonomous-landing-no-hitl.json`.
 - Holds when Lion is run: rule `declarative-research-charter-12gate-auto-land-rule` holds. "research/charter.json enables allowAutoMergeToMain = true (mode branch_isolated_auto_land), research-runner-kernel enforces canAutoLandResearchBranch requiring 12/12 gates and research/auto/* isolation, research-execute auto-enqueues passing branches into work/merge_item, and merge-queue auto-promotes examined Stage-1 candidates after landing research/auto/* branches."
 - Holds when Lion is run: `research-12-gate-auto-landing-no-hitl` is `supported`. "research/charter.json enables allowAutoMergeToMain = true (mode branch_isolated_auto_land), research-runner-kernel enforces canAutoLandResearchBranch requiring 12/12 gates and research/auto/* isolation, research-execute auto-enqueues passing branches into work/merge_item, and merge-queue auto-promotes examined Stage-1 candidates after landing research/auto/* branches."
 
+<a id="quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction"></a>
+
+## quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction
+
+Now: `stage14-94pct-pareto-merge-safety-and-sub12-extraction`.
+
+- 2026-12-05 `quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`: `stage14-94pct-pareto-merge-safety-and-sub12-extraction` over `leave-merge-main-and-ceiling-friction`, `stop-at-92pct-pareto-health`: "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface" (`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction.json`)
+
+<a id="quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction"></a>
+
+### Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction
+
+Recorded 2026-12-05 in `history/notes/quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction.json`.
+
+**Context.** Stage 13 landed at 92.14% Unified Pareto Health (482 specs, 14.54% unextracted, 256 core readings / 19.92% excess, 71.71% topic locality) and surfaced three structural friction classes: repeated capability-atlas.json merge conflicts on parallel main merges, extract --changed silently overwriting concurrent handwritten main edits on newly lifted files, and spec-grammar-rules.ts hitting 1000/1000 lines (100% ceiling).
+
+**Decision.** Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface: (1) classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines; (2) centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255; and (3) extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings.
+
+**Consequences.** Parallel merges no longer stall on capability-atlas.json or risk silent lifted-vs-handwritten clobbering, spec-grammar-rules.ts regains clean line-ceiling headroom, core error topic locality climbs above 80% with <= 255 readings, and unextracted TypeScript drops below 12% (ratcheted <= 1200 bps).
+
+**Alternatives considered.**
+
+- Leave capability-atlas.json as a manual merge conflict, allow extract --changed to silently overwrite main's handwritten edits to newly lifted files, and leave spec-grammar-rules.ts at 1000/1000 lines. Stage 13 exposed all three as recurring merge and tooling friction classes; classifying capability-atlas.json as an auto-regenerated build output, gating merge-main against lifted-vs-handwritten divergence before extraction, and splitting spec-grammar-rules helper validators eliminates all three classes permanently.
+- Stop at 92.14% Unified Pareto Health with 71.71% topic locality and 14.54% unextracted surface. Centralizing fitting, solver, forms, and data core error topics pushes topic-locality-cohesion past 80% and conceptual/cohesion past 83%, while lifting another 15+ clean library modules drives unextracted surface below 12% and pushes Unified Pareto Health toward 94%.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`: `stage14-94pct-pareto-merge-safety-and-sub12-extraction`. "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface"
+- Holds when Lion is run: rule `stage14-merge-main-safety-and-ceiling-relief-live` holds. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
+- Holds when Lion is run: `stage14-merge-main-safety-and-ceiling-relief` is `enforced`. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
+- Holds when Lion is run: `stage14-core-topic-locality-80pct-and-sub255-messages` is `enforced`. "centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255"
+- Holds when Lion is run: `stage14-sub12-extraction-wave` is `enforced`. "extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings"
+
+<a id="ibelick-skills-autonomous-research-dogfood-design"></a>
+
+## ibelick-skills-autonomous-research-dogfood-design
+
+Now: `github-repo-aware-research-and-nonblocking-ops-qa-hardening`.
+
+- 2026-12-05 `ibelick-skills-autonomous-research-dogfood-design`: `github-repo-aware-research-and-nonblocking-ops-qa-hardening` over `arxiv-only-hydration-and-blocking-ops-ui`: "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run." (`ibelick-skills-autonomous-research-dogfood.json`)
+
+<a id="ibelick-skills-autonomous-research-dogfood"></a>
+
+### Harden autonomous research for GitHub repos and non-blocking Mission Control UX via ibelick/skills dogfooding
+
+Recorded 2026-12-05 in `history/notes/ibelick-skills-autonomous-research-dogfood.json`.
+
+**Context.** Live browser QA and dogfooding of Lion's autonomous research system and Mission Control web app (bun run ops) on https://github.com/ibelick/skills surfaced concrete structural issues in both the research executor (arXiv-centric hydration/slugging/prefetching, missing failing-gate stderr diagnostics, opaque/prefix-truncated tool progress lines, undefined notes coercion) and the web UI (synchronous ~99s TLA+ startup block, early SSE blocking window.load, stale latestSnap.processes in scheduleLogBroadcast, pollInFlight held by awaited proof verification, lowerCode omitting data-ui-key, stuck fresh-worktree Adoption Roadmap, 14 KB / 90-line mid-table Report Inspector truncation, ungated Enqueue Merge on digest-only branches, and toast overlap).
+
+**Decision.** Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run. Edit Lion specs and pure-Lion Mission Control models, re-dogfood https://github.com/ibelick/skills end-to-end, verify all live browser fixes, and land the Pass-1 12/12 ibelick-skills research run.
+
+**Consequences.** Eliminates entire classes of non-arXiv research blind spots, HTTP event-loop freezes during TLA+ model checking, stalled SSE process logs, missing ui/code data-ui-key DOM attributes, stuck fresh-worktree roadmap states, mid-table report truncation, and ungated merge controls while persisting a Pass-1 12/12 autonomous deep research run on ibelick/skills (59/59 universe comprehensiveness proof).
+
+**Alternatives considered.**
+
+- Keep arXiv-only URL hydration, synchronous startup proof verification, 14 KB Report Inspector truncation, stale SSE process snapshots, missing ui/code data-ui-key, and ungated digest-only merge actions. Degrades GitHub repo research (noisy github-* slugs, missing repo-tree prefetch, unlogged self-repair diagnostics, 11/12 Pass 1), blocks Mission Control HTTP startup for ~99s, stalls live SSE log streaming, omits bounded log CSS on ui/code, leaves Adoption Roadmap stuck syncing on fresh worktrees, and truncates 34.9 KB research reports mid-table.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ibelick-skills-autonomous-research-dogfood-design`: `github-repo-aware-research-and-nonblocking-ops-qa-hardening`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: rule `autonomous-research-github-and-ops-hardening-invariant` holds. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: `github-repo-hydration-and-tree-prefetch` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: `ops-nonblocking-proofs-roadmap-and-report-inspector` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: `ibelick-skills-research-landed` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+
 <a id="single-source-ast-walk-and-primitives"></a>
 
 ## single-source-ast-walk-and-primitives
@@ -14653,6 +14727,78 @@ Recorded 2026-12-05 in `history/notes/loopback-http-guard-hardening.json`.
 - Holds when Lion is run: `loopback-http-all-four-servers-hardened` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-live-shell-bearer-auth` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 
+<a id="agent-trace-memory-stage5-agy-neon-and-cleanup"></a>
+
+## agent-trace-memory-stage5-agy-neon-and-cleanup
+
+Now: `agy-gemini-4-neon-agent-dogfooding-and-cleanup`.
+
+- 2026-12-05 `agent-trace-memory-stage5-agy-neon-and-cleanup`: `agy-gemini-4-neon-agent-dogfooding-and-cleanup` over `claude-cli-default-dogfooding`, `shell-only-search-and-zero-bounce-telemetry`, `deferring-ceiling-redaction-and-overflow-cleanup`: "Implement Stage 5 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly on Antigravity (agy) and Gemini 4 Neon with zero @lionlang/core changes: add createAgyModelAdapter (provider agy, default gemini-4-neon-medium / gemini-4-neon-high) as the primary dogfooding and jaz-eval backend, add confined grep-files and glob-files tools to @lionlang/agent, compute real ATIF bounce telemetry in agent-runner for --runner lion, restrict Mission Control runner/model pickers to agy/lion and Gemini 4 Neon, split worker-cli and ops-server helpers to restore tooling-file headroom, fix numeric sessionNonce diagnostic redaction, and resolve the docs/research.html mobile-375 overflow." (`agent-trace-memory-stage5.json`)
+
+<a id="agent-trace-memory-stage5"></a>
+
+### Agent execution trace-to-memory Stage 5 (Antigravity/agy + Gemini 4 Neon @lionlang/agent dogfooding, grep/glob, ATIF bounce telemetry, and structural cleanup)
+
+Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage5.json`.
+
+**Context.** Stage 4 activated the closed trace-to-memory loop and live dogfooding of @lionlang/agent. Stage 5 aligns all dogfooding, Mission Control pickers, and evaluations strictly with Antigravity (agy) and Gemini 4 Neon, upgrades @lionlang/agent with confined grep-files/glob-files and real ATIF bounce telemetry, and eliminates three concrete structural debt items observed in Stage 4 (tight 997-998/1000 ceilings on ops-server.ts and worker-cli.ts, numeric sessionNonce redaction flake, and docs/research.html mobile-375 overflow).
+
+**Decision.** Implement Stage 5 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly on Antigravity (agy) and Gemini 4 Neon with zero @lionlang/core changes: add createAgyModelAdapter (provider agy, default gemini-4-neon-medium / gemini-4-neon-high) as the primary dogfooding and jaz-eval backend, add confined grep-files and glob-files tools to @lionlang/agent, compute real ATIF bounce telemetry in agent-runner for --runner lion, restrict Mission Control runner/model pickers to agy/lion and Gemini 4 Neon, split worker-cli and ops-server helpers to restore tooling-file headroom, fix numeric sessionNonce diagnostic redaction, and resolve the docs/research.html mobile-375 overflow. Specifically: specs/agent/models.lion.json and specs/agent/dogfood-runner.lion.json provide createAgyModelAdapter (provider agy, default gemini-4-neon-medium) as the primary local zero-key dogfooding adapter with parseAgyCliJsonOutput and isolated temp cwd. specs/agent/runtime.lion.json, specs/agent/tool-and-status-helpers.lion.json, specs/agent/models.lion.json, and specs/agent/context-helpers.lion.json add confined grep-files and glob-files tools across node and memory workspaces. specs/metrics/agent-runner.lion.json derives real extractBounces, policyBounces, lintBounces, and queriedBeforeFirstEdit telemetry from --runner lion ATIF steps, specs/metrics/jaz-eval-cli.lion.json adds provider agy with Gemini 4 Neon, and packages/metrics/ops/app.lion.json restricts worker/research pickers to agy/lion and Gemini 4 Neon models. specs/metrics/worker-cli.lion.json and specs/metrics/ops-server.lion.json extract focused helper modules so both packages/metrics/src/worker-cli.ts and packages/metrics/src/ops-server.ts drop below 950 lines with durable headroom. specs/agent/diagnostics.lion.json redacts arbitrary sessionNonce strings reliably regardless of character class, and docs/research.html eliminates mobile-375 container overflow. specs/metrics/mutations.lion.json adds Stage-5 mutation anchors covering parseAgyCliJsonOutput, grep-files/glob-files dispatch, and extractAtifBounceTelemetry.
+
+**Consequences.** Zero changes to @lionlang/core; @lionlang/agent dogfooding, Mission Control, and jaz-eval run strictly on Antigravity (agy) and Gemini 4 Neon, native grep-files/glob-files and real ATIF bounce telemetry harden closed-loop guardrail distillation, worker-cli.ts and ops-server.ts regain durable line-ceiling headroom, numeric sessionNonce redaction is deterministic, and browser-overflow.test.ts passes cleanly across all pages.
+
+**Alternatives considered.**
+
+- Keep Claude CLI and Claude models as the default backend for @lionlang/agent dogfooding, Mission Control, and jaz-eval. Violates the standing user preference to run strictly on Antigravity (agy) and Gemini 4 Neon without Claude Code or Claude models; agy natively supports Gemini 4 Neon, structured JSON output, and slash-command suppression.
+- Leave --runner lion ATIF bounce telemetry hardcoded to zero and force grep/glob searches through shell-exec. Prevents closed-loop failure_guardrail distillation on real @lionlang/agent bounces and bloats shell tool usage instead of confined, spill-safe native grep-files and glob-files tools.
+- Let worker-cli.ts (998/1000) and ops-server.ts (997/1000) stay at 99.8% line-ceiling saturation and leave docs/research.html mobile overflow unfixed. Leaves zero headroom for future edits and keeps browser-overflow.test.ts red on research-mobile-375:tab-2; splitting focused helper specs and fixing mobile overflow + numeric nonce redaction closes all three structural debt classes permanently.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-trace-memory-stage5-agy-neon-and-cleanup`: `agy-gemini-4-neon-agent-dogfooding-and-cleanup`. "Implement Stage 5 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly on Antigravity (agy) and Gemini 4 Neon with zero @lionlang/core changes: add createAgyModelAdapter (provider agy, default gemini-4-neon-medium / gemini-4-neon-high) as the primary dogfooding and jaz-eval backend, add confined grep-files and glob-files tools to @lionlang/agent, compute real ATIF bounce telemetry in agent-runner for --runner lion, restrict Mission Control runner/model pickers to agy/lion and Gemini 4 Neon, split worker-cli and ops-server helpers to restore tooling-file headroom, fix numeric sessionNonce diagnostic redaction, and resolve the docs/research.html mobile-375 overflow."
+- Holds when Lion is run: rule `agent-dogfood-defaults-to-agy-gemini-4-neon` holds. "specs/agent/models.lion.json and specs/agent/dogfood-runner.lion.json provide createAgyModelAdapter (provider agy, default gemini-4-neon-medium) as the primary local zero-key dogfooding adapter with parseAgyCliJsonOutput and isolated temp cwd."
+- Holds when Lion is run: `agent-agy-gemini-4-neon-adapter` is `supported`. "specs/agent/models.lion.json and specs/agent/dogfood-runner.lion.json provide createAgyModelAdapter (provider agy, default gemini-4-neon-medium) as the primary local zero-key dogfooding adapter with parseAgyCliJsonOutput and isolated temp cwd."
+- Holds when Lion is run: `agent-confined-grep-and-glob-tools` is `supported`. "specs/agent/runtime.lion.json, specs/agent/tool-and-status-helpers.lion.json, specs/agent/models.lion.json, and specs/agent/context-helpers.lion.json add confined grep-files and glob-files tools across node and memory workspaces."
+- Holds when Lion is run: `metrics-lion-atif-telemetry-agy-eval-and-neon-ops-ui` is `supported`. "specs/metrics/agent-runner.lion.json derives real extractBounces, policyBounces, lintBounces, and queriedBeforeFirstEdit telemetry from --runner lion ATIF steps, specs/metrics/jaz-eval-cli.lion.json adds provider agy with Gemini 4 Neon, and packages/metrics/ops/app.lion.json restricts worker/research pickers to agy/lion and Gemini 4 Neon models."
+- Holds when Lion is run: `metrics-worker-and-ops-ceiling-headroom-split` is `supported`. "specs/metrics/worker-cli.lion.json and specs/metrics/ops-server.lion.json extract focused helper modules so both packages/metrics/src/worker-cli.ts and packages/metrics/src/ops-server.ts drop below 950 lines with durable headroom."
+- Holds when Lion is run: `agent-nonce-redaction-and-research-mobile-overflow-fix` is `supported`. "specs/agent/diagnostics.lion.json redacts arbitrary sessionNonce strings reliably regardless of character class, and docs/research.html eliminates mobile-375 container overflow."
+- Holds when Lion is run: `metrics-stage5-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-5 mutation anchors covering parseAgyCliJsonOutput, grep-files/glob-files dispatch, and extractAtifBounceTelemetry."
+
+<a id="antigravity-teamwork-stage1-adoptions-design"></a>
+
+## antigravity-teamwork-stage1-adoptions-design
+
+Now: `antigravity-teamwork-stage1-adoptions-full-stack`.
+
+- 2026-12-05 `antigravity-teamwork-stage1-adoptions-design`: `antigravity-teamwork-stage1-adoptions-full-stack` over `python-workflows-in-core`, `prompt-only-ownership-and-llm-only-merge`: "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes." (`antigravity-teamwork-stage1-adoptions.json`)
+
+<a id="antigravity-teamwork-stage1-adoptions"></a>
+
+### Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs
+
+Recorded 2026-12-05 in `history/notes/antigravity-teamwork-stage1-adoptions.json`.
+
+**Context.** Following the 100/100 (12/12 gates) autonomous research run on Antigravity Teamwork (https://antigravity.google/docs/teamwork/), Lion's research roadmap surfaced four Stage-1 to_build candidates backed by 10 live capability probes and a live shell-substitution bypass in packages/agent/src/harness.json.
+
+**Decision.** Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.
+
+**Consequences.** Closes all four open Stage-1 candidates and all 10 live capability probes from the antigravity-teamwork research run (0 open candidates, 0 probe contradictions, 0 @lionlang/core LOC), hardens multi-agent shell/approval security, adds independent verification and integrity screening to the worker and merge-queue pipelines, adds declarative Lion workflows and worktree-isolated subagents in @lionlang/agent, and surfaces briefs, coordination board posts, stall watchdog alerts, verification gates, and milestones in Lion Mission Control.
+
+**Alternatives considered.**
+
+- Add Python workflow runtime or multi-agent swarm syntax inside @lionlang/core. Violates Lion's zero-core-bloat invariant and breaks JSON-Lisp purity; declarative workflow combinators belong in outer @lionlang/agent.
+- Use prompt-only ownership, eight fixed personas on small tasks, or turbo LLM-only auto-merge. Bypassing CALM fenced scope locks, paying 4x overhead on XS/S tasks, or dropping HITL merge governance weakens formal safety guarantees.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `antigravity-teamwork-stage1-adoptions-design`: `antigravity-teamwork-stage1-adoptions-full-stack`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: rule `antigravity-teamwork-stage1-adoptions-invariant` holds. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-deny-ask-allow-bubbling-and-board-watchdog` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-independent-verifier-and-integrity-modes` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-declarative-workflows-and-subagent-worktrees` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-brief-scoping-milestone-handoffs-and-ops-ui` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-stage1-formal-proofs-and-tla` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+
 <a id="composable-agent-hook-steering-and-subagent-gates-design"></a>
 
 ## composable-agent-hook-steering-and-subagent-gates-design
@@ -14686,6 +14832,143 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 
+<a id="mission-control-auto-drain-workers-and-docs"></a>
+
+## mission-control-auto-drain-workers-and-docs
+
+Now: `mission-control-auto-drain-and-docs`.
+
+- 2026-12-05 `mission-control-auto-drain-workers-and-docs`: `mission-control-auto-drain-and-docs` over `manual-worker-launch-only`, `unbounded-watch-daemon-on-boot`: "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models" (`mission-control-auto-drain-and-docs.json`)
+
+<a id="mission-control-auto-drain-and-docs"></a>
+
+### Mission Control Auto-Draining Workers and Operator Documentation
+
+Recorded 2026-12-05 in `history/notes/mission-control-auto-drain-and-docs.json`.
+
+**Context.** Mission Control previously reclaimed expired leases and auto-landed queued merges on boot, but left claimable work/task items idle until an operator manually launched workers with Watch continuously enabled, and lacked a dedicated Diataxis How-to guide or developer guideline in docs-model/.
+
+**Decision.** Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models, wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control, and author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json.
+
+**Consequences.** Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/.
+
+**Alternatives considered.**
+
+- Require manual Start Workers clicks in Mission Control and keep Mission Control documentation buried inside blog posts. Operators reasonably expect queued tasks to drain automatically alongside auto-landed merges, and scattered blog posts leave no authoritative Diataxis or guideline manual for Mission Control.
+- Spawn an unbounded --watch daemon on ops boot without slot or overlap guards. A permanent watch subprocess ignores UI pause toggles mid-wave and risks double-spawning on top of external CLI workers; bounded wave auto-drain with formal overlap and slot-cap proofs is strictly safer.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `mission-control-auto-drain-workers-and-docs`: `mission-control-auto-drain-and-docs`. "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models"
+- Holds when Lion is run: rule `mission-control-auto-drain-and-docs-invariant` holds. "Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/."
+- Holds when Lion is run: `ops-auto-drain-kernel-and-proofs` is `supported`. "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models"
+- Holds when Lion is run: `ops-auto-drain-server-and-ui` is `supported`. "wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control"
+- Holds when Lion is run: `ops-mission-control-docs-and-blog` is `supported`. "author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json."
+
+<a id="merge-queue-fencing-and-test-isolation-design"></a>
+
+## merge-queue-fencing-and-test-isolation-design
+
+Now: `verified-merge-queue-lock-and-test-isolation`.
+
+- 2026-12-05 `merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation` over `manual-recovery-only`, `point-fix-single-test-file-only`: "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model" (`merge-queue-fencing-and-test-isolation.json`)
+
+<a id="merge-queue-fencing-and-test-isolation"></a>
+
+### Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation
+
+Recorded 2026-12-05 in `history/notes/merge-queue-fencing-and-test-isolation.json`.
+
+**Context.** Running parallel PostHog/coherence autonomous workers alongside Mission Control surfaced three coupled infrastructure failure classes: (1) .husky/pre-commit GIT_DIR leaked through affected-modes.ts spawnAsync into vitest child processes and flipped shared .git/config core.bare=true; (2) concurrent ops auto-land and worker --drain-merge-queue conductors raced on the shared SQLite WAL, crashing with writer-epoch fencing and stranding merge items permanently in [testing]; and (3) worker-exported LION_PROJECT_DB caused temp-repo merge-queue tests without explicit storePath to write phantom test branches into the live shared Project DB.
+
+**Decision.** We will eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (specs/metrics/merge-queue-lock-kernel.lion.json and packages/metrics/merge-queue-lock-tla.lion.json), wiring atomic PID-stamped merge-queue locking, stranded-[testing] recovery, 12-attempt jittered WAL retry backoff, cleanGitEnv in affected-modes.ts, kernel-gated bare-worktree auto-heal in git-env.ts, and git-common-dir-scoped LION_PROJECT_DB isolation in resolveSharedProjectDbPath and merge-queue-conflict-resolver.test.ts, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Eliminates cross-process merge-queue SQLite WAL fencing crashes, permanently recovers crashed [testing] rows, prevents .husky/pre-commit GIT_DIR from corrupting shared core.bare=true during test runs, and isolates temp git repos from inherited LION_PROJECT_DB with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Manually reset core.bare=false and hand-requeue stranded [testing] rows without locking merge-queue or isolating LION_PROJECT_DB. Leaves all 3 structural failure classes active: .husky/pre-commit keeps leaking GIT_DIR into vitest child processes, concurrent ops/worker conductors keep fencing SQLite WAL epochs and stranding [testing] rows, and worker-run vitest suites keep writing phantom test branches into the live shared Project DB.
+- Only pass storePath in merge-queue-conflict-resolver.test.ts without gating resolveSharedProjectDbPath. Point-fixes one test file while leaving every other temp-repo test vulnerable whenever LION_PROJECT_DB is exported in the outer worker environment.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: rule `merge-queue-fencing-and-test-isolation-invariant` holds. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `merge-queue-lock-verified-kernel` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `merge-queue-lock-recovery-and-backoff` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `git-env-and-project-db-test-isolation` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+
+<a id="autonomous-fleet-hardening-followups-design"></a>
+
+## autonomous-fleet-hardening-followups-design
+
+Now: `autonomous-fleet-hardening-followups`.
+
+- 2026-12-05 `autonomous-fleet-hardening-followups-design`: `autonomous-fleet-hardening-followups` over `skip-typecheck-in-worker-validate`, `per-worktree-cache-worker-runs`, `ephemeral-merge-rejection-logs`: "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants" (`autonomous-fleet-hardening-followups.json`)
+
+<a id="autonomous-fleet-hardening-followups"></a>
+
+### Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics
+
+Recorded 2026-12-05 in `history/notes/autonomous-fleet-hardening-followups.json`.
+
+**Context.** Addresses the top three fleet-hardening tasks in the CALM work queue (followup-add-typecheck-to-worker-validate-cmd, followup-shared-worktree-worker-runs-dir, and followup-merge-queue-rejection-diagnostics-and-dedup) observed directly during live DuoDiscover dogfooding and Mission Control browser QA.
+
+**Decision.** We will add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants.
+
+**Consequences.** Eliminates three structural autonomous-fleet failure classes (untypechecked worker/merge landings, per-worktree log/fleet blind spots, and duplicate/opaque merge-queue rejections) with 0 @lionlang/core LOC and expanded Lion formal proofs + TLA+ checks.
+
+**Alternatives considered.**
+
+- Leave turbo typecheck out of DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD and rely only on pre-commit or manual fixes. Workers passing --no-verify or running targeted vitest tests already landed tsc errors onto main (such as ast-walk.test.ts), blocking every subsequent merge.
+- Keep live worker logs, fleet-state.json, and archive moves in per-worktree .cache/worker-runs/. Causes Mission Control running in one linked git worktree to show blind waiting-for-logs and awaiting-next-wave placeholders for active workers running in sibling worktrees.
+- Leave work/merge_item un-deduplicated by branch and keep merge rejection reasons ephemeral in stderr logs. Re-enqueuing branches under new IDs creates duplicate rows on the Merge tab, loses conflicted file lists after process exit, and leaves operators without Requeue or Dismiss controls.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-fleet-hardening-followups-design`: `autonomous-fleet-hardening-followups`. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
+- Holds when Lion is run: rule `autonomous-fleet-hardening-followups-invariant` holds. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
+- Holds when Lion is run: `autonomous-fleet-hardening-followups-ready` is `supported`. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
+
+<a id="self-updating-autonomy-and-hardening-design"></a>
+
+## self-updating-autonomy-and-hardening-design
+
+Now: `supervised-drain-hot-reload-and-crash-safe-merge-recovery`.
+
+- 2026-12-05 `self-updating-autonomy-and-hardening-design`: `supervised-drain-hot-reload-and-crash-safe-merge-recovery` over `manual-restart-after-self-improvements`, `blind-sigkill-file-watcher-reload`: "Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools." (`self-updating-autonomy-and-hardening.json`)
+
+<a id="self-updating-autonomy-and-hardening"></a>
+
+### Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery
+
+Recorded 2026-12-05 in `history/notes/self-updating-autonomy-and-hardening.json`.
+
+**Context.** Live 24/7 dogfooding of Lion's autonomous loop uncovered four operational gaps: (1) Mission Control pegged at 98.5% CPU and 1.25 GB RAM because runBackgroundTick called advanceWorkClock every 2.5s whenever any expired lease existed; (2) 3 work/merge_item rows were stranded in testing after interrupted mergers (including a leaked test fixture branch) while already-merged branches left stale rejected rows and open reconcile-* tasks; (3) landed commits still required manual git push and research scheduling defaulted Off; and (4) self-improving commits landing on main required manual restarts of running ops and worker --watch daemons.
+
+**Decision.** Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools. ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts. hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk. merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts. merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence. formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness.
+
+**Consequences.** Long-running Mission Control and worker --watch daemons idle quietly without CPU/RAM spin, recover crashed testing merge items and deduplicate landed branches automatically, publish landed commits via optional --auto-push, and self-upgrade automatically on disk changes while preserving browser sessions, auth tokens, autonomy toggles, and in-flight jobs.
+
+**Alternatives considered.**
+
+- Require manual Ctrl-C and restart of bun run ops and bun run worker --watch after every self-improvement commit on main. Breaks continuous self-improving autonomy: long-running daemons stay pinned to stale code until human intervention, regenerate auth tokens breaking open browser sessions, and lose in-memory autonomy toggles.
+- Use blind file-watcher SIGKILL reloads (like bun --watch) on Mission Control and worker pools. Abruptly kills in-flight autonomous workers, merge-queue CAS runs, and research runs mid-transaction, stranding work/merge_item rows in testing and dropping work.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `self-updating-autonomy-and-hardening-design`: `supervised-drain-hot-reload-and-crash-safe-merge-recovery`. "Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools."
+- Holds when Lion is run: rule `self-updating-autonomy-formal-and-tla-proofs-rule` holds. "formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness."
+- Holds when Lion is run: `self-updating-autonomy-formal-and-tla-proofs` is `supported`. "formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness."
+- Holds when Lion is run: rule `ops-cpu-spin-fix-and-bounded-caches-rule` holds. "ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts."
+- Holds when Lion is run: `ops-cpu-spin-fix-and-bounded-caches` is `supported`. "ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts."
+- Holds when Lion is run: rule `self-updating-supervised-hot-reload-rule` holds. "hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk."
+- Holds when Lion is run: `self-updating-supervised-hot-reload` is `supported`. "hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk."
+- Holds when Lion is run: rule `merge-queue-testing-crash-recovery-and-dedup-rule` holds. "merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts."
+- Holds when Lion is run: `merge-queue-testing-crash-recovery-and-dedup` is `supported`. "merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts."
+- Holds when Lion is run: rule `merge-queue-auto-push-and-24x7-ops-controls-rule` holds. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."
+- Holds when Lion is run: `merge-queue-auto-push-and-24x7-ops-controls` is `supported`. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."
+
 <a id="shared-agent-messaging-board-design"></a>
 
 ## shared-agent-messaging-board-design
@@ -14717,3 +15000,35 @@ Recorded 2026-12-05 in `history/notes/shared-agent-messaging-board.json`.
 - Holds when Lion is run: `shared-agent-messaging-board-ready` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
 - Holds when Lion is run: `ui-verify-stdlib-label-quoting` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
 - Holds when Lion is run: `project-db-cross-ontology-self-contained` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+
+<a id="eventcatalog-research-dogfooding-design"></a>
+
+## eventcatalog-research-dogfooding-design
+
+Now: `eventcatalog-verified-research-and-dogfood-hardening`.
+
+- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+
+<a id="eventcatalog-research-dogfooding"></a>
+
+### EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
+
+**Context.** Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.
+
+**Decision.** Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.
+
+**Consequences.** Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.
+
+**Alternatives considered.**
+
+- Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants. Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: rule `eventcatalog-dogfooding-and-spec-return-invariant` holds. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+- Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."

@@ -113,6 +113,10 @@ const BOOL_PREDICATE_RE = /^(is[A-Z]|has[A-Z]|startsWith|endsWith|includes|conta
 
 const KEBAB_MODULE_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+const BLOCK_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
+
+const LINE_COMMENT_RE = /(^|[^:\\])\/\/[^\n]*/gm;
+
 const SKIP_DIRS = new Set(["node_modules", "dist", ".turbo", ".git"]);
 
 /** Recursively lists POSIX relative file paths under dir, skipping node_modules, dist, .turbo, and .git. */
@@ -878,6 +882,7 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
       topicSplits.push({ "canonical": entry[0], "topics": entry[1].sort() });
     }
   }
+  const codeSources = coreSources.map(((src) => ({ "path": src.path, "text": (src.text.replace(BLOCK_COMMENT_RE, "")).replace(LINE_COMMENT_RE, "$1") })));
   const topicToFiles = new Map<string, Set<string>>();
   const fileToTopics = new Map<string, Set<string>>();
   for (const pair of readings) {
@@ -892,7 +897,7 @@ export const analyzeConceptualCorpus = (repoRoot: string, coreSources: readonly 
       if (anchor.length < 8) {
         continue;
       }
-      for (const src of coreSources) {
+      for (const src of codeSources) {
         if (src.text.includes(anchor)) {
           {
             const fset = topicToFiles.get(topic) ?? new Set<string>();

@@ -750,6 +750,7 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
   const ctx = { sf, "tempIdx": 0, warnings };
   const imports = [] as LionImportSpec[];
   const reExports = [] as LionReExportSpec[];
+  const statements = [] as unknown[];
   const interfaces = {  } as Record<string, string>;
   const types = {  } as Record<string, string>;
   const constants = [] as LionConstantSpec[];
@@ -881,6 +882,12 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
           const isConst = (dl.flags & NodeFlags.Const) !== 0;
           for (const d of dl.declarations) {
             {
+              if (!(isIdentifier(d.name))) {
+                {
+                  (warnings).push(`Skipped top-level destructuring declaration: ${d.getText(sf)}`);
+                  continue;
+                }
+              }
               const dName = d.name.getText(sf);
               const init = d.initializer;
               if (!(((init) === undefined)) && (isArrowFunction(init) || isFunctionExpression(init))) {
@@ -914,6 +921,12 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
               (constants).push(((cObj as unknown) as LionConstantSpec));
             }
           }
+          continue;
+        }
+      }
+      if (isExpressionStatement(stmt) || isIfStatement(stmt) || isForStatement(stmt) || isForOfStatement(stmt) || isTryStatement(stmt) || isWhileStatement(stmt) || isSwitchStatement(stmt)) {
+        {
+          (statements).push(liftStatement(stmt, ctx));
           continue;
         }
       }
@@ -965,6 +978,9 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
   }
   if ((constants).length > 0) {
     specObj.constants = constants;
+  }
+  if ((statements).length > 0) {
+    specObj.statements = statements;
   }
   return { "spec": ((specObj as unknown) as LionModuleSpec), warnings };
 };

@@ -28,8 +28,20 @@
     "WorkFrictionInput": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: \"agent\" | \"human\";\n  readonly summary: string;\n  readonly turn: number;\n}",
     "WorkTelemetryInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "WorkMergeItemInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status?: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\";\n}",
+    "WorkMergeItemRow": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status: string;\n}",
+    "WorkMergeRejectionInput": "{\n  readonly branch: string;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly itemId: string;\n  readonly reason: string;\n  readonly updatedAtMs?: number | undefined;\n}",
+    "WorkMergeRequeueInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly headSha: string;\n  readonly id?: string | undefined;\n}",
     "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}",
-    "WorkTaskFilter": "{\n  readonly matchPattern?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n}"
+    "WorkTaskFilter": "{\n  readonly matchPattern?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n}",
+    "WorkBoardPostInput": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs?: number;\n  readonly kind: \"blocker\" | \"handoff\" | \"human\" | \"status\" | \"verifier\" | \"watchdog\";\n  readonly postId: string;\n  readonly taskId: string;\n}",
+    "WorkBoardPostRow": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs: number;\n  readonly kind: string;\n  readonly postId: string;\n  readonly taskId: string;\n}",
+    "WorkStalledTaskRow": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly reason: string;\n  readonly taskId: string;\n}",
+    "WorkVerificationGateInput": "{\n  readonly cheatingFlags: number;\n  readonly epoch: number;\n  readonly evidenceHash: string;\n  readonly integrityMode: \"benchmark\" | \"standard\" | \"strict\";\n  readonly taskId: string;\n  readonly verdict: \"blocked_cheating\" | \"failed\" | \"passed\";\n  readonly verifiedMs?: number;\n  readonly verifierId: string;\n  readonly verifierModel: string;\n}",
+    "WorkVerificationGateRow": "{\n  readonly cheatingFlags: number;\n  readonly epoch: number;\n  readonly evidenceHash: string;\n  readonly integrityMode: string;\n  readonly taskId: string;\n  readonly verdict: string;\n  readonly verifiedMs: number;\n  readonly verifierId: string;\n  readonly verifierModel: string;\n}",
+    "WorkBriefInput": "{\n  readonly acceptanceCmd: string;\n  readonly approvedBy?: string;\n  readonly briefId: string;\n  readonly scopeSummary: string;\n  readonly status?: \"approved\" | \"draft\" | \"rejected\";\n  readonly taskId: string;\n  readonly updatedMs?: number;\n}",
+    "WorkBriefRow": "{\n  readonly acceptanceCmd: string;\n  readonly approvedBy: string;\n  readonly briefId: string;\n  readonly scopeSummary: string;\n  readonly status: string;\n  readonly taskId: string;\n  readonly updatedMs: number;\n}",
+    "WorkMilestoneInput": "{\n  readonly createdMs?: number;\n  readonly epoch: number;\n  readonly gitSha: string;\n  readonly milestoneId: string;\n  readonly openObligations: string;\n  readonly summary: string;\n  readonly taskId: string;\n}",
+    "WorkMilestoneRow": "{\n  readonly createdMs: number;\n  readonly epoch: number;\n  readonly gitSha: string;\n  readonly milestoneId: string;\n  readonly openObligations: string;\n  readonly summary: string;\n  readonly taskId: string;\n}"
   },
   "constants": [
     {
@@ -3371,130 +3383,224 @@
       ]
     },
     {
+      "name": "mergeStatusRank",
+      "doc": "Deterministic priority rank for merge-item status deduplication (queued > testing > merged > rejected > bisected).",
+      "export": false,
+      "params": [["status", "string"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["=", "status", ["quote", "queued"]], 4],
+        [["=", "status", ["quote", "testing"]], 3],
+        [["=", "status", ["quote", "merged"]], 2],
+        [["=", "status", ["quote", "rejected"]], 1],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "dedupeMergeItemsByBranch",
+      "doc": "Deduplicates work/merge_item rows by branch, keeping at most one canonical row per branch (preferring highest epoch, then queued > testing > merged > rejected > bisected).",
+      "export": true,
+      "params": [["items", "readonly WorkMergeItemRow[]"]],
+      "returns": "readonly WorkMergeItemRow[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "byBranch", ["new", "Map<string, WorkMergeItemRow>"]],
+        [
+          "for-of",
+          "it",
+          "items",
+          [
+            "block",
+            ["define", "key", ["if", ["number/greaterThan", [".", [".", "it", "branch"], "length"], 0], [".", "it", "branch"], [".", "it", "id"]]],
+            ["define", "prev", [".call", "byBranch", "get", "key"]],
+            [
+              "if",
+              [
+                "or",
+                ["=", "prev", ["undefined"]],
+                ["number/greaterThan", [".", "it", "epoch"], [".", "prev", "epoch"]],
+                [
+                  "and",
+                  ["=", [".", "it", "epoch"], [".", "prev", "epoch"]],
+                  ["number/greaterThanOrEqualTo", ["mergeStatusRank", [".", "it", "status"]], ["mergeStatusRank", [".", "prev", "status"]]]
+                ]
+              ],
+              [".call", "byBranch", "set", "key", "it"]
+            ]
+          ]
+        ],
+        ["return", [".call", [".call", ["global", "Array"], "from", [".call", "byBranch", "values"]], "sort", ["lambda", [["a", "WorkMergeItemRow"], ["b", "WorkMergeItemRow"]], [".call", [".", "a", "branch"], "localeCompare", [".", "b", "branch"]]]]]
+      ]
+    },
+    {
       "name": "enqueueMergeItem",
-      "doc": "Records or updates a fenced work/merge_item in the Unified Project Database.",
+      "doc": "Records or updates a fenced work/merge_item in the Unified Project Database, atomically retracting superseded duplicate rows for the same branch and clearing stale work/merge_rejection diagnostics when queued or merged.",
       "export": true,
       "async": true,
       "params": [
-        [
-          "session",
-          "LionRuntimeSession"
-        ],
-        [
-          "item",
-          "WorkMergeItemInput"
-        ]
+        ["session", "LionRuntimeSession"],
+        ["item", "WorkMergeItemInput"]
       ],
       "returns": "Promise<number>",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "nextStatus", ["??", [".", "item", "status"], ["quote", "queued"]]],
+        ["define", "existing", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["qStr", [".", "item", "branch"]], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
         [
-          "define",
-          "res",
+          "for-of",
+          "row",
+          "existing",
           [
-            "ts/await",
+            "block",
+            ["define", "rid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
             [
-              ".call",
-              "Effect",
-              "runPromise",
-              [
-                ".call",
-                "session",
-                "commit",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "fact"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "work/merge_item"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "item",
-                        "id"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "item",
-                        "branch"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "item",
-                        "baseSha"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "item",
-                        "headSha"
-                      ]
-                    ],
-                    [
-                      ".",
-                      "item",
-                      "epoch"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "item",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "queued"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
+              "if",
+              ["and", ["number/greaterThan", [".", "rid", "length"], 0], ["!=", "rid", [".", "item", "id"]]],
+              [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/merge_item"], ["qStr", "rid"], ["qStr", [".", "item", "branch"]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "base_sha"]], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "head_sha"]], ["quote", ""]]]], ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "epoch"]], 1]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", "queued"]]]]]]]
             ]
           ]
         ],
         [
-          "return",
+          "if",
+          ["and", ["or", ["=", "nextStatus", ["quote", "queued"]], ["=", "nextStatus", ["quote", "merged"]]], [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/merge_rejection"]]],
           [
-            "ts/call",
+            "block",
+            ["define", "rejs", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_rejection"], ["qStr", [".", "item", "branch"]], ["quote", "?iid"], ["quote", "?ep"], ["quote", "?rsn"], ["quote", "?cf"], ["quote", "?ts"]]]]]],
             [
-              "global",
-              "Number"
-            ],
+              "for-of",
+              "rj",
+              "rejs",
+              [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/merge_rejection"], ["qStr", [".", "item", "branch"]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "iid"]], ["quote", ""]]]], ["ts/call", ["global", "Number"], ["??", ["index", "rj", ["quote", "ep"]], 1]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "rsn"]], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "cf"]], ["quote", ""]]]], ["ts/call", ["global", "Number"], ["??", ["index", "rj", ["quote", "ts"]], 0]]]]]
+            ]
+          ]
+        ],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "work/merge_item"], ["qStr", [".", "item", "id"]], ["qStr", [".", "item", "branch"]], ["qStr", [".", "item", "baseSha"]], ["qStr", [".", "item", "headSha"]], [".", "item", "epoch"], ["qStr", "nextStatus"]]]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]]]],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "recordMergeRejection",
+      "doc": "Persists structured merge-queue rejection diagnostics (reason and conflicted file list) keyed by branch in work/merge_rejection.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["rej", "WorkMergeRejectionInput"]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/merge_rejection"]]],
+          [".call", "forms", "push", ["array/make", ["quote", "relation"], ["quote", "work/merge_rejection"], ["array/make", ["quote", "branch"], ["quote", "item_id"], ["quote", "epoch"], ["quote", "reason"], ["quote", "conflicted_files"], ["quote", "updated_at"]], { "certified": true, "key": ["array/make", ["quote", "branch"]] }]]
+        ],
+        ["define", "cfList", [".call", ["??", [".", "rej", "conflictedFiles"], ["array/make"]], "join", ["quote", ", "]]],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "work/merge_rejection"], ["qStr", [".", "rej", "branch"]], ["qStr", [".", "rej", "itemId"]], [".", "rej", "epoch"], ["qStr", [".call", [".", "rej", "reason"], "slice", 0, 500]], ["qStr", [".call", "cfList", "slice", 0, 500]], ["??", [".", "rej", "updatedAtMs"], [".call", ["global", "Date"], "now"]]]]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]]]],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "dismissMergeItem",
+      "doc": "Atomically retracts work/merge_item row(s) matching an item ID or branch and clears any associated work/merge_rejection diagnostic.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["idOrBranch", "string"]
+      ],
+      "returns": "Promise<{ readonly dismissed: number; readonly revision: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "allItems", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "branchesToClear", ["new", "Set<string>"]],
+        ["let", "dismissed", 0, "number"],
+        [
+          "for-of",
+          "row",
+          "allItems",
+          [
+            "block",
+            ["define", "rid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
+            ["define", "rbr", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "branch"]], ["quote", ""]]]],
             [
-              "??",
+              "if",
+              ["or", ["=", "rid", "idOrBranch"], ["=", "rbr", "idOrBranch"]],
               [
-                ".",
-                "res",
-                "revision"
-              ],
-              [
-                ".",
-                "session",
-                "revision"
+                "block",
+                [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/merge_item"], ["qStr", "rid"], ["qStr", "rbr"], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "base_sha"]], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "head_sha"]], ["quote", ""]]]], ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "epoch"]], 1]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", "queued"]]]]]]],
+                ["if", ["number/greaterThan", [".", "rbr", "length"], 0], [".call", "branchesToClear", "add", "rbr"]],
+                ["assign", "dismissed", "+=", 1]
               ]
             ]
           ]
-        ]
+        ],
+        [".call", "branchesToClear", "add", "idOrBranch"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/merge_rejection"]],
+          [
+            "for-of",
+            "br",
+            "branchesToClear",
+            [
+              "block",
+              ["define", "rejs", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_rejection"], ["qStr", "br"], ["quote", "?iid"], ["quote", "?ep"], ["quote", "?rsn"], ["quote", "?cf"], ["quote", "?ts"]]]]]],
+              [
+                "for-of",
+                "rj",
+                "rejs",
+                [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/merge_rejection"], ["qStr", "br"], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "iid"]], ["quote", ""]]]], ["ts/call", ["global", "Number"], ["??", ["index", "rj", ["quote", "ep"]], 1]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "rsn"]], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "cf"]], ["quote", ""]]]], ["ts/call", ["global", "Number"], ["??", ["index", "rj", ["quote", "ts"]], 0]]]]]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["=", [".", "forms", "length"], 0], ["return", { "dismissed": 0, "revision": [".", "session", "revision"] }]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]]]],
+        ["return", { "dismissed": "dismissed", "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]] }]
+      ]
+    },
+    {
+      "name": "requeueMergeItem",
+      "doc": "Atomically requeues a branch into work/merge_item at a strictly bumped epoch, deduplicating superseded rows and clearing stale work/merge_rejection diagnostics.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["req", "WorkMergeRequeueInput"]
+      ],
+      "returns": "Promise<{ readonly epoch: number; readonly id: string; readonly revision: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "existing", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["qStr", [".", "req", "branch"]], ["quote", "?_b"], ["quote", "?_h"], ["quote", "?epoch"], ["quote", "?_s"]]]]]],
+        ["let", "maxEp", 0, "number"],
+        ["let", "canonicalId", ["??", [".", "req", "id"], ["quote", ""]], "string"],
+        [
+          "for-of",
+          "row",
+          "existing",
+          [
+            "block",
+            ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "epoch"]], 0]]],
+            ["if", ["number/greaterThan", "ep", "maxEp"], ["set!", "maxEp", "ep"]],
+            ["if", ["=", [".", "canonicalId", "length"], 0], ["set!", "canonicalId", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]]]
+          ]
+        ],
+        ["define", "nextEp", ["nextLeaseEpoch", "maxEp"]],
+        ["define", "finalId", ["if", ["number/greaterThan", [".", "canonicalId", "length"], 0], "canonicalId", ["template", ["quote", "mq-"], [".call", [".", "req", "branch"], "replace", ["regex", "[^a-zA-Z0-9._-]+", "g"], ["quote", "-"]]]]],
+        ["define", "rev", ["ts/await", ["enqueueMergeItem", "session", { "baseSha": [".", "req", "baseSha"], "branch": [".", "req", "branch"], "epoch": "nextEp", "headSha": [".", "req", "headSha"], "id": "finalId", "status": ["quote", "queued"] }]]],
+        ["return", { "epoch": "nextEp", "id": "finalId", "revision": "rev" }]
       ]
     },
     {
@@ -3556,6 +3662,562 @@
             ["??", [".", "res", "revision"], [".", "session", "revision"]]
           ]
         ]
+      ]
+    },
+    {
+      "name": "postBoardMessage",
+      "doc": "Appends a typed coordination post to the CALM work/board_post feed (enforced <= 64 posts per task by kernel invariant).",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["post", "WorkBoardPostInput"]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "ts", ["??", [".", "post", "createdMs"], [".call", ["global", "Date"], "now"]]],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/board_post"],
+                    ["qStr", [".", "post", "postId"]],
+                    ["qStr", [".", "post", "taskId"]],
+                    ["qStr", [".", "post", "author"]],
+                    ["qStr", [".", "post", "kind"]],
+                    ["qStr", [".", "post", "body"]],
+                    "ts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]
+        ]
+      ]
+    },
+    {
+      "name": "queryBoardPosts",
+      "doc": "Queries append-only work/board_post facts ordered newest-first, optionally filtered by taskId.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId?", "string"]
+      ],
+      "returns": "Promise<readonly WorkBoardPostRow[]>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atom",
+          [
+            "cond",
+            [
+              ["=", "taskId", ["undefined"]],
+              ["array/make", ["quote", "work/board_post"], ["quote", "?post_id"], ["quote", "?task_id"], ["quote", "?author"], ["quote", "?kind"], ["quote", "?body"], ["quote", "?created_ms"]]
+            ],
+            [
+              "else",
+              ["array/make", ["quote", "work/board_post"], ["quote", "?post_id"], ["qStr", "taskId"], ["quote", "?author"], ["quote", "?kind"], ["quote", "?body"], ["quote", "?created_ms"]]
+            ]
+          ]
+        ],
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], "atom"]]]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "rows",
+              "map",
+              [
+                "lambda",
+                ["r"],
+                {
+                  "author": ["ts/call", ["global", "String"], ["??", [".", "r", "author"], ["quote", ""]]],
+                  "body": ["ts/call", ["global", "String"], ["??", [".", "r", "body"], ["quote", ""]]],
+                  "createdMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "created_ms"], 0]],
+                  "kind": ["ts/call", ["global", "String"], ["??", [".", "r", "kind"], ["quote", "status"]]],
+                  "postId": ["ts/call", ["global", "String"], ["??", [".", "r", "post_id"], ["quote", ""]]],
+                  "taskId": ["cond", [["=", "taskId", ["undefined"]], ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]], ["else", "taskId"]]
+                }
+              ]
+            ],
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", [".", "b", "createdMs"], [".", "a", "createdMs"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "queryStalledTasks",
+      "doc": "Advances work/clock and queries the zero-token deterministic Datalog work/stalled_task watchdog.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["nowMs?", "number"]
+      ],
+      "returns": "Promise<readonly WorkStalledTaskRow[]>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", "nowMs", ["undefined"]]],
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [".call", "session", "commit", ["array/make", ["quote", "fact"], ["array/make", ["quote", "work/clock"], ["qStr", ["quote", "now"]], "nowMs"]]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                ["quote", "query"],
+                ["array/make", ["quote", "work/stalled_task"], ["quote", "?task_id"], ["quote", "?agent_id"], ["quote", "?epoch"], ["quote", "?reason"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "rows",
+            "map",
+            [
+              "lambda",
+              ["r"],
+              {
+                "agentId": ["ts/call", ["global", "String"], ["??", [".", "r", "agent_id"], ["quote", ""]]],
+                "epoch": ["ts/call", ["global", "Number"], ["??", [".", "r", "epoch"], 0]],
+                "reason": ["ts/call", ["global", "String"], ["??", [".", "r", "reason"], ["quote", ""]]],
+                "taskId": ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]
+              }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordVerificationGate",
+      "doc": "Records an independent post-implementation work/verification_gate fact (distinct verifier, evidence hash, cheating flags, integrity mode).",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["gate", "WorkVerificationGateInput"]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "ts", ["??", [".", "gate", "verifiedMs"], [".call", ["global", "Date"], "now"]]],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/verification_gate"],
+                    ["qStr", [".", "gate", "taskId"]],
+                    [".", "gate", "epoch"],
+                    ["qStr", [".", "gate", "verifierId"]],
+                    ["qStr", [".", "gate", "verifierModel"]],
+                    ["qStr", [".", "gate", "verdict"]],
+                    ["qStr", [".", "gate", "evidenceHash"]],
+                    [".", "gate", "cheatingFlags"],
+                    ["qStr", [".", "gate", "integrityMode"]],
+                    "ts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]
+        ]
+      ]
+    },
+    {
+      "name": "queryVerificationGates",
+      "doc": "Queries recorded work/verification_gate facts ordered newest-first, optionally filtered by taskId.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId?", "string"]
+      ],
+      "returns": "Promise<readonly WorkVerificationGateRow[]>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atom",
+          [
+            "cond",
+            [
+              ["=", "taskId", ["undefined"]],
+              ["array/make", ["quote", "work/verification_gate"], ["quote", "?task_id"], ["quote", "?epoch"], ["quote", "?verifier_id"], ["quote", "?verifier_model"], ["quote", "?verdict"], ["quote", "?evidence_hash"], ["quote", "?cheating_flags"], ["quote", "?integrity_mode"], ["quote", "?verified_ms"]]
+            ],
+            [
+              "else",
+              ["array/make", ["quote", "work/verification_gate"], ["qStr", "taskId"], ["quote", "?epoch"], ["quote", "?verifier_id"], ["quote", "?verifier_model"], ["quote", "?verdict"], ["quote", "?evidence_hash"], ["quote", "?cheating_flags"], ["quote", "?integrity_mode"], ["quote", "?verified_ms"]]
+            ]
+          ]
+        ],
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], "atom"]]]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "rows",
+              "map",
+              [
+                "lambda",
+                ["r"],
+                {
+                  "cheatingFlags": ["ts/call", ["global", "Number"], ["??", [".", "r", "cheating_flags"], 0]],
+                  "epoch": ["ts/call", ["global", "Number"], ["??", [".", "r", "epoch"], 0]],
+                  "evidenceHash": ["ts/call", ["global", "String"], ["??", [".", "r", "evidence_hash"], ["quote", ""]]],
+                  "integrityMode": ["ts/call", ["global", "String"], ["??", [".", "r", "integrity_mode"], ["quote", "standard"]]],
+                  "taskId": ["cond", [["=", "taskId", ["undefined"]], ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]], ["else", "taskId"]],
+                  "verdict": ["ts/call", ["global", "String"], ["??", [".", "r", "verdict"], ["quote", "failed"]]],
+                  "verifiedMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "verified_ms"], 0]],
+                  "verifierId": ["ts/call", ["global", "String"], ["??", [".", "r", "verifier_id"], ["quote", ""]]],
+                  "verifierModel": ["ts/call", ["global", "String"], ["??", [".", "r", "verifier_model"], ["quote", ""]]]
+                }
+              ]
+            ],
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", [".", "b", "verifiedMs"], [".", "a", "verifiedMs"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordWorkBrief",
+      "doc": "Records or updates a HITL work/brief scoping artifact with objective acceptance command.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["brief", "WorkBriefInput"]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "ts", ["??", [".", "brief", "updatedMs"], [".call", ["global", "Date"], "now"]]],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/brief"],
+                    ["qStr", [".", "brief", "briefId"]],
+                    ["qStr", [".", "brief", "taskId"]],
+                    ["qStr", [".", "brief", "scopeSummary"]],
+                    ["qStr", [".", "brief", "acceptanceCmd"]],
+                    ["qStr", ["??", [".", "brief", "status"], ["quote", "draft"]]],
+                    ["qStr", ["??", [".", "brief", "approvedBy"], ["quote", ""]]],
+                    "ts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "approveWorkBrief",
+      "doc": "One-click HITL approval (or rejection) of an existing work/brief scoping artifact.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["briefId", "string"],
+        ["approvedBy", "string"],
+        ["decision", "\"approved\" | \"rejected\"", ["quote", "approved"]]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/brief"], ["qStr", "briefId"], ["quote", "?task_id"], ["quote", "?scope"], ["quote", "?cmd"], ["quote", "?_st"], ["quote", "?_by"], ["quote", "?_ts"]]]]]],
+        ["define", "row", ["index", "rows", 0]],
+        ["if", ["=", "row", ["undefined"]], ["throw", ["new", "Error", ["template", ["quote", "Unknown work/brief: "], "briefId"]]]],
+        [
+          "return",
+          [
+            "ts/await",
+            [
+              "recordWorkBrief",
+              "session",
+              {
+                "acceptanceCmd": ["ts/call", ["global", "String"], ["??", [".", "row", "cmd"], ["quote", ""]]],
+                "approvedBy": "approvedBy",
+                "briefId": "briefId",
+                "scopeSummary": ["ts/call", ["global", "String"], ["??", [".", "row", "scope"], ["quote", ""]]],
+                "status": "decision",
+                "taskId": ["ts/call", ["global", "String"], ["??", [".", "row", "task_id"], ["quote", ""]]]
+              }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "queryWorkBriefs",
+      "doc": "Queries HITL work/brief records ordered newest-first, optionally filtered by taskId.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId?", "string"]
+      ],
+      "returns": "Promise<readonly WorkBriefRow[]>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atom",
+          [
+            "cond",
+            [["=", "taskId", ["undefined"]], ["array/make", ["quote", "work/brief"], ["quote", "?brief_id"], ["quote", "?task_id"], ["quote", "?scope"], ["quote", "?cmd"], ["quote", "?status"], ["quote", "?approved_by"], ["quote", "?updated_ms"]]],
+            ["else", ["array/make", ["quote", "work/brief"], ["quote", "?brief_id"], ["qStr", "taskId"], ["quote", "?scope"], ["quote", "?cmd"], ["quote", "?status"], ["quote", "?approved_by"], ["quote", "?updated_ms"]]]
+          ]
+        ],
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], "atom"]]]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "rows",
+              "map",
+              [
+                "lambda",
+                ["r"],
+                {
+                  "acceptanceCmd": ["ts/call", ["global", "String"], ["??", [".", "r", "cmd"], ["quote", ""]]],
+                  "approvedBy": ["ts/call", ["global", "String"], ["??", [".", "r", "approved_by"], ["quote", ""]]],
+                  "briefId": ["ts/call", ["global", "String"], ["??", [".", "r", "brief_id"], ["quote", ""]]],
+                  "scopeSummary": ["ts/call", ["global", "String"], ["??", [".", "r", "scope"], ["quote", ""]]],
+                  "status": ["ts/call", ["global", "String"], ["??", [".", "r", "status"], ["quote", "draft"]]],
+                  "taskId": ["cond", [["=", "taskId", ["undefined"]], ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]], ["else", "taskId"]],
+                  "updatedMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "updated_ms"], 0]]
+                }
+              ]
+            ],
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", [".", "b", "updatedMs"], [".", "a", "updatedMs"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordWorkMilestone",
+      "doc": "Records a structured clean-context work/milestone handoff anchored to exact git SHA and open obligations.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["milestone", "WorkMilestoneInput"]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "ts", ["??", [".", "milestone", "createdMs"], [".call", ["global", "Date"], "now"]]],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/milestone"],
+                    ["qStr", [".", "milestone", "milestoneId"]],
+                    ["qStr", [".", "milestone", "taskId"]],
+                    [".", "milestone", "epoch"],
+                    ["qStr", [".", "milestone", "gitSha"]],
+                    ["qStr", [".", "milestone", "summary"]],
+                    ["qStr", [".", "milestone", "openObligations"]],
+                    "ts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "queryWorkMilestones",
+      "doc": "Queries structured work/milestone handoff facts ordered newest-first, optionally filtered by taskId.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId?", "string"]
+      ],
+      "returns": "Promise<readonly WorkMilestoneRow[]>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atom",
+          [
+            "cond",
+            [["=", "taskId", ["undefined"]], ["array/make", ["quote", "work/milestone"], ["quote", "?milestone_id"], ["quote", "?task_id"], ["quote", "?epoch"], ["quote", "?git_sha"], ["quote", "?summary"], ["quote", "?open_obligations"], ["quote", "?created_ms"]]],
+            ["else", ["array/make", ["quote", "work/milestone"], ["quote", "?milestone_id"], ["qStr", "taskId"], ["quote", "?epoch"], ["quote", "?git_sha"], ["quote", "?summary"], ["quote", "?open_obligations"], ["quote", "?created_ms"]]]
+          ]
+        ],
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], "atom"]]]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "rows",
+              "map",
+              [
+                "lambda",
+                ["r"],
+                {
+                  "createdMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "created_ms"], 0]],
+                  "epoch": ["ts/call", ["global", "Number"], ["??", [".", "r", "epoch"], 0]],
+                  "gitSha": ["ts/call", ["global", "String"], ["??", [".", "r", "git_sha"], ["quote", ""]]],
+                  "milestoneId": ["ts/call", ["global", "String"], ["??", [".", "r", "milestone_id"], ["quote", ""]]],
+                  "openObligations": ["ts/call", ["global", "String"], ["??", [".", "r", "open_obligations"], ["quote", ""]]],
+                  "summary": ["ts/call", ["global", "String"], ["??", [".", "r", "summary"], ["quote", ""]]],
+                  "taskId": ["cond", [["=", "taskId", ["undefined"]], ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]], ["else", "taskId"]]
+                }
+              ]
+            ],
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", [".", "b", "createdMs"], [".", "a", "createdMs"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildMilestoneHandoffContext",
+      "doc": "Builds a bounded, zero-prose-drift successor context block seeded strictly from work/brief and latest work/milestone facts.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["brief", "WorkBriefRow | undefined"],
+        ["milestone", "WorkMilestoneRow | undefined"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "lines", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["!=", "brief", ["undefined"]],
+          [
+            ".call",
+            "lines",
+            "push",
+            ["template", ["quote", "[work/brief "], [".", "brief", "briefId"], ["quote", " status="], [".", "brief", "status"], ["quote", "] scope="], [".", "brief", "scopeSummary"], ["quote", " | acceptance="], [".", "brief", "acceptanceCmd"]]
+          ]
+        ],
+        [
+          "if",
+          ["!=", "milestone", ["undefined"]],
+          [
+            ".call",
+            "lines",
+            "push",
+            ["template", ["quote", "[work/milestone "], [".", "milestone", "milestoneId"], ["quote", " e"], [".", "milestone", "epoch"], ["quote", " sha="], [".call", [".", "milestone", "gitSha"], "slice", 0, 12], ["quote", "] "], [".", "milestone", "summary"], ["quote", " | open="], ["cond", [["number/greaterThan", [".", [".", "milestone", "openObligations"], "length"], 0], [".", "milestone", "openObligations"]], ["else", ["quote", "none"]]]]
+          ]
+        ],
+        ["return", [".call", "lines", "join", ["quote", "\n"]]]
       ]
     }
   ],

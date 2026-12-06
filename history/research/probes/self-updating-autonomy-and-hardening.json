@@ -1,0 +1,131 @@
+[
+  {
+    "area": "metrics",
+    "case": "ops-cpu-spin-fix-and-bounded-caches",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "srv", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "ui", ["repo/read", "packages/metrics/src/ops-ui.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "kern", "shouldAdvanceWorkClock"],
+            ["string/includes", "srv", "lastClockedExpiredSig"],
+            ["string/includes", "srv", "shouldAdvanceWorkClock"],
+            ["string/includes", "ui", "CACHED_LION_PROGRAMS"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "self-updating-supervised-hot-reload",
+    "program": [
+      "begin",
+      ["define", "hrFiles", ["repo/files", "packages/metrics/src/hot-reload.ts"]],
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "opsEntry", ["repo/read", "packages/metrics/ops.ts"]],
+      ["define", "opsSrv", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "wEntry", ["repo/read", "packages/metrics/worker.ts"]],
+      ["define", "wCli", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "hrFiles"], 0],
+            ["string/includes", "kern", "HOT_RELOAD_EXIT_CODE"],
+            ["string/includes", "kern", "shouldTriggerHotReload"],
+            ["string/includes", "opsEntry", "runSupervisedHotReloadLoop"],
+            ["string/includes", "opsSrv", "computeCodeFingerprint"],
+            ["string/includes", "wEntry", "runSupervisedHotReloadLoop"],
+            ["string/includes", "wCli", "hotReloadRequested"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "merge-queue-testing-crash-recovery-and-dedup",
+    "program": [
+      "begin",
+      ["define", "recFiles", ["repo/files", "packages/metrics/src/merge-queue-recovery.ts"]],
+      ["define", "mq", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "recFiles"], 0],
+            ["string/includes", "mq", "recoverStaleMergeQueueItems"],
+            ["string/includes", "mq", "reconcileMergedBranchesInDb"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "merge-queue-auto-push-and-24x7-ops-controls",
+    "program": [
+      "begin",
+      ["define", "mqEntry", ["repo/read", "packages/metrics/merge-queue.ts"]],
+      ["define", "mqCli", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"]],
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mqEntry", "auto-push"],
+            ["string/includes", "mqCli", "autoPush"],
+            ["string/includes", "kern", "set-auto-push"],
+            ["string/includes", "kern", "set-auto-upgrade"],
+            ["string/includes", "app", "ops-merge-auto-push"],
+            ["string/includes", "app", "ops-merge-auto-upgrade"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "self-updating-autonomy-formal-and-tla-proofs",
+    "program": [
+      "begin",
+      ["define", "fsp", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "fsp", "hot_reload_drain_and_crash_guard_proof"],
+            ["string/includes", "fsp", "clock_advance_no_spin_guard_proof"],
+            ["string/includes", "tla", "hot_reload_zero_drop_safety"],
+            ["string/includes", "tla", "hot_reload_kills_active_worker_bug_bmc"],
+            ["string/includes", "tla", "hot_reload_self_upgrade_liveness"],
+            ["string/includes", "tla", "merge_testing_crash_recovery_safety"],
+            ["string/includes", "tla", "merge_testing_crash_recovery_liveness"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

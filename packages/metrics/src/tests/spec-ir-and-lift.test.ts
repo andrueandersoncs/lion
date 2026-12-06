@@ -866,4 +866,48 @@ export const drain = async (stream: AsyncIterable<string>): Promise<string[]> =>
     },
     OPTIONS
   );
+
+  it.prop(
+    "spec-lift lifts top-level statements into spec.statements and emits a warning instead of silently corrupting top-level destructuring declarations",
+    {
+      fnName: identArb,
+      modSlug: identArb,
+      useDestructuring: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ fnName, modSlug, useDestructuring }) => {
+      const stmtSource = `
+export const ${fnName} = (x: number): number => x + 1;
+if (${fnName}(1) > 1) {
+  console.log(${fnName}(2));
+}
+`;
+      const stmtRes = liftTypeScriptToSpec(stmtSource, {
+        moduleName: `top-stmt-${modSlug}`,
+        targetPath: `packages/metrics/src/top-stmt-${modSlug}.ts`,
+      });
+      expect(stmtRes.warnings).toEqual([]);
+      expect((stmtRes.spec.statements ?? []).length).toBe(1);
+      const verified = verifyLiftedSpec(
+        stmtRes.spec,
+        `specs/metrics/top-stmt-${modSlug}.lion.json`
+      );
+      expect(verified.ok).toBe(true);
+      expect(verified.emitted ?? "").toContain(`if (${fnName}(1) > 1)`);
+
+      if (useDestructuring) {
+        const destrSource =
+          "const { a } = { a: 1 };\nexport const read = () => a;\n";
+        const destrRes = liftTypeScriptToSpec(destrSource, {
+          moduleName: `top-destr-${modSlug}`,
+          targetPath: `packages/metrics/src/top-destr-${modSlug}.ts`,
+        });
+        expect(
+          destrRes.warnings.some((w) =>
+            w.includes("Skipped top-level destructuring declaration")
+          )
+        ).toBe(true);
+      }
+    },
+    OPTIONS
+  );
 });

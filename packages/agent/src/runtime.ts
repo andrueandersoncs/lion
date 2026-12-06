@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { applyJsonPatches, type JsonPatchOp, suggestFixes } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -33,18 +33,22 @@ import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelper
 import { computeL0Context, computeResourceMeter, computeUsageSummary, createAgentProtocol, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./replay.ts";
 import { resolveForkedChildShell } from "./rex-shell-wiring.ts";
-import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, isJournalStore, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
+import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, compileSearchRegExp, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, globPatternToRegExp, grepTextLines, IGNORED_SEARCH_DIRS, isJournalStore, MAX_GREP_FILE_BYTES, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
 import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
+import { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
 import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
-import { containsHostOnlyRelationWrite, createTraceMemoryFacade, type TraceMemoryFacade } from "./trace-memory.ts";
+import { containsHostOnlyRelationWrite, createTraceMemoryFacade, HOST_ONLY_TRACE_RELATIONS, type TraceMemoryFacade } from "./trace-memory.ts";
 import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWorkflowBridge, type DispatchWorkflowResult, type HostDispatchWorkflowRequest } from "./workflow-compiler.ts";
 
-export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText } from "./diagnostics.ts";
+export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText, redactSessionNonce } from "./diagnostics.ts";
 export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
 export type { GroundingAuditOptions, GroundingAuditResult, GroundingTag, SentenceGroundingRecord } from "./grounding.ts";
-export type { AgentAutoCompactMode, AgentCodeletFact, AgentContextMessage, AgentL0Entry, AgentMemoryDecision, AgentMemoryNote, AgentMemorySnapshot, AgentModelPricing, AgentModelRequest, AgentModelResponse, AgentModelUsage, AgentResourceMeter, AgentToolCall, AgentUsageSummary, CodeletReflexRequest, CodeletReflexResponse, ConsolidationCheckpoint, ConsolidationResult, ConsolidationVariant, ConsolidationVariantScore, ContextCurationRequest, ContextCurationResult, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult } from "./runtime-helpers.ts";
+export { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentMemorySnapshot, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentModelUsage, type AgentResourceMeter, type AgentToolCall, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ConsolidationVariantScore, type ContextCurationRequest, type ContextCurationResult, type MiddleTruncateOptions, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult } from "./runtime-helpers.ts";
+export { canNonHumanMutateHostRelation, isBoardPostCountWithinCap, isTaskStalledAt, resolvePermissionDecisionRank } from "./harness-permissions-kernel.ts";
 export { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 export { makeAgentBindings, makeAgentModule } from "./context-helpers.ts";
+export { agentStep, checkWorkflowReturnSchema, type DeclarativeWorkflowResult, makeWorkflowBindings, parallel, phase, pipeline, runDeclarativeWorkflow, type WorkflowAgentStepSpec, type WorkflowParallelStepSpec, type WorkflowPhaseStepSpec, type WorkflowPipelineStepSpec, type WorkflowStepSpec } from "./declarative-workflow.ts";
+export { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
 export { auditSentenceGrounding } from "./grounding.ts";
 export { createAgentRexShellAdapter, isRexShellAdapter, type ResolveAgentRexShellOptions, resolveDefaultAgentShellAdapter } from "./rex-shell-wiring.ts";
 
@@ -53,6 +57,16 @@ export interface WorkspaceAdapter {
     path: string,
     oldString: string,
     newString: string
+  ) => Effect.Effect<string, Error>;
+  readonly globFiles?: (
+    pattern: string,
+    path?: string,
+    maxResults?: number
+  ) => Effect.Effect<readonly string[], Error>;
+  readonly grepFiles?: (
+    pattern: string,
+    path?: string,
+    maxMatches?: number
   ) => Effect.Effect<string, Error>;
   readonly readDirectory: (
     path: string
@@ -95,6 +109,7 @@ export interface NodeShellAdapterOptions {
   readonly envPolicy?: ShellEnvironmentPolicy;
   readonly maxCaptureBytes?: number;
   readonly maxTimeoutS?: number;
+  readonly osSandbox?: "auto" | "bwrap" | "none" | "sandbox-exec" | "unshare";
   readonly preExec?: (command: string) => string | undefined;
   readonly shell?: string;
 }
@@ -113,6 +128,23 @@ export interface AgentCheckResult {
 export interface AgentPendingApproval {
   readonly args: Readonly<Record<string, unknown>>;
   readonly id: string;
+  readonly tool: string;
+  readonly turnSeq: number;
+}
+
+export interface ChildPendingApproval {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly callId: string;
+  readonly childRunId: string;
+  readonly status: string;
+  readonly tool: string;
+}
+
+export interface ChildPendingApprovalEvent {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly callId: string;
+  readonly childRunId: string;
+  readonly depth: number;
   readonly tool: string;
   readonly turnSeq: number;
 }
@@ -137,6 +169,7 @@ export interface AgentStatus {
   readonly pauseReasons: readonly string[];
   readonly pendingActs: readonly ProposedAct[];
   readonly pendingApprovals: readonly AgentPendingApproval[];
+  readonly pendingChildApprovals: readonly ChildPendingApproval[];
   readonly phase: string;
   readonly revision: number;
   readonly unsafeTools: readonly {
@@ -170,9 +203,9 @@ export interface ToolCatalogEntry {
 }
 
 export interface SubagentForkOptions extends ForkSubagentOptions {
+  readonly board?: AgentBoardAdapter;
   readonly allowedTools?: readonly string[];
   readonly blockedTools?: readonly string[];
-  readonly board?: AgentBoardAdapter;
   readonly budgetPool?: BudgetPool;
   readonly hooks?: readonly AgentHook[];
   readonly inheritBudgetPool?: boolean;
@@ -181,6 +214,7 @@ export interface SubagentForkOptions extends ForkSubagentOptions {
   readonly maxToolSteps?: number;
   readonly model?: ModelAdapter;
   readonly name?: string;
+  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;
   readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly rejectFinishOnUnobservedOutput?: boolean;
   readonly returnSchema?: unknown;
@@ -210,6 +244,8 @@ export interface SubagentInvokeRequest {
     parsed: unknown,
     rawText: string
   ) => string | undefined;
+  readonly workspaceMode?: "inherit" | "worktree";
+  readonly workspaceRoot?: string;
 }
 
 export interface SubagentTrajectorySlice {
@@ -233,6 +269,8 @@ export interface SubagentInvokeResult {
   readonly status: "bounded" | "error" | "idle";
   readonly trajectory?: SubagentTrajectorySlice;
   readonly usage: AgentUsageSummary;
+  readonly wipSaved?: boolean;
+  readonly worktreeBranch?: string;
 }
 
 export interface MetaOptimizeTask {
@@ -319,10 +357,10 @@ export interface MetaOptimizeResult {
 
 export interface AgentHostOptions {
   readonly agentId?: string;
+  readonly board?: AgentBoardAdapter;
   readonly approvalMode?: AgentApprovalMode;
   readonly attestationSecretKey?: Buffer;
   readonly autoCompactMode?: AgentAutoCompactMode;
-  readonly board?: AgentBoardAdapter;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly compactThreshold?: number;
@@ -345,6 +383,7 @@ export interface AgentHostOptions {
   readonly maxToolSteps?: number;
   readonly model?: ModelAdapter;
   readonly nowMs?: () => number;
+  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;
   readonly osc7501?: boolean;
   readonly osc7577Resume?: {
     readonly argv: readonly string[];
@@ -363,6 +402,7 @@ export interface AgentHostOptions {
     rawText: string
   ) => string | undefined;
   readonly workspace?: WorkspaceAdapter;
+  readonly workspaceRoot?: string;
 }
 
 export interface ForkSubagentOptions {
@@ -373,6 +413,21 @@ export interface ForkSubagentOptions {
 
 export interface AgentHost {
   readonly agentId: string;
+  readonly commitBoard: (
+    programOrJson: unknown,
+    options?: {
+      readonly expectedRevision?: number;
+      readonly idempotencyKey?: string;
+    }
+  ) => Promise<BoardCommitResult>;
+  readonly evalBoard: (programOrJson: unknown) => Promise<BoardEvalResult>;
+  readonly getBoard: () => Promise<AgentBoardAdapter>;
+  readonly getBoardSnapshot: (
+    options?: BoardSnapshotOptions
+  ) => Promise<BoardSnapshot>;
+  readonly postBoardMessage: (
+    req: Omit<BoardPostRequest, "author"> & { readonly author?: string }
+  ) => Promise<BoardPostResult>;
   readonly auditSentenceGrounding: (
     markdown: string,
     options?: GroundingAuditOptions
@@ -381,13 +436,15 @@ export interface AgentHost {
     programOrJson: unknown,
     applyFixes?: boolean
   ) => AgentCheckResult;
-  readonly commitBoard: (
-    programOrJson: unknown,
-    options?: {
-      readonly expectedRevision?: number;
-      readonly idempotencyKey?: string;
-    }
-  ) => Promise<BoardCommitResult>;
+  readonly clearPermissionRule: (
+    kind: PermissionRuleKind,
+    tool: string,
+    matchMode: PermissionMatchMode,
+    pattern: string
+  ) => {
+    readonly ok: boolean;
+    readonly revision: number;
+  };
   readonly commitMemory: (
     programOrJson: unknown,
     idempotencyKey?: string
@@ -427,10 +484,26 @@ export interface AgentHost {
     readonly revision: number;
     readonly steps: number;
   }>;
+  readonly decideChildApproval: (
+    childRunId: string,
+    callId: string,
+    action: AgentApprovalAction,
+    options?: {
+      readonly editedArgs?: Readonly<Record<string, unknown>>;
+      readonly maxSteps?: number;
+      readonly note?: string;
+      readonly reconcile?: boolean;
+    }
+  ) => Promise<{
+    readonly error?: string;
+    readonly ok: boolean;
+    readonly phase: string;
+    readonly revision: number;
+    readonly steps: number;
+  }>;
   readonly dispatchCompiledWorkflow: (
     req: HostDispatchWorkflowRequest
   ) => Promise<DispatchWorkflowResult>;
-  readonly evalBoard: (programOrJson: unknown) => Promise<BoardEvalResult>;
   readonly exportAtif: () => AtifTrajectoryExport;
   readonly exportDiagnosticBundle: (
     options?: ExportDiagnosticBundleOptions
@@ -443,10 +516,6 @@ export interface AgentHost {
     readonly branch: Branch;
     readonly host: AgentHost;
   }>;
-  readonly getBoard: () => Promise<AgentBoardAdapter>;
-  readonly getBoardSnapshot: (
-    options?: BoardSnapshotOptions
-  ) => Promise<BoardSnapshot>;
   readonly getContext: (limit?: number) => {
     readonly compactionSummary?: string;
     readonly messages: readonly AgentContextMessage[];
@@ -485,9 +554,6 @@ export interface AgentHost {
     readonly phase: string;
     readonly revision: number;
   };
-  readonly postBoardMessage: (
-    req: Omit<BoardPostRequest, "author"> & { readonly author?: string }
-  ) => Promise<BoardPostResult>;
   readonly previewAssuming: (
     changesOrJson: unknown,
     goalOrJson: unknown
@@ -526,6 +592,16 @@ export interface AgentHost {
     readonly ok: boolean;
     readonly revision: number;
   };
+  readonly setPermissionRule: (
+    kind: PermissionRuleKind,
+    tool: string,
+    matchMode: PermissionMatchMode,
+    pattern: string,
+    reason?: string
+  ) => {
+    readonly ok: boolean;
+    readonly revision: number;
+  };
   readonly signUserSteer: (text: string) => string;
   readonly steer: (
     text: string,
@@ -556,8 +632,9 @@ export interface AgentHost {
 
 interface ResolvedHostBuildOptions {
   readonly agentId: string;
-  readonly attestationSecretKey?: Buffer;
   readonly boardSlot: SharedBoardSlot;
+  readonly attestationSecretKey?: Buffer;
+  readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly concurrencySemaphore: Semaphore.Semaphore;
@@ -579,6 +656,7 @@ interface ResolvedHostBuildOptions {
   readonly maxToolSteps?: number;
   readonly model: ModelAdapter;
   readonly nowMs: () => number;
+  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;
   readonly osc7501?: boolean;
   readonly osc7577Resume?: {
     readonly argv: readonly string[];
@@ -589,12 +667,14 @@ interface ResolvedHostBuildOptions {
   readonly rejectFinishOnUnobservedOutput: boolean;
   readonly returnSchema?: unknown;
   readonly shell?: ShellAdapter;
+  readonly subagentRunId?: string;
   readonly systemPrompt?: string;
   readonly validateReturn?: (
     parsed: unknown,
     rawText: string
   ) => string | undefined;
   readonly workspace: WorkspaceAdapter;
+  readonly workspaceRoot?: string;
 }
 
 interface InferHandlerResult extends AgentModelResponse {
@@ -605,6 +685,10 @@ export type AgentApprovalMode = "all" | "mutating" | "none";
 
 export type AgentApprovalAction = "approve" | "edit" | "skip";
 
+export type PermissionRuleKind = "allow" | "ask" | "deny";
+
+export type PermissionMatchMode = "any" | "contains" | "exact" | "prefix";
+
 export const filterShellEnv = filterShellEnvImpl;
 
 export const truncateMiddleWithSpill = truncateMiddleWithSpillImpl;
@@ -612,6 +696,8 @@ export const truncateMiddleWithSpill = truncateMiddleWithSpillImpl;
 export const DEFAULT_MIN_GROUNDING: number = DEFAULT_MIN_GROUNDING_IMPL;
 
 const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
+
+export const WORKFLOW_COMBINATOR_BINDINGS: readonly string[] = ["workflow/agent", "workflow/phase", "workflow/parallel", "workflow/pipeline", "workflow/run"];
 
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 
@@ -649,6 +735,56 @@ const resolveConfinedPath = (rootDir: string | undefined, targetPath: string): s
   return absTarget;
 };
 
+const walkConfinedFiles = (baseAbs: string, rootAbs: string, maxFiles: number): readonly { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[] => {
+  const out = [] as { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[];
+  if (!(fs.existsSync(baseAbs))) {
+    return out;
+  }
+  const baseStat = fs.lstatSync(baseAbs);
+  if (baseStat.isFile()) {
+    return [{ "absPath": baseAbs, "relBase": (relative(dirname(baseAbs), baseAbs)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, baseAbs)).replace(/\\/g, "/") }];
+  }
+  const stack = [baseAbs];
+  while ((stack.length > 0) && (out.length < maxFiles)) {
+    {
+      const dir = stack.pop();
+      if (dir === undefined) {
+        break;
+      }
+      let entries = [] as fs.Dirent[];
+      try {
+        entries = fs.readdirSync(dir, { "withFileTypes": true });
+      } catch (_readErr) {
+        continue;
+      }
+      entries.sort(((a, b) => a.name.localeCompare(b.name)));
+      const subdirs = [] as string[];
+      for (const entry of entries) {
+        {
+          if (out.length >= maxFiles) {
+            break;
+          }
+          if (entry.isSymbolicLink()) {
+            continue;
+          }
+          const full = join(dir, entry.name);
+          if (entry.isDirectory()) {
+            if (!(IGNORED_SEARCH_DIRS.has(entry.name))) {
+              subdirs.push(full);
+            }
+          } else if (entry.isFile()) {
+            out.push({ "absPath": full, "relBase": (relative(baseAbs, full)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, full)).replace(/\\/g, "/") });
+          }
+        }
+      }
+      for (let si = 0; si < subdirs.length; si += 1) {
+        stack.push((subdirs[((subdirs.length - 1) - si)] ?? ""));
+      }
+    }
+  }
+  return out;
+};
+
 export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   ({ "editFile": ((path, oldString, newString) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
   const resolved = resolveConfinedPath(rootDir, path);
@@ -667,6 +803,61 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   fs.mkdirSync(dirname(resolved), { "recursive": true });
   fs.writeFileSync(resolved, content, "utf8");
   return `Wrote ${content.length} bytes to ${path}`;
+}) })), "globFiles": ((pattern: string, path = ".", maxResults = 100) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const rootAbs = resolve((rootDir ?? "."));
+  const baseAbs = resolveConfinedPath(rootDir, path);
+  const re = globPatternToRegExp(pattern);
+  const limit = Math.max(1, Math.min(500, Math.floor(maxResults)));
+  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
+  const matched = [] as string[];
+  for (const item of walked) {
+    {
+      if (matched.length >= limit) {
+        break;
+      }
+      if (re.test(item.relBase)) {
+        matched.push(item.relRoot);
+      }
+    }
+  }
+  return matched;
+}) })), "grepFiles": ((pattern: string, path = ".", maxMatches = 50) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const rootAbs = resolve((rootDir ?? "."));
+  const baseAbs = resolveConfinedPath(rootDir, path);
+  if ((pattern.trim()).length === 0) {
+    return "No matches found.";
+  }
+  const matcher = compileSearchRegExp(pattern);
+  const limit = Math.max(1, Math.min(250, Math.floor(maxMatches)));
+  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
+  const allHits = [] as string[];
+  for (const item of walked) {
+    {
+      const remaining = limit - allHits.length;
+      if (remaining <= 0) {
+        break;
+      }
+      try {
+        {
+          const st = fs.statSync(item.absPath);
+          if (st.size > MAX_GREP_FILE_BYTES) {
+            continue;
+          }
+          const text = fs.readFileSync(item.absPath, "utf8");
+          if (text.includes("\u0000")) {
+            continue;
+          }
+          const hits = grepTextLines(item.relRoot, text, matcher, remaining);
+          for (const h of hits) {
+            allHits.push(h);
+          }
+        }
+      } catch (_skipErr) {
+        continue;
+      }
+    }
+  }
+  return allHits.length === 0 ? "No matches found." : allHits.join("\n");
 }) })) });
 
 export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
@@ -675,7 +866,7 @@ export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }):
   const maxCaptureBytes = Math.max(4096, Math.floor((options.maxCaptureBytes ?? 1_048_576)));
   const shellBin = options.shell ?? "/bin/bash";
   const cwd = options.cwd ?? process.cwd();
-  return { defaultTimeoutS, "exec": (command, timeoutS) => Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => runSpawnedShellCommand({ "clampedTimeoutS": Math.min(maxTimeoutS, Math.max(1, Math.floor(timeoutS))), command, cwd, "env": filterShellEnv(process.env, options.envPolicy), maxCaptureBytes, shellBin })) }), maxTimeoutS, ...((options.preExec === undefined ? {  } : { "preExec": options.preExec })) };
+  return { defaultTimeoutS, "exec": (command, timeoutS) => Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => runSpawnedShellCommand({ "clampedTimeoutS": Math.min(maxTimeoutS, Math.max(1, Math.floor(timeoutS))), command, cwd, "env": filterShellEnv(process.env, options.envPolicy), maxCaptureBytes, "osSandbox": options.osSandbox, shellBin })) }), maxTimeoutS, ...((options.preExec === undefined ? {  } : { "preExec": options.preExec })) };
 };
 
 const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
@@ -710,11 +901,13 @@ const runSpawnedShellCommand = (params: {
   readonly cwd: string;
   readonly env: Record<string, string>;
   readonly maxCaptureBytes: number;
+  readonly osSandbox?: OsSandboxMode | undefined;
   readonly shellBin: string;
 }): Promise<ShellExecResult> =>
   new Promise<ShellExecResult>(((resolvePromise, rejectPromise) => {
   const startedAt = Date.now();
-  const child = spawn(params.shellBin, ["-lc", params.command], { "cwd": params.cwd, "detached": true, "env": params.env, "stdio": ["ignore", "pipe", "pipe"] });
+  const spawnPlan = resolveOsSandboxSpawnArgs(params.osSandbox, process.platform, params.shellBin, params.command, params.cwd);
+  const child = spawn(spawnPlan.command, spawnPlan.args, { "cwd": params.cwd, "detached": true, "env": params.env, "stdio": ["ignore", "pipe", "pipe"] });
   const chunks: Buffer[] = [] as Buffer[];
   let totalBytes = 0;
   let overflowed = false;
@@ -820,6 +1013,64 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const patches = fixes.flatMap(((fix) => fix.patch));
   return { diagnostics, "ok": diagnostics.length === 0, ...((applyFixes && (patches.length > 0) ? { "patched": applyJsonPatches(program, patches) } : {  })), patches };
 };
+  const childHosts = new Map<string, AgentHost>();
+  const hostCommit = (program: unknown) => {
+  try {
+    {
+      const committed = Effect.runSync(journal.commit(program));
+      return { "ok": true, "revision": committed.revision, "value": committed.value };
+    }
+  } catch (err) {
+    {
+      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
+    }
+  }
+};
+  const commitMemoryRestricted = (programOrJson: unknown) => {
+  try {
+    {
+      const program = parseJsonIfString(programOrJson);
+      const forbiddenRelation = containsHostOnlyRelationWrite(program);
+      if (forbiddenRelation !== undefined) {
+        {
+          return { "error": `Relation "${forbiddenRelation}" is host-only and cannot be mutated via memory-commit.`, "ok": false, "revision": journal.revision };
+        }
+      }
+      const writableRelations = ([...(journal.database.relations.keys())]).filter(((rel) => !(HOST_ONLY_TRACE_RELATIONS.has(rel))));
+      const committed = Effect.runSync(journal.commit(program, { "permissions": { "declareRelations": false, "declareSchemas": false, "mutateInvariants": false, "mutateRules": false, "persistDefinitions": false, writableRelations } }));
+      return { "ok": true, "revision": committed.revision, "value": committed.value };
+    }
+  } catch (err) {
+    {
+      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
+    }
+  }
+};
+  const bubbleApproval = (event: ChildPendingApprovalEvent): void => {
+  hostCommit(["fact", ["child_pending_approval", quoteData(event.childRunId), quoteData(event.callId), quoteData(event.tool), quoteData(event.args), "pending"]]);
+  if (options.onPendingApproval !== undefined) {
+    {
+      options.onPendingApproval(event);
+    }
+  }
+  if (options.bubbleApproval !== undefined) {
+    {
+      options.bubbleApproval(event);
+    }
+  }
+};
+  const emitPendingApprovalsToParent = (st: AgentStatus): void => {
+  if (options.bubbleApproval === undefined) {
+    {
+      return;
+    }
+  }
+  for (const p of st.pendingApprovals) {
+    {
+      options.bubbleApproval({ "args": p.args, "callId": p.id, "childRunId": (options.subagentRunId ?? "subagent"), "depth": options.depth, "tool": p.tool, "turnSeq": p.turnSeq });
+    }
+  }
+};
   const commitMemory = (programOrJson: unknown, idempotencyKey?: string) => {
   try {
     {
@@ -878,11 +1129,11 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const getResourceMeter = (): AgentResourceMeter => computeResourceMeter({ ...(omitUndefined({ "contextWindow": options.contextWindow, "pricingPerMillionTokens": options.pricingPerMillionTokens })), journal, "nowMs": options.nowMs, startedAtMs, "usage": getUsageSummary() });
   const curateContext = (request: ContextCurationRequest): ContextCurationResult => runCurateContext(journal, commitMemory, (() => (getStatus()).activeTokens), request);
   const requestOverflowCompaction = (upTo?: number) => runOverflowCompaction(journal, commitMemory, upTo);
-  const buildChildHostOptions = (forkOpts: SubagentForkOptions): ResolvedHostBuildOptions => {
+  const buildChildHostOptions = (forkOpts: SubagentForkOptions, childRunId?: string): ResolvedHostBuildOptions => {
   const inheritedBudget = forkOpts.budgetPool ?? (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
   const isolatedWorkspace = forkOpts.workspace ?? (forkOpts.workspaceRoot === undefined ? options.workspace : createNodeWorkspace(forkOpts.workspaceRoot));
   const isolatedShell = resolveForkedChildShell(forkOpts.shell, forkOpts.workspaceRoot, options.shell, ((cwd) => createNodeShellAdapter({ cwd })));
-  return { ...(options), ...(omitUndefined({ "budgetPool": inheritedBudget, "maxToolSteps": (forkOpts.maxToolSteps ?? options.maxToolSteps), "pricingPerMillionTokens": (forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens), "returnSchema": (forkOpts.returnSchema ?? options.returnSchema), "shell": isolatedShell, "systemPrompt": (forkOpts.systemPrompt ?? options.systemPrompt), "validateReturn": (forkOpts.validateReturn ?? options.validateReturn) })), "depth": options.depth + 1, "hooks": forkOpts.hooks ?? options.hooks, "maxDepth": forkOpts.maxDepth ?? options.maxDepth, "maxReturnValidationRetries": forkOpts.maxReturnValidationRetries ?? options.maxReturnValidationRetries, "model": forkOpts.model ?? options.model, "rejectFinishOnUnobservedOutput": forkOpts.rejectFinishOnUnobservedOutput ?? options.rejectFinishOnUnobservedOutput, "agentId": `${options.agentId}/${forkOpts.name ?? "subagent"}`, "boardSlot": forkOpts.board !== undefined ? createSharedBoardSlot(forkOpts.board) : options.boardSlot, "workspace": isolatedWorkspace };
+  return { ...(options), ...(omitUndefined({ "budgetPool": inheritedBudget, bubbleApproval, "maxToolSteps": (forkOpts.maxToolSteps ?? options.maxToolSteps), "onPendingApproval": forkOpts.onPendingApproval, "pricingPerMillionTokens": (forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens), "returnSchema": (forkOpts.returnSchema ?? options.returnSchema), "shell": isolatedShell, "subagentRunId": (childRunId ?? (forkOpts.name ?? "subagent")), "systemPrompt": (forkOpts.systemPrompt ?? options.systemPrompt), "validateReturn": (forkOpts.validateReturn ?? options.validateReturn) })), "depth": options.depth + 1, "hooks": forkOpts.hooks ?? options.hooks, "maxDepth": forkOpts.maxDepth ?? options.maxDepth, "maxReturnValidationRetries": forkOpts.maxReturnValidationRetries ?? options.maxReturnValidationRetries, "model": forkOpts.model ?? options.model, "rejectFinishOnUnobservedOutput": forkOpts.rejectFinishOnUnobservedOutput ?? options.rejectFinishOnUnobservedOutput, "agentId": `${options.agentId}/${forkOpts.name ?? "subagent"}`, "boardSlot": forkOpts.board !== undefined ? createSharedBoardSlot(forkOpts.board) : options.boardSlot, "workspace": isolatedWorkspace };
 };
   const applyForkBootstrapFacts = async (childJournal: JournaledDatabase, forkOpts: SubagentForkOptions): Promise<void> => {
   if (forkOpts.systemPrompt !== undefined) {
@@ -913,7 +1164,9 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const branch = await Effect.runPromise(journal.fork((forkOpts.name ?? "subagent")));
   osc7501.reportSubagent(branch.name, "inferring", `Subagent ${branch.name}`);
   await applyForkBootstrapFacts(branch.journal, forkOpts);
-  return { branch, "host": buildAgentHost(branch.journal, buildChildHostOptions(forkOpts)) };
+  const childHost = buildAgentHost(branch.journal, buildChildHostOptions(forkOpts, branch.name));
+  childHosts.set(branch.name, childHost);
+  return { branch, "host": childHost };
 };
   const recordSubagentRunFact = (params: {
     readonly depth: number;
@@ -936,27 +1189,43 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
 };
   const executeSubagentFork = async (runId: string, parentSeq: number, request: SubagentInvokeRequest): Promise<SubagentInvokeResult> => {
   const childDepth = options.depth + 1;
-  const __d0 = await forkSubagent({ ...(omitUndefined({ "allowedTools": request.allowedTools, "blockedTools": request.blockedTools, "model": request.model, "pricingPerMillionTokens": request.pricingPerMillionTokens, "returnSchema": request.returnSchema, "scopedDefinitions": request.helperDefinitions, "systemPrompt": request.instructions, "validateReturn": request.validateReturn })), "name": request.name ?? runId });
-  const childHost = __d0.host;
-  const promptText = request.inputs === undefined ? request.task : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
-  const sendEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": childDepth, "stage": "SubagentInvokeSend", "subagentInput": { runId, "task": request.task } }, hookBlackboard));
-  if (sendEffects.suppliedSubagentResult !== undefined) {
+  const wtHandle: SubagentWorktreeHandle | undefined = request.workspaceMode === "worktree" ? createSubagentWorktree((request.workspaceRoot ?? (options.workspaceRoot ?? process.cwd())), runId) : undefined;
+  try {
     {
-      return sendEffects.suppliedSubagentResult;
+      const __d0 = await forkSubagent({ ...(omitUndefined({ "allowedTools": request.allowedTools, "blockedTools": request.blockedTools, "model": request.model, "pricingPerMillionTokens": request.pricingPerMillionTokens, "returnSchema": request.returnSchema, "scopedDefinitions": request.helperDefinitions, "systemPrompt": request.instructions, "validateReturn": request.validateReturn, "workspaceRoot": (wtHandle !== undefined ? wtHandle.worktreeDir : request.workspaceRoot) })), "name": request.name ?? runId });
+      const childHost = __d0.host;
+      const promptText = request.inputs === undefined ? request.task : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
+      const sendEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": childDepth, "stage": "SubagentInvokeSend", "subagentInput": { runId, "task": request.task } }, hookBlackboard));
+      if (sendEffects.suppliedSubagentResult !== undefined) {
+        {
+          if (wtHandle !== undefined) {
+            cleanupSubagentWorktree(wtHandle, { "reason": "hook_short_circuit", "saveWipOnDirty": true });
+          }
+          return sendEffects.suppliedSubagentResult;
+        }
+      }
+      if ((parentSeq > 0) && (request.inheritConversation !== true)) {
+        {
+          const compRows = Effect.runSync(childHost.journal.read(["query", ["compaction", "?seq", "?_u", "?_s", "?_t"], { "limit": 1, "order": "-seq" }])) as readonly { readonly seq?: number }[];
+          const nextCompSeq = (compRows[0]?.seq ?? 0) + 1;
+          await Effect.runPromise(childHost.journal.commit(["fact", ["compaction", nextCompSeq, parentSeq, quoteData("Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."), 1]]));
+        }
+      }
+      const turn = await childHost.submitUserMessage(promptText, omitUndefined({ "maxSteps": request.maxSteps }));
+      const finalReply = (turn.assistantMessages.at(-1))?.content ?? "";
+      const trajectory = captureChildTrajectory(childHost.journal, (request.inheritConversation === true ? 0 : parentSeq));
+      const wtCleanup = wtHandle !== undefined ? cleanupSubagentWorktree(wtHandle, { "reason": "completed", "saveWipOnDirty": true }) : undefined;
+      recordSubagentRunFact({ "depth": childDepth, "modelLabel": (request.name ?? "subagent"), parentSeq, runId, "status": turn.status, "summary": finalReply.slice(0, 500), "trajectoryJson": (JSON.stringify(trajectory)).slice(0, 16_000) });
+      return { "answer": finalReply, "depth": childDepth, "ok": true, "parsed": tryParseJsonValue(finalReply), runId, "status": turn.status, ...((request.includeTrajectory === true ? { trajectory } : {  })), ...((wtCleanup !== undefined ? { "wipSaved": wtCleanup.wipSaved, "worktreeBranch": wtCleanup.branch } : {  })), "usage": childHost.getUsageSummary() };
+    }
+  } catch (subErr) {
+    {
+      if (wtHandle !== undefined) {
+        cleanupSubagentWorktree(wtHandle, { "reason": "failed_or_cancelled", "saveWipOnDirty": true });
+      }
+      throw subErr;
     }
   }
-  if ((parentSeq > 0) && (request.inheritConversation !== true)) {
-    {
-      const compRows = Effect.runSync(childHost.journal.read(["query", ["compaction", "?seq", "?_u", "?_s", "?_t"], { "limit": 1, "order": "-seq" }])) as readonly { readonly seq?: number }[];
-      const nextCompSeq = (compRows[0]?.seq ?? 0) + 1;
-      await Effect.runPromise(childHost.journal.commit(["fact", ["compaction", nextCompSeq, parentSeq, quoteData("Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."), 1]]));
-    }
-  }
-  const turn = await childHost.submitUserMessage(promptText, omitUndefined({ "maxSteps": request.maxSteps }));
-  const finalReply = (turn.assistantMessages.at(-1))?.content ?? "";
-  const trajectory = captureChildTrajectory(childHost.journal, (request.inheritConversation === true ? 0 : parentSeq));
-  recordSubagentRunFact({ "depth": childDepth, "modelLabel": (request.name ?? "subagent"), parentSeq, runId, "status": turn.status, "summary": finalReply.slice(0, 500), "trajectoryJson": (JSON.stringify(trajectory)).slice(0, 16_000) });
-  return { "answer": finalReply, "depth": childDepth, "ok": true, "parsed": tryParseJsonValue(finalReply), runId, "status": turn.status, ...((request.includeTrajectory === true ? { trajectory } : {  })), "usage": childHost.getUsageSummary() };
 };
   const invokeSubagent = async (request: SubagentInvokeRequest): Promise<SubagentInvokeResult> => {
   if (!(canSpawnSubagentDepth(options.depth, options.maxDepth))) {
@@ -1012,16 +1281,26 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return Effect.map(options.workspace.editFile(String((args.path ?? "")), String(((args["old-string"] ?? args.oldString) ?? "")), String(((args["new-string"] ?? args.newString) ?? ""))), ((updated) => capAndSpillOutput("edit-file", updated)));
     case "write-file":
       return options.workspace.writeFile === undefined ? Effect.fail(new Error("write-file is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.writeFile(String((args.path ?? "")), String((args.content ?? ""))), ((written) => capAndSpillOutput("write-file", written)));
+    case "glob-files":
+      return options.workspace.globFiles === undefined ? Effect.fail(new Error("glob-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.globFiles(String((args.pattern ?? "*")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxResults) === "number" ? args.maxResults : 100)), ((matched) => capAndSpillOutput("glob-files", matched)));
+    case "grep-files":
+      return options.workspace.grepFiles === undefined ? Effect.fail(new Error("grep-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? "")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxMatches) === "number" ? args.maxMatches : 50)), ((hits) => capAndSpillOutput("grep-files", hits)));
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
     case "lion-eval":
       return Effect.succeed(capAndSpillOutput("lion-eval", queryMemory((args.programJson ?? args.program))));
+    case "board-post":
+      return runBoardPostTool(options.boardSlot, options.agentId, args, capAndSpillOutput);
+    case "board-eval":
+      return runBoardEvalTool(options.boardSlot, args, capAndSpillOutput);
+    case "board-commit":
+      return runBoardCommitTool(options.boardSlot, args, capAndSpillOutput);
     case "context-curate":
       return Effect.succeed(runContextCurateArgs(args, journal.revision, (() => (getStatus()).activeTokens), curateContext));
     case "shell-exec":
       return runShellExecArgs(args, options.shell, capAndSpillOutput);
     case "memory-commit":
-      return Effect.succeed(capAndSpillOutput("memory-commit", commitMemory(args.programJson)));
+      return Effect.succeed(capAndSpillOutput("memory-commit", commitMemoryRestricted(args.programJson)));
     case "memory-preview":
       return Effect.succeed(capAndSpillOutput("memory-preview", previewAssuming(args.changesJson, args.goalJson)));
     case "memory-query":
@@ -1038,12 +1317,6 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return Effect.succeed(runSessionsSearchTool(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
     case "sessions-read":
       return Effect.succeed(runBoundedSessionsRead(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
-    case "board-post":
-      return runBoardPostTool(options.boardSlot, options.agentId, args, capAndSpillOutput);
-    case "board-eval":
-      return runBoardEvalTool(options.boardSlot, args, capAndSpillOutput);
-    case "board-commit":
-      return runBoardCommitTool(options.boardSlot, args, capAndSpillOutput);
     case "subagent-invoke":
       return runSubagentInvokeTool(args);
     default:
@@ -1262,6 +1535,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     }[];
   const assistantMessages = (allAfter.filter(((m) => m.seq > beforeSeq))).map(((m) => ({ "content": m.content, "role": "assistant", "seq": m.seq, "tokens": m.tokens })));
   const status = getStatus();
+  emitPendingApprovalsToParent(status);
   if (status.unsafeTools.length > 0) {
     {
       osc7501.report({ "kind": "permission", "msg": (status.unsafeTools[0]?.reason ?? "Tool blocked by Lion policy"), "state": "blocked" });
@@ -1365,6 +1639,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     }
   }
   const status = getStatus();
+  emitPendingApprovalsToParent(status);
   return { "ok": res.ok, "phase": status.phase, "revision": status.revision, steps };
 };
   const setApprovalMode = (mode: AgentApprovalMode) => {
@@ -1374,8 +1649,70 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       forms.push(["fact", ["approval_mode", quoteData(mode)]]);
     }
   }
-  const res = commitMemory(["begin", ...(forms)]);
+  const res = hostCommit(["begin", ...(forms)]);
   return { mode, "ok": res.ok, "revision": res.revision };
+};
+  const setPermissionRule = (kind: PermissionRuleKind, tool: string, matchMode: PermissionMatchMode, pattern: string, reason = "host_policy") => {
+  const atom = kind === "deny" ? ["permission_deny", quoteData(tool), quoteData(matchMode), quoteData(pattern), quoteData(reason)] : (kind === "ask" ? ["permission_ask", quoteData(tool), quoteData(matchMode), quoteData(pattern), quoteData(reason)] : ["permission_allow", quoteData(tool), quoteData(matchMode), quoteData(pattern)]);
+  const res = hostCommit(["fact", atom]);
+  return { "ok": res.ok, "revision": res.revision };
+};
+  const clearPermissionRule = (kind: PermissionRuleKind, tool: string, matchMode: PermissionMatchMode, pattern: string) => {
+  const form = kind === "deny" ? ["retract", ["permission_deny", quoteData(tool), quoteData(matchMode), quoteData(pattern), "?r"], { "where": ["permission_deny", quoteData(tool), quoteData(matchMode), quoteData(pattern), "?r"] }] : (kind === "ask" ? ["retract", ["permission_ask", quoteData(tool), quoteData(matchMode), quoteData(pattern), "?r"], { "where": ["permission_ask", quoteData(tool), quoteData(matchMode), quoteData(pattern), "?r"] }] : ["retract", ["permission_allow", quoteData(tool), quoteData(matchMode), quoteData(pattern)]]);
+  const res = hostCommit(form);
+  return { "ok": res.ok, "revision": res.revision };
+};
+  const decideChildApproval = async (childRunId: string, callId: string, action: AgentApprovalAction, decideOptions: {
+      readonly editedArgs?: Readonly<Record<string, unknown>>;
+      readonly maxSteps?: number;
+      readonly note?: string;
+      readonly reconcile?: boolean;
+    } = {  }) => {
+  const resolvedStatus = action === "approve" ? "approved" : (action === "edit" ? "edited" : "skipped");
+  const directChild = childHosts.get(childRunId);
+  let childRes: {
+      readonly error?: string;
+      readonly ok: boolean;
+      readonly phase: string;
+      readonly revision: number;
+      readonly steps: number;
+    } | undefined = undefined;
+  if (directChild !== undefined) {
+    {
+      childRes = await directChild.decideApproval(callId, action, decideOptions);
+    }
+  } else {
+    {
+      for (const candidate of childHosts.values()) {
+        {
+          const nested = await candidate.decideChildApproval(childRunId, callId, action, decideOptions);
+          if (nested.ok) {
+            {
+              childRes = nested;
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (childRes === undefined) {
+    {
+      const cur = getStatus();
+      return { "error": `No active child host found for "${childRunId}" (call "${callId}").`, "ok": false, "phase": cur.phase, "revision": cur.revision, "steps": 0 };
+    }
+  }
+  if (childRes.ok) {
+    {
+      const row = ((getStatus()).pendingChildApprovals).find(((c) => (c.childRunId === childRunId) && (c.callId === callId)));
+      if (row !== undefined) {
+        {
+          hostCommit(["fact", ["child_pending_approval", quoteData(childRunId), quoteData(callId), quoteData(row.tool), quoteData(row.args), quoteData(resolvedStatus)]]);
+        }
+      }
+    }
+  }
+  return childRes;
 };
   const decideApproval = async (callId: string, action: AgentApprovalAction, decideOptions: {
       readonly editedArgs?: Readonly<Record<string, unknown>>;
@@ -1387,11 +1724,17 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   if (pending === undefined) {
     {
       const current = getStatus();
+      const bubbled = current.pendingChildApprovals.find(((c) => c.callId === callId));
+      if (bubbled !== undefined) {
+        {
+          return await decideChildApproval(bubbled.childRunId, callId, action, decideOptions);
+        }
+      }
       return { "error": `No pending approval found for call "${callId}".`, "ok": false, "phase": current.phase, "revision": current.revision, "steps": 0 };
     }
   }
   const forms = buildApprovalCommitForms(pending, action, decideOptions.editedArgs, (decideOptions.note ?? ""), nextMessageSeq);
-  const committed = commitMemory(["begin", ...(forms)]);
+  const committed = hostCommit(["begin", ...(forms)]);
   let steps = 0;
   if (committed.ok && (decideOptions.reconcile !== false)) {
     {
@@ -1400,6 +1743,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     }
   }
   const after = getStatus();
+  emitPendingApprovalsToParent(after);
   return { ...((committed.error === undefined ? {  } : { "error": committed.error })), "ok": committed.ok, "phase": after.phase, "revision": after.revision, steps };
 };
   const steer = (text: string, steerOptions: {
@@ -1477,11 +1821,11 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const b = await getBoard();
   return await b.snapshot(snapOpts);
 };
-  return { "agentId": options.agentId, "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, commitBoard, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, dispatchCompiledWorkflow, evalBoard, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getBoard, getBoardSnapshot, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, postBoardMessage, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget };
+  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, clearPermissionRule, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, decideChildApproval, dispatchCompiledWorkflow, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, setPermissionRule, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget, "agentId": options.agentId, commitBoard, evalBoard, getBoard, getBoardSnapshot, postBoardMessage };
 };
 
 const resolveHostBuildOptions = (opts: AgentHostOptions): ResolvedHostBuildOptions =>
-  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "agentId": opts.agentId ?? "lion-agent", "boardSlot": createSharedBoardSlot(opts.board), "workspace": opts.workspace ?? createNodeWorkspace() });
+  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "onPendingApproval": opts.onPendingApproval, "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn, "workspaceRoot": opts.workspaceRoot })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "agentId": opts.agentId ?? "lion-agent", "boardSlot": createSharedBoardSlot(opts.board), "workspace": opts.workspace ?? createNodeWorkspace() });
 
 export const createAgentHost = (storeOrOptions?: JournalStore | AgentHostOptions): Effect.Effect<AgentHost, unknown> =>
   Effect.gen(function* () {

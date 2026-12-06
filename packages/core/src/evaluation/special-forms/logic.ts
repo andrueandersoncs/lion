@@ -14,7 +14,7 @@ import { dataStrings, lambdaOf, suspend } from "@/evaluation/special-forms/lambd
 import { compileQuery } from "@/logic/compile";
 import { queryDatabaseWithStats } from "@/logic/datomic";
 import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
-import { makeSchema } from "@/logic/fit";
+import { makeSchema, schemaShapeKnownMsg, schemaShapeNoQuestionMsg } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
 import { certifyMergeAci } from "@/logic/proof";
 import { applyQueryOptions, invalidDeclNameMsg, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, schemaNotDeclaredForRelationMsg, validateRelationParts } from "@/logic/query-options";
@@ -218,7 +218,7 @@ const resolve = (value: unknown): EvaluateResult =>
 
 /** A shape is what a snapshot writes, so it has to evaluate to the same schema whenever it is loaded. A shape that asks the database while it is declared would not. */
 const declaring = (name: string) =>
-  Effect.provideService(LionAskerService, { "answer": (question) => logicError(`The shape of schema "${name}" asks ${show(question)} while it is declared, so it would depend on the facts of the moment. Ask inside a lambda, or use the relation itself as a schema.`), "since": madeNow() });
+  Effect.provideService(LionAskerService, { "answer": (question) => logicError(schemaShapeNoQuestionMsg(name, show(question))), "since": madeNow() });
 
 /** ["schema", "Order", shape] declares a schema and binds it: a predicate on one value, which fits when it fits the shape. The shape is evaluated once, with the values its names have now, and can name the schema itself. More names and shapes in the same form declare schemas that can name each other: ["schema", "Order", shape, "Line", shape]. */
 export const evaluateSchema = ([_, ...parts]: typeof SchemaFormSchema.Type, _part?: Part, written?: Scope) =>
@@ -243,7 +243,7 @@ export const evaluateSchema = ([_, ...parts]: typeof SchemaFormSchema.Type, _par
     const strings = dataStrings(form, inner, scope);
     const shape = yield* (resolve(definition)).pipe(declaring(name));
     if (shape instanceof LogicValue) {
-      return yield* logicError(`The shape of schema "${name}" must be known when it is declared, but ${show(shape)} waits for a logic variable.`);
+      return yield* logicError(schemaShapeKnownMsg(name, show(shape)));
     }
     declarations.push({ definition, schema, shape, strings });
   }

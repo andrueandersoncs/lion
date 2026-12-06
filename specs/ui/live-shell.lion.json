@@ -207,7 +207,56 @@
         ["let", "applyTree", ["lambda", [["_t", "UiNode | undefined"], ["_r", "number | undefined"]], ["undefined"]], "(tree: UiNode | undefined, rev?: number) => void"],
         ["define", "pendingDrafts", ["new", "Map<string, { readonly action: unknown; readonly value: unknown }>"]],
         ["let", "draftTimer", ["null"], "ReturnType<typeof setTimeout> | null"],
+        ["let", "sseBootTimer", ["null"], "ReturnType<typeof setTimeout> | null"],
+        ["let", "draftFlushInFlight", ["null"], "Promise<void> | null"],
+        ["let", "scrollTargetKey", ["null"], "string | null"],
         ["let", "pendingActions", 0, "number"],
+        [
+          "define",
+          "scrollWindowTop",
+          [
+            "lambda",
+            [],
+            [
+              "if",
+              ["and", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", ["typeof", [".", ["global", "window"], "scrollTo"]], ["quote", "function"]]],
+              [".call", ["global", "window"], "scrollTo", 0, 0]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "autoTailLogBoxes",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "logKeys", ["array/make", ["quote", "ops-proc-log-code"], ["quote", "ops-live-worker-log-code"]]],
+              [
+                "for-of",
+                "lk",
+                "logKeys",
+                [
+                  "block",
+                  ["define", "el", [".call", "root", "querySelector", ["template", ["quote", "[data-ui-key=\""], "lk", ["quote", "\"]"]]]],
+                  [
+                    "if",
+                    ["!=", "el", ["null"]],
+                    [
+                      "block",
+                      ["define", "prevLen", ["ts/call", ["global", "Number"], ["??", [".call", "el", "getAttribute", ["quote", "data-lion-tail-len"]], ["quote", "0"]]]],
+                      ["define", "curLen", [".", ["??", [".", "el", "textContent"], ["quote", ""]], "length"]],
+                      ["define", "nearBottom", ["or", ["=", "prevLen", 0], ["number/lessThanOrEqualTo", ["number/subtract", ["number/subtract", [".", "el", "scrollHeight"], [".", "el", "scrollTop"]], [".", "el", "clientHeight"]], 80]]],
+                      ["if", ["and", ["number/greaterThan", "curLen", 0], ["!=", "curLen", "prevLen"], "nearBottom"], ["set!", [".", "el", "scrollTop"], [".", "el", "scrollHeight"]]],
+                      [".call", "el", "setAttribute", ["quote", "data-lion-tail-len"], ["ts/call", ["global", "String"], "curLen"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
         ["define", "setActionBusy", ["lambda", [["delta", "number"]], [
           "begin",
           ["set!", "pendingActions", [".call", ["global", "Math"], "max", 0, ["number/add", "pendingActions", "delta"]]],
@@ -259,10 +308,46 @@
                       ["set!", "currentTab", [".", "payload", "activeTab"]],
                       ["ts/call", "syncHashToTab", [".", "payload", "activeTab"]],
                       ["set!", "lastRev", 0],
-                      ["ts/call", "reconnectSse"]
+                      ["ts/call", "reconnectSse"],
+                      ["if", ["=", [".", "payload", "activeTab"], ["quote", "workers"]], ["set!", "scrollTargetKey", ["quote", "ops-proc-log-card"]], ["ts/call", "scrollWindowTop"]]
                     ]
                   ],
-                  ["if", "applyResponse", ["ts/call", "applyTree", [".", "payload", "tree"], [".", "payload", "rev"]]]
+                  [
+                    "if",
+                    "applyResponse",
+                    [
+                      "block",
+                      ["ts/call", "applyTree", [".", "payload", "tree"], [".", "payload", "rev"]],
+                      [
+                        "if",
+                        ["and", ["=", ["typeof", "action"], ["quote", "object"]], ["!=", "action", ["null"]]],
+                        [
+                          "block",
+                          ["define", "scrollId", ["index", ["as", "action", "Record<string, unknown>"], ["quote", "scrollTo"]]],
+                          [
+                            "if",
+                            ["and", ["=", ["typeof", "scrollId"], ["quote", "string"]], ["number/greaterThan", [".", "scrollId", "length"], 0]],
+                            [
+                              "block",
+                              ["define", "sDoc", [".", "root", "ownerDocument"]],
+                              ["let", "sEl", ["if", ["!=", "sDoc", ["null"]], [".call", "sDoc", "getElementById", "scrollId"], ["null"]], "Element | null"],
+                              [
+                                "if",
+                                ["=", "sEl", ["null"]],
+                                [
+                                  "for-of",
+                                  "cand",
+                                  [".call", ["global", "Array"], "from", [".call", "root", "querySelectorAll", ["quote", "[data-ui-key]"]]],
+                                  ["if", ["=", [".call", "cand", "getAttribute", ["quote", "data-ui-key"]], "scrollId"], ["block", ["set!", "sEl", "cand"], ["break"]]]
+                                ]
+                              ],
+                              ["if", ["and", ["!=", "sEl", ["null"]], ["=", ["typeof", [".", "sEl", "scrollIntoView"]], ["quote", "function"]]], [".call", "sEl", "scrollIntoView", { "behavior": ["quote", "smooth"], "block": ["quote", "start"] }]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
                 "err",
                 [
@@ -288,14 +373,30 @@
             [
               "begin",
               ["if", ["!=", "draftTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "draftTimer"], ["set!", "draftTimer", ["null"]]]],
+              ["if", ["!=", "draftFlushInFlight", ["null"]], ["ts/await", "draftFlushInFlight"]],
+              ["if", ["=", [".", "pendingDrafts", "size"], 0], ["return"]],
               ["define", "entries", [".call", ["global", "Array"], "from", [".call", "pendingDrafts", "values"]]],
               [".call", "pendingDrafts", "clear"],
               [
-                "for-of",
-                "entry",
-                "entries",
-                ["ts/await", ["ts/call", "postActionNow", [".", "entry", "action"], [".", "entry", "value"], false]]
-              ]
+                "define",
+                "runFlush",
+                [
+                  "ts/call",
+                  [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "for-of",
+                      "entry",
+                      "entries",
+                      ["ts/await", ["ts/call", "postActionNow", [".", "entry", "action"], [".", "entry", "value"], false]]
+                    ]
+                  ]
+                ]
+              ],
+              ["set!", "draftFlushInFlight", "runFlush"],
+              ["ts/await", "runFlush"],
+              ["if", ["=", "draftFlushInFlight", "runFlush"], ["set!", "draftFlushInFlight", ["null"]]]
             ]
           ]
         ],
@@ -327,6 +428,7 @@
                   ["ts/call", "syncHashToTab", "nextTab"],
                   ["set!", "lastRev", 0],
                   ["ts/call", "reconnectSse"],
+                  ["ts/call", "scrollWindowTop"],
                   ["ts/await", ["ts/call", "fetchTabUi"]],
                   ["return"]
                 ]
@@ -347,7 +449,19 @@
               ["if", ["or", "closed", ["=", "tree", ["undefined"]]], ["return"]],
               ["if", ["and", ["!=", "rev", ["undefined"]], ["number/lessThan", "rev", "lastRev"]], ["return"]],
               ["if", ["!=", "rev", ["undefined"]], ["set!", "lastRev", "rev"]],
-              ["renderUi", "tree", "root", { "onAction": "dispatchAction", "theme": "theme" }]
+              ["renderUi", "tree", "root", { "onAction": "dispatchAction", "theme": "theme" }],
+              ["ts/call", "autoTailLogBoxes"],
+              [
+                "if",
+                ["!=", "scrollTargetKey", ["null"]],
+                [
+                  "block",
+                  ["define", "tKey", "scrollTargetKey"],
+                  ["set!", "scrollTargetKey", ["null"]],
+                  ["define", "tEl", [".call", "root", "querySelector", ["template", ["quote", "[data-ui-key=\""], "tKey", ["quote", "\"]"]]]],
+                  ["if", ["and", ["!=", "tEl", ["null"]], ["=", ["typeof", [".", "tEl", "scrollIntoView"]], ["quote", "function"]]], [".call", "tEl", "scrollIntoView", { "behavior": ["quote", "smooth"], "block": ["quote", "start"] }], ["ts/call", "scrollWindowTop"]]
+                ]
+              ]
             ]
           ]
         ],
@@ -462,7 +576,41 @@
         ],
         ["if", ["and", "tabHashEnabled", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", ["typeof", [".", ["global", "window"], "addEventListener"]], ["quote", "function"]]], [".call", ["global", "window"], "addEventListener", ["quote", "hashchange"], "onHashChange"]],
         ["ts/call", "fetchInitial"],
-        ["ts/call", "reconnectSse"],
+        [
+          "define",
+          "scheduleInitialSse",
+          [
+            "lambda",
+            [],
+            [
+              "if",
+              ["or", ["=", ["typeof", ["global", "document"]], ["quote", "undefined"]], ["=", [".", ["global", "document"], "readyState"], ["quote", "complete"]]],
+              ["ts/call", "reconnectSse"],
+              [
+                "block",
+                ["let", "started", false, "boolean"],
+                [
+                  "define",
+                  "startOnce",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["if", ["or", "closed", "started"], ["return"]],
+                      ["set!", "started", true],
+                      ["if", ["!=", "sseBootTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "sseBootTimer"], ["set!", "sseBootTimer", ["null"]]]],
+                      ["ts/call", "reconnectSse"]
+                    ]
+                  ]
+                ],
+                ["if", ["and", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", ["typeof", [".", ["global", "window"], "addEventListener"]], ["quote", "function"]]], [".call", ["global", "window"], "addEventListener", ["quote", "load"], "startOnce", { "once": true }]],
+                ["set!", "sseBootTimer", ["ts/call", ["global", "setTimeout"], "startOnce", 250]]
+              ]
+            ]
+          ]
+        ],
+        ["ts/call", "scheduleInitialSse"],
         [
           "return",
           [
@@ -472,6 +620,7 @@
               "begin",
               ["set!", "closed", true],
               ["if", ["and", "tabHashEnabled", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", ["typeof", [".", ["global", "window"], "removeEventListener"]], ["quote", "function"]]], [".call", ["global", "window"], "removeEventListener", ["quote", "hashchange"], "onHashChange"]],
+              ["if", ["!=", "sseBootTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "sseBootTimer"], ["set!", "sseBootTimer", ["null"]]]],
               ["if", ["!=", "draftTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "draftTimer"], ["set!", "draftTimer", ["null"]]]],
               [".call", "pendingDrafts", "clear"],
               ["if", ["!=", "bannerEl", ["null"]], [".call", "bannerEl", "remove"]],

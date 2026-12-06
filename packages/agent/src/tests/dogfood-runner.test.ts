@@ -6,15 +6,23 @@ import { Arbitrary, Effect, Schema } from "effect";
 import { runLionAgentWorktreeTask } from "../dogfood-runner.ts";
 import {
   AGENT_TOOL_SCHEMAS,
+  AGY_DEFAULT_MODEL_ID,
   buildAgentToolSchemas,
+  buildAgyCliArgs,
+  parseAgyCliJsonOutput,
   parseClaudeCliJsonOutput,
   parseClaudeCliStructuredTurn,
   resolveAgentModelFromEnv,
 } from "../models.ts";
 import {
+  buildDiagnosticBundle,
+  collectRedactionSecrets,
   createMemoryWorkspace,
   createNodeWorkspace,
+  DIAGNOSTIC_REDACTED,
   type ModelAdapter,
+  redactDiagnosticText,
+  redactSessionNonce,
 } from "../runtime.ts";
 
 const safeSegment = Arbitrary.schema(
@@ -267,10 +275,265 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
           expect(res.atif.schemaVersion).toBe("ATIF-v1.6");
           expect(res.atif.steps.length).toBeGreaterThanOrEqual(3);
           expect(streamedLogs.some((l) => l.includes("write-file"))).toBe(true);
+
+          // Failing ModelAdapter must fail closed (ok=false + error populated from failedActs)
+          const failingAdapter: ModelAdapter = {
+            generate: () => Effect.fail(new Error(`model-boom-${fileStem}`)),
+            summarize: () => Effect.succeed("summary"),
+          };
+          const failRes = await runLionAgentWorktreeTask({
+            cwd: tmpRoot,
+            maxTurns: 2,
+            modelAdapter: failingAdapter,
+            prompt: "trigger failure",
+          });
+          expect(failRes.ok).toBe(false);
+          expect(failRes.error).toContain(`model-boom-${fileStem}`);
         } finally {
           rmSync(tmpRoot, { force: true, recursive: true });
         }
       }),
     { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
+    "Stage-5: parses agy CLI JSON output (response & structured_output), exposes glob-files/grep-files schemas, and resolves LION_AGENT_PROVIDER=agy",
+    {
+      cacheTok: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 2000, minimum: 0 }))
+      ),
+      inTok: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 20_000, minimum: 10 }))
+      ),
+      outTok: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 4000, minimum: 5 }))
+      ),
+      text: safePayload,
+      thinkTok: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 2000, minimum: 0 }))
+      ),
+    },
+    ({ cacheTok, inTok, outTok, text, thinkTok }) => {
+      expect(AGENT_TOOL_SCHEMAS["glob-files"]).toBeDefined();
+      expect(AGENT_TOOL_SCHEMAS["grep-files"]).toBeDefined();
+      const minimal = buildAgentToolSchemas({ tier: "frontier-minimal" });
+      expect(minimal["glob-files"]).toBeDefined();
+      expect(minimal["grep-files"]).toBeDefined();
+
+      const resolved = resolveAgentModelFromEnv({
+        LION_AGENT_PROVIDER: "agy",
+      });
+      expect(resolved.provider).toBe("agy");
+      expect(resolved.modelId).toBe(AGY_DEFAULT_MODEL_ID);
+
+      // Conflict-free CLI arg builder: omits --effort when modelId already embeds -low/-medium/-high/-xhigh
+      const suffixedArgs = buildAgyCliArgs("gemini-4-neon-medium", "low", text);
+      expect(suffixedArgs).not.toContain("--effort");
+      expect(suffixedArgs).toContain("gemini-4-neon-medium");
+      expect(suffixedArgs.at(-2)).toBe("-p");
+      expect(suffixedArgs.at(-1)).toBe(text);
+      const unsuffixedArgs = buildAgyCliArgs("gemini-4-neon", "low", text);
+      expect(unsuffixedArgs).toContain("--effort");
+      expect(unsuffixedArgs).toContain("low");
+
+      const agyStdout = `preamble info\n${JSON.stringify({
+        conversation_id: "conv-neon-1",
+        duration_seconds: 2.345,
+        response: JSON.stringify({ answer: text }),
+        status: "SUCCESS",
+        usage: {
+          cache_read_tokens: cacheTok,
+          input_tokens: inTok,
+          output_tokens: outTok,
+          thinking_tokens: thinkTok,
+        },
+      })}`;
+      const parsed = parseAgyCliJsonOutput(agyStdout);
+      expect(parsed.conversationId).toBe("conv-neon-1");
+      expect(parsed.status).toBe("SUCCESS");
+      expect(parsed.durationMs).toBe(2345);
+      expect(parsed.usage).toEqual({
+        cachedTokens: cacheTok,
+        completionTokens: outTok,
+        promptTokens: inTok,
+        reasoningTokens: thinkTok,
+      });
+      const turn = parseClaudeCliStructuredTurn(parsed.result);
+      expect(turn.text).toBe(text);
+
+      const structuredOut = parseAgyCliJsonOutput(
+        JSON.stringify({
+          response: "ignored",
+          status: "SUCCESS",
+          structured_output: { answer: text },
+          usage: { input_tokens: 10, output_tokens: 5 },
+        })
+      );
+      expect(parseClaudeCliStructuredTurn(structuredOut.result).text).toBe(
+        text
+      );
+    },
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "Stage-5: confined glob-files and grep-files match identically across Node and memory workspaces, block escapes, and execute inside runLionAgentWorktreeTask",
+    {
+      dirName: safeSegment,
+      fileName: safeSegment,
+      needle: safeSegment,
+    },
+    ({ dirName, fileName, needle }) =>
+      Effect.promise(async () => {
+        const tmpRoot = mkdtempSync(join(tmpdir(), "lion-agent-gg-"));
+        try {
+          const relTs = `${dirName}/${fileName}.ts`;
+          const relMd = `${dirName}/notes.md`;
+          const fileBody = `export const token = "${needle}";\n`;
+          const nodeWs = createNodeWorkspace(tmpRoot);
+          const memWs = createMemoryWorkspace({});
+
+          if (
+            nodeWs.writeFile === undefined ||
+            nodeWs.globFiles === undefined ||
+            nodeWs.grepFiles === undefined ||
+            memWs.writeFile === undefined ||
+            memWs.globFiles === undefined ||
+            memWs.grepFiles === undefined
+          ) {
+            throw new Error(
+              "Expected globFiles/grepFiles/writeFile on workspaces"
+            );
+          }
+
+          await Effect.runPromise(nodeWs.writeFile(relTs, fileBody));
+          await Effect.runPromise(nodeWs.writeFile(relMd, "unrelated text\n"));
+          await Effect.runPromise(
+            nodeWs.writeFile("node_modules/ignored.ts", `token = "${needle}"`)
+          );
+          await Effect.runPromise(memWs.writeFile(relTs, fileBody));
+          await Effect.runPromise(memWs.writeFile(relMd, "unrelated text\n"));
+
+          const nodeGlob = await Effect.runPromise(nodeWs.globFiles("**/*.ts"));
+          const memGlob = await Effect.runPromise(memWs.globFiles("**/*.ts"));
+          expect(nodeGlob).toEqual([relTs]);
+          expect(memGlob).toEqual([relTs]);
+
+          const nodeGrep = await Effect.runPromise(nodeWs.grepFiles(needle));
+          const memGrep = await Effect.runPromise(memWs.grepFiles(needle));
+          expect(nodeGrep).toContain(`${relTs}:1:`);
+          expect(nodeGrep).not.toContain("node_modules");
+          expect(memGrep).toContain(`${relTs}:1:`);
+
+          // Invalid regex falls back safely to literal substring search without throwing
+          const literalGrep = await Effect.runPromise(
+            nodeWs.grepFiles(`"${needle}"[`)
+          );
+          expect(literalGrep).toBe("No matches found.");
+
+          // Escape attempts fail closed
+          const escapedGlob = await Effect.runPromise(
+            Effect.result(nodeWs.globFiles("*", ".."))
+          );
+          const escapedGrep = await Effect.runPromise(
+            Effect.result(nodeWs.grepFiles(needle, "../"))
+          );
+          expect(escapedGlob._tag).toBe("Failure");
+          expect(escapedGrep._tag).toBe("Failure");
+
+          // End-to-end tool dispatch inside runLionAgentWorktreeTask
+          let step = 0;
+          let observedGrep = "";
+          const adapter: ModelAdapter = {
+            generate: (req) =>
+              Effect.sync(() => {
+                step += 1;
+                if (step === 1) {
+                  return {
+                    text: "search workspace",
+                    toolCalls: [
+                      {
+                        args: { pattern: "**/*.ts" },
+                        id: "g1",
+                        tool: "glob-files",
+                      },
+                      {
+                        args: { pattern: needle },
+                        id: "g2",
+                        tool: "grep-files",
+                      },
+                    ],
+                    usage: { completionTokens: 20, promptTokens: 40 },
+                  };
+                }
+                const toolMsgs = req.messages.filter((m) => m.role === "tool");
+                observedGrep = toolMsgs.map((m) => m.content).join("\n");
+                return {
+                  text: `found ${needle}`,
+                  usage: { completionTokens: 15, promptTokens: 50 },
+                };
+              }),
+            summarize: () => Effect.succeed("summary"),
+          };
+
+          const runRes = await runLionAgentWorktreeTask({
+            cwd: tmpRoot,
+            enableShellExec: false,
+            maxTurns: 4,
+            modelAdapter: adapter,
+            prompt: `Locate ${needle}`,
+          });
+          expect(runRes.ok).toBe(true);
+          expect(runRes.toolCalls).toContain("glob-files");
+          expect(runRes.toolCalls).toContain("grep-files");
+          expect(observedGrep).toContain(relTs);
+          expect(observedGrep).toContain(needle);
+        } finally {
+          rmSync(tmpRoot, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 6 } }
+  );
+
+  it.prop(
+    "Stage-5: redacts purely numeric >= 12-digit session nonces universally while keeping short port numbers unredacted",
+    {
+      hi: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({ maximum: 99_999_999, minimum: 10_000_000 })
+        )
+      ),
+      lo: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({ maximum: 99_999_999, minimum: 10_000_000 })
+        )
+      ),
+    },
+    ({ hi, lo }) => {
+      const numericNonce = `${hi}${lo}`;
+      expect(numericNonce.length).toBe(16);
+      const secrets = collectRedactionSecrets({}, [numericNonce, "8080"]);
+      expect(secrets).toContain(numericNonce);
+      expect(secrets).not.toContain("8080");
+
+      const sample = `[user-steer:${numericNonce}] listen on port 8080`;
+      expect(redactSessionNonce(sample, numericNonce)).toBe(
+        `[user-steer:${DIAGNOSTIC_REDACTED}] listen on port 8080`
+      );
+      const redacted = redactDiagnosticText(sample, { secrets });
+      expect(redacted).not.toContain(numericNonce);
+      expect(redacted).toContain("8080");
+
+      const bundle = buildDiagnosticBundle({
+        env: {},
+        extraSecrets: [numericNonce],
+        metadata: { note: sample },
+        transcript: [{ content: sample, role: "user", seq: 1 }],
+      });
+      expect(bundle.files["summary.json"]).not.toContain(numericNonce);
+      expect(bundle.files["transcript.json"]).not.toContain(numericNonce);
+      expect(bundle.files["transcript.json"]).toContain("8080");
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

@@ -1,0 +1,174 @@
+Skip to main content
+Introducing EventCatalog v5: One product, everything included
+EventCatalog Docs Federation API API Reference
+EventCatalog SDK
+Pricing
+Discord Search
+Why EventCatalog?
+Fundamentals
+Adopting EventCatalog
+Getting Started
+Installation
+Install Skills
+Project structure
+Develop and build
+Configuration
+Documenting your architecture
+Domains
+Systems
+Resources
+Services
+Messages
+Schemas & Specifications
+Data Stores
+Data Products
+Entities
+Flows
+Architecture Decision Records
+Proposals
+Agents
+Teams & Users
+Fitness functions
+Changelogs
+Track recent changes
+Architecture Graph
+Versioning resources
+Adding Analytics
+Bring your own documentation
+Introduction
+High level documentation
+Resource-level documentation
+Diagrams
+Export your catalog
+Introduction
+Architecture reference
+Custom exports
+Reference
+Studio
+What is Studio?
+Create a canvas
+Set up persistent storage
+Collaborate on a canvas
+Draw with AI
+Connect your agent to a canvas
+Run Studio in production
+Reference
+AI with EventCatalog
+Using AI with EventCatalog
+EventCatalog MCP Server
+EventCatalog Assistant
+Sync docs with your code
+Catch breaking changes
+Check code against ADRs
+Components
+Introduction
+Components
+Embed Diagrams
+Resource references
+Reusable snippets
+Write your own components
+Customization
+Application sidebar
+Header links
+Docs sidebar
+Resource sidebar
+Custom homepage
+Global Search
+Custom pages and API routes
+Introduction
+Create a custom page
+Create an API route
+Reference
+Resource custom properties
+Tables
+Themes
+Resource icons
+Customize Visualizer
+Embed EventCatalog
+Governance Patterns
+Architecture Change Detection
+Authentication
+License
+Developer tools
+EventCatalog Linter
+Setup linter
+How-to guides
+Reference
+api-catalog (RFC 9727)
+llms.txt
+schemas.txt
+ubiquitous-language.txt
+License Keys (v4)
+Deployment
+Build (Static Mode)
+Build (SSR Mode)
+Deployment Workflows
+Link validation
+Hosting
+Upgrading
+Agent Resources
+EventCatalog Skills
+EventCatalog Docs llms.txt
+EventCatalog Docs llms-full.txt
+Why EventCatalog?
+On this page
+Why EventCatalog?
+Copy as Markdown View as Markdown
+Systems grow, and they spread across many teams. Each team owns a part, but nobody sees all of it. It becomes difficult to document the architecture, to see how the parts connect and to design the next change. AI agents now write more of the code, so the architecture changes faster than before.
+Each person in the organization feels this problem in a different way:
+Architects cannot keep the diagrams and the documentation up to date.
+Developers cannot easily find the information that they need each day.
+Product teams need a full view of how the systems work together and of the business flows in them.
+When systems become more complex, nobody can make this picture from memory.
+You must understand your architecture at each level of your organization, from the domains of your business to a single message.
+Most documentation tools are not made for software architecture. They give you general pages. They do not know the parts of an architecture: domains , systems , services , APIs , contracts and messages . They also do not know the relationships between these parts. Your architecture knowledge is spread across many pages, and these pages become stale.
+Many of these tools also own your architecture knowledge. The tool keeps your knowledge on its platform, in its format. It is difficult to move it to a different tool. Your architecture knowledge must stay with you, in your organization.
+Our goal is to make EventCatalog the catalog for software architecture. You document your architecture once, as one connected model. From that model, EventCatalog gives you documentation, diagrams at each level, a canvas to design changes, checks for your architecture rules and context for your AI agents. You own your data, and you host it in your organization.
+Documentation must not be a place where knowledge is lost. Your organization must trust its documentation and get value from it.
+What is EventCatalog? ​
+EventCatalog is an architecture catalog. It keeps one connected model of your domains, systems, services and messages. Use it to:
+Document each part of your architecture, with its owner.
+Visualize how the parts connect, at three levels of detail.
+Design changes on a canvas, with your team and AI. Document each change as a proposal before you build it.
+Keep it up to date from your code, specifications and schema registries.
+Govern changes with breaking-change checks, ADRs and fitness functions.
+Give AI agents context through the MCP server.
+You document your architecture with parts that you know: domains, systems and resources. Resources are, for example, services and messages.
+EventCatalog knows the relationships between all the resources in your architecture. It knows which service sends a message, which services receive it, which domain each part is in and who owns it. Your teams and your AI agents use these relationships to understand how your systems work. They also give your AI agents the context of your business and your architecture .
+EventCatalog works with all technologies. You can document and model all of your systems.
+EventCatalog is self-hosted. You run it on your infrastructure, and your catalog is in your repositories. You own and control your architecture knowledge. EventCatalog never sends it to us or to a third party. The AI features send content only to the model provider that you select.
+How EventCatalog can help you ​
+Save time in your organization
+Teams find the information that they need.
+Document high-level information for stakeholders and detailed information for your teams.
+Connect your AI agents and AI workflows. Give your LLMs the context that they need.
+Make documentation that you can trust
+Update your documentation from your code with EventCatalog Agents .
+Generate documentation from your OpenAPI files, AsyncAPI files and schema registries .
+Run EventCatalog Agents in your CI/CD workflows.
+Write your own automation and plugins with the EventCatalog SDK .
+Find breaking changes before they go to production
+Use EventCatalog Agents to find breaking schema changes .
+Use your own model. Get a notification when something breaks.
+Follow your architecture decisions
+Document decisions as ADRs with the resources that they affect.
+Document proposed changes as proposals, with the resources that they impact. Link each proposal to the ADRs that come from its review.
+Use EventCatalog Agents to check pull requests against your ADRs .
+Ask questions about your architecture in plain language
+Connect AI tools to your architecture with the EventCatalog MCP server .
+Ask questions. The answers come from your documented domains, services, events, data products and schemas.
+Help your teams see the full picture
+Business stakeholders can see the full picture.
+Show your architecture, and design changes with EventCatalog Studio .
+Document important business workflows as flows .
+EventCatalog is self-hosted. You own your data, and you host it where you want.
+Join the community ​
+GitHub : add a star, contribute or report a problem.
+Discord : ask questions and give feedback.
+Something missing? ​
+Did you find a problem in the documentation? Do you have an idea to improve the documentation or the project? Tell us in a GitHub issue .
+Next
+Fundamentals
+What is EventCatalog?
+Join the community
+Something missing?

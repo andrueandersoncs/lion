@@ -83,6 +83,16 @@ type End = Range["low"];
 export type Enumerated = | { readonly solutions: readonly Values[] }
   | { readonly infinite: string };
 
+export const SOLVER_RECURSION_REASON: string = "a function that calls itself";
+
+export const SOLVER_CONTRACT_REASON: string = "a lambda with a contract";
+
+export const SOLVER_UNBOUND_SCHEMA_REASON: string = "a schema made from a value no goal binds";
+
+export const SOLVER_FOLD_STEP_MSG: string = "fold step is not a callable function";
+
+export const SOLVER_BY_UNKNOWN_SUFFIX: string = "by an unknown";
+
 export const proofSpecMsg = (op: string, kind: string, detail: string): string =>
   `${op} invalid spec (${kind}): ${detail}.`;
 
@@ -1413,6 +1423,56 @@ export const sandboxPermissionMsg = (permission: string): string =>
 /** Canonical [limits] message when a sandbox resource cap is exceeded. */
 export const sandboxLimitMsg = (kind: string, used: unknown, detail: unknown): string =>
   `Sandbox exceeded limit (${kind}): ${used} ${detail}.`;
+
+/** Canonical message when the linear arithmetic solver cannot reason about an expression. */
+export const solverCannotReasonMsg = (what: string): string =>
+  `The solver cannot reason about ${what}: it decides sums of numbers times known numbers, comparisons of them, and equality of values.`;
+
+/** Unified reason phrase for operations outside the linear arithmetic fragment. */
+export const solverUnsupportedOpReason = (op: string, prep: string, subject: string): string =>
+  `${op} ${prep} ${subject}`;
+
+export const solverTwoUnknownsReason = (op: string): string =>
+  solverUnsupportedOpReason(op, "of", "two unknowns");
+
+export const solverRatioReason = (op: string): string =>
+  solverUnsupportedOpReason(op, "of", "a ratio");
+
+export const solverByUnknownReason = (op: string): string =>
+  solverUnsupportedOpReason(op, "by", "an unknown");
+
+export const solverListLengthReason = (name: string): string =>
+  `${name} over a list whose length the solver does not know`;
+
+export const solverUnboundFnReason = (name: string): string =>
+  `${name} of a function no goal binds`;
+
+export const solverCallReason = (what: string): string =>
+  `a call of ${what}`;
+
+export const solverRelationGoalReason = (goal: string): string =>
+  `the relation goal ${goal}`;
+
+export const solverNoSchemaMsg = (name: string, why: string): string =>
+  `?${name} is a value no goal binds, and its schema cannot stand for it: ${why}.`;
+
+export const solverUndecidedWaitMsg = (before: string): string =>
+  `It needs the value of ?${before}, which a goal the solver cannot decide gives.`;
+
+export const solverInfiniteAnswersMsg = (name: string, shown: string, waiterGoal?: string, waiterWhy?: string): string =>
+  waiterGoal === undefined ? `${name} stands for infinitely many values that meet ${shown}, so they cannot each be an answer. Bound it on both sides, or ask only whether one exists, with exists or not.` : `${name} stands for infinitely many values that meet ${shown}, and ${waiterGoal} waits for its value. ${waiterWhy ?? ""} Bound ${name} on both sides, or bind it with a relation goal.`;
+
+export const solverInductionGuardMsg = (fnName: string, detail: string): string =>
+  `Induction guard rejected ${fnName}: ${detail}`;
+
+export const solverInductionDecreaseMsg = (fnName: string, paramName: string): string =>
+  solverInductionGuardMsg(fnName, `does not strictly decrease ${paramName} on every recursive call`);
+
+export const solverInductionFailedMsg = (detail: string): string =>
+  `Inductive proof failed: ${detail}`;
+
+export const proofRulesInductionFailedMsg = (subject: string, detail: string): string =>
+  `proof/rules verification failed (${subject}): ${detail}.`;
 
 class TooHard extends Error {}
 

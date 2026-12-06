@@ -6,38 +6,46 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, statSync, unlinkSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, unlinkSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, parseCookieValue } from "../../cli/src/admission.ts";
+import { LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS } from "../../cli/src/admission.ts";
 import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
-import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { applyOpsAutonomyAction, computeCodeFingerprint, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
+import { gitExec } from "./merge-queue-cli.ts";
 import { handleOpsBoardAction } from "./ops-board.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerHotReload, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { runOpsBranchAction } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
-import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
+  readonly autoDrainWorkers?: boolean | undefined;
   readonly autoLandBranches?: boolean | undefined;
+  readonly autoPushMain?: boolean | undefined;
+  readonly autoUpgradeOnCodeChange?: boolean | undefined;
   readonly corsOrigins?: readonly string[] | undefined;
+  readonly exitOnHotReload?: boolean | undefined;
   readonly host?: string | undefined;
   readonly includeInitialRoadmap?: boolean | undefined;
   readonly pollIntervalMs?: number | undefined;
   readonly port?: number | undefined;
+  readonly preserveToken?: boolean | undefined;
   readonly repoRoot?: string | undefined;
+  readonly researchIntervalMin?: number | undefined;
   readonly rex?: boolean | undefined;
   readonly rexOscStream?: OscStreamWriter | undefined;
+  readonly statePath?: string | undefined;
   readonly storePath?: string | undefined;
   readonly tokenPath?: string | undefined;
 }
@@ -65,26 +73,13 @@ interface ManagedProcRecord {
   status: "exited" | "running" | "stopped";
 }
 
-/** Constant-time comparison for Mission Control bearer/session tokens using node:crypto timingSafeEqual. */
-const matchesOpsToken = (candidate: string, expected: string): boolean => {
-  if ((candidate.length === 0) || (expected.length === 0)) {
-    return false;
-  }
-  const a = Buffer.from(candidate, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) {
-    return false;
-  }
-  return timingSafeEqual(a, b);
-};
-
 /** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
 export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined =>
   normalizeOpsTabValue(raw);
 
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean =>
-  archiveWorkerRunReportFiles(repoRoot, taskId, epoch);
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into archived/. */
+export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean =>
+  archiveWorkerRunReportFiles(repoRoot, taskId, epoch, storePath);
 
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
@@ -96,18 +91,24 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const requestedPort = options.port === 0 ? 0 : clampOpsPort((options.port ?? 3040));
   let boundPort: number = requestedPort;
   const rawAuthToken = options.authToken !== undefined ? options.authToken.trim() : "";
-  const authToken = rawAuthToken.length > 0 ? rawAuthToken : (randomBytes(24)).toString("base64url");
+  let authToken: string = rawAuthToken.length > 0 ? rawAuthToken : (randomBytes(24)).toString("base64url");
   const corsOrigins = options.corsOrigins ?? [];
   let tokenFilePath: string = "";
+  let stateFilePath: string = "";
+  let preserveTokenOnClose: boolean = false;
+  let closed: boolean = false;
+  let closeServerRef: (() => Promise<void>) | undefined = undefined;
+  const bootFingerprint = computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS);
+  let lastClockedExpiredSig: string = "";
+  let lastClockAdvanceMs: number = 0;
+  let lastBgTickAtMs: number = 0;
+  let logBroadcastTimer: ReturnType<typeof setTimeout> | undefined = undefined;
   const storePath = options.storePath;
   const pollMs = options.pollIntervalMs ?? 2500;
   const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
-  if (options.autoLandBranches === false) {
-    uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": false } };
-  }
   let rev: number = 1;
   let proofChecks: readonly OpsProofCheckResult[] = [] as readonly OpsProofCheckResult[];
   let cachedRoadmap: readonly RoadmapCandidateItem[] | undefined = undefined;
@@ -133,59 +134,30 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
   const renderForTab = (tab: OpsUiState["activeTab"]) => buildOpsDashboardUi(latestSnap, { ...(uiState), "activeTab": tab }, proofChecks, repoRoot);
   let cachedRoadmapMtime: number = -1;
+  let roadmapInitStarted: boolean = false;
   let toastSetAtMs: number = 0;
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
   const syncRoadmapIfChanged = async () => {
-  try {
+  const res = await syncOpsRoadmapIfChanged(repoRoot, cachedRoadmapMtime, roadmapInitStarted, uiState.roadmapLoading);
+  roadmapInitStarted = res.initStarted;
+  if (res.changed) {
     {
-      const rmPath = join(repoRoot, "research/model.json");
-      if (!(existsSync(rmPath))) {
-        return false;
-      }
-      const mtime = (statSync(rmPath)).mtimeMs;
-      if (mtime === cachedRoadmapMtime) {
-        return false;
-      }
-      const rm = await loadResearchRoadmapAsync(repoRoot);
-      cachedRoadmap = rm.items;
-      cachedRoadmapMtime = mtime;
-      return true;
+      cachedRoadmap = res.items ?? [];
+      cachedRoadmapMtime = res.mtime;
+      uiState = { ...(uiState), "roadmapLoading": false };
     }
-  } catch (rmSyncErr) {
-    return false;
   }
+  return res.changed;
 };
   const broadcastUi = (responseTab: OpsUiState["activeTab"] | undefined = undefined) => {
   rev += 1;
   lastSnapKey = snapFingerprint(latestSnap);
+  if ((responseTab === undefined) && (sseClients.size === 0)) {
+    return undefined;
+  }
   const targetTab = responseTab ?? uiState.activeTab;
-  const treesByTab = new Map<OpsUiState["activeTab"], UiNode>();
-  const framesByTab = new Map<OpsUiState["activeTab"], string>();
-  const getTreeForTab = (tab: OpsUiState["activeTab"]) => {
-  const existing = treesByTab.get(tab);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const built = renderForTab(tab);
-  treesByTab.set(tab, built);
-  framesByTab.set(tab, `event: ui\ndata: ${JSON.stringify({ "activeTab": tab, rev, "tree": built })}\n\n`);
-  return built;
-};
-  for (const entry of sseClients.entries()) {
-    {
-      const client = entry[0];
-      const clientTab = entry[1];
-      getTreeForTab(clientTab);
-      const frame = framesByTab.get(clientTab) ?? "";
-      try {
-        client.write(frame);
-      } catch (writeErr) {
-        sseClients.delete(client);
-      }
-    }
-  }
-  return getTreeForTab(targetTab);
+  return broadcastOpsSseClients(sseClients, rev, targetTab, renderForTab);
 };
   const spawnManaged = (kind: "digest" | "merge-queue" | "research" | "scout" | "worker", args: readonly string[]) => {
   procSeq += 1;
@@ -198,6 +170,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     procs.pop();
   }
   osc7501.reportSubagent(id, "inferring", cmdText);
+  let chunkTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleLogBroadcast = () => {
+  if (chunkTimer === null) {
+    chunkTimer = setTimeout((() => {
+  chunkTimer = null;
+  latestSnap = { ...(latestSnap), "processes": snapshotProcs() };
+  return broadcastUi();
+}), 120);
+  }
+};
   const appendChunk = (chunk: Buffer) => {
   for (const line of (chunk.toString("utf8")).split("\n")) {
     if ((line.trim()).length > 0) {
@@ -209,7 +191,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
     }
   }
-  return broadcastUi();
+  if (sseClients.size > 0) {
+    scheduleLogBroadcast();
+  }
 };
   if (child.stdout !== null) {
     child.stdout.on("data", appendChunk);
@@ -218,6 +202,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     child.stderr.on("data", appendChunk);
   }
   child.on("close", ((code: number | null) => {
+  if (chunkTimer !== null) {
+    {
+      clearTimeout(chunkTimer);
+      chunkTimer = null;
+    }
+  }
   rec.child = null;
   rec.exitCode = code;
   if (rec.status === "running") {
@@ -267,7 +257,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     const tid = String((action["taskId"] ?? ""));
     const ep = Number((action["epoch"] ?? 1));
     const rid = `${tid}-e${ep}`;
-    const archived = archiveWorkerRunReport(repoRoot, tid, ep);
+    const archived = archiveWorkerRunReport(repoRoot, tid, ep, storePath);
     if (uiState.selectedRunId === rid) {
       uiState = { ...(uiState), "selectedRunId": undefined };
     }
@@ -282,7 +272,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const ep = Number((action["epoch"] ?? 1));
       const rid = `${tid}-e${ep}`;
-      archiveWorkerRunReport(repoRoot, tid, ep);
+      archiveWorkerRunReport(repoRoot, tid, ep, storePath);
       try {
         await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
       } catch (clkErr) {
@@ -295,26 +285,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Archived ${rid} and started retry worker for ${tid}`;
     }
   }
-  if (type === "set-auto-land") {
+  if ((type === "set-auto-drain") || (type === "set-auto-land") || (type === "set-auto-push") || (type === "set-auto-upgrade") || (type === "set-autonomy")) {
     {
-      const nextAutoLand = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(uiState.autonomy.autoLandBranches));
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": nextAutoLand } };
-      return nextAutoLand ? "Enabled automatic branch landing on main" : "Paused automatic branch landing";
-    }
-  }
-  if (type === "set-autonomy") {
-    {
-      const isMerge = (action["target"] === "mergeSweepIntervalMin") || (action["mergeSweepIntervalMin"] !== undefined);
-      const rawMin = Number((((action["mergeSweepIntervalMin"] ?? action["intervalMin"]) ?? value) ?? 0));
-      const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
-      if (isMerge) {
-        {
-          uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "mergeSweepIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "mergeSweepScheduleMin": String(ivMin) } };
-          return ivMin > 0 ? `Scheduled merge-queue sweeper every ${ivMin}m (with bounded auto-resolve)` : "Disabled background merge-queue sweeper";
-        }
-      }
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
-      return ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
+      const autoRes = applyOpsAutonomyAction(uiState, stateFilePath, type, value, action);
+      uiState = autoRes.uiState;
+      return autoRes.message;
     }
   }
   if (type === "select-process") {
@@ -406,7 +381,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const meta = await hydrateResearchLeadMetadata(rawUrl, "", d.inboxDomain, d.inboxLevel);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxDomain": meta.domain, "inboxLevel": meta.level, "inboxTitle": meta.title, "inboxUrl": meta.url } };
-      return `Auto-filled metadata: ${meta.title} (${meta.domain} / ${meta.level})`;
+      return `Auto-filled metadata: ${meta.title}`;
     }
   }
   if (type === "add-inbox-lead") {
@@ -436,7 +411,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       writeInboxItems(repoRoot, nextItems);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "" } };
       latestSnap = await buildCurrentSnapshot();
-      return `Added inbox lead: ${title} (${dom} / ${lvl})`;
+      return `Added inbox lead: ${title}`;
     }
   }
   if (type === "remove-inbox-lead") {
@@ -467,7 +442,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "verify-models") {
     {
-      proofChecks = runOpsFormalVerification(repoRoot, (action["force"] === true));
+      proofChecks = await runOpsFormalVerificationAsync(repoRoot, (action["force"] === true));
       const okCnt = (proofChecks.filter(((pr: OpsProofCheckResult) => pr.holds && pr.valid))).length;
       return `Verified ${okCnt}/${proofChecks.length} Lion formal proofs & TLA+ checks`;
     }
@@ -487,35 +462,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Started ${proc.id}${explicitTask.length > 0 ? ` targeting ${explicitTask}` : ""} (PID ${proc.pid ?? "?"})`;
     }
   }
-  if (type === "prune-branch") {
+  const branchMsg = await runOpsBranchAction(repoRoot, storePath, type, action);
+  if (branchMsg !== undefined) {
     {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/"))) {
-        throw new Error("Only worker/* branches may be pruned from Mission Control.");
-      }
-      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-      if (!(delRes.ok)) {
-        throw new Error(`Failed to prune branch ${br}: ${delRes.stderr}`);
-      }
       latestSnap = await buildCurrentSnapshot();
-      return `Pruned orphaned branch ${br}`;
-    }
-  }
-  if (type === "queue-branch") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/"))) {
-        throw new Error("Only worker/* branches may be queued for merge from Mission Control.");
-      }
-      const baseSha = resolveGitSha(repoRoot, "main");
-      const headSha = resolveGitSha(repoRoot, br);
-      if (headSha === baseSha) {
-        throw new Error(`Branch ${br} has 0 commits ahead of main.`);
-      }
-      const miId = `mq-manual-${br.slice(7)}`;
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": miId, "status": "queued" })));
-      latestSnap = await buildCurrentSnapshot();
-      return `Queued ${br} into speculative merge queue`;
+      return branchMsg;
     }
   }
   if (type === "run-research-cycle") {
@@ -548,34 +499,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Started autonomous deep research for ${lid} (${proc.id})`;
     }
   }
-  if (type === "enqueue-research-merge") {
-    {
-      const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, true))) {
-        throw new Error(`Refused non-research branch for merge enqueue: ${br}`);
-      }
-      const baseSha = resolveGitSha(repoRoot, "HEAD");
-      const headSha = resolveGitSha(repoRoot, br);
-      const mqId = `mq-res-${br.slice(14)}`;
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": mqId, "status": "queued" })));
-      latestSnap = await buildCurrentSnapshot();
-      return `Enqueued verified research branch ${br} into speculative merge queue for automatic landing`;
-    }
-  }
-  if (type === "discard-research-branch") {
-    {
-      const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Refused to discard non-research branch: ${br}`);
-      }
-      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-      if (!(delRes.ok)) {
-        throw new Error(`Failed to delete branch ${br}: ${delRes.stderr}`);
-      }
-      latestSnap = await buildCurrentSnapshot();
-      return `Discarded staged research branch ${br}`;
-    }
-  }
   if (type === "run-scout-harvest") {
     {
       const proc = spawnManaged("scout", ["run", "research-scout", "harvest", "--limit", "5"]);
@@ -594,11 +517,18 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if ((type === "run-merge-queue") || (type === "auto-resolve-branch")) {
     {
-      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath);
+      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath, uiState.autonomy.autoPushMain);
       const proc = spawnManaged("merge-queue", mqArgs);
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
       return type === "auto-resolve-branch" ? `Started auto-resolve merge cycle (${proc.id})` : `Started merge-queue cycle (${proc.id})`;
+    }
+  }
+  if ((type === "requeue-merge-item") || (type === "dismiss-merge-item")) {
+    {
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsMergeItemAction(h.session, repoRoot, type, action)));
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
     }
   }
   if (type === "stop-process") {
@@ -619,6 +549,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     {
       const dec = type === "approve-proposal" ? "approved" : "rejected";
       const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
+    }
+  }
+  if ((type === "approve-brief") || (type === "post-board")) {
+    {
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsTeamworkAction(h.session, type, action, uiState.drafts)));
+      if (type === "post-board") {
+        uiState = { ...(uiState), "drafts": { ...(uiState.drafts), "boardDraftBody": "" } };
+      }
       latestSnap = await buildCurrentSnapshot();
       return msg;
     }
@@ -650,25 +590,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const rawUrl = req.url ?? "/";
       const pathOnly = (rawUrl.split("?"))[0] ?? "/";
       const reqMethod = req.method ?? "GET";
-      const hostHeader = (typeof req.headers["host"]) === "string" ? (req.headers["host"] as string) : "";
-      const origin = (typeof req.headers["origin"]) === "string" ? (req.headers["origin"] as string) : undefined;
-      const fetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
-      const corsAllowed = (origin !== undefined) && isAllowedCorsOrigin(origin, corsOrigins);
-      const corsHeaderOrigin = corsAllowed ? origin : undefined;
-      const authHeader = (typeof req.headers["authorization"]) === "string" ? ((req.headers["authorization"] as string)).trim() : "";
-      const bearerCandidate = authHeader.startsWith("Bearer ") ? (authHeader.slice(7)).trim() : "";
-      const bearerOk = matchesOpsToken(bearerCandidate, authToken);
-      const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
-      const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
-      const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
-      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
-      const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
-      const requireAuth = reqMethod !== "OPTIONS";
-      const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
-      const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSite), (origin !== undefined), ((origin !== undefined) && isSameLoopbackOrigin(origin, boundPort)), corsAllowed, requireAuth, tokenOk);
-      if (verdict !== "admit") {
+      const adm = evaluateOpsRequestAdmission(req, boundPort, authToken, corsOrigins, rawUrl, pathOnly, reqMethod);
+      const corsHeaderOrigin = adm.corsHeaderOrigin;
+      if (adm.verdict !== "admit") {
         {
-          sendOpsAdmissionRejection(res, verdict, isDocRoot, tokenFilePath);
+          sendOpsAdmissionRejection(res, adm.verdict, adm.isDocRoot, tokenFilePath);
           return;
         }
       }
@@ -779,6 +705,29 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
   return true;
 };
+  const maybeAutoDrainWorkers = () => {
+  const autoCfg = uiState.autonomy;
+  if (!(autoCfg.autoDrainWorkers)) {
+    return false;
+  }
+  const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
+  const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
+  const rawConc = Number(uiState.drafts.workerConcurrency);
+  const targetConc = Number.isFinite(rawConc) && (rawConc > 0) ? Math.floor(rawConc) : 1;
+  const nowMs = Date.now();
+  const cooldownMs = 30_000;
+  const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
+  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, latestSnap.claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
+    return false;
+  }
+  const slots = computeAutoDrainSlots(latestSnap.claimableCount, aliveWorkers, targetConc);
+  if (slots <= 0) {
+    return false;
+  }
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath));
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
+  return true;
+};
   const maybeAutoLandMergeQueue = () => {
   for (const b of latestSnap.branches.workerBranchDetails ?? []) {
     if ((b.status === "orphan") && (b.ahead === 0)) {
@@ -798,6 +747,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     return false;
   }
   const mqArgs = ["run", "merge-queue", "--drain-all", "--auto-resolve-conflicts"];
+  if (autoCfg.autoPushMain) {
+    mqArgs.push("--auto-push");
+  }
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
@@ -814,31 +766,61 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       uiDirty = true;
     }
   }
-  const hasExpired = latestSnap.tasks.some(((t) => t.hasExpiredLease));
-  if (hasExpired) {
+  const tickNowMs = Date.now();
+  lastBgTickAtMs = tickNowMs;
+  const expiredSig = ((latestSnap.tasks.filter(((t) => t.hasExpiredLease))).map(((t) => t.id))).join(",");
+  if (shouldAdvanceWorkClock((expiredSig.length > 0), (tickNowMs - lastClockAdvanceMs), 30_000, (lastClockAdvanceMs > 0), (expiredSig !== lastClockedExpiredSig))) {
     try {
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
+      {
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, tickNowMs)));
+        lastClockedExpiredSig = expiredSig;
+        lastClockAdvanceMs = tickNowMs;
+      }
     } catch (expErr) {
       undefined;
     }
   }
-  const prevProofs = proofChecks;
-  try {
-    proofChecks = runOpsFormalVerification(repoRoot, false);
-  } catch (pfErr) {
-    undefined;
+  if (expiredSig.length === 0) {
+    lastClockedExpiredSig = "";
   }
-  if (proofChecks !== prevProofs) {
-    uiDirty = true;
+  ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
+  if (!(closed) && (checks !== proofChecks)) {
+    {
+      proofChecks = checks;
+      broadcastUi();
+    }
   }
+}))).catch((() => undefined));
   if (await syncRoadmapIfChanged()) {
     uiDirty = true;
   }
   if (maybeTriggerScheduledResearch()) {
     uiDirty = true;
   }
+  if (maybeAutoDrainWorkers()) {
+    uiDirty = true;
+  }
   if (maybeAutoLandMergeQueue()) {
     uiDirty = true;
+  }
+  const codeChanged = computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint;
+  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
+  if (codeChanged && (options.exitOnHotReload === true) && uiState.autonomy.autoUpgradeOnCodeChange) {
+    if (shouldTriggerHotReload(true, codeChanged, runningProcs, 0, 3)) {
+      {
+        if (stateFilePath.length > 0) {
+          savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+        }
+        preserveTokenOnClose = true;
+        process.stderr.write("[ops] Host code upgrade detected — hot-reloading cleanly...\n");
+        if (closeServerRef !== undefined) {
+          await closeServerRef();
+        }
+        process.exit(HOT_RELOAD_EXIT_CODE);
+      }
+    } else {
+      uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — waiting for ${runningProcs} active run(s) to finish before seamless reload`, "tone": "warn" } };
+    }
   }
   const s = await buildCurrentSnapshot();
   latestSnap = s;
@@ -858,7 +840,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 }), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
-  if (((sseClients.size > 0) || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0)) && !(pollInFlight)) {
+  const idleOk = (sseClients.size > 0) || ((Date.now() - lastBgTickAtMs) >= 10_000);
+  if (idleOk && ((sseClients.size > 0) || uiState.autonomy.autoDrainWorkers || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0) || uiState.autonomy.autoUpgradeOnCodeChange) && !(pollInFlight)) {
     {
       pollInFlight = true;
       ((runBackgroundTick()).catch((() => undefined))).finally((() => {
@@ -880,23 +863,30 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   boundPort = actualPort;
   const defaultTokenPath = join(repoRoot, ".cache/ops-server", `token-${actualPort}`);
   tokenFilePath = options.tokenPath ?? defaultTokenPath;
+  if ((rawAuthToken.length === 0) && (options.preserveToken === true)) {
+    authToken = loadOrPreserveOpsToken(tokenFilePath, authToken);
+  }
   persistOpsTokenFile(tokenFilePath, authToken);
+  const bootRestored = restoreOpsBootAutonomy(repoRoot, actualPort, (options.preserveToken === true), options.statePath, uiState, options);
+  stateFilePath = bootRestored.stateFilePath;
+  uiState = bootRestored.uiState;
   const baseUrl = `http://${host}:${actualPort}`;
   const launchUrl = `${baseUrl}/?token=${authToken}`;
-  let closed: boolean = false;
-  const warmupTimer = setTimeout((() => {
+  const warmupTimer = (pollMs > 0) || (options.includeInitialRoadmap === true) ? setTimeout((() => {
   if (closed) {
     return;
   }
-  try {
+  if (pollMs > 0) {
+    ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
+  if (!(closed)) {
     {
-      proofChecks = runOpsFormalVerification(repoRoot, false);
+      proofChecks = checks;
       broadcastUi();
     }
-  } catch (proofWarmErr) {
-    undefined;
   }
-  if (!(closed) && (options.includeInitialRoadmap === true)) {
+}))).catch((() => undefined));
+  }
+  if (!(closed) && ((options.includeInitialRoadmap === true) || existsSync(join(repoRoot, "research/model.json")) || existsSync(join(repoRoot, "research/steps")))) {
     ((syncRoadmapIfChanged()).then((async (changed: boolean) => {
   if (!(closed) && changed) {
     {
@@ -906,10 +896,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 }))).catch((() => undefined));
   }
-}), 10);
-  return { authToken, "close": (async () => {
+}), 10) : undefined;
+  const closeServerInternal = async () => {
   closed = true;
-  clearTimeout(warmupTimer);
+  if (warmupTimer !== undefined) {
+    clearTimeout(warmupTimer);
+  }
+  if (logBroadcastTimer !== undefined) {
+    clearTimeout(logBroadcastTimer);
+  }
   if (initialBgTimer !== undefined) {
     clearTimeout(initialBgTimer);
   }
@@ -936,13 +931,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     undefined;
   }
   try {
-    if (existsSync(tokenFilePath)) {
+    if (!(preserveTokenOnClose) && existsSync(tokenFilePath)) {
       unlinkSync(tokenFilePath);
     }
   } catch (tokUnlinkErr) {
     undefined;
   }
   server.closeAllConnections();
-  return await new Promise(((resolve) => server.close((() => resolve(undefined)))));
-}), host, launchUrl, "port": actualPort, server, "tokenPath": tokenFilePath, "url": baseUrl };
+  await new Promise<void>(((resolve: () => void) => server.close((() => resolve()))));
+  return;
+};
+  closeServerRef = closeServerInternal;
+  return { authToken, "close": closeServerInternal, host, launchUrl, "port": actualPort, server, "tokenPath": tokenFilePath, "url": baseUrl };
 };

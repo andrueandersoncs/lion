@@ -52,7 +52,7 @@
     },
     {
       "from": "./research-quality-kernel.ts",
-      "names": ["deriveResearchSlug", "deriveShortPrefixFromSlug", "estimateResearchRunCostCents", "evaluateResearchQualityGates", "extractArxivIdFromUrl", "extractVerdictExcerpt", "inferDomainFromText", "inferLevelFromText", "isCleanHttpUrl", "selectResearchRunDecision", "shouldAutoPromoteResearchRun"],
+      "names": ["cleanSourceTitle", "deriveResearchSlug", "deriveShortPrefixFromSlug", "estimateResearchRunCostCents", "evaluateResearchQualityGates", "extractArxivIdFromUrl", "extractGitHubRepoFromUrl", "extractVerdictExcerpt", "inferDomainFromText", "inferLevelFromText", "isCleanHttpUrl", "selectResearchRunDecision", "shouldAutoPromoteResearchRun"],
       "typeNames": ["ResearchQualityChecks", "ResearchQualityScorecard"]
     },
     {
@@ -69,7 +69,7 @@
     }
   ],
   "interfaces": {
-    "HydratedLeadMetadata": "{\n  readonly abstract: string;\n  readonly arxivId: string;\n  readonly authors: string;\n  readonly categories: string;\n  readonly domain: string;\n  readonly htmlUrl: string;\n  readonly level: string;\n  readonly publishedCompact: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "HydratedLeadMetadata": "{\n  readonly abstract: string;\n  readonly arxivId: string;\n  readonly authors: string;\n  readonly categories: string;\n  readonly defaultBranch?: string | undefined;\n  readonly domain: string;\n  readonly githubRepo?: string | undefined;\n  readonly htmlUrl: string;\n  readonly level: string;\n  readonly publishedCompact: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "ResearchExecutionCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: {\n    readonly circuitBreakerMinPromotions: number;\n    readonly circuitBreakerWindow: number;\n    readonly dailyMaxCents: number;\n    readonly perRunMaxCents: number;\n    readonly tier2DeepDiveCostCents: number;\n    readonly weeklyMaxCents: number;\n  };\n  readonly schedule: {\n    readonly branchPrefix: string;\n    readonly digestDir: string;\n    readonly mergeCommand: string;\n  };\n}",
     "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
@@ -175,7 +175,7 @@
       "name": "hydrateResearchLeadMetadata",
       "export": true,
       "async": true,
-      "doc": "Fetches official arXiv Atom metadata or HTML title for a submitted URL, auto-classifies MAP-Elites domain & abstraction level, and derives a clean research slug.",
+      "doc": "Fetches official arXiv Atom metadata, GitHub repository API metadata, or cleaned HTML title for a submitted URL, auto-classifies MAP-Elites domain & abstraction level, and derives a clean research slug.",
       "params": [
         ["rawUrl", "string"],
         ["existingTitle", "string = \"\""],
@@ -189,13 +189,15 @@
         "begin",
         ["define", "cleanUrl", [".call", "rawUrl", "trim"]],
         ["define", "arxivId", ["extractArxivIdFromUrl", "cleanUrl"]],
+        ["define", "githubRepo", ["extractGitHubRepoFromUrl", "cleanUrl"]],
         ["define", "fn", ["??", "fetchFn", ["global", "fetch"]]],
-        ["let", "title", [".call", "existingTitle", "trim"], "string"],
+        ["let", "title", ["cleanSourceTitle", [".call", "existingTitle", "trim"], "githubRepo"], "string"],
         ["let", "abstract", ["quote", ""], "string"],
         ["let", "authors", ["quote", ""], "string"],
         ["let", "categories", ["quote", ""], "string"],
         ["let", "publishedCompact", ["quote", ""], "string"],
         ["let", "htmlUrl", ["quote", ""], "string"],
+        ["let", "defaultBranch", ["quote", "main"], "string"],
         ["let", "canonicalUrl", "cleanUrl", "string"],
         [
           "if",
@@ -241,26 +243,92 @@
           ],
           [
             "if",
-            ["and", ["or", ["=", [".", "title", "length"], 0], ["=", "title", "cleanUrl"]], ["or", [".call", "cleanUrl", "startsWith", ["quote", "https://"]], [".call", "cleanUrl", "startsWith", ["quote", "http://"]]]],
+            ["number/greaterThan", [".", "githubRepo", "length"], 0],
             [
-              "try",
+              "block",
+              ["set!", "canonicalUrl", ["template", ["quote", "https://github.com/"], "githubRepo"]],
               [
-                "block",
-                ["define", "resp", ["ts/await", ["fn", "cleanUrl", { "headers": { "user-agent": ["quote", "Mozilla/5.0 (compatible; lion-research-reader)"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 8000] }]]],
+                "try",
                 [
-                  "if",
-                  [".", "resp", "ok"],
+                  "block",
+                  ["define", "ghApiUrl", ["template", ["quote", "https://api.github.com/repos/"], "githubRepo"]],
+                  ["define", "ghResp", ["ts/await", ["fn", "ghApiUrl", { "headers": { "accept": ["quote", "application/vnd.github+json"], "user-agent": ["quote", "lion-research-scout/1.0"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 8000] }]]],
+                  [
+                    "if",
+                    [".", "ghResp", "ok"],
+                    [
+                      "block",
+                      ["define", "ghJson", ["as", ["ts/await", [".call", "ghResp", "json"]], "Record<string, unknown>"]],
+                      ["define", "fullName", ["ts/call", ["global", "String"], ["??", ["index", "ghJson", ["quote", "full_name"]], "githubRepo"]]],
+                      ["define", "desc", ["collapseSpaces", ["ts/call", ["global", "String"], ["??", ["index", "ghJson", ["quote", "description"]], ["quote", ""]]]]],
+                      ["define", "defBr", ["ts/call", ["global", "String"], ["??", ["index", "ghJson", ["quote", "default_branch"]], ["quote", "main"]]]],
+                      ["if", ["number/greaterThan", [".", "defBr", "length"], 0], ["set!", "defaultBranch", "defBr"]],
+                      ["define", "ownerObj", ["as", ["??", ["index", "ghJson", ["quote", "owner"]], {}], "Record<string, unknown>"]],
+                      ["define", "ownerLogin", ["ts/call", ["global", "String"], ["??", ["index", "ownerObj", ["quote", "login"]], ["quote", ""]]]],
+                      ["if", ["number/greaterThan", [".", "ownerLogin", "length"], 0], ["set!", "authors", "ownerLogin"]],
+                      ["define", "langStr", ["ts/call", ["global", "String"], ["??", ["index", "ghJson", ["quote", "language"]], ["quote", ""]]]],
+                      ["define", "rawTopics", ["if", [".call", ["global", "Array"], "isArray", ["index", "ghJson", ["quote", "topics"]]], [".call", ["as", ["index", "ghJson", ["quote", "topics"]], "unknown[]"], "map", ["lambda", [["tp", "unknown"]], ["ts/call", ["global", "String"], "tp"]]], ["array/make"]]],
+                      ["define", "catList", ["if", ["number/greaterThan", [".", "langStr", "length"], 0], [".call", "rawTopics", "concat", ["array/make", "langStr"]], "rawTopics"]],
+                      ["set!", "categories", [".call", "catList", "join", ["quote", ", "]]],
+                      ["set!", "abstract", "desc"],
+                      ["define", "rawPushed", ["ts/call", ["global", "String"], ["??", ["??", ["index", "ghJson", ["quote", "pushed_at"]], ["index", "ghJson", ["quote", "created_at"]]], ["quote", ""]]]],
+                      ["if", ["number/greaterThanOrEqualTo", [".", "rawPushed", "length"], 10], ["set!", "publishedCompact", [".call", [".call", "rawPushed", "slice", 0, 10], "replaceAll", ["quote", "-"], ["quote", ""]]]],
+                      ["define", "ghTitle", ["if", ["number/greaterThan", [".", "desc", "length"], 0], ["template", "fullName", ["quote", ": "], "desc"], "fullName"]],
+                      ["if", ["or", ["=", [".", "title", "length"], 0], ["=", "title", "cleanUrl"], ["=", "title", "githubRepo"], [".call", "title", "startsWith", ["quote", "http"]]], ["set!", "title", "ghTitle"]]
+                    ]
+                  ]
+                ],
+                "ghErr",
+                ["undefined"]
+              ],
+              [
+                "if",
+                ["or", ["=", [".", "title", "length"], 0], ["=", "title", "cleanUrl"], ["=", "title", "githubRepo"]],
+                [
+                  "try",
                   [
                     "block",
-                    ["define", "html", [".call", ["ts/await", [".call", "resp", "text"]], "slice", 0, 65536]],
-                    ["define", "tMatch", [".call", "TITLE_RE", "exec", "html"]],
-                    ["define", "parsedTitle", ["collapseSpaces", ["??", ["ts/opt-index", "tMatch", 1], ["quote", ""]]]],
-                    ["if", ["number/greaterThan", [".", "parsedTitle", "length"], 0], ["set!", "title", "parsedTitle"]]
-                  ]
+                    ["define", "resp", ["ts/await", ["fn", "canonicalUrl", { "headers": { "user-agent": ["quote", "Mozilla/5.0 (compatible; lion-research-reader)"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 8000] }]]],
+                    [
+                      "if",
+                      [".", "resp", "ok"],
+                      [
+                        "block",
+                        ["define", "html", [".call", ["ts/await", [".call", "resp", "text"]], "slice", 0, 65536]],
+                        ["define", "tMatch", [".call", "TITLE_RE", "exec", "html"]],
+                        ["define", "parsedTitle", ["cleanSourceTitle", ["collapseSpaces", ["??", ["ts/opt-index", "tMatch", 1], ["quote", ""]]], "githubRepo"]],
+                        ["if", ["number/greaterThan", [".", "parsedTitle", "length"], 0], ["set!", "title", "parsedTitle"]]
+                      ]
+                    ]
+                  ],
+                  "ghHtmlErr",
+                  ["undefined"]
                 ]
-              ],
-              "htmlErr",
-              ["undefined"]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["or", ["=", [".", "title", "length"], 0], ["=", "title", "cleanUrl"]], ["or", [".call", "cleanUrl", "startsWith", ["quote", "https://"]], [".call", "cleanUrl", "startsWith", ["quote", "http://"]]]],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "resp", ["ts/await", ["fn", "cleanUrl", { "headers": { "user-agent": ["quote", "Mozilla/5.0 (compatible; lion-research-reader)"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 8000] }]]],
+                  [
+                    "if",
+                    [".", "resp", "ok"],
+                    [
+                      "block",
+                      ["define", "html", [".call", ["ts/await", [".call", "resp", "text"]], "slice", 0, 65536]],
+                      ["define", "tMatch", [".call", "TITLE_RE", "exec", "html"]],
+                      ["define", "parsedTitle", ["cleanSourceTitle", ["collapseSpaces", ["??", ["ts/opt-index", "tMatch", 1], ["quote", ""]]], ["quote", ""]]],
+                      ["if", ["number/greaterThan", [".", "parsedTitle", "length"], 0], ["set!", "title", "parsedTitle"]]
+                    ]
+                  ]
+                ],
+                "htmlErr",
+                ["undefined"]
+              ]
             ]
           ]
         ],
@@ -268,7 +336,7 @@
         ["define", "classifyText", ["template", "title", ["quote", " "], "categories", ["quote", " "], "abstract"]],
         ["define", "domain", ["inferDomainFromText", "classifyText", ["if", ["number/greaterThan", [".", [".call", "existingDomain", "trim"], "length"], 0], "existingDomain", ["quote", "pl_compilers"]]]],
         ["define", "level", ["inferLevelFromText", "classifyText", ["if", ["number/greaterThan", [".", [".call", "existingLevel", "trim"], "length"], 0], "existingLevel", ["quote", "system"]]]],
-        ["define", "slug", ["deriveResearchSlug", "title", "canonicalUrl", ["if", ["number/greaterThan", [".", "arxivId", "length"], 0], ["template", ["quote", "arxiv-"], "arxivId"], ["quote", "research-lead"]]]],
+        ["define", "slug", ["deriveResearchSlug", "title", "canonicalUrl", ["if", ["number/greaterThan", [".", "githubRepo", "length"], 0], "githubRepo", ["if", ["number/greaterThan", [".", "arxivId", "length"], 0], ["template", ["quote", "arxiv-"], "arxivId"], ["quote", "research-lead"]]]]],
         [
           "return",
           {
@@ -276,7 +344,9 @@
             "arxivId": "arxivId",
             "authors": "authors",
             "categories": "categories",
+            "defaultBranch": "defaultBranch",
             "domain": "domain",
+            "githubRepo": "githubRepo",
             "htmlUrl": "htmlUrl",
             "level": "level",
             "publishedCompact": "publishedCompact",
@@ -290,33 +360,35 @@
     {
       "name": "prefetchPrimarySources",
       "export": false,
+      "async": true,
       "params": [
         ["worktreeDir", "string"],
         ["prefix", "string"],
         ["meta", "HydratedLeadMetadata"],
-        ["relatedUrls", "readonly string[] = []"]
+        ["relatedUrls", "readonly string[] = []"],
+        ["fetchFn", "typeof fetch | undefined = undefined"]
       ],
-      "returns": "readonly string[]",
+      "returns": "Promise<readonly string[]>",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "saved", ["as", ["array/make"], "string[]"]],
+        ["define", "fn", ["??", "fetchFn", ["global", "fetch"]]],
         ["define", "pageTextScript", ["join", "worktreeDir", ["quote", "skills/lion-research/scripts/page-text.mjs"]]],
         ["define", "sourcesDir", ["join", "worktreeDir", ["quote", "research/sources"]]],
         ["mkdirSync", "sourcesDir", { "recursive": true }],
         [
           "define",
-          "fetchAndSave",
+          "recordSavedText",
           [
             "lambda",
-            [["targetUrl", "string"], ["sourceId", "string"]],
+            [["sourceId", "string"], ["rawText", "string"]],
             [
               "begin",
-              ["define", "res", ["spawnSync", ["quote", "node"], ["array/make", "pageTextScript", "targetUrl", ["quote", "--max-bytes"], ["quote", "4194304"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
-              ["define", "txt", [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"]],
+              ["define", "txt", [".call", "rawText", "trim"]],
               [
                 "if",
-                ["and", ["=", [".", "res", "status"], 0], ["number/greaterThan", [".", "txt", "length"], 200]],
+                ["number/greaterThan", [".", "txt", "length"], 80],
                 [
                   "block",
                   ["define", "relPath", ["template", ["quote", "research/sources/"], "sourceId", ["quote", ".txt"]]],
@@ -330,8 +402,80 @@
             ]
           ]
         ],
-        ["ts/call", "fetchAndSave", [".", "meta", "url"], ["template", "prefix", ["quote", "-paper-abs"]]],
-        ["if", ["number/greaterThan", [".", [".", "meta", "htmlUrl"], "length"], 0], ["ts/call", "fetchAndSave", [".", "meta", "htmlUrl"], ["template", "prefix", ["quote", "-paper-full"]]]],
+        [
+          "define",
+          "fetchAndSave",
+          [
+            "lambda",
+            [["targetUrl", "string"], ["sourceId", "string"]],
+            [
+              "begin",
+              ["define", "res", ["spawnSync", ["quote", "node"], ["array/make", "pageTextScript", "targetUrl", ["quote", "--max-bytes"], ["quote", "4194304"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
+              ["define", "txt", [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"]],
+              ["if", ["and", ["=", [".", "res", "status"], 0], ["number/greaterThan", [".", "txt", "length"], 200]], ["ts/call", "recordSavedText", "sourceId", "txt"]],
+              ["return"]
+            ]
+          ]
+        ],
+        ["define", "ghRepo", ["??", [".", "meta", "githubRepo"], ["quote", ""]]],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "meta", "arxivId"], "length"], 0],
+          [
+            "block",
+            ["ts/call", "fetchAndSave", [".", "meta", "url"], ["template", "prefix", ["quote", "-paper-abs"]]],
+            ["if", ["number/greaterThan", [".", [".", "meta", "htmlUrl"], "length"], 0], ["ts/call", "fetchAndSave", [".", "meta", "htmlUrl"], ["template", "prefix", ["quote", "-paper-full"]]]]
+          ],
+          [
+            "if",
+            ["number/greaterThan", [".", "ghRepo", "length"], 0],
+            [
+              "block",
+              ["define", "branch", ["??", [".", "meta", "defaultBranch"], ["quote", "main"]]],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "readmeUrl", ["template", ["quote", "https://raw.githubusercontent.com/"], "ghRepo", ["quote", "/"], "branch", ["quote", "/README.md"]]],
+                  ["define", "rmResp", ["ts/await", ["fn", "readmeUrl", { "headers": { "user-agent": ["quote", "lion-research-scout/1.0"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 10000] }]]],
+                  ["if", [".", "rmResp", "ok"], ["ts/call", "recordSavedText", ["template", "prefix", ["quote", "-repo-readme"]], ["ts/await", [".call", "rmResp", "text"]]]]
+                ],
+                "rmErr",
+                ["undefined"]
+              ],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "treeUrl", ["template", ["quote", "https://api.github.com/repos/"], "ghRepo", ["quote", "/git/trees/"], "branch", ["quote", "?recursive=1"]]],
+                  ["define", "trResp", ["ts/await", ["fn", "treeUrl", { "headers": { "accept": ["quote", "application/vnd.github+json"], "user-agent": ["quote", "lion-research-scout/1.0"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 10000] }]]],
+                  [
+                    "if",
+                    [".", "trResp", "ok"],
+                    [
+                      "block",
+                      ["define", "trJson", ["as", ["ts/await", [".call", "trResp", "json"]], "{ readonly tree?: readonly { readonly path?: string; readonly size?: number; readonly type?: string }[]; readonly truncated?: boolean }"]],
+                      ["define", "entries", ["??", [".", "trJson", "tree"], ["array/make"]]],
+                      ["define", "blobs", [".call", "entries", "filter", ["lambda", [["e", "{ readonly type?: string }"]], ["=", [".", "e", "type"], ["quote", "blob"]]]]],
+                      ["define", "lines", ["array/make", ["template", ["quote", "GitHub Repository Tree: "], "ghRepo", ["quote", " (branch: "], "branch", ["quote", ")"]], ["template", ["quote", "URL: "], [".", "meta", "url"]], ["template", ["quote", "Title: "], [".", "meta", "title"]], ["template", ["quote", "Total entries: "], [".", "entries", "length"], ["quote", " | Total blob files: "], [".", "blobs", "length"], ["quote", " | Truncated: "], ["ts/call", ["global", "String"], ["=", [".", "trJson", "truncated"], true]]], ["quote", ""]]],
+                      [
+                        "for-of",
+                        "e",
+                        [".call", "entries", "slice", 0, 500],
+                        [".call", "lines", "push", ["template", ["??", [".", "e", "type"], ["quote", "blob"]], ["quote", " "], ["??", [".", "e", "size"], 0], ["quote", " "], ["??", [".", "e", "path"], ["quote", ""]]]]
+                      ],
+                      ["ts/call", "recordSavedText", ["template", "prefix", ["quote", "-repo-tree"]], [".call", "lines", "join", ["quote", "\n"]]]
+                    ]
+                  ]
+                ],
+                "trErr",
+                ["undefined"]
+              ],
+              ["if", ["=", [".", "saved", "length"], 0], ["ts/call", "fetchAndSave", [".", "meta", "url"], ["template", "prefix", ["quote", "-repo-page"]]]]
+            ],
+            ["ts/call", "fetchAndSave", [".", "meta", "url"], ["template", "prefix", ["quote", "-primary-source"]]]
+          ]
+        ],
         ["let", "relIdx", 0, "number"],
         [
           "for-of",
@@ -386,6 +530,10 @@
         ["define", "repairBlock", ["if", ["number/greaterThan", [".", [".call", "repairDiagnostics", "trim"], "length"], 0], ["template", ["quote", "\n\nCRITICAL SELF-REPAIR PASS — Fix ALL failing mechanical quality gates below without regressing passing gates:\n"], "repairDiagnostics", ["quote", "\nRe-run replay, check-quotes, build-explorer, bun run policy, and bun run --cwd packages/site-runtime artifacts before finishing.\n"]], ["quote", ""]]],
         ["define", "notesBlock", ["if", ["number/greaterThan", [".", [".call", "userNotes", "trim"], "length"], 0], ["template", ["quote", "\nUser focus notes: "], [".call", "userNotes", "trim"]], ["quote", ""]]],
         ["define", "pubDateHint", ["if", ["number/greaterThan", [".", [".", "meta", "publishedCompact"], "length"], 0], [".", "meta", "publishedCompact"], "dateCompact"]],
+        ["define", "ghRepo", ["??", [".", "meta", "githubRepo"], ["quote", ""]]],
+        ["define", "isGitHub", ["number/greaterThan", [".", "ghRepo", "length"], 0]],
+        ["define", "subjectKind", ["if", "isGitHub", ["quote", "GitHub Repository"], ["if", ["number/greaterThan", [".", [".", "meta", "arxivId"], "length"], 0], ["quote", "arXiv Paper"], ["quote", "Web Source"]]]],
+        ["define", "repoDeepGuide", ["if", "isGitHub", ["template", ["quote", "\n   - GITHUB REPOSITORY COMPLETENESS RULE: Inspect the pre-fetched complete file tree (`research/sources/"], "prefix", ["quote", "-repo-tree.txt`) and README (`research/sources/"], "prefix", ["quote", "-repo-readme.txt`). Fetch and save verbatim raw primary sources under `research/sources/` for EVERY top-level skill/module/component in the repository (INCLUDING deferred or rejected ones — NEVER describe or count details of a skill/script/module without saving its verbatim source file!) plus key executable/security/measurement scripts (e.g. redactors, test suites, CLI/measurement harnesses, manifests). Ground your comprehensiveness proof universe directly in the exact repository tree count."]], ["quote", ""]]],
         [
           "return",
           [
@@ -393,15 +541,17 @@
             ["quote", "You are Lion's Autonomous Proof-Building Research Agent executing a complete, publication-grade deep research run inside an isolated git worktree.\n"],
             ["quote", "Your output is graded mechanically against 12 strict Lion quality gates and MUST match or exceed the rigor of Lion's best manual research runs (e.g. research/runs/nonstop-research/report.md and research/runs/code-redundancy/report.md).\n"],
             "repairBlock",
-            ["quote", "\nTarget Research Subject:\n- Title: "],
+            ["quote", "\nTarget Research Subject ("],
+            "subjectKind",
+            ["quote", "):\n- Title: "],
             [".", "meta", "title"],
             ["quote", "\n- URL: "],
             [".", "meta", "url"],
             ["quote", "\n- Full-Text HTML URL: "],
             ["if", ["number/greaterThan", [".", [".", "meta", "htmlUrl"], "length"], 0], [".", "meta", "htmlUrl"], ["quote", "(same as URL)"]],
-            ["quote", "\n- Authors: "],
+            ["quote", "\n- Authors / Maintainer: "],
             ["if", ["number/greaterThan", [".", [".", "meta", "authors"], "length"], 0], [".", "meta", "authors"], ["quote", "(inspect source)"]],
-            ["quote", "\n- Published: "],
+            ["quote", "\n- Published / Updated: "],
             "pubDateHint",
             ["quote", "\n- MAP-Elites Niche: domain=`"],
             [".", "meta", "domain"],
@@ -422,16 +572,19 @@
             "ontologySummary",
             ["quote", "\n\nMandatory Proof-Building Research Procedure (follow guidelines/researching.md & skills/lion-research/SKILL.md strictly):\n"],
             ["quote", "1. READ FULL PRIMARY EVIDENCE & CORROBORATE INDEPENDENTLY:\n"],
-            ["quote", "   - Read the pre-fetched primary source text(s) thoroughly (every mechanism, algorithm, benchmark, ablation, and limitation).\n"],
-            ["quote", "   - Fetch and save AT LEAST 2 additional independent external primary sources (from distinct publishers — e.g. key baselines, benchmarks, or foundational papers cited by this work, or official primary docs) using `node skills/lion-research/scripts/page-text.mjs \"<url>\" > research/sources/"],
+            ["quote", "   - Read the pre-fetched primary source text(s) thoroughly (every mechanism, algorithm, script, benchmark, ablation, security boundary, and limitation)."],
+            "repoDeepGuide",
+            ["quote", "\n   - Fetch and save AT LEAST 2 additional independent external primary sources (from distinct publishers — e.g. key baselines, open specifications, benchmarks, or foundational papers cited by this work, or official primary docs) using `node skills/lion-research/scripts/page-text.mjs \"<url>\" > research/sources/"],
             "prefix",
             ["quote", "-<name>.txt` so findings achieve >= 3 distinct external publishers and multi-publisher `corroborated` status.\n"],
-            ["quote", "   - Check existing runs in `research/runs/` (especially `self-improvement`, `nonstop-research`, `unified-project-db`, `jaz-harness`, `autofit`, `code-redundancy`) to reuse vocabulary and build directly on prior Lion findings.\n"],
+            ["quote", "   - Check existing runs in `research/runs/` (especially `moldable-ux`, `repl-on-lion-ui`, `rex-integration`, `self-improvement`, `nonstop-research`, `unified-project-db`, `jaz-harness`, `autofit`, `code-redundancy`) to reuse vocabulary and build directly on prior Lion findings.\n"],
             ["quote", "2. AUDIT LION LIVE AT HEAD (HOST PROBE) + PROVE BOUNDS & SAFETY IN LION (FORMAL PROBE):\n"],
-            ["quote", "   - Inspect Lion's actual packages relevant to this paper (`packages/metrics`, `packages/agent`, `packages/core`, `improvement/`, `policy/`, `skills/`).\n"],
+            ["quote", "   - Inspect ALL Lion packages relevant to this subject (check `packages/ui`, `packages/rex` including `<lion-rex-canvas>`, `packages/repl`, `packages/site-runtime`, `packages/agent`, `packages/cli`, `packages/metrics`, `packages/core`, `improvement/`, `policy/`, `skills/`, `docs-model/`).\n"],
             ["quote", "   - Write an executable host audit probe `research/probes/"],
             "slug",
-            ["quote", "/run.mjs` that measures concrete, real Lion codebase metrics/gaps relevant to the paper and saves verbatim output via `emitOrSnapshot` (from `research/probes/safe-runner.mjs`) into `research/sources/lion-host-"],
+            ["quote", "/run.mjs` (hoist all regexes to top-level constants and run `bunx ultracite check research/probes/"],
+            "slug",
+            ["quote", "` so Pass 1 passes lint cleanly!) that measures concrete, real Lion codebase metrics/gaps relevant to the subject and saves verbatim output via `emitOrSnapshot` (from `research/probes/safe-runner.mjs`) into `research/sources/lion-host-"],
             "prefix",
             ["quote", "-"],
             "dateCompact",
@@ -584,10 +737,10 @@
         ["define", "lionEnv", ["object/spread", ["gitEnvForCwd", "absWorktreeDir"], { "LION_CLI": ["template", ["quote", "bun "], "cliBin"] }]],
         ["define", "replayRes", ["spawnSync", ["quote", "node"], ["array/make", ["join", "absWorktreeDir", ["quote", "skills/lion-research/scripts/replay.mjs"]], ["quote", "--no-cache"]], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": "lionEnv", "maxBuffer": 33554432 }]],
         ["define", "replayOk", ["=", [".", "replayRes", "status"], 0]],
-        ["if", ["not", "replayOk"], [".call", "detailLog", "push", ["template", ["quote", "replay.mjs failed: "], [".call", ["??", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
+        ["if", ["not", "replayOk"], [".call", "detailLog", "push", ["template", ["quote", "replay.mjs failed: "], [".call", ["??", ["??", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"]], ["quote", "error"]], "slice", 0, 400]]]],
         ["define", "quotesRes", ["spawnSync", ["quote", "node"], ["array/make", ["join", "absWorktreeDir", ["quote", "skills/lion-research/scripts/check-quotes.mjs"]]], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": "lionEnv", "maxBuffer": 16777216 }]],
         ["define", "quotesOk", ["=", [".", "quotesRes", "status"], 0]],
-        ["if", ["not", "quotesOk"], [".call", "detailLog", "push", ["template", ["quote", "check-quotes.mjs failed: "], [".call", ["??", [".", "quotesRes", "stderr"], [".", "quotesRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
+        ["if", ["not", "quotesOk"], [".call", "detailLog", "push", ["template", ["quote", "check-quotes.mjs failed: "], [".call", ["??", ["??", [".", "quotesRes", "stderr"], [".", "quotesRes", "stdout"]], ["quote", "error"]], "slice", 0, 400]]]],
         ["let", "zeroUnquoted", false, "boolean"],
         ["let", "zeroMisquoted", false, "boolean"],
         ["let", "zeroUnexamined", false, "boolean"],
@@ -700,7 +853,7 @@
             "block",
             ["define", "expRes", ["spawnSync", ["quote", "node"], ["array/make", ["join", "absWorktreeDir", ["quote", "skills/lion-research/scripts/build-explorer.mjs"]], ["quote", "model.json"], ["quote", "--page"], ["template", ["quote", "runs/"], "slug", ["quote", "/page.json"]], ["quote", "--out"], ["template", ["quote", "runs/"], "slug", ["quote", "/explorer.html"]]], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": "lionEnv", "maxBuffer": 33554432 }]],
             ["set!", "pageBuiltOk", ["and", ["=", [".", "expRes", "status"], 0], ["existsSync", "expOut"]]],
-            ["if", ["not", "pageBuiltOk"], [".call", "detailLog", "push", ["template", ["quote", "build-explorer.mjs failed: "], [".call", ["??", [".", "expRes", "stderr"], [".", "expRes", "stdout"], ["quote", "error"]], "slice", 0, 350]]]]
+            ["if", ["not", "pageBuiltOk"], [".call", "detailLog", "push", ["template", ["quote", "build-explorer.mjs failed: "], [".call", ["??", ["??", [".", "expRes", "stderr"], [".", "expRes", "stdout"]], ["quote", "error"]], "slice", 0, 350]]]]
           ],
           [".call", "detailLog", "push", ["template", ["quote", "Missing page.json or model.json for explorer build: "], "pageFile"]]
         ],
@@ -739,7 +892,7 @@
             "block",
             ["define", "lintRes", ["spawnSync", ["quote", "bunx"], ["array/make", ["quote", "ultracite"], ["quote", "check"], ["template", ["quote", "research/probes/"], "slug"]], { "cwd": "absWorktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
             ["set!", "probeLintOk", ["=", [".", "lintRes", "status"], 0]],
-            ["if", ["not", "probeLintOk"], [".call", "detailLog", "push", ["template", ["quote", "ultracite check on research/probes/"], "slug", ["quote", " failed (hoist top-level regexes and format cleanly): "], [".call", ["??", [".", "lintRes", "stderr"], [".", "lintRes", "stdout"], ["quote", "lint error"]], "slice", 0, 350]]]]
+            ["if", ["not", "probeLintOk"], [".call", "detailLog", "push", ["template", ["quote", "ultracite check on research/probes/"], "slug", ["quote", " failed (hoist top-level regexes and format cleanly): "], [".call", ["??", ["??", [".", "lintRes", "stderr"], [".", "lintRes", "stdout"]], ["quote", "lint error"]], "slice", 0, 350]]]]
           ]
         ],
         ["define", "unrelatedDiffRes", ["gitExec", "worktreeDir", ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["quote", "HEAD"]]]],
@@ -747,10 +900,10 @@
         ["define", "isolationOk", ["=", [".", "unrelatedFiles", "length"], 0]],
         ["if", ["not", "isolationOk"], [".call", "detailLog", "push", ["template", ["quote", "Unrelated prior-run research files modified (restore via `git checkout HEAD -- <file>`): "], [".call", "unrelatedFiles", "join", ["quote", ", "]]]]],
         ["define", "policyOk", ["and", ["=", [".", "polRes", "status"], 0], "probeLintOk", "isolationOk"]],
-        ["if", ["!=", [".", "polRes", "status"], 0], [".call", "detailLog", "push", ["template", ["quote", "bun run policy failed: "], [".call", ["??", [".", "polRes", "stderr"], [".", "polRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
+        ["if", ["!=", [".", "polRes", "status"], 0], [".call", "detailLog", "push", ["template", ["quote", "bun run policy failed: "], [".call", ["??", ["??", [".", "polRes", "stderr"], [".", "polRes", "stdout"]], ["quote", "error"]], "slice", 0, 400]]]],
         ["define", "artRes", ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "run"], ["quote", "--cwd"], ["quote", "packages/site-runtime"], ["quote", "artifacts"]], { "cwd": "absWorktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 33554432 }]],
         ["define", "artifactsOk", ["=", [".", "artRes", "status"], 0]],
-        ["if", ["not", "artifactsOk"], [".call", "detailLog", "push", ["template", ["quote", "site-runtime artifacts failed: "], [".call", ["??", [".", "artRes", "stderr"], [".", "artRes", "stdout"], ["quote", "error"]], "slice", 0, 350]]]],
+        ["if", ["not", "artifactsOk"], [".call", "detailLog", "push", ["template", ["quote", "site-runtime artifacts failed: "], [".call", ["??", ["??", [".", "artRes", "stderr"], [".", "artRes", "stdout"]], ["quote", "error"]], "slice", 0, 350]]]],
         ["define", "checks", { "artifactsOk": "artifactsOk", "corroboratedPublishersOk": "corroboratedPublishersOk", "formalProofPresent": "formalProofPresent", "hostProbePresent": "hostProbePresent", "liveCapProbesPresent": "liveCapProbesPresent", "obligationsClosed": "obligationsClosed", "pageBuiltOk": "pageBuiltOk", "policyOk": "policyOk", "quotesOk": "quotesOk", "replayOk": "replayOk", "reportSubstantive": "reportSubstantive", "zeroMisquoted": "zeroMisquoted", "zeroUnexamined": "zeroUnexamined", "zeroUnquoted": "zeroUnquoted" }],
         ["define", "scorecard", ["evaluateResearchQualityGates", "checks"]],
         ["return", { "candidatesCount": "candidatesCount", "checks": "checks", "closedObligationsCount": "closedObligationsCount", "detailLog": "detailLog", "externalPublishersCount": "externalPublishersCount", "liveCapProbesCount": "liveCapProbesCount", "reportBytes": "reportBytes", "scorecard": "scorecard" }]
@@ -1059,7 +1212,7 @@
                 ["if", ["and", ["existsSync", "srcDist"], ["not", ["existsSync", "dstDist"]]], ["try", ["cpSync", "srcDist", "dstDist", { "recursive": true }], "cpErr", ["undefined"]]]
               ]
             ],
-            ["define", "prefetched", ["prefetchPrimarySources", "wtDir", "prefix", "meta", "relatedUrls"]],
+            ["define", "prefetched", ["ts/await", ["prefetchPrimarySources", "wtDir", "prefix", "meta", "relatedUrls", [".", "options", "fetchFn"]]]],
             ["define", "ontSummary", ["buildExistingOntologySummary", "repoRoot"]],
             ["define", "initialPrompt", ["buildAutonomousResearchPrompt", "meta", "prefix", "dateCompact", "ontSummary", "prefetched", ["??", [".", "options", "notes"], ["quote", ""]], ["quote", ""], "relatedUrls"]],
             [
@@ -1096,6 +1249,15 @@
             ["ts/call", "persistPhase", ["quote", "verify"]],
             ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
             [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] pass 1 quality scorecard: "], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates passed\n"]]],
+            [
+              "if",
+              ["not", [".", [".", "audit", "scorecard"], "passedAll"]],
+              [
+                "block",
+                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] failing gates: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]], ["quote", "\n"]]],
+                ["for-of", "dLine", [".", "audit", "detailLog"], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research]   - "], "dLine", ["quote", "\n"]]]]
+              ]
+            ],
             ["define", "dec1", ["selectResearchRunDecision", [".", [".", "audit", "scorecard"], "passedAll"], false]],
             [
               "if",
@@ -1116,7 +1278,16 @@
                 [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] re-running 12-gate quality audit after self-repair...\n"]],
                 ["ts/call", "persistPhase", ["quote", "verify"]],
                 ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
-                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] pass 2 quality scorecard: "], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates passed\n"]]]
+                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] pass 2 quality scorecard: "], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates passed\n"]]],
+                [
+                  "if",
+                  ["not", [".", [".", "audit", "scorecard"], "passedAll"]],
+                  [
+                    "block",
+                    [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] failing gates: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]], ["quote", "\n"]]],
+                    ["for-of", "dLine2", [".", "audit", "detailLog"], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research]   - "], "dLine2", ["quote", "\n"]]]]
+                  ]
+                ]
               ]
             ],
             ["define", "shouldDeepReview", ["or", ["=", [".", "options", "deepReview"], true], ["=", [".", "options", "critic"], true], ["and", ["!=", [".", "options", "critic"], false], ["!=", [".", "options", "deepReview"], false], ["=", [".", "options", "executeAgent"], ["undefined"]]]]],
