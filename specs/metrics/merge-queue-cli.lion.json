@@ -133,6 +133,8 @@
       "from": "./regen.ts",
       "names": [
         "classifyConflicts",
+        "extractFailureDiagnostic",
+        "formatRegenFailedReason",
         "generatedPathsOf",
         "isGeneratedPath",
         "resolveFrictionConflictsInRepo"
@@ -2540,10 +2542,9 @@
                             ".\nRegeneration/validation failed with:\n"
                           ],
                           [
-                            ".call",
+                            "extractFailureDiagnostic",
                             "semMsg",
-                            "slice",
-                            -1500
+                            1500
                           ],
                           [
                             "quote",
@@ -4346,20 +4347,11 @@
                               "error"
                             ],
                             [
-                              "template",
+                              "formatRegenFailedReason",
                               [
-                                "quote",
-                                "regen-failed:"
-                              ],
-                              [
-                                ".call",
-                                [
-                                  ".",
-                                  "rRes",
-                                  "output"
-                                ],
-                                "slice",
-                                -400
+                                ".",
+                                "rRes",
+                                "output"
                               ]
                             ]
                           ],
@@ -4523,20 +4515,11 @@
                         "return",
                         {
                           "error": [
-                            "template",
+                            "formatRegenFailedReason",
                             [
-                              "quote",
-                              "regen-failed:"
-                            ],
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "rRes2",
-                                "output"
-                              ],
-                              "slice",
-                              -400
+                              ".",
+                              "rRes2",
+                              "output"
                             ]
                           ],
                           "ok": false
@@ -4548,20 +4531,11 @@
                     "return",
                     {
                       "error": [
-                        "template",
+                        "formatRegenFailedReason",
                         [
-                          "quote",
-                          "regen-failed:"
-                        ],
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "rRes",
-                            "output"
-                          ],
-                          "slice",
-                          -400
+                          ".",
+                          "rRes",
+                          "output"
                         ]
                       ],
                       "ok": false
@@ -4745,14 +4719,12 @@
                         "validate-failed:"
                       ],
                       [
-                        ".call",
+                        "extractFailureDiagnostic",
                         [
                           ".",
                           "shRes",
                           "output"
-                        ],
-                        "slice",
-                        -400
+                        ]
                       ]
                     ],
                     "ok": false
@@ -10668,6 +10640,13 @@
       "names": [
         "advanceTargetRefCas",
         "findCheckedOutBranchWorktree"
+      ]
+    },
+    {
+      "from": "./regen.ts",
+      "names": [
+        "extractFailureDiagnostic",
+        "formatRegenFailedReason"
       ]
     }
   ]
