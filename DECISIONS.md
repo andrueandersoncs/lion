@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 610 questions have been decided, 366 records explain them, and of what the records assert, 1897 hold when Lion is run, 0 are broken, 784 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 611 questions have been decided, 367 records explain them, and of what the records assert, 1902 hold when Lion is run, 0 are broken, 785 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -615,6 +615,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
+| 2026-12-05 | [`df-lion-agent-unified-workers-and-evals-design`](#df-lion-agent-unified-workers-and-evals-design) | `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research` | [Package and unify headless @lionlang/agent across workers, evals, Mission Control, and quarantined research-runner](#df-lion-agent-unified-workers-and-evals) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15401,6 +15402,41 @@ Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
 - Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="df-lion-agent-unified-workers-and-evals-design"></a>
+
+## df-lion-agent-unified-workers-and-evals-design
+
+Now: `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research`.
+
+- 2026-12-05 `df-lion-agent-unified-workers-and-evals-design`: `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research` over `fragmented-claude-spawns-and-unexported-tui-only-agent`, `removing-paired-agy-claude-baselines`: "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion." (`df-lion-agent-unified-workers-and-evals.json`)
+
+<a id="df-lion-agent-unified-workers-and-evals"></a>
+
+### Package and unify headless @lionlang/agent across workers, evals, Mission Control, and quarantined research-runner
+
+Recorded 2026-12-05 in `history/notes/df-lion-agent-unified-workers-and-evals.json`.
+
+**Context.** Stage-1 dogfooding initiative df-lion-agent-unified-workers-and-evals (research/runs/dogfooding/report.md) identified that @lionlang/agent had 0 workspace package imports, lacked exports/bin, launched OpenTUI unconditionally in index.ts, while packages/metrics fragmented CLI spawns across agent-runner (missing lion-agent and falling through resolveAgentBinary to claude), corpus-run, skill-eval, and jaz-eval-cli, Mission Control restricted researchRunner to agy, and research-runner never invoked a quarantined agent or evaluateAntiSlopGate.
+
+**Decision.** Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion.
+
+**Consequences.** packages/agent exposes workspace exports and a lion-agent headless CLI bin via spec-generated modules (respecting the 100-LOC host boundary), packages/metrics imports @lionlang/agent via workspace:* with zero hardcoded spawn("claude") in corpus-run/skill-eval/jaz-eval-cli, agent-runner supports first-class lion-agent/lion alongside agy/claude/cmd baselines, Mission Control enables lion for both workerRunner and researchRunner, research-runner wires zero-tool quarantined @lionlang/agent extraction with quarantined-reader.mjs and fail-closed evaluateAntiSlopGate, and standalone formal-spec + TLA+ models prove quarantine isolation, runner normalization, and liveness with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Leave @lionlang/agent unexported with OpenTUI-only index.ts and keep 4 fragmented Claude CLI spawn sites in packages/metrics. Leaves @lionlang/agent with 0 workspace imports, breaks proc-eval/corpus-run/skill-eval/jaz-eval headless dogfooding, and leaves research-runner without quarantined execution or evaluateAntiSlopGate enforcement.
+- Remove agy and claude runners and replace all external baselines with @lionlang/agent only. Violates dogfooding guardrail df-c-agent-dogfood-baseline-and-ceiling by eliminating paired external benchmark baselines and isolated held-out judges.
+- Hand-write TypeScript modules in packages/agent/src/ instead of extracting from declarative Lion specs. Violates AGENTS.md Goal #11 and outer-host-boundary package_host_loc_ceiling (100 LOC) for @lionlang/agent.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-lion-agent-unified-workers-and-evals-design`: `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: rule `df-lion-agent-unified-workers-and-evals-invariant` holds. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `agent-packaged-headless-exports-and-bin` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `unified-lion-agent-runner-across-metrics-and-ops` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `quarantined-research-runner-and-anti-slop-gate` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `agent-headless-formal-spec-and-tla-model` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

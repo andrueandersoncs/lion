@@ -1,0 +1,283 @@
+[
+  "begin",
+  [
+    "define",
+    "headless_quarantine_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "quarantined"], 1],
+            ["=", ["object/get", "s", "privCalls"], 0],
+            ["=", ["object/get", "s", "staged"], 0],
+            ["=", ["object/get", "s", "antiSlopOk"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 3],
+            ["=", ["object/get", "s", "quarantined"], 1],
+            ["=", ["object/get", "s", "privCalls"], 0],
+            [
+              "or",
+              ["=", ["object/get", "s", "staged"], 0],
+              ["=", ["object/get", "s", "antiSlopOk"], 1]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["=", ["object/get", "s2", "phase"], 1],
+              ["=", ["object/get", "s2", "quarantined"], 1],
+              ["=", ["object/get", "s2", "privCalls"], 0],
+              ["=", ["object/get", "s2", "staged"], 0],
+              ["=", ["object/get", "s2", "antiSlopOk"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s2", "phase"], 2],
+              ["=", ["object/get", "s2", "quarantined"], 1],
+              ["=", ["object/get", "s2", "privCalls"], 0],
+              ["=", ["object/get", "s2", "staged"], 0],
+              ["=", ["object/get", "s2", "antiSlopOk"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s2", "phase"], 3],
+              ["=", ["object/get", "s2", "quarantined"], 1],
+              ["=", ["object/get", "s2", "privCalls"], 0],
+              ["=", ["object/get", "s2", "staged"], 0],
+              ["=", ["object/get", "s2", "antiSlopOk"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 2],
+              ["=", ["object/get", "s", "antiSlopOk"], 1],
+              ["=", ["object/get", "s2", "phase"], 3],
+              ["=", ["object/get", "s2", "quarantined"], 1],
+              ["=", ["object/get", "s2", "privCalls"], 0],
+              ["=", ["object/get", "s2", "staged"], 1],
+              ["=", ["object/get", "s2", "antiSlopOk"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "privCalls"], 0],
+            [
+              "or",
+              ["=", ["object/get", "s", "staged"], 0],
+              ["=", ["object/get", "s", "antiSlopOk"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "antiSlopOk": "value/integer?",
+          "phase": "value/integer?",
+          "privCalls": "value/integer?",
+          "quarantined": "value/integer?",
+          "staged": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "quarantine_bypass_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "privCalls"], 0],
+            ["=", ["object/get", "s", "staged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s2", "phase"], 1],
+            ["=", ["object/get", "s2", "privCalls"], 1],
+            ["=", ["object/get", "s2", "staged"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "privCalls"], 0]
+        ],
+        "vars": {
+          "phase": "value/integer?",
+          "privCalls": "value/integer?",
+          "staged": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "headless_settlement_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "s", "idle"], ["=", "act", "dispatch"]], "running"],
+        [["and", ["=", "s", "running"], ["=", "act", "verify_pass"]], "verified"],
+        [["and", ["=", "s", "running"], ["=", "act", "verify_fail"]], "settled"],
+        [["and", ["=", "s", "verified"], ["=", "act", "stage"]], "settled"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "headless_settlement_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "dispatch", "verify_pass", "verify_fail", "stage"],
+        "init": ["array/make", "idle"],
+        "p": "idle",
+        "q": "settled",
+        "step": "headless_settlement_step",
+        "wf": ["array/make", "dispatch", "verify_pass", "verify_fail", "stage"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "unified_runner_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "idle"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "settled"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "run_agy",
+            "run_claude",
+            "run_cmd",
+            "run_lion_agent",
+            "run_quarantined",
+            "finish"
+          ],
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda",
+            ["s", "act"],
+            [
+              "cond",
+              [["and", ["=", "s", "idle"], ["=", "act", "run_agy"]], "busy_agy"],
+              [["and", ["=", "s", "idle"], ["=", "act", "run_claude"]], "busy_claude"],
+              [["and", ["=", "s", "idle"], ["=", "act", "run_cmd"]], "busy_cmd"],
+              [["and", ["=", "s", "idle"], ["=", "act", "run_lion_agent"]], "busy_lion_agent"],
+              [["and", ["=", "s", "idle"], ["=", "act", "run_quarantined"]], "busy_quarantined"],
+              [
+                [
+                  "and",
+                  [
+                    "or",
+                    ["=", "s", "busy_agy"],
+                    ["=", "s", "busy_claude"],
+                    ["=", "s", "busy_cmd"],
+                    ["=", "s", "busy_lion_agent"],
+                    ["=", "s", "busy_quarantined"]
+                  ],
+                  ["=", "act", "finish"]
+                ],
+                "settled"
+              ],
+              ["else", null]
+            ]
+          ]
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", "idle"], "idle"],
+            [["=", "s", "settled"], "settled"],
+            ["else", "busy"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Quarantined headless agent never executes privileged tools and only stages when anti-slop holds"],
+      "holds": ["=", ["object/get", "headless_quarantine_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "headless-quarantine-safety"],
+      "valid": ["proof/valid?", "headless_quarantine_safety"]
+    },
+    {
+      "detail": ["quote", "Injected quarantine bypass bug is caught by BMC counterexample"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "quarantine_bypass_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "quarantine_bypass_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "quarantine-bypass-bug-counterexample"],
+      "valid": ["=", ["object/get", "quarantine_bypass_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(dispatch, verify_pass, verify_fail, stage), every headless quarantined run settles into staged or discarded"],
+      "holds": ["=", ["object/get", "headless_settlement_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "headless-settlement-liveness"],
+      "valid": ["proof/valid?", "headless_settlement_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete 5-mode unified runner (agy, claude, cmd, lion-agent, quarantined) refines abstract idle->busy->settled"],
+      "holds": ["=", ["object/get", "unified_runner_refinement", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "unified-runner-refinement"],
+      "valid": ["proof/valid?", "unified_runner_refinement"]
+    }
+  ]
+]

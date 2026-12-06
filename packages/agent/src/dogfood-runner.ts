@@ -9,14 +9,17 @@ import { Effect } from "effect";
 import type { AgentBoardAdapter } from "./board.ts";
 import { createSqliteSharedBoard } from "./board-sqlite.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
+import { computeBlockedToolsForFork } from "./meta-optimize.ts";
 import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, CLAUDE_CLI_DEFAULT_MODEL_ID, CLAUDE_CLI_DEFAULT_PRICING, createAgyModelAdapter, createClaudeCliModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
 import { type AgentModelPricing, createAgentHost, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 
 export interface LionAgentWorktreeTaskOptions {
   readonly agentId?: string | undefined;
+  readonly agyBin?: string | undefined;
+  readonly allowedTools?: readonly string[] | undefined;
+  readonly blockedTools?: readonly string[] | undefined;
   readonly board?: AgentBoardAdapter | undefined;
   readonly boardStorePath?: string | undefined;
-  readonly agyBin?: string | undefined;
   readonly claudeBin?: string | undefined;
   readonly cwd: string;
   readonly effort?: string | undefined;
@@ -29,6 +32,7 @@ export interface LionAgentWorktreeTaskOptions {
   readonly pricingPerMillionTokens?: AgentModelPricing | undefined;
   readonly prompt: string;
   readonly provider?: "agy" | "claude" | "fireworks" | "subq" | undefined;
+  readonly quarantined?: boolean | undefined;
   readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly shell?: ShellAdapter | undefined;
   readonly systemPrompt?: string | undefined;
@@ -88,7 +92,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   return undefined;
 }) }] as readonly AgentHook[];
   const workspace = options.workspace ?? createNodeWorkspace(options.cwd);
-  const shell = options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd }));
+  const shell = options.quarantined === true ? undefined : (options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd })));
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : undefined);
   const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, hooks, "maxToolSteps": maxTurns, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
@@ -100,6 +104,10 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
     } catch (presErr) {
       undefined;
     }
+  }
+  const effectiveBlockedTools = options.quarantined === true ? computeBlockedToolsForFork([], options.blockedTools) : ((options.allowedTools !== undefined) || (options.blockedTools !== undefined) ? computeBlockedToolsForFork(options.allowedTools, options.blockedTools) : []);
+  if (effectiveBlockedTools.length > 0) {
+    host.commitMemory(["fact", ...(effectiveBlockedTools.map(((toolName) => ["policy_blocked_tool", ["quote", toolName]])))]);
   }
   if ((options.seedMemoryForms !== undefined) && (options.seedMemoryForms.length > 0)) {
     try {
