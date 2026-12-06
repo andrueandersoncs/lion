@@ -16,6 +16,8 @@ import { cleanGitEnv } from "../git-env.ts";
 import {
   buildReconcileSlug,
   clampMergeWindow,
+  extractFailureDiagnostic,
+  formatRegenFailedReason,
   listBranchTouchedPaths,
   resolveGitSha,
   runGitSpeculativeMergeCycle,
@@ -401,6 +403,147 @@ describe("bun run merge-queue live git-worktree speculative conductor", () => {
           } finally {
             verifyDb.close();
           }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "extractFailureDiagnostic and formatRegenFailedReason prioritize failing ✗ lines over trailing informational lines and fall back to trailing slice without ✗ lines",
+    {
+      failSlug: slugArb,
+      infoLineCount: intBetween(10, 22),
+      infoSlug: slugArb,
+      maxChars: intBetween(160, 400),
+      witnessCount: intBetween(1, 5),
+      witnessSlug: slugArb,
+    },
+    ({
+      failSlug,
+      infoLineCount,
+      infoSlug,
+      maxChars,
+      witnessCount,
+      witnessSlug,
+    }) => {
+      const witnesses = Array.from(
+        { length: witnessCount },
+        (_, i) => `    ["${witnessSlug}-${i}"]`
+      );
+      const trailingInfo = Array.from(
+        { length: infoLineCount },
+        (_, i) =>
+          `• Informational note ${infoSlug}-${i}: trailing context line padded beyond 400 chars`
+      );
+      const historyFailureOutput = [
+        "$ bun run history write",
+        `✗ First check ${failSlug} (${witnessCount})`,
+        ...witnesses,
+        `  ✗ Second check ${failSlug}`,
+        ...trailingInfo,
+        "The model does not hold.",
+      ].join("\n");
+
+      const diag = extractFailureDiagnostic(historyFailureOutput, maxChars);
+      expect(diag.length).toBeLessThanOrEqual(maxChars);
+      expect(diag.startsWith(`✗ First check ${failSlug}`)).toBe(true);
+      expect(diag).toContain(`    ["${witnessSlug}-0"]`);
+      expect(diag).toContain(`✗ Second check ${failSlug}`);
+      if (witnessCount > 2) {
+        expect(diag).not.toContain(`["${witnessSlug}-2"]`);
+      }
+      expect(diag).not.toContain(`Informational note ${infoSlug}-`);
+      expect(diag).not.toContain("The model does not hold.");
+
+      const reason = formatRegenFailedReason(historyFailureOutput, maxChars);
+      expect(reason).toBe(`regen-failed:${diag}`);
+
+      // Legend lines containing ✗ mid-line do not trigger ✗ extraction; fallback takes trailing slice
+      const plainOutput = [
+        "  ✓ like plain code, ✗ refused",
+        ...Array.from({ length: 12 }, (_, i) => `step-${i}-${infoSlug}`),
+        `ERROR: syntax failure ${failSlug}`,
+      ].join("\n");
+      expect(extractFailureDiagnostic(plainOutput, maxChars)).toBe(
+        plainOutput.slice(-maxChars)
+      );
+      expect(formatRegenFailedReason(plainOutput, maxChars)).toBe(
+        `regen-failed:${plainOutput.slice(-maxChars)}`
+      );
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "runGitSpeculativeMergeCycle reports failing ✗ lines instead of trailing informational • lines on regen-failed rejection",
+    {
+      failSlug: slugArb,
+      infoSlug: slugArb,
+    },
+    ({ failSlug, infoSlug }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-mq-regen-diag-"));
+        const repo = join(tmp, "repo");
+        const slotDir = join(tmp, "slots");
+        try {
+          git(tmp, ["init", "-b", "main", repo]);
+          git(repo, ["config", "user.email", "test@lion.dev"]);
+          git(repo, ["config", "user.name", "Lion Test"]);
+          writeFileSync(join(repo, "base.txt"), "root\n", "utf8");
+          git(repo, ["add", "base.txt"]);
+          git(repo, ["commit", "-m", "init"]);
+
+          const branch = `worker/regen-diag-${failSlug}-e1`;
+          git(repo, ["checkout", "-b", branch, "main"]);
+          writeFileSync(
+            join(repo, `feat-${failSlug}.txt`),
+            "feature\n",
+            "utf8"
+          );
+          git(repo, ["add", `feat-${failSlug}.txt`]);
+          git(repo, ["commit", "-m", "add feature"]);
+          git(repo, ["checkout", "main"]);
+
+          const scriptPath = join(tmp, "fail-regen.mjs");
+          const lines = [
+            `✗ Missing claim for ${failSlug} (1)`,
+            `    ["${failSlug}", "missing-step"]`,
+            ...Array.from(
+              { length: 12 },
+              (_, i) =>
+                `• Trailing informational note ${infoSlug}-${i}: padding text to push past four hundred characters`
+            ),
+            "The model does not hold.",
+          ];
+          writeFileSync(
+            scriptPath,
+            `console.log(${JSON.stringify(lines.join("\n"))}); process.exit(1);\n`,
+            "utf8"
+          );
+
+          const report = await runGitSpeculativeMergeCycle({
+            branches: [branch],
+            dryRun: false,
+            regenCmd: `node ${JSON.stringify(scriptPath)}`,
+            repoRoot: repo,
+            slotDir,
+            targetBranch: "main",
+            useDb: false,
+          });
+
+          expect(report.cycle.merged).toEqual([]);
+          expect(report.cycle.rejected).toHaveLength(1);
+          const reason = report.cycle.rejected[0]?.reason ?? "";
+          expect(reason).toContain(
+            `regen-failed:✗ Missing claim for ${failSlug} (1)`
+          );
+          expect(reason).toContain(`["${failSlug}", "missing-step"]`);
+          expect(reason).not.toContain(
+            `Trailing informational note ${infoSlug}-`
+          );
+          expect(reason).not.toContain("The model does not hold.");
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }

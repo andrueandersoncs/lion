@@ -20,7 +20,7 @@ import { advanceTargetRefCas, findCheckedOutBranchWorktree, loadExistingMergeIte
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { isProcessAlive, openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
-import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
+import { classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, recordMergeRejection, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
@@ -32,6 +32,7 @@ import type { WorkVerificationGateRow } from "./work-queue.ts";
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
 export { advanceTargetRefCas, findCheckedOutBranchWorktree } from "./merge-queue-recovery.ts";
+export { extractFailureDiagnostic, formatRegenFailedReason } from "./regen.ts";
 
 export interface ConflictResolveContext {
   readonly branch: string;
@@ -303,7 +304,7 @@ export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch:
           }
         } else {
           {
-            const semPrompt = `You are resolving a semantic merge incompatibility for verified Lion worker branch ${branch} after cleanly merging latest ${targetBranch}.\nRegeneration/validation failed with:\n${semMsg.slice(-1500)}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Fix the root cause in declarative specs/*.lion.json or source files (NEVER hand-edit generated .ts or docs/* files).\n3. Run: bun run extract --changed && bun run build && bun run check && bun run policy\n4. Stage resolved files (git add -A) without switching branches or pushing.\n`;
+            const semPrompt = `You are resolving a semantic merge incompatibility for verified Lion worker branch ${branch} after cleanly merging latest ${targetBranch}.\nRegeneration/validation failed with:\n${extractFailureDiagnostic(semMsg, 1500)}\n\nRules:\n1. Preserve BOTH ${targetBranch}'s features/fixes AND ${branch}'s complete feature/fix.\n2. Fix the root cause in declarative specs/*.lion.json or source files (NEVER hand-edit generated .ts or docs/* files).\n3. Run: bun run extract --changed && bun run build && bun run check && bun run policy\n4. Stage resolved files (git add -A) without switching branches or pushing.\n`;
             process.stderr.write(`[merge-queue] auto-resolving semantic merge failure on ${branch} (model=${options.conflictModel ?? DEFAULT_WORKER_MODEL})...\n`);
             const agRes = await runAgentPromptAsync({ "cwd": resWt, "effort": (options.conflictEffort ?? "high"), "model": (options.conflictModel ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[merge-resolve] ${line}\n`)), "printTimeout": "0s", "prompt": semPrompt, "runner": (options.conflictRunner ?? "agy") });
             if (agRes.exitCode !== 0) {
@@ -442,7 +443,7 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
               resolveStats.attemptsByBranch.set(singleItem.branch, (prevAtt + 1));
               const srRes = await resolveHandwrittenMergeConflicts(repoRoot, singleItem.branch, (options.targetBranch ?? "main"), baseSha, options, rRes.output);
               if (!(srRes.ok)) {
-                return { "error": (srRes.error ?? `regen-failed:${rRes.output.slice(-400)}`), "ok": false };
+                return { "error": (srRes.error ?? formatRegenFailedReason(rRes.output)), "ok": false };
               }
               resolveStats.count = resolveStats.count + 1;
               gitExec(wtDir, ["reset", "--hard", baseSha]);
@@ -457,11 +458,11 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
               }
               const rRes2 = runShellInDir(wtDir, effectiveRegenCmd);
               if (!(rRes2.ok)) {
-                return { "error": `regen-failed:${rRes2.output.slice(-400)}`, "ok": false };
+                return { "error": formatRegenFailedReason(rRes2.output), "ok": false };
               }
             }
           } else {
-            return { "error": `regen-failed:${rRes.output.slice(-400)}`, "ok": false };
+            return { "error": formatRegenFailedReason(rRes.output), "ok": false };
           }
         }
       }
@@ -485,7 +486,7 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
     {
       const shRes = runShellInDir(wtDir, effectiveValidateCmd);
       if (!(shRes.ok)) {
-        return { "error": `validate-failed:${shRes.output.slice(-400)}`, "ok": false };
+        return { "error": `validate-failed:${extractFailureDiagnostic(shRes.output)}`, "ok": false };
       }
     }
   }
