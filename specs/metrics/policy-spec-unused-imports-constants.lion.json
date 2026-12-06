@@ -472,25 +472,7 @@
               ],
               [
                 "block",
-                ["define", "params", ["index", "node", 1]],
-                [
-                  "if",
-                  [".call", ["global", "Array"], "isArray", "params"],
-                  [
-                    "for-of",
-                    "p",
-                    "params",
-                    [
-                      "if",
-                      [".call", ["global", "Array"], "isArray", "p"],
-                      [
-                        "block",
-                        ["if", ["number/greaterThanOrEqualTo", [".", "p", "length"], 2], ["collectIdentsFromText", ["index", "p", 1], "out"]],
-                        ["if", ["number/greaterThanOrEqualTo", [".", "p", "length"], 3], ["collectFromExpr", ["index", "p", 2], "out", "dynamicTypes"]]
-                      ]
-                    ]
-                  ]
-                ],
+                ["collectParamListRefs", ["index", "node", 1], "out", "dynamicTypes"],
                 ["collectFromExpr", ["index", "node", 2], "out", "dynamicTypes"],
                 ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 4], ["collectIdentsFromText", ["index", "node", 3], "out"]],
                 ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 6], ["collectIdentsFromText", ["index", "node", 5], "out"]],
@@ -578,7 +560,7 @@
           "params",
           [
             "if",
-            [".call", ["global", "Array"], "isArray", "p"],
+            ["and", [".call", ["global", "Array"], "isArray", "p"], ["!=", ["index", "p", 0], ["quote", "destr"]]],
             [
               "block",
               ["if", ["number/greaterThanOrEqualTo", [".", "p", "length"], 2], ["collectIdentsFromText", ["index", "p", 1], "out"]],
