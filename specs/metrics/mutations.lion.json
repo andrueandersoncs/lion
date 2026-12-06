@@ -1662,7 +1662,7 @@
           ],
           [
             "quote",
-            "        model.relations.delete(name);\n"
+            "    invalidateComputed(pass, name, inputs);\n"
           ],
           [
             "quote",
@@ -1677,7 +1677,7 @@
           ],
           [
             "quote",
-            "      model.relations.delete(relation.name);\n"
+            "      invalidateComputed(pass, relation.name, relation.computed.dependencies);\n"
           ],
           [
             "quote",
@@ -1692,11 +1692,11 @@
           ],
           [
             "quote",
-            "      gained.set(name, plus);\n      lost.set(name, minus);\n    }\n  });"
+            "    gained.set(name, tupleDiff(now, rows));\n    lost.set(name, tupleDiff(rows, now));\n"
           ],
           [
             "quote",
-            "    }\n  });"
+            ""
           ]
         ],
         [
@@ -1707,11 +1707,11 @@
           ],
           [
             "quote",
-            "    unknown.add(name);\n"
+            "  for (const name of stratum.members) {\n    unknown.add(name);\n  }\n  return Effect.void;"
           ],
           [
             "quote",
-            ""
+            "  return Effect.void;"
           ]
         ],
         {
@@ -1815,11 +1815,11 @@
               ],
               [
                 "quote",
-                "      ...strata.filter((stratum) => !late(stratum)),\n      ...strata.filter(late),"
+                "[...(strata.filter(((stratum) => !(late(stratum))))), ...(strata.filter(late))]"
               ],
               [
                 "quote",
-                "      ...strata,"
+                "[...(strata)]"
               ]
             ]
           ],
@@ -3114,11 +3114,11 @@
           ],
           "find": [
             "quote",
-            "  (pass.regiven.size > 0 &&"
+            "((pass.regiven.size > 0) && stratum.rules.some(makesValues))"
           ],
           "replace": [
             "quote",
-            "  (false &&"
+            "(false && stratum.rules.some(makesValues))"
           ],
           "tests": "WEIGHT_TESTS"
         },
@@ -7367,11 +7367,11 @@
           ],
           "find": [
             "quote",
-            "      whole(line) &&"
+            "(allVarsInteger(line.coefficients.keys(), sorts) && (line.coefficients.size > 0))"
           ],
           "replace": [
             "quote",
-            "      false &&"
+            "false"
           ],
           "tests": [
             "array/make",
@@ -7395,11 +7395,11 @@
           ],
           "find": [
             "quote",
-            "    constant: relation === \"=\" ? constant / g : floorDiv(constant, g),"
+            "\"constant\": relation === \"=\" ? (line.constant / g) : tightenConstant(line.relation, line.constant, g),"
           ],
           "replace": [
             "quote",
-            "    constant: constant / g,"
+            "\"constant\": (line.relation === \">\" ? line.constant - 1n : line.constant) / g,"
           ],
           "tests": [
             "array/make",
@@ -7423,11 +7423,11 @@
           ],
           "find": [
             "quote",
-            "      strict ||= line.relation === \">\";"
+            "    relation = combineRelation(relation, line.relation);"
           ],
           "replace": [
             "quote",
-            "      strict ||= false;"
+            "    relation = combineRelation(relation, line.relation === \">\" ? \">=\" : line.relation);"
           ],
           "tests": [
             "array/make",
@@ -7451,11 +7451,11 @@
           ],
           "find": [
             "quote",
-            "      (compareNumbers(rawM as LionNumber, 0) < 0 && line.relation !== \"=\")"
+            "if (((line === undefined) || (m === undefined)) || !(isValidMultiplier(line.relation, m)))"
           ],
           "replace": [
             "quote",
-            "      false"
+            "if ((line === undefined) || (m === undefined))"
           ],
           "tests": [
             "array/make",
@@ -8101,11 +8101,11 @@
           ],
           "find": [
             "quote",
-            "  ...at,\n  open: NOT_OPEN,\n"
+            "({ ...(at), \"open\": NOT_OPEN, \"path\": at.write === undefined ? at.path : [...(at.path), step] })"
           ],
           "replace": [
             "quote",
-            "  ...at,\n"
+            "({ ...(at), \"path\": at.write === undefined ? at.path : [...(at.path), step] })"
           ],
           "tests": [
             "array/make",
@@ -8217,11 +8217,11 @@
           ],
           "find": [
             "quote",
-            "      ...(value === undefined ? {} : { found: render(value) }),"
+            "...((value === undefined ? {  } : { \"found\": render(value) }))"
           ],
           "replace": [
             "quote",
-            "      ...(value === undefined ? {} : { found: write(schema) }),"
+            "...((value === undefined ? {  } : { \"found\": write(schema) }))"
           ],
           "tests": [
             "array/make",
@@ -8329,11 +8329,11 @@
           ],
           "find": [
             "quote",
-            "      ? every(value.entries(), at, vars, ([index, part], answered) =>"
+            "checkEntries(value.entries(), item, at, vars)"
           ],
           "replace": [
             "quote",
-            "      ? every([], at, vars, ([index, part], answered) =>"
+            "checkEntries([], item, at, vars)"
           ],
           "tests": [
             "array/make",
@@ -8357,11 +8357,11 @@
           ],
           "find": [
             "quote",
-            "      ? every(Object.entries(value), at, vars, ([key, part], answered) =>"
+            "checkEntries(Object.entries(value), item, at, vars)"
           ],
           "replace": [
             "quote",
-            "      ? every([], at, vars, ([key, part], answered) =>"
+            "checkEntries([], item, at, vars)"
           ],
           "tests": [
             "array/make",
@@ -9237,11 +9237,11 @@
           ],
           "find": [
             "quote",
-            "        !(error instanceof WaitingError || error instanceof UnboundNameError),"
+            "!(((error instanceof WaitingError) || (error instanceof UnboundNameError)))"
           ],
           "replace": [
             "quote",
-            "        !(error instanceof WaitingError),"
+            "!(error instanceof WaitingError)"
           ],
           "tests": [
             "array/make",
@@ -19612,11 +19612,11 @@
           ],
           "find": [
             "quote",
-            "    sameWholeLine(lowLines[baseLines.length] as Whole, lowExtra) &&"
+            "sameWholeLine((lowLines[baseLines.length] as Whole), lowExtra)"
           ],
           "replace": [
             "quote",
-            "    true &&"
+            "true"
           ],
           "tests": [
             "array/make",
@@ -20032,11 +20032,11 @@
           ],
           "find": [
             "quote",
-            "  isForm(term, \"assuming\", \"why\") ||"
+            "  isHomeQuestion(term) ||"
           ],
           "replace": [
             "quote",
-            "  isForm(term, \"assuming\") ||"
+            "  (isHomeQuestion(term) && term.form !== \"why\") ||"
           ],
           "tests": [
             "array/make",
