@@ -54,7 +54,7 @@ export const checkArrayAtomBinding = (clause: readonly number[], cert: Record<st
   const rTerm = ownGet(cert, "readTerm", null);
   return (clause).some(((lit: unknown) => {
   const atom = ownGet(atoms, String(Math.abs((lit as unknown as number))), null);
-  return ((Array.isArray(atom) && sameValue((((atom as unknown as readonly unknown[])).at(1) ?? null), rTerm)) as unknown as boolean);
+  return Array.isArray(atom) && sameValue((((atom as unknown as readonly unknown[])).at(1) ?? null), rTerm);
 }));
 };
 
@@ -64,6 +64,6 @@ export const checkAdtAtomBinding = (clause: readonly number[], cert: Record<stri
   const cRhs = ownGet(cert, "rhs", null);
   return (clause).some(((lit: unknown) => {
   const atom = ownGet(atoms, String(Math.abs((lit as unknown as number))), null);
-  return ((Array.isArray(atom) && sameValue((((atom as unknown as readonly unknown[])).at(1) ?? null), cLhs) && sameValue((((atom as unknown as readonly unknown[])).at(2) ?? null), cRhs)) as unknown as boolean);
+  return Array.isArray(atom) && sameValue((((atom as unknown as readonly unknown[])).at(1) ?? null), cLhs) && sameValue((((atom as unknown as readonly unknown[])).at(2) ?? null), cRhs);
 }));
 };

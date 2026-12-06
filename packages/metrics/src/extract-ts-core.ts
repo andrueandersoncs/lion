@@ -444,9 +444,9 @@ const compileFnLike = (
       : "";
   const isFunc = kind === "fn-expr" || kind === "gen-expr";
   const nextEnv = buildFnEnv(params, env, extraLocals, isFunc);
-  const { returnType: _dropRet, ...rawEnv } = nextEnv;
+  const { returnType: _dropRet, returnAsNumber: _dropNum, ...rawEnv } = nextEnv;
   const bodyEnv: CompileEnv =
-    retTy === undefined ? nextEnv : { ...rawEnv, returnType: retTy };
+    retTy === undefined ? rawEnv : { ...rawEnv, returnType: retTy };
   const retAnn = retTy === undefined ? "" : `: ${retTy}`;
   return emitFnLikeBody(kind, tpStr, paramList, retAnn, args[1], bodyEnv);
 };

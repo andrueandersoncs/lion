@@ -220,6 +220,156 @@ describe("statement-position begin unification & whole-class spec grammar guards
   );
 
   it.prop(
+    "unannotated lambda, ts/async-lambda, ts/fn, and ts/gen clear outer returnType and returnAsNumber across Stage-0 and Stage-1 while explicit return types apply locally",
+    {
+      bodyKind: Schema.Literals(["begin-expr", "begin-cond", "cond-3"]),
+      elseLabel: identArb,
+      fnKind: Schema.Literals(["lambda", "ts/async-lambda", "ts/fn", "ts/gen"]),
+      fnName: identArb,
+      outerKind: Schema.Literals(["void", "dynamic-number", "bigint-number"]),
+      retMode: Schema.Literals([
+        "unannotated",
+        "explicit-string",
+        "explicit-void",
+      ]),
+      thenLabel: identArb,
+      thirdLabel: identArb,
+    },
+    ({
+      bodyKind,
+      elseLabel,
+      fnKind,
+      fnName,
+      outerKind,
+      retMode,
+      thenLabel,
+      thirdLabel,
+    }) => {
+      let lambdaBody: unknown;
+      if (retMode === "explicit-void") {
+        lambdaBody = [
+          "begin",
+          ["define", "tmp", 1],
+          [".call", "out", "push", ["quote", thenLabel]],
+        ];
+      } else if (bodyKind === "begin-expr") {
+        lambdaBody = ["begin", ["define", "tmp", 1], ["quote", thenLabel]];
+      } else if (bodyKind === "begin-cond") {
+        lambdaBody = [
+          "begin",
+          ["define", "tmp", 1],
+          [
+            "cond",
+            [
+              ["=", "tmp", 1],
+              ["quote", thenLabel],
+            ],
+            ["else", ["quote", elseLabel]],
+          ],
+        ];
+      } else {
+        lambdaBody = [
+          "cond",
+          [
+            ["=", "x", 1],
+            ["quote", thenLabel],
+          ],
+          [
+            ["=", "x", 2],
+            ["quote", elseLabel],
+          ],
+          ["else", ["quote", thirdLabel]],
+        ];
+      }
+      const lambdaExpr =
+        retMode === "unannotated"
+          ? [fnKind, [["x", "number"]], lambdaBody]
+          : [
+              fnKind,
+              [["x", "number"]],
+              lambdaBody,
+              retMode === "explicit-void" ? "void" : "string",
+            ];
+      let fnSpec: LionModuleSpec["functions"][number];
+      if (outerKind === "void") {
+        fnSpec = {
+          body: [
+            "begin",
+            ["define", "cb", lambdaExpr],
+            ["define", "__afterCb", ["typeof", "cb"]],
+            [".call", "out", "push", "__afterCb"],
+          ],
+          name: fnName,
+          params: [["out", "string[]"]],
+          returns: "void",
+        };
+      } else if (outerKind === "dynamic-number") {
+        fnSpec = {
+          body: [
+            "begin",
+            ["define", "cb", lambdaExpr],
+            ["define", "__afterCb", ["typeof", "cb"]],
+            [".", "__afterCb", "length"],
+          ],
+          name: fnName,
+          params: [["out", "string[]"]],
+          returns: "number",
+        };
+      } else {
+        fnSpec = {
+          body: [
+            "begin",
+            ["define", "cb", lambdaExpr],
+            ["define", "__afterCb", ["typeof", "cb"]],
+            [".", "__afterCb", "length"],
+          ],
+          name: fnName,
+          numericMode: "bigint",
+          params: [["out", "string[]"]],
+          returns: "number",
+        };
+      }
+      const spec: LionModuleSpec = {
+        description:
+          "compileFnLike outer returnType/returnAsNumber clearing test",
+        ...(outerKind === "dynamic-number" ? { dynamicTypes: true } : {}),
+        functions: [fnSpec],
+        module: "compile-fn-like-return-prop",
+        target: "packages/metrics/src/compile-fn-like-return-prop.ts",
+        theorems: [],
+      };
+      expect(validateSpecExpressions(spec)).toEqual([]);
+      const stage0 = emitStage0Raw(spec, "specs/test.lion.json", []);
+      const stage1 = emitStage1Raw(
+        spec as unknown as Record<string, unknown>,
+        "specs/test.lion.json",
+        []
+      );
+      expect(stage1).toBe(stage0);
+      const cbStart = stage0.indexOf("const cb = ");
+      const cbEnd = stage0.indexOf("const __afterCb = ", cbStart);
+      expect(cbStart).toBeGreaterThan(-1);
+      expect(cbEnd).toBeGreaterThan(cbStart);
+      const cbSlice = stage0.slice(cbStart, cbEnd);
+      if (retMode === "explicit-void") {
+        expect(cbSlice).toContain(": void");
+        expect(cbSlice).not.toContain("return ");
+      } else {
+        expect(cbSlice).toContain(`return "${thenLabel}";`);
+        if (bodyKind !== "begin-expr") {
+          expect(cbSlice).toContain(`return "${elseLabel}";`);
+        }
+        if (bodyKind === "cond-3") {
+          expect(cbSlice).toContain(`return "${thirdLabel}";`);
+        }
+        expect(cbSlice).not.toContain(`return Number("${thenLabel}")`);
+        expect(cbSlice).not.toContain("as unknown as number");
+      }
+    },
+    { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
     "global/* prefixes, unknown hyphenated heads, ts/* aliases, and unquoted constant arrays fail fast",
     {
       fnName: identArb,

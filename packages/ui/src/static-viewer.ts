@@ -177,14 +177,14 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
       const nodeOpacity = (ch === "add") || (ch === "del") ? String(diffNodeOpacity(ch, t)) : undefined;
       nodeVNodes.push(h("g", { "attrs": { "data-diff-ch": ch, "data-node-id": n.id, "transform": `translate(${p.x}, ${p.y})` }, "events": { "click": (() => {
   selectedId = selectedId === n.id ? "" : n.id;
-  rerender();
+  return rerender();
 }) }, "key": n.id, "ns": "svg", "style": (nodeOpacity !== undefined ? { "opacity": nodeOpacity } : undefined) }, (!(((n.fullLabel) === undefined)) && (n.fullLabel !== n.label) ? svgEl("title", {  }, n.fullLabel) : null), svgEl("rect", { "class": rCls, "height": p.h, "rx": 10, "width": p.w, "x": ((0 - p.w) / 2), "y": ((0 - p.h) / 2) }), svgEl("circle", { "cx": (((0 - p.w) / 2) + 12), "cy": (((0 - p.h) / 2) + 12), "fill": dotColor, "r": 3.5 }), svgEl("text", { "class": "lion-fv-nlabel", "text-anchor": "middle", "y": (sub ? -4 : 4) }, n.label), (sub !== "" ? svgEl("text", { "class": "lion-fv-nsub", "text-anchor": "middle", "y": 14 }, sub) : null)));
     }
   }
   const vtree = h("div", { "className": "lion-fv-root-inner", "key": "viewer-root" }, h("header", { "className": "lion-fv-header" }, h("div", {  }, h("h1", { "className": "lion-fv-title" }, (page.title ?? "Lion Architecture Diff Viewer")), h("p", { "className": "lion-fv-sub" }, metaLabel)), h("div", { "className": "lion-fv-pills" }, h("span", { "className": "lion-fv-pill is-add" }, `+${addN} added`), h("span", { "className": "lion-fv-pill is-del" }, `-${delN} removed`), (modN > 0 ? h("span", { "className": "lion-fv-pill is-mod" }, `~${modN} modified`) : null), (brokenN > 0 ? h("span", { "className": "lion-fv-pill is-err" }, `${brokenN} rule violation`) : null))), h("div", { "className": "lion-fv-toolbar" }, h("button", { "className": "lion-fv-btn", "events": { "click": (() => {
   stopAnim();
   progress = 0;
-  rerender();
+  return rerender();
 }) }, "type": "button" }, "Before (0%)"), h("button", { "className": "lion-fv-btn is-primary", "events": { "click": (() => {
   if (animTimer !== null) {
     stopAnim();
@@ -199,16 +199,16 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
   if (cur >= 1) {
     stopAnim();
   }
-  rerender();
+  return rerender();
 }), 36);
-  rerender();
+  return rerender();
 }) }, "type": "button" }, (animTimer !== null ? "Pause" : "Play Diff")), h("input", { "attrs": { "aria-label": "Before to After diff progress", "max": "1", "min": "0", "step": "0.01" }, "className": "lion-fv-range", "events": { "input": ((_ev, el) => {
   progress = Number(((el as HTMLInputElement)).value);
-  rerender();
+  return rerender();
 }) }, "type": "range", "value": String(t) }), h("button", { "className": "lion-fv-btn", "events": { "click": (() => {
   stopAnim();
   progress = 1;
-  rerender();
+  return rerender();
 }) }, "type": "button" }, "After (100%)"), h("span", { "className": "lion-fv-pct" }, `${Math.round((t * 100))}%`), h("div", { "className": "lion-fv-toolbar-group", "key": "zoom-group" }, h("span", { "className": "lion-fv-label" }, "Zoom"), ([["overview", "Overview"], ["services", "Services"], ["full", "Full"]]).map(((zPair) => {
   const zKey = (zPair[0] ?? "full") as ArchZoomLevel;
   const zLbl = zPair[1] ?? zKey;
@@ -217,20 +217,20 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
   currentZoom = normalizeArchZoomLevel(zKey);
   selectedId = "";
   recomputeLayout();
-  rerender();
+  return rerender();
 }) }, "key": zKey, "type": "button" }, zLbl);
 }))), h("div", { "className": "lion-fv-toolbar-group", "key": "lane-group" }, h("span", { "className": "lion-fv-label" }, "Swimlanes"), h("select", { "attrs": { "aria-label": "Swimlane grouping", "data-swimlane-mode": currentLane }, "className": "lion-fv-select", "events": { "change": ((_ev, el) => {
   const v = ((el as HTMLSelectElement)).value;
   currentLane = v === "owner" ? "owner" : (v === "domain" ? "domain" : (v === "system" ? "system" : "off"));
   selectedId = "";
   recomputeLayout();
-  rerender();
+  return rerender();
 }) }, "key": "lane-select", "value": currentLane }, ([["off", "Off (Clustered)"], ["owner", "Owner"], ["domain", "Domain"], ["system", "System"]]).map(((lPair) => {
   const lVal = lPair[0] ?? "off";
   const lLbl = lPair[1] ?? lVal;
   return h("option", { "attrs": { "selected": (lVal === currentLane) }, "key": lVal, "value": lVal }, lLbl);
 }))))), h("div", { "className": "lion-fv-stage" }, h("div", { "attrs": { "data-swimlane-mode": currentLane, "data-zoom-level": currentZoom }, "className": "lion-fv-canvas" }, svgEl("svg", { "aria-label": (page.title ?? "Architecture diff graph"), "role": "img", "viewBox": `0 0 ${laidWidth} ${laidHeight}` }, markerDefs, regionVNodes, edgeVNodes, nodeVNodes)), buildInspectorPanelVNode(selectedNode, activeNodes, activeEdges, currentZoom, currentLane)));
-  patchDom(root, vtree);
+  return patchDom(root, vtree);
 };
   recomputeLayout();
   rerender();

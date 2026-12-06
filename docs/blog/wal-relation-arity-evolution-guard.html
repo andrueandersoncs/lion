@@ -164,12 +164,21 @@ bun run extract --check &amp;&amp; bun run policy</code></pre></div></div>
 <h2 id="2-declarative-datalog-policy-gate-policy-invariants-wal-relation-arity-evolution-json">2. Declarative Datalog Policy Gate (policy/invariants/wal-relation-arity-evolution.json)</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Runtime resilience alone is not enough — mutating an existing policy relation's arity in place should be caught before merge. <code>policy/invariants/wal-relation-arity-evolution.json</code> and its auto-discovered spec collector <code>specs/metrics/policy-wal-relation-arity-evolution.lion.json</code> enforce three fail-closed Datalog rules:</p><p>- <strong><code>wal-relation-arity-mutation</code></strong>: Compares <code>live_policy_relation_arity(name, live, file)</code> against all 191 <code>locked_policy_relation_arity(name, locked)</code> facts and rejects any in-place arity mutation with <code>proof/valid? = true</code> provenance (while allowing brand-new additive relations with zero friction).</p><p>- <strong><code>wal-relation-arity-conflict</code></strong>: Flags any cross-file relation declaration conflict where two policy invariant files declare the same relation name with different column counts.</p><p>- <strong><code>wal-relation-arity-guard</code></strong>: Flags internal rule/fact/invariant arity mismatches inside <code>policy/invariants/*.json</code> and verifies that <code>packages/metrics/src/mcp-repo.ts</code> retains <code>stripDeclaredAndIncompatibleForms</code>, <code>filterCompatibleFactAtoms</code>, and <code>detectSchemaArityMismatches</code>.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Declarative Lion Datalog rule blocking in-place policy relation arity mutations</div><div class="code-block"><pre><code data-highlight="lion">[
-  &quot;rule&quot;,
-  [&quot;policy_violation&quot;, &quot;wal-relation-arity-mutation&quot;, &quot;?name&quot;, &quot;?detail&quot;],
-  [&quot;locked_policy_relation_arity&quot;, &quot;?name&quot;, &quot;?locked&quot;],
-  [&quot;live_policy_relation_arity&quot;, &quot;?name&quot;, &quot;?live&quot;, &quot;?file&quot;],
-  [&quot;!=&quot;, &quot;?live&quot;, &quot;?locked&quot;],
-  [&quot;=&quot;, &quot;?detail&quot;, [&quot;string/concat&quot;, &quot;?file&quot;, &quot; declared arity &quot;, [&quot;number/toString&quot;, &quot;?live&quot;], &quot; != locked WAL arity &quot;, [&quot;number/toString&quot;, &quot;?locked&quot;]]]
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;locked_policy_relation_arity&quot;, [&quot;name&quot;, &quot;arity&quot;]],
+  [&quot;relation&quot;, &quot;live_policy_relation_arity&quot;, [&quot;name&quot;, &quot;arity&quot;, &quot;file&quot;]],
+  [&quot;relation&quot;, &quot;policy_violation&quot;, [&quot;kind&quot;, &quot;subject&quot;, &quot;detail&quot;]],
+  [
+    &quot;rule&quot;,
+    [&quot;policy_violation&quot;, &quot;wal-relation-arity-mutation&quot;, &quot;?name&quot;, &quot;?detail&quot;],
+    [&quot;locked_policy_relation_arity&quot;, &quot;?name&quot;, &quot;?locked&quot;],
+    [&quot;live_policy_relation_arity&quot;, &quot;?name&quot;, &quot;?live&quot;, &quot;?file&quot;],
+    [&quot;!=&quot;, &quot;?live&quot;, &quot;?locked&quot;],
+    [&quot;=&quot;, &quot;?detail&quot;, [&quot;string/concat&quot;, &quot;?file&quot;, &quot; declared arity &quot;, [&quot;number/toString&quot;, &quot;?live&quot;], &quot; != locked WAL arity &quot;, [&quot;number/toString&quot;, &quot;?locked&quot;]]]
+  ],
+  [&quot;fact&quot;, [&quot;locked_policy_relation_arity&quot;, &quot;active_decision&quot;, 3]],
+  [&quot;fact&quot;, [&quot;live_policy_relation_arity&quot;, &quot;active_decision&quot;, 4, &quot;policy/invariants/example.json&quot;]],
+  [&quot;query&quot;, [&quot;policy_violation&quot;, &quot;wal-relation-arity-mutation&quot;, &quot;?name&quot;, &quot;?detail&quot;]]
 ]</code></pre></div></div>
 <h2 id="3-tla-behavioral-model-tradeoffs">3. TLA+ Behavioral Model &amp; Tradeoffs</h2>
 <div data-ui-key="" data-ui-kind="prose"><p><code>packages/metrics/src/wal-schema-evolution-tla.lion.json</code> verifies the full state-machine protocol directly in Lion: inductive safety (<code>wal_schema_evolution_safety_invariant</code>, proving <code>crashed = 0</code> and <code>live_work_facts &gt;= 1</code> across every transition), negative bounded model checking (<code>unguarded_arity_mutation_injected_bug_bmc</code>, reproducing the legacy <code>LogicError</code> crash at depth 2 with a 3-state counterexample trace), stuttering refinement (<code>wal_evolution_refines</code>), and weak-fairness liveness (<code>wal_evolution_liveness_wf = true</code>, <code>wal_evolution_liveness_no_wf = false</code>).</p></div>
