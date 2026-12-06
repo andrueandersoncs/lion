@@ -1,0 +1,124 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "eventcatalog-stage1-outer-package-adoptions",
+      "2026-12-05",
+      "Shipping All 4 EventCatalog v5 Stage-1 Adoptions in Lion with Zero Core LOC",
+      "Following our 100/100 autonomous EventCatalog v5 study, Lion now ships declarative AsyncAPI/OpenAPI/Avro contract ingestion, directional BACKWARD/FORWARD/FULL ArchitectureDiff blast-radius analysis powered by schema/includes?, domain-scoped MCP db/filter endpoints with offline ui:// interactive views, and 3-level progressive zoom with owner swimlanes—strictly in @lionlang/cli and @lionlang/ui (0 @lionlang/core LOC, 15 kernel theorems, 10/10 formal & TLA+ proofs).",
+      [
+        "quote",
+        ["architecture", "contracts", "mcp", "ui", "formal-verification", "tla-plus", "eventcatalog"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Our autonomous proof-building study of [EventCatalog v5](/blog/autonomous-proof-research-and-eventcatalog.html) identified four high-leverage architecture-governance capabilities worth adopting—and proved empirically that all four belong cleanly in Lion's outer packages (`@lionlang/cli` and `@lionlang/ui`) with **`0` lines added to `@lionlang/core`**.",
+              "Every adoption is now implemented from declarative Lion specs (`specs/cli/*.lion.json`, `specs/ui/*.lion.json`), backed by formally verified pure kernels (`proof/prove`), a standalone formal + TLA+ behavioral verification suite (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/invariant`, negative injected-bug `proof/bmc`, `proof/liveness` with `wf`, and `proof/refines`), and property-based tests."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Strictly in @lionlang/cli and @lionlang/ui",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Verified Kernel Theorems",
+                "note": "Across 4 new verified-kernel Lion specs",
+                "value": "15/15 ok"
+              },
+              {
+                "label": "Formal & TLA+ Suite",
+                "note": "5 formal proofs + 5 TLA+ checks (2 neg BMC)",
+                "value": "10/10 ok"
+              },
+              {
+                "label": "Capability Probes",
+                "note": "All Stage-1 EventCatalog probes verified live",
+                "value": "100% live"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Declarative Contract-Spec Discovery & Ingestor (@lionlang/cli)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`ingestContractSpec` and `ingestContractSpecFromFile` (`specs/cli/contract-ingest-kernel.lion.json` + `specs/cli/contract-ingest.lion.json`) parse **AsyncAPI 3.0**, **OpenAPI 3.1**, **Apache Avro 1.12**, and **JSON Schema** contracts into executable Lion Datalog relations (`contract_service`, `contract_message`, `contract_edge`, `contract_source`, `ingest_finding`) and native Lion `schema` definitions with SHA-256 content provenance.",
+              "- **SSRF-safe `$ref` guard (`isSafeLocalRefPath`)**: Kernel-verified to block remote `http://`, `https://`, `file://`, absolute paths, and `..` traversal while surfacing unresolved references and `x-*` vendor extensions as queryable `ingest_finding` facts without aborting ingestion.",
+              "- **Explicit inferred topology (`presence = \"inferred\"`)**: Broker links derived from AsyncAPI channel names are tagged `inferred`, strictly distinct from statically observed edges."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Directional Semantic ArchitectureDiff & Blast Radius (@lionlang/cli)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`diffArchitectureCatalogs`, `checkContractSchemaCompat`, and `renderArchitectureBlastRadiusMarkdown` (`specs/cli/arch-diff-kernel.lion.json` + `specs/cli/arch-diff.lion.json`) classify `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` against baseline catalog snapshots and map impacted downstream consumers and owning teams into PR Markdown.",
+              "- **True directional asymmetry via `@lionlang/core` `schema/includes?`**: Unlike EventCatalog's duplicated rule tables, Lion delegates directly to `schema/includes?` (`BACKWARD`: `Old <= New`, `FORWARD`: `New <= Old`, `FULL`: both, `NONE`: skip) after reader-default relaxation for JSON Schema and Avro `default` fields.",
+              "- **Never silently compatible on unknown schemas**: Unparseable schemas return `{ breaking: null, schemaUnknown: true, verdict: \"unknown\" }` and increment `unknownSchemaCount`."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"schema\", \"OldOrder\", { \"id\": \"value/string?\" }],\n  [\"schema\", \"NewOrder\", { \"id\": \"value/string?\", \"note\": [\"schema/optional\", \"value/string?\"] }],\n  {\n    \"backwardCompatible\": [\"schema/includes?\", \"OldOrder\", \"NewOrder\"],\n    \"forwardCompatible\": [\"schema/includes?\", \"NewOrder\", \"OldOrder\"]\n  }\n]",
+            "kind": "code",
+            "label": "Directional schema compatibility powered directly by @lionlang/core schema/includes? (BACKWARD=true, FORWARD=false)",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Domain-Scoped MCP db/filter Isolation & Offline ui:// App Views (@lionlang/cli)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`LionRuntimeSession` and `handleMcpRequest` now support domain-scoped subgraphs via optional `scopeDomain` (pinned on session creation or passed per `lion_eval` call) and MCP `resources/list` + `resources/read` (`specs/cli/mcp-scope-kernel.lion.json` + `specs/cli/mcp-ui-resources.lion.json`).",
+              "- **Zero-leak `db/filter` isolation**: Every scoped read wraps the query in native Lion `db/filter`, hiding unrelated domain facts and cross-domain edges while preserving boundary edges touching the active domain as explicit read-only boundary stubs. Attempting to escape a pinned `scopeDomain` fails with `PermissionError`.",
+              "- **Offline `ui://lion/arch/<scope>` viewers (`text/html+mcp`)**: Served via `@lionlang/ui`'s `buildStaticGraphArtifactHtml` so `tools/call` responses remain strictly compact JSON without HTML token bloat."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. 3-Level Progressive Zoom & Owner Swimlanes (@lionlang/ui)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`projectArchGraphForZoom` and `computeOwnerSwimlaneLayout` (`specs/ui/arch-zoom-kernel.lion.json` + `specs/ui/graph-layout-ops.lion.json`) project architecture graphs cleanly across `\"overview\"` (domains), `\"services\"` (services with contracted message links), and `\"full\"` (all entities) while preserving `unionGraphForDiff` stability and propagating `BREAKING ·` badges onto rolled-up edges. Opt-in swimlane layouts group nodes by `\"owner\"`, `\"domain\"`, or `\"system\"` into SMT-verified non-overlapping vertical columns."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**JSON-only local contract files**: `ingestContractSpec` operates on parsed JSON objects and local JSON files (`readFileSync` + `JSON.parse`) to avoid adding YAML parser or network-fetching dependencies; YAML specs should be converted to JSON prior to ingestion.",
+              "**Static `$ref` resolution boundary**: Local file `$ref` pointers are surfaced as queryable `unresolved_local_ref` findings rather than eagerly traversing arbitrary repository files, and all remote URL `$ref` targets are strictly blocked (`external_ref_blocked`).",
+              "**Dynamic Datalog relation scoping**: `wrapProgramWithDomainScope` scopes relations declaring `domain`, `service`, or `from`/`to` columns; global metadata relations without domain/service columns remain readable across scopes."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

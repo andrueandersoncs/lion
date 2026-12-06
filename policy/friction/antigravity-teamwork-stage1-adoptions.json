@@ -47,5 +47,29 @@
       "history/notes/antigravity-teamwork-stage1-adoptions.json",
       "probe:teamwork-declarative-workflows-and-subagent-worktrees"
     ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "wal-hardcoded-schema-probe-and-replay-window-livelock",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/antigravity-teamwork-stage1-adoptions.json",
+      "probe:teamwork-brief-scoping-milestone-handoffs-and-ops-ui"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "ops-snapshot-research-report-schema-drift",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/antigravity-teamwork-stage1-adoptions.json",
+      "probe:teamwork-brief-scoping-milestone-handoffs-and-ops-ui"
+    ]
   ]
 ]

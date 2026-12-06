@@ -123,6 +123,11 @@ import {
 } from "./mcp-protocol.ts";
 import rawToolDefinitions from "./mcp-tools.json" with { type: "json" };
 import {
+  listMcpUiResources,
+  readMcpUiResource,
+  wrapProgramWithDomainScope,
+} from "./mcp-ui-resources.ts";
+import {
   exportOssieBundle,
   importOssieBundle,
   type OssieBundle,
@@ -345,6 +350,37 @@ const prollyFetchError =
       message: `${label} failed: ${err instanceof Error ? err.message : String(err)}.`,
     });
 
+const resolveEffectiveScopeDomain = (
+  pinnedScope: string | undefined,
+  requestedScope: string | undefined
+): Effect.Effect<string | undefined, PermissionError> => {
+  const isPinned =
+    pinnedScope !== undefined && pinnedScope !== "" && pinnedScope !== "all";
+  const hasReq = requestedScope !== undefined && requestedScope !== "";
+  if (isPinned && hasReq && requestedScope !== pinnedScope) {
+    return Effect.fail(
+      new PermissionError({
+        action: "eval",
+        message: `Scope denied: requested scopeDomain "${requestedScope}" outside pinned session scope "${pinnedScope}".`,
+        target: requestedScope,
+      })
+    );
+  }
+  const effective = requestedScope ?? pinnedScope;
+  return Effect.succeed(
+    effective !== undefined && effective !== "" && effective !== "all"
+      ? effective
+      : undefined
+  );
+};
+
+const stripUndefinedProps = <T extends Record<string, unknown>>(
+  obj: T
+): { [K in keyof T]?: Exclude<T[K], undefined> } =>
+  Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as { [K in keyof T]?: Exclude<T[K], undefined> };
+
 export class LionRuntimeSession {
   readonly authToken: string | undefined;
   readonly branches = new Map<string, Branch>();
@@ -359,6 +395,7 @@ export class LionRuntimeSession {
   readonly permissions: DatabasePermissions | undefined;
   readonly quorumNode: QuorumNode | undefined;
   readonly replica: ReadReplica | undefined;
+  readonly scopeDomain: string | undefined;
   readonly spillThreshold: number;
   private lastCompactRevision: number;
   private readonly pendingGroup: QueuedCommit[] = [];
@@ -377,6 +414,7 @@ export class LionRuntimeSession {
     readonly quorum?: QuorumPeerConfig;
     readonly quorumNode?: QuorumNode;
     readonly replica?: ReadReplica;
+    readonly scopeDomain?: string;
     readonly spillThreshold?: number;
   }) {
     this.authToken = params.authToken;
@@ -385,6 +423,7 @@ export class LionRuntimeSession {
     this.groupCommitMs = Math.max(0, params.groupCommitMs ?? 0);
     this.journal = params.journal;
     this.replica = params.replica;
+    this.scopeDomain = params.scopeDomain;
     this.mode = params.replica === undefined ? "writer" : "replica";
     this.limits = params.limits;
     this.permissions = params.permissions;
@@ -441,6 +480,9 @@ export class LionRuntimeSession {
               : { objectStoreJournal: options.objectStoreJournal }),
             permissions: { readOnly: true },
             replica,
+            ...(options.scopeDomain === undefined
+              ? {}
+              : { scopeDomain: options.scopeDomain }),
           })
       );
     }
@@ -448,32 +490,21 @@ export class LionRuntimeSession {
       const journal = yield* openJournal(store, environment);
       const quorumNode = yield* openSessionQuorumNode(journal, options);
       return new LionRuntimeSession({
-        ...(options.authToken === undefined
-          ? {}
-          : { authToken: options.authToken }),
-        ...(options.compactEvery === undefined
-          ? {}
-          : { compactEvery: options.compactEvery }),
+        ...stripUndefinedProps({
+          authToken: options.authToken,
+          compactEvery: options.compactEvery,
+          groupCommitMs: options.groupCommitMs,
+          limits: options.limits,
+          objectStoreJournal: options.objectStoreJournal,
+          operatorToken: options.operatorToken,
+          permissions: options.permissions,
+          quorum: options.quorum,
+          quorumNode,
+          scopeDomain: options.scopeDomain,
+          spillThreshold: options.spillThreshold,
+        }),
         environment,
-        ...(options.groupCommitMs === undefined
-          ? {}
-          : { groupCommitMs: options.groupCommitMs }),
         journal,
-        ...(options.limits === undefined ? {} : { limits: options.limits }),
-        ...(options.objectStoreJournal === undefined
-          ? {}
-          : { objectStoreJournal: options.objectStoreJournal }),
-        ...(options.operatorToken === undefined
-          ? {}
-          : { operatorToken: options.operatorToken }),
-        ...(options.permissions === undefined
-          ? {}
-          : { permissions: options.permissions }),
-        ...(options.quorum === undefined ? {} : { quorum: options.quorum }),
-        ...(quorumNode === undefined ? {} : { quorumNode }),
-        ...(options.spillThreshold === undefined
-          ? {}
-          : { spillThreshold: options.spillThreshold }),
       });
     });
   }
@@ -596,6 +627,7 @@ export class LionRuntimeSession {
       readonly consistency?: ReadConsistency;
       readonly maxStalenessMs?: number;
       readonly minRevision?: number;
+      readonly scopeDomain?: string;
     }
   ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
@@ -604,7 +636,20 @@ export class LionRuntimeSession {
       if (target === undefined) {
         return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
       }
-      const decoded = yield* decodeWire(program);
+      const effectiveScope = yield* resolveEffectiveScopeDomain(
+        self.scopeDomain,
+        options?.scopeDomain
+      );
+      const decodedRaw = yield* decodeWire(program);
+      // Enforce domain subgraph isolation through native @lionlang/core `db/filter`
+      const decoded =
+        effectiveScope === undefined
+          ? decodedRaw
+          : wrapProgramWithDomainScope(
+              target.database,
+              decodedRaw,
+              effectiveScope
+            );
       const hasConsistency = hasConsistencyOptions(options);
       if (
         self.replica !== undefined &&
@@ -1940,6 +1985,7 @@ const dispatchEvalTool = (
     args.consistency === "strong" || args.consistency === "eventual"
       ? args.consistency
       : undefined;
+  const scopeDomain = optionalString(args.scopeDomain);
   return session.evalReadOnly(args.program, optionalString(args.branch), {
     ...(typeof args.allowFallback === "boolean"
       ? { allowFallback: args.allowFallback }
@@ -1951,6 +1997,7 @@ const dispatchEvalTool = (
     ...(typeof args.minRevision === "number"
       ? { minRevision: args.minRevision }
       : {}),
+    ...(scopeDomain === undefined ? {} : { scopeDomain }),
   });
 };
 
@@ -2171,13 +2218,40 @@ export const handleMcpRequest = (
         id,
         jsonrpc: "2.0",
         result: {
-          capabilities: { tools: {} },
+          capabilities: { resources: {}, tools: {} },
           protocolVersion: PROTOCOL_VERSION,
           serverInfo: { name: "lion-mcp", version: cliPackageJson.version },
         },
       });
     case "ping":
       return Effect.succeed({ id, jsonrpc: "2.0", result: {} });
+    case "resources/list":
+      return Effect.succeed({
+        id,
+        jsonrpc: "2.0",
+        result: {
+          resources: listMcpUiResources(session.database, session.scopeDomain),
+        },
+      });
+    case "resources/read": {
+      const uri = optionalString(request.params?.uri) ?? "";
+      const readRes = readMcpUiResource(
+        session.database,
+        uri,
+        session.scopeDomain
+      );
+      if ("error" in readRes) {
+        return Effect.succeed({
+          error: {
+            code: -32_602,
+            message: `${readRes.error} (expected ui:// resource)`,
+          },
+          id,
+          jsonrpc: "2.0",
+        });
+      }
+      return Effect.succeed({ id, jsonrpc: "2.0", result: readRes });
+    }
     case "tools/list":
       return Effect.succeed({
         id,

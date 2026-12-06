@@ -5,6 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { type ArchZoomLevel, archZoomRank, computeSwimlaneOriginX, isZoomDetailIncluded, normalizeArchZoomLevel, SWIMLANE_GAP, SWIMLANE_PADDING } from "./arch-zoom-kernel.ts";
 import { computeNestedGroupHeaderPad, EXTERNAL_BUNDLE_THRESHOLD, shouldBundleExternalCount } from "./graph-layout-kernel.ts";
 
 export interface DiffGraphNode {
@@ -49,6 +50,50 @@ export interface LayoutNodeBox {
   readonly w: number;
   readonly x: number;
   readonly y: number;
+}
+
+export interface ArchZoomProjectionOptions {
+  readonly domainOf?: Readonly<Record<string, string>> | undefined;
+  readonly ownerOf?: Readonly<Record<string, string>> | undefined;
+}
+
+export interface ArchZoomProjectionResult {
+  readonly collapsedCount: number;
+  readonly edges: readonly DiffGraphEdge[];
+  readonly level: ArchZoomLevel;
+  readonly nodes: readonly DiffGraphNode[];
+  readonly rolledUpEdges: number;
+}
+
+export interface SwimlaneRegionBox {
+  readonly h: number;
+  readonly id: string;
+  readonly label: string;
+  readonly laneIndex: number;
+  readonly memberIds: readonly string[];
+  readonly mode: "domain" | "owner" | "system";
+  readonly w: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface SwimlaneLayoutOptions {
+  readonly gap?: number | undefined;
+  readonly laneWidth?: number | undefined;
+  readonly mode?: "domain" | "owner" | "system" | undefined;
+  readonly nodeHeight?: number | undefined;
+  readonly nodeWidth?: number | undefined;
+  readonly ownerOf?: Readonly<Record<string, string>> | undefined;
+  readonly padding?: number | undefined;
+  readonly rowGap?: number | undefined;
+}
+
+export interface SwimlaneLayoutResult {
+  readonly height: number;
+  readonly mode: "domain" | "owner" | "system";
+  readonly positions: ReadonlyMap<string, LayoutNodeBox>;
+  readonly swimlanes: readonly SwimlaneRegionBox[];
+  readonly width: number;
 }
 
 /** Merges Before and After node/edge lists into a single union graph annotated with ch ('same'|'add'|'del'|'mod') so scrubbing Before->After has strictly zero layout movement. */
@@ -485,4 +530,273 @@ export const fitLayoutToViewport = (positions: ReadonlyMap<string, LayoutNodeBox
   }
   const shiftedRegions = groupRegions.map(((r) => ({ "depth": r.depth, "h": r.h, "id": r.id, "label": r.label, "parent": r.parent, "w": r.w, "x": (r.x + dx), "y": (r.y + dy) })));
   return { "groupRegions": shiftedRegions, height, "positions": shiftedPos, width };
+};
+
+/** Deterministically projects an architecture graph to one of three progressive detail levels ("overview", "services", "full") while preserving unionGraphForDiff stability and rolling up counts and breaking flags onto collapsed domain/service edges. */
+export const projectArchGraphForZoom = (nodes: readonly DiffGraphNode[], edges: readonly DiffGraphEdge[], levelRaw: string = "full", options: ArchZoomProjectionOptions = {}): ArchZoomProjectionResult => {
+  const level = normalizeArchZoomLevel(levelRaw);
+  if (level === "full") {
+    return { "collapsedCount": 0, edges, "level": "full", nodes, "rolledUpEdges": 0 };
+  }
+  if (level === "services") {
+    {
+      const isDetailNode = (n: DiffGraphNode) => {
+  const k = n.kind ?? "";
+  return !(isZoomDetailIncluded(((k === "message") || (k === "schema") || (k === "channel") || (k === "event") || (k === "topic") ? 2 : 1), "services"));
+};
+      const keptNodes = [] as DiffGraphNode[];
+      const hiddenIds = new Set<string>();
+      const nodeById = new Map<string, DiffGraphNode>();
+      for (const n of nodes) {
+        {
+          (nodeById).set(n.id, n);
+          if (isDetailNode(n)) {
+            (hiddenIds).add(n.id);
+          } else {
+            (keptNodes).push(n);
+          }
+        }
+      }
+      const inMap = new Map<string, DiffGraphEdge[]>();
+      const outMap = new Map<string, DiffGraphEdge[]>();
+      const directEdges = [] as DiffGraphEdge[];
+      for (const e of edges) {
+        {
+          const fh = hiddenIds.has(e.from);
+          const th = hiddenIds.has(e.to);
+          if (!(fh) && !(th)) {
+            (directEdges).push(e);
+          } else {
+            {
+              if (!(fh) && th) {
+                {
+                  const arr = (inMap).get(e.to) ?? [];
+                  (arr).push(e);
+                  (inMap).set(e.to, arr);
+                }
+              }
+              if (fh && !(th)) {
+                {
+                  const arr = (outMap).get(e.from) ?? [];
+                  (arr).push(e);
+                  (outMap).set(e.from, arr);
+                }
+              }
+            }
+          }
+        }
+      }
+      const agg = new Map<string, { broken: boolean; ch: string; count: number; from: string; labels: string[]; to: string; tone: string }>();
+      let rolledUp: number = 0;
+      for (const e of directEdges) {
+        {
+          const k = `${e.from}->${e.to}`;
+          const prev = (agg).get(k);
+          if (prev === undefined) {
+            (agg).set(k, { "broken": (e.broken === true), "ch": (e.ch ?? "same"), "count": 1, "from": e.from, "labels": [e.label], "to": e.to, "tone": e.tone });
+          } else {
+            {
+              prev.count = prev.count + 1;
+              if (e.broken === true) {
+                prev.broken = true;
+              }
+              (prev.labels).push(e.label);
+            }
+          }
+        }
+      }
+      for (const hid of Array.from(hiddenIds)) {
+        {
+          const ins = (inMap).get(hid) ?? [];
+          const outs = (outMap).get(hid) ?? [];
+          const hNode = (nodeById).get(hid);
+          const hLabel = hNode !== undefined ? hNode.label : hid;
+          for (const ie of ins) {
+            for (const oe of outs) {
+              {
+                rolledUp += 1;
+                const k = `${ie.from}->${oe.to}`;
+                const isBrk = (ie.broken === true) || (oe.broken === true);
+                const chTag = (ie.ch === "del") || (oe.ch === "del") ? "del" : ((ie.ch === "add") || (oe.ch === "add") ? "add" : "same");
+                const prev = (agg).get(k);
+                if (prev === undefined) {
+                  (agg).set(k, { "broken": isBrk, "ch": chTag, "count": 1, "from": ie.from, "labels": [hLabel], "to": oe.to, "tone": (isBrk ? "error" : "accent") });
+                } else {
+                  {
+                    prev.count = prev.count + 1;
+                    if (isBrk) {
+                      {
+                        prev.broken = true;
+                        prev.tone = "error";
+                      }
+                    }
+                    (prev.labels).push(hLabel);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      const outEdges = [] as DiffGraphEdge[];
+      for (const k of (Array.from(agg.keys())).sort()) {
+        {
+          const rec = (agg).get(k);
+          if (rec === undefined) {
+            continue;
+          }
+          const baseLbl = rec.count === 1 ? (rec.labels[0] ?? "link") : `${rec.count} contracts`;
+          const lbl = rec.broken ? `BREAKING · ${baseLbl}` : baseLbl;
+          (outEdges).push({ "broken": rec.broken, "ch": rec.ch, "from": rec.from, "label": lbl, "to": rec.to, "tone": (rec.broken ? "error" : rec.tone) });
+        }
+      }
+      return { "collapsedCount": hiddenIds.size, "edges": outEdges, "level": "services", "nodes": keptNodes, "rolledUpEdges": rolledUp };
+    }
+  }
+  const domainOfMap = options.domainOf ?? {  };
+  const domMembers = new Map<string, DiffGraphNode[]>();
+  const nodeToDomain = new Map<string, string>();
+  for (const n of nodes) {
+    {
+      const rawDom = domainOfMap[n.id] ?? n.group;
+      const dom = ((typeof rawDom) === "string") && (rawDom.length > 0) ? rawDom : "default";
+      (nodeToDomain).set(n.id, dom);
+      const bucket = (domMembers).get(dom) ?? [];
+      (bucket).push(n);
+      (domMembers).set(dom, bucket);
+    }
+  }
+  const overviewNodes = [] as DiffGraphNode[];
+  for (const dom of (Array.from(domMembers.keys())).sort()) {
+    {
+      const members = (domMembers).get(dom) ?? [];
+      let hasAdd = false;
+      let hasDel = false;
+      let hasMod = false;
+      let hasSame = false;
+      for (const m of members) {
+        {
+          if (m.ch === "add") {
+            hasAdd = true;
+          }
+          if (m.ch === "del") {
+            hasDel = true;
+          }
+          if (m.ch === "mod") {
+            hasMod = true;
+          }
+          if ((m.ch === "same") || (m.ch === undefined)) {
+            hasSame = true;
+          }
+        }
+      }
+      const aggCh = hasAdd && !(hasDel) && !(hasMod) && !(hasSame) ? "add" : (hasDel && !(hasAdd) && !(hasMod) && !(hasSame) ? "del" : (hasMod || hasAdd || hasDel ? "mod" : "same"));
+      const memberIds = (members.map(((m) => m.id))).sort();
+      (overviewNodes).push({ "bundledIds": memberIds, "ch": aggCh, "group": dom, "id": `domain:${dom}`, "kind": "domain", "label": dom, "metric": `${(members).length} entities`, "subtitle": "overview domain", "tone": (aggCh === "del" ? "error" : (aggCh === "add" ? "ok" : (aggCh === "mod" ? "accent" : "muted"))) });
+    }
+  }
+  const domEdges = new Map<string, { broken: boolean; count: number; from: string; to: string }>();
+  let rolled: number = 0;
+  for (const e of edges) {
+    {
+      const fd = (nodeToDomain).get(e.from) ?? "default";
+      const td = (nodeToDomain).get(e.to) ?? "default";
+      const isBrk = e.broken === true;
+      if ((fd === td) && !(isBrk)) {
+        continue;
+      }
+      rolled += 1;
+      const fid = `domain:${fd}`;
+      const tid = `domain:${td}`;
+      const ek = `${fid}->${tid}`;
+      const prev = (domEdges).get(ek);
+      if (prev === undefined) {
+        (domEdges).set(ek, { "broken": isBrk, "count": 1, "from": fid, "to": tid });
+      } else {
+        {
+          prev.count = prev.count + 1;
+          if (isBrk) {
+            prev.broken = true;
+          }
+        }
+      }
+    }
+  }
+  const overviewEdges = [] as DiffGraphEdge[];
+  for (const ek of (Array.from(domEdges.keys())).sort()) {
+    {
+      const r = (domEdges).get(ek);
+      if (r === undefined) {
+        continue;
+      }
+      const lbl = r.broken ? `BREAKING · ${r.count} links` : `${r.count} links`;
+      (overviewEdges).push({ "broken": r.broken, "ch": "same", "from": r.from, "label": lbl, "to": r.to, "tone": (r.broken ? "error" : "accent") });
+    }
+  }
+  return { "collapsedCount": Math.max(0, ((nodes).length - (overviewNodes).length)), "edges": overviewEdges, "level": "overview", "nodes": overviewNodes, "rolledUpEdges": rolled };
+};
+
+/** Opt-in declarative swimlane layout grouping architecture nodes by owning team, domain, or system into strictly non-overlapping vertical columns. */
+export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edges: readonly DiffGraphEdge[], options: SwimlaneLayoutOptions = {}): SwimlaneLayoutResult => {
+  const mode = options.mode ?? "owner";
+  const nodeW = options.nodeWidth ?? 180;
+  const nodeH = options.nodeHeight ?? 64;
+  const pad = options.padding ?? SWIMLANE_PADDING;
+  const gap = options.gap ?? SWIMLANE_GAP;
+  const rowGap = options.rowGap ?? 28;
+  const laneW = options.laneWidth ?? (nodeW + (pad * 2));
+  const ownerOf = options.ownerOf ?? {  };
+  const inDeg = new Map<string, number>();
+  for (const e of edges) {
+    (inDeg).set(e.to, (((inDeg).get(e.to) ?? 0) + 1));
+  }
+  const lanesMap = new Map<string, DiffGraphNode[]>();
+  for (const n of nodes) {
+    {
+      const ownerVal = ownerOf[n.id];
+      const rawLane = mode === "owner" ? (ownerVal ?? n.subtitle) : (mode === "system" ? ((n.groups !== undefined) && ((n.groups).length > 0) ? n.groups[0] : n.group) : n.group);
+      const laneKey = ((typeof rawLane) === "string") && (rawLane.length > 0) ? rawLane : "unassigned";
+      const arr = (lanesMap).get(laneKey) ?? [];
+      (arr).push(n);
+      (lanesMap).set(laneKey, arr);
+    }
+  }
+  const sortedLanes = (Array.from(lanesMap.keys())).sort();
+  const positions = new Map<string, LayoutNodeBox>();
+  const swimlanes = [] as SwimlaneRegionBox[];
+  let maxHeight: number = 180;
+  let laneIdx: number = 0;
+  for (const laneName of sortedLanes) {
+    {
+      const members = ((((lanesMap).get(laneName) ?? [])).slice()).sort(((a, b) => {
+  const da = (inDeg).get(a.id) ?? 0;
+  const db = (inDeg).get(b.id) ?? 0;
+  if (da !== db) {
+    return da - db;
+  }
+  return a.id.localeCompare(b.id);
+}));
+      const laneX = pad + computeSwimlaneOriginX(laneIdx, laneW, gap);
+      const headerH = 40;
+      const memberIds = [] as string[];
+      let rowIdx: number = 0;
+      for (const m of members) {
+        {
+          (memberIds).push(m.id);
+          const cx = laneX + (laneW / 2);
+          const cy = ((pad + headerH) + (nodeH / 2)) + (rowIdx * (nodeH + rowGap));
+          (positions).set(m.id, { "h": nodeH, "id": m.id, "rank": rowIdx, "w": nodeW, "x": cx, "y": cy });
+          rowIdx += 1;
+        }
+      }
+      const laneH = Math.max(120, ((headerH + ((members).length * (nodeH + rowGap))) + pad));
+      if ((laneH + (pad * 2)) > maxHeight) {
+        maxHeight = laneH + (pad * 2);
+      }
+      (swimlanes).push({ "h": laneH, "id": `swimlane:${mode}:${laneName}`, "label": laneName, "laneIndex": laneIdx, memberIds, mode, "w": laneW, "x": laneX, "y": pad });
+      laneIdx += 1;
+    }
+  }
+  const totalW = (sortedLanes).length === 0 ? (laneW + (pad * 2)) : ((pad + computeSwimlaneOriginX((sortedLanes).length, laneW, gap)) + pad);
+  return { "height": maxHeight, mode, positions, swimlanes, "width": totalW };
 };

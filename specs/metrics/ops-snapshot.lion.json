@@ -1240,6 +1240,26 @@
               ],
               [
                 "define",
+                "metrics",
+                [
+                  "as",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "raw",
+                      [
+                        "quote",
+                        "metrics"
+                      ]
+                    ],
+                    {}
+                  ],
+                  "Record<string, unknown>"
+                ]
+              ],
+              [
+                "define",
                 "sc",
                 [
                   "as",
@@ -1253,9 +1273,160 @@
                         "scorecard"
                       ]
                     ],
-                    {}
+                    [
+                      "??",
+                      [
+                        "index",
+                        "raw",
+                        [
+                          "quote",
+                          "scorecard"
+                        ]
+                      ],
+                      {}
+                    ]
                   ],
                   "Record<string, unknown>"
+                ]
+              ],
+              [
+                "define",
+                "scGates",
+                [
+                  "if",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    [
+                      "index",
+                      "sc",
+                      [
+                        "quote",
+                        "gates"
+                      ]
+                    ]
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "sc",
+                      [
+                        "quote",
+                        "gates"
+                      ]
+                    ],
+                    "readonly Record<string, unknown>[]"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "gatePassedCount",
+                [
+                  ".",
+                  [
+                    ".call",
+                    "scGates",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "g",
+                          "Record<string, unknown>"
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          "index",
+                          "g",
+                          [
+                            "quote",
+                            "passed"
+                          ]
+                        ],
+                        true
+                      ]
+                    ]
+                  ],
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "gateFailingList",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    "scGates",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "g",
+                          "Record<string, unknown>"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            "index",
+                            "g",
+                            [
+                              "quote",
+                              "passed"
+                            ]
+                          ],
+                          true
+                        ]
+                      ]
+                    ]
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "g",
+                        "Record<string, unknown>"
+                      ]
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "g",
+                          [
+                            "quote",
+                            "id"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
@@ -1435,7 +1606,18 @@
                           "candidatesCount"
                         ]
                       ],
-                      0
+                      [
+                        "??",
+                        [
+                          "index",
+                          "metrics",
+                          [
+                            "quote",
+                            "candidateCount"
+                          ]
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "changedFiles": [
@@ -1509,7 +1691,18 @@
                           "closedObligationsCount"
                         ]
                       ],
-                      0
+                      [
+                        "??",
+                        [
+                          "index",
+                          "metrics",
+                          [
+                            "quote",
+                            "closedObligations"
+                          ]
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "commitSha": [
@@ -1551,8 +1744,19 @@
                         ]
                       ],
                       [
-                        "quote",
-                        ""
+                        "??",
+                        [
+                          "index",
+                          "raw",
+                          [
+                            "quote",
+                            "finishedAt"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
                       ]
                     ]
                   ],
@@ -1696,7 +1900,18 @@
                           "externalPublishersCount"
                         ]
                       ],
-                      0
+                      [
+                        "??",
+                        [
+                          "index",
+                          "metrics",
+                          [
+                            "quote",
+                            "distinctPublishers"
+                          ]
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "failingGates": [
@@ -1750,9 +1965,7 @@
                         ]
                       ]
                     ],
-                    [
-                      "array/make"
-                    ]
+                    "gateFailingList"
                   ],
                   "id": "runIdVal",
                   "leadId": [
@@ -1815,7 +2028,18 @@
                           "liveCapProbesCount"
                         ]
                       ],
-                      0
+                      [
+                        "??",
+                        [
+                          "index",
+                          "metrics",
+                          [
+                            "quote",
+                            "liveProbeCount"
+                          ]
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "ok": [
@@ -1846,7 +2070,20 @@
                           "passedCount"
                         ]
                       ],
-                      0
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "scGates",
+                            "length"
+                          ],
+                          0
+                        ],
+                        "gatePassedCount",
+                        0
+                      ]
                     ]
                   ],
                   "phase": [
@@ -1870,16 +2107,43 @@
                       ]
                     ],
                     [
-                      "as",
+                      "if",
                       [
-                        "index",
-                        "raw",
+                        ".call",
+                        [
+                          "as",
+                          [
+                            "index",
+                            "raw",
+                            [
+                              "quote",
+                              "phase"
+                            ]
+                          ],
+                          "string"
+                        ],
+                        "startsWith",
                         [
                           "quote",
-                          "phase"
+                          "staged"
                         ]
                       ],
-                      "string"
+                      [
+                        "quote",
+                        "staged"
+                      ],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "raw",
+                          [
+                            "quote",
+                            "phase"
+                          ]
+                        ],
+                        "string"
+                      ]
                     ],
                     [
                       "if",
@@ -2016,16 +2280,42 @@
                     ]
                   ],
                   "repairAttempted": [
-                    "=",
+                    "or",
                     [
-                      "index",
-                      "raw",
+                      "=",
                       [
-                        "quote",
-                        "repairAttempted"
-                      ]
+                        "index",
+                        "raw",
+                        [
+                          "quote",
+                          "repairAttempted"
+                        ]
+                      ],
+                      true
                     ],
-                    true
+                    [
+                      "number/greaterThan",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "raw",
+                            [
+                              "quote",
+                              "repairAttempts"
+                            ]
+                          ],
+                          0
+                        ]
+                      ],
+                      0
+                    ]
                   ],
                   "reportMarkdown": "repMd",
                   "slug": [
@@ -2107,7 +2397,24 @@
                           "totalCount"
                         ]
                       ],
-                      12
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "scGates",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          ".",
+                          "scGates",
+                          "length"
+                        ],
+                        12
+                      ]
                     ]
                   ],
                   "turns": [

@@ -5,6 +5,19 @@
   "description": "Clustered layered graph operations: union diff graph construction, identical external-node bundling, minimal dotted-suffix label shortening, barycenter crossing minimization, and hierarchical group bounding boxes.",
   "imports": [
     {
+      "from": "./arch-zoom-kernel.ts",
+      "fromSpec": "specs/ui/arch-zoom-kernel.lion.json",
+      "names": [
+        "SWIMLANE_GAP",
+        "SWIMLANE_PADDING",
+        "archZoomRank",
+        "computeSwimlaneOriginX",
+        "isZoomDetailIncluded",
+        "normalizeArchZoomLevel"
+      ],
+      "typeNames": ["ArchZoomLevel"]
+    },
+    {
       "from": "./graph-layout-kernel.ts",
       "fromSpec": "specs/ui/graph-layout-kernel.lion.json",
       "names": [
@@ -18,7 +31,12 @@
     "DiffGraphNode": "{\n  readonly bundledIds?: readonly string[] | undefined;\n  readonly ch?: string | undefined;\n  readonly fullLabel?: string | undefined;\n  readonly group: string;\n  readonly groups?: readonly string[] | undefined;\n  readonly id: string;\n  readonly kind?: string | undefined;\n  readonly label: string;\n  readonly metric: string;\n  readonly subtitle: string;\n  readonly tone: string;\n}",
     "DiffGraphEdge": "{\n  readonly broken?: boolean | undefined;\n  readonly ch?: string | undefined;\n  readonly from: string;\n  readonly label: string;\n  readonly to: string;\n  readonly tone: string;\n  readonly via?: string | undefined;\n}",
     "GroupRegionBox": "{\n  readonly depth: number;\n  readonly h: number;\n  readonly id: string;\n  readonly label: string;\n  readonly parent: string;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
-    "LayoutNodeBox": "{\n  readonly h: number;\n  readonly id: string;\n  readonly rank: number;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}"
+    "LayoutNodeBox": "{\n  readonly h: number;\n  readonly id: string;\n  readonly rank: number;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
+    "ArchZoomProjectionOptions": "{\n  readonly domainOf?: Readonly<Record<string, string>> | undefined;\n  readonly ownerOf?: Readonly<Record<string, string>> | undefined;\n}",
+    "ArchZoomProjectionResult": "{\n  readonly collapsedCount: number;\n  readonly edges: readonly DiffGraphEdge[];\n  readonly level: ArchZoomLevel;\n  readonly nodes: readonly DiffGraphNode[];\n  readonly rolledUpEdges: number;\n}",
+    "SwimlaneRegionBox": "{\n  readonly h: number;\n  readonly id: string;\n  readonly label: string;\n  readonly laneIndex: number;\n  readonly memberIds: readonly string[];\n  readonly mode: \"domain\" | \"owner\" | \"system\";\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
+    "SwimlaneLayoutOptions": "{\n  readonly gap?: number | undefined;\n  readonly laneWidth?: number | undefined;\n  readonly mode?: \"domain\" | \"owner\" | \"system\" | undefined;\n  readonly nodeHeight?: number | undefined;\n  readonly nodeWidth?: number | undefined;\n  readonly ownerOf?: Readonly<Record<string, string>> | undefined;\n  readonly padding?: number | undefined;\n  readonly rowGap?: number | undefined;\n}",
+    "SwimlaneLayoutResult": "{\n  readonly height: number;\n  readonly mode: \"domain\" | \"owner\" | \"system\";\n  readonly positions: ReadonlyMap<string, LayoutNodeBox>;\n  readonly swimlanes: readonly SwimlaneRegionBox[];\n  readonly width: number;\n}"
   },
   "functions": [
     {
@@ -593,6 +611,307 @@
           ]
         ],
         ["return", { "groupRegions": "shiftedRegions", "height": "height", "positions": "shiftedPos", "width": "width" }]
+      ]
+    },
+    {
+      "name": "projectArchGraphForZoom",
+      "export": true,
+      "doc": "Deterministically projects an architecture graph to one of three progressive detail levels (\"overview\", \"services\", \"full\") while preserving unionGraphForDiff stability and rolling up counts and breaking flags onto collapsed domain/service edges.",
+      "params": [
+        ["nodes", "readonly DiffGraphNode[]"],
+        ["edges", "readonly DiffGraphEdge[]"],
+        ["levelRaw", "string = \"full\""],
+        ["options", "ArchZoomProjectionOptions = {}"]
+      ],
+      "returns": "ArchZoomProjectionResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "level", ["normalizeArchZoomLevel", "levelRaw"]],
+        ["if", ["=", "level", ["quote", "full"]], ["return", { "collapsedCount": 0, "edges": "edges", "level": ["quote", "full"], "nodes": "nodes", "rolledUpEdges": 0 }]],
+        [
+          "if",
+          ["=", "level", ["quote", "services"]],
+          [
+            "block",
+            ["define", "isDetailNode", ["lambda", [["n", "DiffGraphNode"]], ["block", ["define", "k", ["??", [".", "n", "kind"], ["quote", ""]]], ["return", ["not", ["isZoomDetailIncluded", ["cond", [["or", ["=", "k", ["quote", "message"]], ["=", "k", ["quote", "schema"]], ["=", "k", ["quote", "channel"]], ["=", "k", ["quote", "event"]], ["=", "k", ["quote", "topic"]]], 2], ["else", 1]], ["quote", "services"]]]]]]],
+            ["define", "keptNodes", ["as", ["array/make"], "DiffGraphNode[]"]],
+            ["define", "hiddenIds", ["new", "Set<string>"]],
+            ["define", "nodeById", ["new", "Map<string, DiffGraphNode>"]],
+            [
+              "for-of",
+              "n",
+              "nodes",
+              [
+                "block",
+                ["map/set!", "nodeById", [".", "n", "id"], "n"],
+                ["if", ["isDetailNode", "n"], ["set/add!", "hiddenIds", [".", "n", "id"]], ["array/push!", "keptNodes", "n"]]
+              ]
+            ],
+            ["define", "inMap", ["new", "Map<string, DiffGraphEdge[]>"]],
+            ["define", "outMap", ["new", "Map<string, DiffGraphEdge[]>"]],
+            ["define", "directEdges", ["as", ["array/make"], "DiffGraphEdge[]"]],
+            [
+              "for-of",
+              "e",
+              "edges",
+              [
+                "block",
+                ["define", "fh", [".call", "hiddenIds", "has", [".", "e", "from"]]],
+                ["define", "th", [".call", "hiddenIds", "has", [".", "e", "to"]]],
+                [
+                  "if",
+                  ["and", ["not", "fh"], ["not", "th"]],
+                  ["array/push!", "directEdges", "e"],
+                  [
+                    "block",
+                    [
+                      "if",
+                      ["and", ["not", "fh"], "th"],
+                      ["block", ["define", "arr", ["??", ["map/get", "inMap", [".", "e", "to"]], ["array/make"]]], ["array/push!", "arr", "e"], ["map/set!", "inMap", [".", "e", "to"], "arr"]]
+                    ],
+                    [
+                      "if",
+                      ["and", "fh", ["not", "th"]],
+                      ["block", ["define", "arr", ["??", ["map/get", "outMap", [".", "e", "from"]], ["array/make"]]], ["array/push!", "arr", "e"], ["map/set!", "outMap", [".", "e", "from"], "arr"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "agg", ["new", "Map<string, { broken: boolean; ch: string; count: number; from: string; labels: string[]; to: string; tone: string }>"]],
+            ["let", "rolledUp", 0, "number"],
+            [
+              "for-of",
+              "e",
+              "directEdges",
+              [
+                "block",
+                ["define", "k", ["template", [".", "e", "from"], ["quote", "->"], [".", "e", "to"]]],
+                ["define", "prev", ["map/get", "agg", "k"]],
+                [
+                  "if",
+                  ["=", "prev", ["undefined"]],
+                  ["map/set!", "agg", "k", { "broken": ["=", [".", "e", "broken"], true], "ch": ["??", [".", "e", "ch"], ["quote", "same"]], "count": 1, "from": [".", "e", "from"], "labels": ["array/make", [".", "e", "label"]], "to": [".", "e", "to"], "tone": [".", "e", "tone"] }],
+                  ["block", ["set!", [".", "prev", "count"], ["number/add", [".", "prev", "count"], 1]], ["if", ["=", [".", "e", "broken"], true], ["set!", [".", "prev", "broken"], true]], ["array/push!", [".", "prev", "labels"], [".", "e", "label"]]]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "hid",
+              ["ts/call", ["global", "Array.from"], "hiddenIds"],
+              [
+                "block",
+                ["define", "ins", ["??", ["map/get", "inMap", "hid"], ["array/make"]]],
+                ["define", "outs", ["??", ["map/get", "outMap", "hid"], ["array/make"]]],
+                ["define", "hNode", ["map/get", "nodeById", "hid"]],
+                ["define", "hLabel", ["cond", [["!=", "hNode", ["undefined"]], [".", "hNode", "label"]], ["else", "hid"]]],
+                [
+                  "for-of",
+                  "ie",
+                  "ins",
+                  [
+                    "for-of",
+                    "oe",
+                    "outs",
+                    [
+                      "block",
+                      ["set!", "rolledUp", ["number/add", "rolledUp", 1]],
+                      ["define", "k", ["template", [".", "ie", "from"], ["quote", "->"], [".", "oe", "to"]]],
+                      ["define", "isBrk", ["or", ["=", [".", "ie", "broken"], true], ["=", [".", "oe", "broken"], true]]],
+                      ["define", "chTag", ["cond", [["or", ["=", [".", "ie", "ch"], ["quote", "del"]], ["=", [".", "oe", "ch"], ["quote", "del"]]], ["quote", "del"]], [["or", ["=", [".", "ie", "ch"], ["quote", "add"]], ["=", [".", "oe", "ch"], ["quote", "add"]]], ["quote", "add"]], ["else", ["quote", "same"]]]],
+                      ["define", "prev", ["map/get", "agg", "k"]],
+                      [
+                        "if",
+                        ["=", "prev", ["undefined"]],
+                        ["map/set!", "agg", "k", { "broken": "isBrk", "ch": "chTag", "count": 1, "from": [".", "ie", "from"], "labels": ["array/make", "hLabel"], "to": [".", "oe", "to"], "tone": ["cond", ["isBrk", ["quote", "error"]], ["else", ["quote", "accent"]]] }],
+                        ["block", ["set!", [".", "prev", "count"], ["number/add", [".", "prev", "count"], 1]], ["if", "isBrk", ["block", ["set!", [".", "prev", "broken"], true], ["set!", [".", "prev", "tone"], ["quote", "error"]]]], ["array/push!", [".", "prev", "labels"], "hLabel"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "outEdges", ["as", ["array/make"], "DiffGraphEdge[]"]],
+            [
+              "for-of",
+              "k",
+              [".call", ["ts/call", ["global", "Array.from"], [".call", "agg", "keys"]], "sort"],
+              [
+                "block",
+                ["define", "rec", ["map/get", "agg", "k"]],
+                ["if", ["=", "rec", ["undefined"]], ["continue"]],
+                ["define", "baseLbl", ["cond", [["=", [".", "rec", "count"], 1], ["??", ["index", [".", "rec", "labels"], 0], ["quote", "link"]]], ["else", ["template", [".", "rec", "count"], ["quote", " contracts"]]]]],
+                ["define", "lbl", ["cond", [[".", "rec", "broken"], ["template", ["quote", "BREAKING · "], "baseLbl"]], ["else", "baseLbl"]]],
+                ["array/push!", "outEdges", { "broken": [".", "rec", "broken"], "ch": [".", "rec", "ch"], "from": [".", "rec", "from"], "label": "lbl", "to": [".", "rec", "to"], "tone": ["cond", [[".", "rec", "broken"], ["quote", "error"]], ["else", [".", "rec", "tone"]]] }]
+              ]
+            ],
+            ["return", { "collapsedCount": [".", "hiddenIds", "size"], "edges": "outEdges", "level": ["quote", "services"], "nodes": "keptNodes", "rolledUpEdges": "rolledUp" }]
+          ]
+        ],
+        ["define", "domainOfMap", ["??", [".", "options", "domainOf"], {}]],
+        ["define", "domMembers", ["new", "Map<string, DiffGraphNode[]>"]],
+        ["define", "nodeToDomain", ["new", "Map<string, string>"]],
+        [
+          "for-of",
+          "n",
+          "nodes",
+          [
+            "block",
+            ["define", "rawDom", ["??", ["index", "domainOfMap", [".", "n", "id"]], [".", "n", "group"]]],
+            ["define", "dom", ["cond", [["and", ["=", ["typeof", "rawDom"], ["quote", "string"]], ["number/greaterThan", [".", "rawDom", "length"], 0]], "rawDom"], ["else", ["quote", "default"]]]],
+            ["map/set!", "nodeToDomain", [".", "n", "id"], "dom"],
+            ["define", "bucket", ["??", ["map/get", "domMembers", "dom"], ["array/make"]]],
+            ["array/push!", "bucket", "n"],
+            ["map/set!", "domMembers", "dom", "bucket"]
+          ]
+        ],
+        ["define", "overviewNodes", ["as", ["array/make"], "DiffGraphNode[]"]],
+        [
+          "for-of",
+          "dom",
+          [".call", ["ts/call", ["global", "Array.from"], [".call", "domMembers", "keys"]], "sort"],
+          [
+            "block",
+            ["define", "members", ["??", ["map/get", "domMembers", "dom"], ["array/make"]]],
+            ["let", "hasAdd", false],
+            ["let", "hasDel", false],
+            ["let", "hasMod", false],
+            ["let", "hasSame", false],
+            [
+              "for-of",
+              "m",
+              "members",
+              [
+                "block",
+                ["if", ["=", [".", "m", "ch"], ["quote", "add"]], ["set!", "hasAdd", true]],
+                ["if", ["=", [".", "m", "ch"], ["quote", "del"]], ["set!", "hasDel", true]],
+                ["if", ["=", [".", "m", "ch"], ["quote", "mod"]], ["set!", "hasMod", true]],
+                ["if", ["or", ["=", [".", "m", "ch"], ["quote", "same"]], ["=", [".", "m", "ch"], ["undefined"]]], ["set!", "hasSame", true]]
+              ]
+            ],
+            ["define", "aggCh", ["cond", [["and", "hasAdd", ["not", "hasDel"], ["not", "hasMod"], ["not", "hasSame"]], ["quote", "add"]], [["and", "hasDel", ["not", "hasAdd"], ["not", "hasMod"], ["not", "hasSame"]], ["quote", "del"]], [["or", "hasMod", "hasAdd", "hasDel"], ["quote", "mod"]], ["else", ["quote", "same"]]]],
+            ["define", "memberIds", [".call", [".call", "members", "map", ["lambda", ["m"], [".", "m", "id"]]], "sort"]],
+            ["array/push!", "overviewNodes", { "bundledIds": "memberIds", "ch": "aggCh", "group": "dom", "id": ["template", ["quote", "domain:"], "dom"], "kind": ["quote", "domain"], "label": "dom", "metric": ["template", ["array/length", "members"], ["quote", " entities"]], "subtitle": ["quote", "overview domain"], "tone": ["cond", [["=", "aggCh", ["quote", "del"]], ["quote", "error"]], [["=", "aggCh", ["quote", "add"]], ["quote", "ok"]], [["=", "aggCh", ["quote", "mod"]], ["quote", "accent"]], ["else", ["quote", "muted"]]] }]
+          ]
+        ],
+        ["define", "domEdges", ["new", "Map<string, { broken: boolean; count: number; from: string; to: string }>"]],
+        ["let", "rolled", 0, "number"],
+        [
+          "for-of",
+          "e",
+          "edges",
+          [
+            "block",
+            ["define", "fd", ["??", ["map/get", "nodeToDomain", [".", "e", "from"]], ["quote", "default"]]],
+            ["define", "td", ["??", ["map/get", "nodeToDomain", [".", "e", "to"]], ["quote", "default"]]],
+            ["define", "isBrk", ["=", [".", "e", "broken"], true]],
+            ["if", ["and", ["=", "fd", "td"], ["not", "isBrk"]], ["continue"]],
+            ["set!", "rolled", ["number/add", "rolled", 1]],
+            ["define", "fid", ["template", ["quote", "domain:"], "fd"]],
+            ["define", "tid", ["template", ["quote", "domain:"], "td"]],
+            ["define", "ek", ["template", "fid", ["quote", "->"], "tid"]],
+            ["define", "prev", ["map/get", "domEdges", "ek"]],
+            [
+              "if",
+              ["=", "prev", ["undefined"]],
+              ["map/set!", "domEdges", "ek", { "broken": "isBrk", "count": 1, "from": "fid", "to": "tid" }],
+              ["block", ["set!", [".", "prev", "count"], ["number/add", [".", "prev", "count"], 1]], ["if", "isBrk", ["set!", [".", "prev", "broken"], true]]]
+            ]
+          ]
+        ],
+        ["define", "overviewEdges", ["as", ["array/make"], "DiffGraphEdge[]"]],
+        [
+          "for-of",
+          "ek",
+          [".call", ["ts/call", ["global", "Array.from"], [".call", "domEdges", "keys"]], "sort"],
+          [
+            "block",
+            ["define", "r", ["map/get", "domEdges", "ek"]],
+            ["if", ["=", "r", ["undefined"]], ["continue"]],
+            ["define", "lbl", ["cond", [[".", "r", "broken"], ["template", ["quote", "BREAKING · "], [".", "r", "count"], ["quote", " links"]]], ["else", ["template", [".", "r", "count"], ["quote", " links"]]]]],
+            ["array/push!", "overviewEdges", { "broken": [".", "r", "broken"], "ch": ["quote", "same"], "from": [".", "r", "from"], "label": "lbl", "to": [".", "r", "to"], "tone": ["cond", [[".", "r", "broken"], ["quote", "error"]], ["else", ["quote", "accent"]]] }]
+          ]
+        ],
+        ["return", { "collapsedCount": ["number/max", 0, ["number/subtract", ["array/length", "nodes"], ["array/length", "overviewNodes"]]], "edges": "overviewEdges", "level": ["quote", "overview"], "nodes": "overviewNodes", "rolledUpEdges": "rolled" }]
+      ]
+    },
+    {
+      "name": "computeOwnerSwimlaneLayout",
+      "export": true,
+      "doc": "Opt-in declarative swimlane layout grouping architecture nodes by owning team, domain, or system into strictly non-overlapping vertical columns.",
+      "params": [
+        ["nodes", "readonly DiffGraphNode[]"],
+        ["edges", "readonly DiffGraphEdge[]"],
+        ["options", "SwimlaneLayoutOptions = {}"]
+      ],
+      "returns": "SwimlaneLayoutResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "mode", ["??", [".", "options", "mode"], ["quote", "owner"]]],
+        ["define", "nodeW", ["??", [".", "options", "nodeWidth"], 180]],
+        ["define", "nodeH", ["??", [".", "options", "nodeHeight"], 64]],
+        ["define", "pad", ["??", [".", "options", "padding"], "SWIMLANE_PADDING"]],
+        ["define", "gap", ["??", [".", "options", "gap"], "SWIMLANE_GAP"]],
+        ["define", "rowGap", ["??", [".", "options", "rowGap"], 28]],
+        ["define", "laneW", ["??", [".", "options", "laneWidth"], ["number/add", "nodeW", ["number/multiply", "pad", 2]]]],
+        ["define", "ownerOf", ["??", [".", "options", "ownerOf"], {}]],
+        ["define", "inDeg", ["new", "Map<string, number>"]],
+        ["for-of", "e", "edges", ["map/set!", "inDeg", [".", "e", "to"], ["number/add", ["??", ["map/get", "inDeg", [".", "e", "to"]], 0], 1]]],
+        ["define", "lanesMap", ["new", "Map<string, DiffGraphNode[]>"]],
+        [
+          "for-of",
+          "n",
+          "nodes",
+          [
+            "block",
+            ["define", "ownerVal", ["index", "ownerOf", [".", "n", "id"]]],
+            ["define", "rawLane", ["cond", [["=", "mode", ["quote", "owner"]], ["??", "ownerVal", [".", "n", "subtitle"]]], [["=", "mode", ["quote", "system"]], ["cond", [["and", ["!=", [".", "n", "groups"], ["undefined"]], ["number/greaterThan", ["array/length", [".", "n", "groups"]], 0]], ["index", [".", "n", "groups"], 0]], ["else", [".", "n", "group"]]]], ["else", [".", "n", "group"]]]],
+            ["define", "laneKey", ["cond", [["and", ["=", ["typeof", "rawLane"], ["quote", "string"]], ["number/greaterThan", [".", "rawLane", "length"], 0]], "rawLane"], ["else", ["quote", "unassigned"]]]],
+            ["define", "arr", ["??", ["map/get", "lanesMap", "laneKey"], ["array/make"]]],
+            ["array/push!", "arr", "n"],
+            ["map/set!", "lanesMap", "laneKey", "arr"]
+          ]
+        ],
+        ["define", "sortedLanes", [".call", ["ts/call", ["global", "Array.from"], [".call", "lanesMap", "keys"]], "sort"]],
+        ["define", "positions", ["new", "Map<string, LayoutNodeBox>"]],
+        ["define", "swimlanes", ["as", ["array/make"], "SwimlaneRegionBox[]"]],
+        ["let", "maxHeight", 180, "number"],
+        ["let", "laneIdx", 0, "number"],
+        [
+          "for-of",
+          "laneName",
+          "sortedLanes",
+          [
+            "block",
+            ["define", "members", [".call", [".call", ["??", ["map/get", "lanesMap", "laneName"], ["array/make"]], "slice"], "sort", ["lambda", ["a", "b"], ["block", ["define", "da", ["??", ["map/get", "inDeg", [".", "a", "id"]], 0]], ["define", "db", ["??", ["map/get", "inDeg", [".", "b", "id"]], 0]], ["if", ["!=", "da", "db"], ["return", ["number/subtract", "da", "db"]]], ["return", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]]]]],
+            ["define", "laneX", ["number/add", "pad", ["computeSwimlaneOriginX", "laneIdx", "laneW", "gap"]]],
+            ["define", "headerH", 40],
+            ["define", "memberIds", ["as", ["array/make"], "string[]"]],
+            ["let", "rowIdx", 0, "number"],
+            [
+              "for-of",
+              "m",
+              "members",
+              [
+                "block",
+                ["array/push!", "memberIds", [".", "m", "id"]],
+                ["define", "cx", ["number/add", "laneX", ["number/divide", "laneW", 2]]],
+                ["define", "cy", ["number/add", ["number/add", ["number/add", "pad", "headerH"], ["number/divide", "nodeH", 2]], ["number/multiply", "rowIdx", ["number/add", "nodeH", "rowGap"]]]],
+                ["map/set!", "positions", [".", "m", "id"], { "h": "nodeH", "id": [".", "m", "id"], "rank": "rowIdx", "w": "nodeW", "x": "cx", "y": "cy" }],
+                ["set!", "rowIdx", ["number/add", "rowIdx", 1]]
+              ]
+            ],
+            ["define", "laneH", ["number/max", 120, ["number/add", ["number/add", "headerH", ["number/multiply", ["array/length", "members"], ["number/add", "nodeH", "rowGap"]]], "pad"]]],
+            ["if", ["number/greaterThan", ["number/add", "laneH", ["number/multiply", "pad", 2]], "maxHeight"], ["set!", "maxHeight", ["number/add", "laneH", ["number/multiply", "pad", 2]]]],
+            ["array/push!", "swimlanes", { "h": "laneH", "id": ["template", ["quote", "swimlane:"], "mode", ["quote", ":"], "laneName"], "label": "laneName", "laneIndex": "laneIdx", "memberIds": "memberIds", "mode": "mode", "w": "laneW", "x": "laneX", "y": "pad" }],
+            ["set!", "laneIdx", ["number/add", "laneIdx", 1]]
+          ]
+        ],
+        ["define", "totalW", ["cond", [["=", ["array/length", "sortedLanes"], 0], ["number/add", "laneW", ["number/multiply", "pad", 2]]], ["else", ["number/add", ["number/add", "pad", ["computeSwimlaneOriginX", ["array/length", "sortedLanes"], "laneW", "gap"]], "pad"]]]],
+        ["return", { "height": "maxHeight", "mode": "mode", "positions": "positions", "swimlanes": "swimlanes", "width": "totalW" }]
       ]
     }
   ]

@@ -373,18 +373,21 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
   return { "refreshed": true, treeKey };
 });
 
-const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
-  session.database.relations.has("hist/decision") && session.database.relations.has("work/task") && session.database.relations.has("work/worker_heartbeat") && session.database.relations.has("board/message") && session.database.relations.has("board/task_blocker");
-
 const openReadOnlyRepoBrain = (repoRoot: string, options: RepoBrainOptions): Effect.Effect<LionRuntimeSession, unknown> =>
   Effect.gen(function* () {
   const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
   const baseMcpOpts = options.mcpOptions ?? {  };
   const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}), "replica": true });
-  if (!(hasInitializedProjectSchema(session))) {
+  const schemaForms = buildSchemaForms(repoRoot, options);
+  if (hasMissingSchemaRelations(session.database.relations, schemaForms)) {
     {
-      const schemaProgram = ["begin", ...(buildSchemaForms(repoRoot, options))];
-      yield* run(schemaProgram, session.environment, { "database": session.database });
+      const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
+      if (missingForms.length > 0) {
+        {
+          const schemaProgram = ["begin", ...(missingForms)];
+          yield* run(schemaProgram, session.environment, { "database": session.database });
+        }
+      }
     }
   }
   return session;
@@ -404,9 +407,35 @@ export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<L
       const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
       const baseMcpOpts = options.mcpOptions ?? {  };
       const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}) });
-      if ((options.skipRefreshIfInitialized === true) && hasInitializedProjectSchema(session)) {
+      if (options.skipRefreshIfInitialized === true) {
         {
-          return session;
+          const schemaForms = buildSchemaForms(repoRoot, options);
+          if (!(hasMissingSchemaRelations(session.database.relations, schemaForms))) {
+            {
+              return session;
+            }
+          }
+          const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
+          if (missingForms.length === 0) {
+            {
+              return session;
+            }
+          }
+          const migrateOutcome = yield* Effect.result(session.commit(["begin", ...(missingForms)]));
+          if (Result.isSuccess(migrateOutcome)) {
+            {
+              return session;
+            }
+          }
+          const migJournal = options.mcpOptions?.objectStoreJournal;
+          if (((attempt + 1) < maxAttempts) && (migJournal !== undefined) && isTransientWalFenceError(migrateOutcome.failure)) {
+            {
+              yield* Effect.promise((() => new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))))));
+              yield* migJournal.claimWriter();
+              continue;
+            }
+          }
+          return yield* Effect.fail(migrateOutcome.failure);
         }
       }
       const outcome = yield* Effect.result(refreshRepoBrain(session, repoRoot, options));

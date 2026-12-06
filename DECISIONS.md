@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 598 questions have been decided, 354 records explain them, and of what the records assert, 1851 hold when Lion is run, 0 are broken, 772 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 600 questions have been decided, 356 records explain them, and of what the records assert, 1857 hold when Lion is run, 0 are broken, 774 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -598,10 +598,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage5-agy-neon-and-cleanup`](#agent-trace-memory-stage5-agy-neon-and-cleanup) | `agy-gemini-4-neon-agent-dogfooding-and-cleanup` | [Agent execution trace-to-memory Stage 5 (Antigravity/agy + Gemini 4 Neon @lionlang/agent dogfooding, grep/glob, ATIF bounce telemetry, and structural cleanup)](#agent-trace-memory-stage5) |
 | 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`merge-queue-live-dogfood-hardening-design`](#merge-queue-live-dogfood-hardening-design) | `hook-free-temp-worktrees-and-post-hydrate-writer-claim` | [Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims](#merge-queue-live-dogfood-hardening) |
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
 | 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
 | 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
 | 2026-12-05 | [`self-updating-autonomy-and-hardening-design`](#self-updating-autonomy-and-hardening-design) | `supervised-drain-hot-reload-and-crash-safe-merge-recovery` | [Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery](#self-updating-autonomy-and-hardening) |
+| 2026-12-05 | [`eventcatalog-stage1-adoptions-design`](#eventcatalog-stage1-adoptions-design) | `eventcatalog-stage1-outer-package-adoptions` | [EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes](#eventcatalog-stage1-adoptions) |
 | 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -14832,6 +14834,34 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 
+<a id="merge-queue-live-dogfood-hardening-design"></a>
+
+## merge-queue-live-dogfood-hardening-design
+
+Now: `hook-free-temp-worktrees-and-post-hydrate-writer-claim`.
+
+- 2026-12-05 `merge-queue-live-dogfood-hardening-design`: `hook-free-temp-worktrees-and-post-hydrate-writer-claim` over `default-hooks-and-pre-hydrate-writer-claim`: "Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration." (`merge-queue-live-dogfood-hardening.json`)
+
+<a id="merge-queue-live-dogfood-hardening"></a>
+
+### Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims
+
+Recorded 2026-12-05 in `history/notes/merge-queue-live-dogfood-hardening.json`.
+
+**Context.** Running bun run merge-queue --auto-resolve-conflicts live against a fast-moving main branch with concurrent worker heartbeats surfaced three operational failure classes: post-checkout hooks modifying tracked artifacts in temp worktrees, semantic post-merge build conflicts in specs/agent/runtime.lion.json, and pre-hydration openObjectStoreJournal writer-epoch fencing during 20s WAL replays.
+
+**Decision.** Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration.
+
+**Consequences.** Temporary merge-queue worktrees never dirty tracked files via post-checkout hooks, textual and semantic conflicts both flow through the bounded resolver, back-to-back concurrent landings on main re-validate cleanly up to 3 CAS retries, and shared SQLite WAL compaction and queue mutations succeed without pre-hydration epoch fencing livelock.
+
+**Alternatives considered.**
+
+- Leave post-checkout hooks enabled in detached temp merge worktrees and claim SQLite writerEpoch before WAL hydration. Post-checkout turbo builds dirty tracked artifacts before git merge starts, and pre-hydration writer claims starve under concurrent worker heartbeats.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-live-dogfood-hardening-design`: `hook-free-temp-worktrees-and-post-hydrate-writer-claim`. "Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration."
+
 <a id="mission-control-auto-drain-workers-and-docs"></a>
 
 ## mission-control-auto-drain-workers-and-docs
@@ -14968,6 +14998,41 @@ Recorded 2026-12-05 in `history/notes/self-updating-autonomy-and-hardening.json`
 - Holds when Lion is run: `merge-queue-testing-crash-recovery-and-dedup` is `supported`. "merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts."
 - Holds when Lion is run: rule `merge-queue-auto-push-and-24x7-ops-controls-rule` holds. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."
 - Holds when Lion is run: `merge-queue-auto-push-and-24x7-ops-controls` is `supported`. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."
+
+<a id="eventcatalog-stage1-adoptions-design"></a>
+
+## eventcatalog-stage1-adoptions-design
+
+Now: `eventcatalog-stage1-outer-package-adoptions`.
+
+- 2026-12-05 `eventcatalog-stage1-adoptions-design`: `eventcatalog-stage1-outer-package-adoptions` over `core-engine-contract-and-ui-bloat`, `astro-mdx-jiti-bsl-runtime-adoption`: "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests." (`eventcatalog-stage1-adoptions.json`)
+
+<a id="eventcatalog-stage1-adoptions"></a>
+
+### EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-stage1-adoptions.json`.
+
+**Context.** The 100/100 verified EventCatalog v5 autonomous research study identified four Stage-1 outer-package adoptions in @lionlang/cli and @lionlang/ui (contract-spec-discovery-ingestor, semantic-arch-diff-and-blast-radius, scoped-mcp-and-ui-app-views, progressive-zoom-and-owner-swimlanes), all requiring 0 @lionlang/core LOC.
+
+**Decision.** Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests.
+
+**Consequences.** Closes all four empirical EventCatalog v5 outer-package gaps in @lionlang/cli and @lionlang/ui with zero @lionlang/core LOC added, flipping the live EventCatalog capability probes cleanly while preserving SSRF safety, schema default normalization, zero-leak MCP scoping, compact tools/call JSON, and deterministic graph projections.
+
+**Alternatives considered.**
+
+- Add contract-spec importers, schema compatibility checkers, or UI projections inside @lionlang/core. Bloats @lionlang/core unnecessarily; EventCatalog v5 research proved @lionlang/core's native schema/includes? and db/filter already satisfy all core semantics with 0 core LOC required.
+- Adopt EventCatalog's Astro/MDX CMS, jiti imperative TypeScript fitness scripts, or BSL 1.1 @eventcatalog/core runtime. Violates Lion's valid-JSON invariant, breaks sandboxed why/assuming composability, and adds BSL 1.1 commercial licensing constraints.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-stage1-adoptions-design`: `eventcatalog-stage1-outer-package-adoptions`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: rule `eventcatalog-stage1-adoptions-invariant` holds. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `contract-spec-discovery-ingestor-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `semantic-arch-diff-blast-radius-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `scoped-mcp-and-ui-app-views-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `ui-progressive-zoom-and-swimlanes-supported` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `eventcatalog-adoptions-formal-and-tla-verified` is `supported`. "Implement all four EventCatalog v5 Stage-1 outer-package adoptions cleanly inside @lionlang/cli and @lionlang/ui with zero @lionlang/core changes: (1) declarative AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contract-spec ingestion with SSRF-safe local $ref guards and inferred-edge tagging, (2) baseline-graph ArchitectureDiff blast-radius classification backed by @lionlang/core schema/includes? with reader-default normalization and explicit schemaUnknown handling, (3) db/filter-backed MCP domain subgraph scoping and resources/list + resources/read serving ui:// self-contained HTML viewers via @lionlang/ui, and (4) 3-level progressive architecture zoom (overview, services, full) and opt-in owner swimlanes in @lionlang/ui — backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
 
 <a id="shared-agent-messaging-board-design"></a>
 
