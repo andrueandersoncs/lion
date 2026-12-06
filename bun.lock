@@ -17,6 +17,10 @@
     },
     "packages/agent": {
       "name": "@lionlang/agent",
+      "version": "0.0.0",
+      "bin": {
+        "lion-agent": "./src/headless.ts",
+      },
       "dependencies": {
         "@ai-sdk/fireworks": "^3.0.102",
         "@ai-sdk/subquadratic": "^3.0.0",
@@ -106,6 +110,7 @@
       "name": "@lionlang/metrics",
       "version": "0.0.0",
       "dependencies": {
+        "@lionlang/agent": "workspace:*",
         "@lionlang/core": "workspace:*",
         "@lionlang/rex": "workspace:*",
         "effect": "catalog:",

@@ -5,16 +5,8 @@
   "description": "Live and dry-run multi-seed paired JAZ agent evaluation runner wired to jaz-eval.ts, harness-stats.ts, BudgetPool, Claude headless JSON adapter, and ATIF checkpoint replay.",
   "imports": [
     {
-      "from": "node:child_process",
-      "names": ["spawn"]
-    },
-    {
       "from": "node:fs",
       "names": ["mkdirSync", "writeFileSync"]
-    },
-    {
-      "from": "node:os",
-      "names": ["tmpdir"]
     },
     {
       "from": "node:path",
@@ -25,16 +17,22 @@
       "names": ["Effect"]
     },
     {
-      "from": "../../agent/src/governance.ts",
+      "from": "@lionlang/agent/governance",
       "names": ["createBudgetPool"],
       "typeNames": ["AtifTrajectoryExport", "BudgetPoolSnapshot"]
     },
     {
-      "from": "../../agent/src/models.ts",
-      "names": ["AGY_NEON_PRICING_PER_MILLION", "createAgyModelAdapter", "createFireworksModelAdapter", "createSubqModelAdapter"]
+      "from": "@lionlang/agent/models",
+      "names": [
+        "AGY_NEON_PRICING_PER_MILLION",
+        "createAgyModelAdapter",
+        "createClaudeCliModelAdapter",
+        "createFireworksModelAdapter",
+        "createSubqModelAdapter"
+      ]
     },
     {
-      "from": "../../agent/src/runtime.ts",
+      "from": "@lionlang/agent/runtime",
       "names": ["createAgentHost", "createMemoryWorkspace"],
       "typeNames": [
         "AgentModelPricing",
@@ -46,7 +44,7 @@
       ]
     },
     {
-      "from": "../../agent/src/workflow-compiler.ts",
+      "from": "@lionlang/agent/workflow-compiler",
       "typeNames": ["CompiledWorkflowGraph"]
     },
     {
@@ -351,164 +349,6 @@
       ]
     },
     {
-      "name": "invokeClaudeOnce",
-      "export": false,
-      "async": true,
-      "params": [
-        ["model", "string"],
-        ["prompt", "string"],
-        ["timeoutMs", "number", 60000]
-      ],
-      "returns": "Promise<ClaudeJsonParsed>",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          "new",
-          "Promise<ClaudeJsonParsed>",
-          [
-            "lambda",
-            [["resolvePromise", "(val: ClaudeJsonParsed) => void"], ["rejectPromise", "(err: Error) => void"]],
-            [
-              "begin",
-              [
-                "define",
-                "child",
-                [
-                  "spawn",
-                  ["quote", "claude"],
-                  [
-                    "array/make",
-                    ["quote", "-p"],
-                    ["quote", "--model"],
-                    "model",
-                    ["quote", "--output-format"],
-                    ["quote", "json"],
-                    ["quote", "--no-session-persistence"],
-                    ["quote", "--setting-sources"],
-                    ["quote", "project"],
-                    ["quote", "--disable-slash-commands"],
-                    ["quote", "--strict-mcp-config"],
-                    ["quote", "--mcp-config"],
-                    ["quote", "{\"mcpServers\":{}}"],
-                    ["quote", "--tools"],
-                    ["quote", ""],
-                    ["quote", "--"],
-                    "prompt"
-                  ],
-                  { "cwd": ["tmpdir"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }
-                ]
-              ],
-              ["let", "stdout", ["quote", ""]],
-              ["let", "stderr", ["quote", ""]],
-              ["stmt", [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["begin", ["assign", "stdout", "+=", [".call", "chunk", "toString", ["quote", "utf8"]]]]]]],
-              ["stmt", [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["begin", ["assign", "stderr", "+=", [".call", "chunk", "toString", ["quote", "utf8"]]]]]]],
-              [
-                "define",
-                "timer",
-                [
-                  "ts/call",
-                  ["global", "setTimeout"],
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "begin",
-                      ["stmt", [".call", "child", "kill", ["quote", "SIGTERM"]]],
-                      ["stmt", ["ts/call", "rejectPromise", ["new", "Error", ["template", ["quote", "claude -p timed out after "], "timeoutMs", ["quote", "ms"]]]]]
-                    ]
-                  ],
-                  "timeoutMs"
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  ".call",
-                  "child",
-                  "on",
-                  ["quote", "error"],
-                  [
-                    "lambda",
-                    [["err", "Error"]],
-                    [
-                      "begin",
-                      ["stmt", ["ts/call", ["global", "clearTimeout"], "timer"]],
-                      ["stmt", ["ts/call", "rejectPromise", "err"]]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  ".call",
-                  "child",
-                  "on",
-                  ["quote", "close"],
-                  [
-                    "lambda",
-                    [["code", "number | null"]],
-                    [
-                      "begin",
-                      ["stmt", ["ts/call", ["global", "clearTimeout"], "timer"]],
-                      [
-                        "if",
-                        ["!=", "code", 0],
-                        [
-                          "stmt",
-                          [
-                            "ts/call",
-                            "rejectPromise",
-                            ["new", "Error", ["template", ["quote", "claude -p exited with code "], ["ts/call", ["global", "String"], "code"], ["quote", ": "], [".call", "stderr", "slice", 0, 300]]]
-                          ]
-                        ],
-                        ["stmt", ["ts/call", "resolvePromise", ["parseClaudeJsonResponse", "stdout"]]]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "formatRequestForClaude",
-      "export": false,
-      "params": [
-        ["req", "AgentModelRequest"],
-        ["toolGuide", "string"]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "lines", ["as", ["array/make"], "string[]"]],
-        ["if", ["!=", [".", "req", "systemPrompt"], ["undefined"]], ["stmt", [".call", "lines", "push", ["template", ["quote", "SYSTEM:\n"], [".", "req", "systemPrompt"]]]]],
-        ["if", ["!=", [".", "req", "compactionSummary"], ["undefined"]], ["stmt", [".call", "lines", "push", ["template", ["quote", "COMPACTED_SUMMARY:\n"], [".", "req", "compactionSummary"]]]]],
-        ["if", ["number/greaterThan", [".", "toolGuide", "length"], 0], ["stmt", [".call", "lines", "push", "toolGuide"]]],
-        ["stmt", [".call", "lines", "push", ["quote", "CONVERSATION:"]]],
-        [
-          "for-of",
-          "m",
-          [".", "req", "messages"],
-          ["stmt", [".call", "lines", "push", ["template", ["quote", "["], [".", "m", "role"], ["quote", " seq="], [".", "m", "seq"], ["quote", "] "], [".", "m", "content"]]]]
-        ],
-        [
-          "stmt",
-          [
-            ".call",
-            "lines",
-            "push",
-            ["quote", "Respond with ONLY a single JSON object (no prose): either {\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"...\",\"args\":{...}}]} to call a tool, or {\"answer\":\"...\"} for your final answer."]
-          ]
-        ],
-        ["return", [".call", "lines", "join", ["quote", "\n\n"]]]
-      ]
-    },
-    {
       "name": "createAgyEvalAdapter",
       "export": true,
       "doc": "Creates a live Effect-native ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon with call tracking for paired JAZ evaluations.",
@@ -568,9 +408,9 @@
       ]
     },
     {
-      "name": "createClaudeCliModelAdapter",
+      "name": "createClaudeEvalAdapter",
       "export": false,
-      "doc": "Creates a live Effect-native ModelAdapter backed by isolated `claude -p --output-format json` calls with real token and USD cost accounting.",
+      "doc": "Creates a live Effect-native ModelAdapter backed by @lionlang/agent's shared createClaudeCliModelAdapter with call and USD cost tracking.",
       "params": [
         ["model", "string"],
         ["toolGuide", "string"],
@@ -580,7 +420,22 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "seq", 0],
+        [
+          "define",
+          "inner",
+          [
+            "createClaudeCliModelAdapter",
+            {
+              "enableShellExec": false,
+              "modelId": "model",
+              "onCost": [
+                "lambda",
+                [["usd", "number"]],
+                ["begin", ["array/set!", "costTracker", ["quote", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], "usd"]]]
+              ]
+            }
+          ]
+        ],
         [
           "return",
           {
@@ -588,41 +443,40 @@
               "lambda",
               [["req", "AgentModelRequest"]],
               [
-                ".call",
-                "Effect",
-                "tryPromise",
-                {
-                  "catch": [
-                    "lambda",
-                    [["err", "unknown"]],
-                    ["cond", [["instanceof", "err", "Error"], "err"], ["else", ["new", "Error", ["ts/call", ["global", "String"], "err"]]]]
-                  ],
-                  "try": [
-                    "ts/async-lambda",
-                    [],
+                "begin",
+                [
+                  "define",
+                  "mergedSys",
+                  [
+                    "cond",
+                    [["and", ["!=", [".", "req", "systemPrompt"], ["undefined"]], ["number/greaterThan", [".", "toolGuide", "length"], 0]], ["template", [".", "req", "systemPrompt"], ["quote", "\n\n"], "toolGuide"]],
+                    [["!=", [".", "req", "systemPrompt"], ["undefined"]], [".", "req", "systemPrompt"]],
+                    ["else", "toolGuide"]
+                  ]
+                ],
+                ["define", "mergedReq", ["object/spread", ["...", "req"], ["prop", "systemPrompt", "mergedSys"]]],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "map",
+                    [".call", "inner", "generate", "mergedReq"],
                     [
-                      "begin",
-                      ["assign", "seq", "=", ["number/add", "seq", 1]],
-                      ["define", "prompt", ["formatRequestForClaude", "req", "toolGuide"]],
-                      ["define", "res", ["ts/await", ["invokeClaudeOnce", "model", "prompt", 60000]]],
-                      ["array/set!", "costTracker", ["quote", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], [".", "res", "costUsd"]]],
-                      ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
-                      ["if", ["!=", [".", "res", "model"], ["quote", "unknown"]], ["array/set!", "costTracker", ["quote", "lastCanonicalModel"], [".", "res", "model"]]],
-                      ["define", "action", ["parseStructuredModelAction", [".", "res", "result"], ["template", ["quote", "cl-"], "seq"]]],
+                      "lambda",
+                      [["res", "AgentModelResponse"]],
                       [
-                        "return",
-                        [
-                          "object/spread",
-                          ["...", "action"],
-                          ["prop", "usage", [".", "res", "usage"]]
-                        ]
+                        "begin",
+                        ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
+                        ["array/set!", "costTracker", ["quote", "lastCanonicalModel"], "model"],
+                        ["return", "res"]
                       ]
                     ]
                   ]
-                }
+                ]
               ]
             ],
-            "summarize": ["lambda", [["msgs", ""]], [".call", "Effect", "succeed", ["template", ["quote", "Summary of "], [".", "msgs", "length"], ["quote", " messages"]]]]
+            "summarize": [".", "inner", "summarize"]
           }
         ]
       ]
@@ -1053,10 +907,9 @@
           ],
           [
             "block",
-            ["define", "res", ["ts/await", ["invokeClaudeOnce", "model", "prompt", 60000]]],
-            ["array/set!", "costTracker", ["quote", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], [".", "res", "costUsd"]]],
-            ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
-            ["set!", "rawReply", [".", "res", "result"]]
+            ["define", "claudeAdapter", ["createClaudeEvalAdapter", "model", ["quote", "Return ONLY the requested JSON object."], "costTracker"]],
+            ["define", "claudeRes", ["ts/await", [".call", "Effect", "runPromise", [".call", "claudeAdapter", "generate", { "decisions": ["array/make"], "messages": ["array/make", { "content": "prompt", "role": ["quote", "user"], "seq": 1, "tokens": 200 }], "notes": ["array/make"], "turnSeq": 1 }]]]],
+            ["set!", "rawReply", ["??", [".", "claudeRes", "text"], ["quote", ""]]]
           ]
         ],
         ["define", "trimmed", [".call", "rawReply", "trim"]],
@@ -1125,7 +978,7 @@
           [
             "return",
             {
-              "adapter": ["createClaudeCliModelAdapter", "model", "toolGuide", "costTracker"],
+              "adapter": ["createClaudeEvalAdapter", "model", "toolGuide", "costTracker"],
               "pricing": "CLAUDE_HAIKU_PRICING"
             }
           ]

@@ -67,7 +67,7 @@ export interface OpsDraftState {
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
   readonly researchModel: string;
-  readonly researchRunner: "agy";
+  readonly researchRunner: "agy" | "lion";
   readonly researchScheduleMin: string;
   readonly roadmapRunFilter: string;
   readonly taskBlockedBy: string;

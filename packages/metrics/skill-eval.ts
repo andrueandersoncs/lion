@@ -35,7 +35,7 @@
 // Each run prints lines the reasoning skill can quote, such as
 // "checks passed: 21 of 22" and "cost usd: 7.42". Grading runs the Lion
 // command `LION_CLI` names, or the repository's own build.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   chmodSync,
@@ -49,6 +49,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { resolveRunnerKind, runAgentPromptAsync } from "./src/agent-runner.ts";
 import { assertKnownFlags, readArguments } from "./src/report.ts";
 import {
   addSpent,
@@ -67,7 +68,7 @@ import {
 } from "./src/skill-eval.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
-const OPTIONS = ["budget", "from", "grade", "model", "runs"];
+const OPTIONS = ["budget", "from", "grade", "model", "runner", "runs"];
 const unknown = unknownOptions(process.argv.slice(2), [...OPTIONS, "bare"]);
 if (unknown.length > 0) {
   console.error(`There is no option ${unknown.join(", ")}.`);
@@ -79,7 +80,7 @@ const [skill, name] = args.rest;
 const bare = args.flag("bare");
 if (skill === undefined || name === undefined) {
   console.error(
-    "Usage: bun run skill-eval <skill> <case> [--runs n] [--from folder | --bare] [--model m] [--budget usd] [--grade run]"
+    "Usage: bun run skill-eval <skill> <case> [--runs n] [--from folder | --bare] [--runner claude|lion-agent|lion|agy|cmd] [--model m] [--budget usd] [--grade run]"
   );
   process.exit(1);
 }
@@ -176,55 +177,27 @@ const prepare = (work: string) => {
 
 const limits = caseLimits(readFileSync(join(caseFolder, "case.yaml"), "utf8"));
 
-/** One session: an agent works the prompt in the run's folder. */
-const session = (work: string, prompt: string): Promise<string> => {
-  const flags = [
-    "-p",
+/** One session: an agent works the prompt in the run's folder via the unified agent-runner. */
+const session = async (work: string, prompt: string): Promise<string> => {
+  const runner = resolveRunnerKind(args.option("runner") ?? "claude");
+  const budgetOpt = args.option("budget");
+  const modelOpt = args.option("model");
+  const res = await runAgentPromptAsync({
+    allowedTools: ["Read", "Glob", "Grep", "Write", "Edit", "Bash"],
+    cwd: work,
+    disallowedTools: ["WebSearch", "WebFetch"],
+    disableSlashCommands: true,
+    extraEnv: { LION_CLI: lionCli },
+    ...(budgetOpt === undefined ? {} : { maxBudgetUsd: Number(budgetOpt) }),
+    maxTurns: limits.maxTurns,
+    ...(modelOpt === undefined ? {} : { model: modelOpt }),
+    noSessionPersistence: true,
     prompt,
-    "--output-format",
-    "json",
-    "--max-turns",
-    String(limits.maxTurns),
-    "--setting-sources",
-    "project",
-    "--disable-slash-commands",
-    "--no-session-persistence",
-    "--allowedTools",
-    "Read",
-    "Glob",
-    "Grep",
-    "Write",
-    "Edit",
-    "Bash",
-    "--disallowedTools",
-    "WebSearch",
-    "WebFetch",
-    ...(args.option("model") === undefined
-      ? []
-      : ["--model", args.option("model") as string]),
-    ...(args.option("budget") === undefined
-      ? []
-      : ["--max-budget-usd", args.option("budget") as string]),
-  ];
-  return new Promise((done) => {
-    const child = spawn("claude", flags, {
-      cwd: work,
-      env: { ...process.env, LION_CLI: lionCli },
-    });
-    let output = "";
-    child.stdout.on("data", (chunk) => {
-      output += chunk;
-    });
-    child.stderr.on("data", () => undefined);
-    const timer = setTimeout(
-      () => child.kill("SIGTERM"),
-      limits.timeoutSeconds * 1000
-    );
-    child.on("close", () => {
-      clearTimeout(timer);
-      done(output);
-    });
+    runner,
+    settingSources: "project",
+    timeoutSeconds: limits.timeoutSeconds,
   });
+  return res.rawStdout;
 };
 
 const TRANSCRIPT = /^agent(-\d+)?\.json$/;
