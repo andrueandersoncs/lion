@@ -97,6 +97,41 @@
       ]
     },
     {
+      "name": "extractDottedRootPrefix",
+      "export": true,
+      "doc": "Formally verified pure helper: extracts the root identifier prefix before the first `.` when `dotIdx > 0` (e.g. `Foo` from `Foo.bar` or `Foo.bar.baz`), or `\"\"` when no non-empty dotted root prefix exists.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "dotIdx", ["string/indexOf", "raw", ["quote", "."]]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", "dotIdx", 0],
+            ["string/slice", "raw", 0, "dotIdx"]
+          ],
+          ["else", ["quote", ""]]
+        ]
+      ]
+    },
+    {
+      "name": "collectStringIdentRef",
+      "export": false,
+      "params": [
+        ["raw", "string"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [".call", "out", "add", "raw"],
+        ["define", "root", ["extractDottedRootPrefix", "raw"]],
+        ["if", ["number/greaterThan", [".", "root", "length"], 0], [".call", "out", "add", "root"]]
+      ]
+    },
+    {
       "name": "parseImportLocalName",
       "export": true,
       "doc": "Extracts the local TypeScript identifier introduced by an import specifier such as `foo`, `orig as local`, `type Foo`, `type Foo as Bar`, or `* as ns`.",
@@ -280,7 +315,7 @@
           ["=", ["typeof", "node"], ["quote", "string"]],
           [
             "block",
-            [".call", "out", "add", ["as", "node", "string"]],
+            ["collectStringIdentRef", ["as", "node", "string"], "out"],
             ["return"]
           ]
         ],
@@ -1164,6 +1199,19 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "extractDottedRootPrefix returns leading segment iff dot appears after index 0",
+      "goal": [
+        "and",
+        ["=", ["extractDottedRootPrefix", ["quote", "Foo.bar"]], ["quote", "Foo"]],
+        ["=", ["extractDottedRootPrefix", ["quote", "Foo.bar.baz"]], ["quote", "Foo"]],
+        ["=", ["extractDottedRootPrefix", ["quote", "Foo."]], ["quote", "Foo"]],
+        ["=", ["extractDottedRootPrefix", ["quote", "Foo"]], ["quote", ""]],
+        ["=", ["extractDottedRootPrefix", ["quote", ".bar"]], ["quote", ""]],
+        ["=", ["extractDottedRootPrefix", ["quote", "."]], ["quote", ""]],
+        ["=", ["extractDottedRootPrefix", ["quote", ""]], ["quote", ""]]
       ]
     }
   ]
