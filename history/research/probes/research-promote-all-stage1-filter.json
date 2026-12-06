@@ -1,0 +1,27 @@
+[
+  {
+    "area": "metrics",
+    "case": "research-promote-all-stage1-conjunctive-filter",
+    "program": [
+      "begin",
+      ["define", "rpk", ["repo/read", "packages/metrics/src/research-promote-kernel.ts"]],
+      ["define", "rp", ["repo/read", "packages/metrics/src/research-promote.ts"]],
+      ["define", "spec", ["repo/read", "specs/metrics/research-promote-kernel.lion.json"]],
+      ["define", "test", ["repo/read", "packages/metrics/src/tests/research-promote.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rpk", "shouldSelectRoadmapCandidate"],
+            ["string/includes", "rp", "shouldSelectRoadmapCandidate"],
+            ["string/includes", "spec", "shouldSelectRoadmapCandidate honors --all-stage1"],
+            ["string/includes", "test", "shouldSelectRoadmapCandidate"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -1,0 +1,395 @@
+[
+  "begin",
+  [
+    "define",
+    "turbo_output_manifest_parity_zero_drop",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?manifest_n", "?declared_n", "?dropped"],
+          [
+            "and",
+            ["schema/fits?", "?manifest_n", "value/integer?"],
+            ["schema/fits?", "?declared_n", "value/integer?"],
+            ["schema/fits?", "?dropped", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?manifest_n", 1],
+            ["number/greaterThanOrEqualTo", "?declared_n", "?manifest_n"],
+            ["=", "?dropped", ["number/subtract", "?manifest_n", "?declared_n"]],
+            ["number/greaterThan", "?dropped", 0]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "turbo_partial_output_causes_silent_drop",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?manifest_n", "?declared_n", "?dropped"],
+          [
+            "and",
+            ["schema/fits?", "?manifest_n", "value/integer?"],
+            ["schema/fits?", "?declared_n", "value/integer?"],
+            ["schema/fits?", "?dropped", "value/integer?"],
+            ["number/greaterThan", "?manifest_n", "?declared_n"],
+            ["number/greaterThanOrEqualTo", "?declared_n", 0],
+            ["=", "?dropped", ["number/subtract", "?manifest_n", "?declared_n"]],
+            ["number/lessThan", "?dropped", 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "turbo_site_missing_output_pct_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/multiply", 100, "?missing"], "?total"],
+      [
+        "and",
+        ["schema/fits?", "?total", "value/integer?"],
+        ["schema/fits?", "?missing", "value/integer?"],
+        ["=", "?total", 18],
+        ["number/greaterThanOrEqualTo", "?missing", 9],
+        ["number/lessThanOrEqualTo", "?missing", 18]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "early_cutoff_spec_work_reduction_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?total_specs", "?reverified"],
+      [
+        "and",
+        ["schema/fits?", "?total_specs", "value/integer?"],
+        ["schema/fits?", "?reverified", "value/integer?"],
+        ["=", "?total_specs", 565],
+        ["number/greaterThanOrEqualTo", "?reverified", 1],
+        ["number/lessThanOrEqualTo", "?reverified", 5]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "stage0_presync_scan_reduction_pct_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/multiply", 100, ["number/subtract", "?bootstrap_total", "?dirty"]], "?bootstrap_total"],
+      [
+        "and",
+        ["schema/fits?", "?bootstrap_total", "value/integer?"],
+        ["schema/fits?", "?dirty", "value/integer?"],
+        ["=", "?bootstrap_total", 386],
+        ["number/greaterThanOrEqualTo", "?dirty", 0],
+        ["number/lessThanOrEqualTo", "?dirty", 4]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "demand_pull_slug_injectivity_impossible_collision",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?area_a", "?area_b", "?prefix_id", "?slug_a", "?slug_b"],
+          [
+            "and",
+            ["schema/fits?", "?area_a", "value/integer?"],
+            ["schema/fits?", "?area_b", "value/integer?"],
+            ["schema/fits?", "?prefix_id", "value/integer?"],
+            ["schema/fits?", "?slug_a", "value/integer?"],
+            ["schema/fits?", "?slug_b", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?area_a", 1],
+            ["number/lessThanOrEqualTo", "?area_a", 99],
+            ["number/greaterThanOrEqualTo", "?area_b", 1],
+            ["number/lessThanOrEqualTo", "?area_b", 99],
+            ["not", ["=", "?area_a", "?area_b"]],
+            ["=", "?slug_a", ["number/add", ["number/multiply", "?prefix_id", 100], "?area_a"]],
+            ["=", "?slug_b", ["number/add", ["number/multiply", "?prefix_id", 100], "?area_b"]],
+            ["=", "?slug_a", "?slug_b"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "dist_stamp_in_task_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "dist_built": "value/integer?",
+          "hash_stamped": "value/integer?",
+          "cache_restores": "value/integer?",
+          "unstamped_restores": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "dist_built"], 0],
+            ["=", ["object/get", "s", "hash_stamped"], 0],
+            ["=", ["object/get", "s", "cache_restores"], 0],
+            ["=", ["object/get", "s", "unstamped_restores"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "dist_built"], 0],
+              ["=", ["object/get", "s2", "dist_built"], 1],
+              ["=", ["object/get", "s2", "hash_stamped"], 1],
+              ["=", ["object/get", "s2", "cache_restores"], ["object/get", "s1", "cache_restores"]],
+              ["=", ["object/get", "s2", "unstamped_restores"], ["object/get", "s1", "unstamped_restores"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "dist_built"], 1],
+              ["=", ["object/get", "s1", "hash_stamped"], 1],
+              ["=", ["object/get", "s2", "dist_built"], 1],
+              ["=", ["object/get", "s2", "hash_stamped"], 1],
+              ["=", ["object/get", "s2", "cache_restores"], ["number/add", ["object/get", "s1", "cache_restores"], 1]],
+              ["=", ["object/get", "s2", "unstamped_restores"], ["object/get", "s1", "unstamped_restores"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "unstamped_restores"], 0],
+            ["=", ["object/get", "s", "dist_built"], ["object/get", "s", "hash_stamped"]]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s2", "cache_restores"], ["object/get", "s1", "cache_restores"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "dist_stamp_outside_turbo_buggy_bmc",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "cached_without_hash": "value/integer?",
+          "unstamped_restores": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "cached_without_hash"], 0],
+            ["=", ["object/get", "s", "unstamped_restores"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "cached_without_hash"], 0],
+              ["=", ["object/get", "s2", "cached_without_hash"], 1],
+              ["=", ["object/get", "s2", "unstamped_restores"], ["object/get", "s1", "unstamped_restores"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "cached_without_hash"], 1],
+              ["=", ["object/get", "s2", "cached_without_hash"], 1],
+              ["=", ["object/get", "s2", "unstamped_restores"], ["number/add", ["object/get", "s1", "unstamped_restores"], 1]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "unstamped_restores"], 0]
+        ],
+        "depth": 2
+      }
+    ]
+  ],
+  [
+    "define",
+    "dist_stamp_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "cold"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a1", "a2"],
+              ["and", ["=", "a1", "cold"], ["=", "a2", "warm"]],
+              ["and", ["=", "a1", "warm"], ["=", "a2", "fresh"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "build_and_stamp", "cache_store", "cache_hit_restore"],
+          "init": ["array/make", "clean"],
+          "step": [
+            "lambda",
+            ["s", "act"],
+            [
+              "cond",
+              [["and", ["=", "s", "clean"], ["=", "act", "build_and_stamp"]], "built_stamped"],
+              [["and", ["=", "s", "built_stamped"], ["=", "act", "cache_store"]], "cached_stamped"],
+              [["and", ["=", "s", "cached_stamped"], ["=", "act", "cache_hit_restore"]], "restored_fresh"],
+              ["else", "s"]
+            ]
+          ]
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", "clean"], "cold"],
+            [["=", "s", "built_stamped"], "warm"],
+            [["=", "s", "cached_stamped"], "warm"],
+            ["else", "fresh"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "build_gate_breakeven_recurrences",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 20],
+        ["number/greaterThan", ["number/multiply", 45, "?k"], 60]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p1_valid",
+    ["proof/valid?", "turbo_output_manifest_parity_zero_drop"]
+  ],
+  [
+    "define",
+    "p2_valid",
+    ["proof/valid?", "turbo_partial_output_causes_silent_drop"]
+  ],
+  [
+    "define",
+    "p3_valid",
+    ["proof/valid?", "turbo_site_missing_output_pct_bounds", { "atLeast": 50 }]
+  ],
+  [
+    "define",
+    "p4_valid",
+    ["proof/valid?", "early_cutoff_spec_work_reduction_bounds", { "atLeast": 113 }]
+  ],
+  [
+    "define",
+    "p5_valid",
+    ["proof/valid?", "stage0_presync_scan_reduction_pct_bounds", { "atLeast": 98 }]
+  ],
+  [
+    "define",
+    "p6_valid",
+    ["proof/valid?", "demand_pull_slug_injectivity_impossible_collision"]
+  ],
+  [
+    "define",
+    "p7_valid",
+    ["proof/valid?", "dist_stamp_in_task_invariant"]
+  ],
+  [
+    "define",
+    "p8_valid",
+    ["proof/valid?", "dist_stamp_refinement"]
+  ],
+  [
+    "define",
+    "p9_valid",
+    ["proof/valid?", "build_gate_breakeven_recurrences", { "atLeast": 2 }]
+  ],
+  [
+    "define",
+    "bmc_caught_bug",
+    ["=", ["object/get", "dist_stamp_outside_turbo_buggy_bmc", "proved"], false]
+  ],
+  {
+    "turbo_output_manifest_parity_zero_drop_valid": "p1_valid",
+    "turbo_partial_output_causes_silent_drop_valid": "p2_valid",
+    "turbo_site_missing_output_pct_min": ["number/round", ["object/get", "turbo_site_missing_output_pct_bounds", "min"], 2],
+    "turbo_site_missing_output_pct_max": ["number/round", ["object/get", "turbo_site_missing_output_pct_bounds", "max"], 2],
+    "turbo_site_missing_output_pct_valid": "p3_valid",
+    "early_cutoff_spec_work_reduction_min_x": ["number/round", ["object/get", "early_cutoff_spec_work_reduction_bounds", "min"], 2],
+    "early_cutoff_spec_work_reduction_max_x": ["number/round", ["object/get", "early_cutoff_spec_work_reduction_bounds", "max"], 2],
+    "early_cutoff_spec_work_reduction_valid": "p4_valid",
+    "stage0_presync_scan_reduction_min_pct": ["number/round", ["object/get", "stage0_presync_scan_reduction_pct_bounds", "min"], 2],
+    "stage0_presync_scan_reduction_max_pct": ["number/round", ["object/get", "stage0_presync_scan_reduction_pct_bounds", "max"], 2],
+    "stage0_presync_scan_reduction_valid": "p5_valid",
+    "demand_pull_slug_injectivity_valid": "p6_valid",
+    "dist_stamp_in_task_invariant_valid": "p7_valid",
+    "dist_stamp_outside_turbo_buggy_bmc_proved": ["object/get", "dist_stamp_outside_turbo_buggy_bmc", "proved"],
+    "dist_stamp_outside_turbo_buggy_bmc_depth": ["object/get", "dist_stamp_outside_turbo_buggy_bmc", "depth"],
+    "dist_stamp_outside_turbo_buggy_bmc_caught": "bmc_caught_bug",
+    "dist_stamp_refinement_valid": "p8_valid",
+    "build_gate_breakeven_min_recurrences": ["object/get", "build_gate_breakeven_recurrences", "min"],
+    "build_gate_breakeven_valid": "p9_valid",
+    "kernel_valid_formal_proofs_count": [
+      "array/length",
+      [
+        "array/filter",
+        ["array/make", "p1_valid", "p2_valid", "p3_valid", "p4_valid", "p5_valid", "p6_valid", "p7_valid", "p8_valid", "p9_valid"],
+        ["lambda", ["x"], ["=", "x", true]]
+      ]
+    ],
+    "all_build_formal_proofs_passed": [
+      "and",
+      "p1_valid",
+      "p2_valid",
+      "p3_valid",
+      "p4_valid",
+      "p5_valid",
+      "p6_valid",
+      "p7_valid",
+      "p8_valid",
+      "p9_valid",
+      "bmc_caught_bug"
+    ]
+  }
+]

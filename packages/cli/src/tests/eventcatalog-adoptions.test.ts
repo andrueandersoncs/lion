@@ -1,20 +1,37 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import { contractReportToCatalogSnapshot } from "../arch-diff.ts";
 import {
   checkContractSchemaCompat,
   diffArchitectureCatalogs,
   renderArchitectureBlastRadiusMarkdown,
 } from "../arch-ops.ts";
+import { ingestContractSpecText } from "../contract-ingest.ts";
 import {
   classifyRefDiagnostic,
+  isPathContainedInRoot,
   isSafeLocalRefPath,
 } from "../contract-ingest-kernel.ts";
-import { ingestContractSpec } from "../ingest.ts";
+import { ingestContractSpec, ingestContractSpecFromFile } from "../ingest.ts";
 import { handleMcpRequest, LionRuntimeSession } from "../mcp.ts";
+import {
+  contractDiffCommand,
+  ingestCommand,
+  mcpCommand,
+  serveCommand,
+} from "../runtime-commands.ts";
 
 const IDENT_RE = /^[a-z][a-z0-9_]{2,10}$/;
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/;
@@ -217,7 +234,152 @@ describe("EventCatalog v5 Stage-1 Outer-Package Adoptions", () => {
         expect(classifyRefDiagnostic(`#/components/schemas/${pathSeg}`)).toBe(
           "internal"
         );
+        expect(
+          isPathContainedInRoot(`/${host}`, `/${host}/${pathSeg}.yaml`)
+        ).toBe(true);
+        expect(
+          isPathContainedInRoot(`/${host}`, `/${host}-evil/${pathSeg}.yaml`)
+        ).toBe(false);
       }
+    );
+
+    it.effect.prop(
+      "ingests YAML AsyncAPI/OpenAPI contracts, resolves root-contained local $refs, blocks symlink escapes, and stops cyclic $refs",
+      { fieldName: identArb, svcName: identArb },
+      ({ fieldName, svcName }) =>
+        Effect.gen(function* () {
+          // Inline YAML with flow array, flow object, and inline comment.
+          const yamlText = [
+            "asyncapi: 3.0.0 # spec version",
+            "info:",
+            `  title: ${svcName}`,
+            "  version: 1.2.0",
+            "  x-domain: orders",
+            "  x-owner: team-orders",
+            "channels:",
+            "  ordersCreated:",
+            "    messages:",
+            "      OrderEvent:",
+            "        payload:",
+            "          type: object",
+            `          required: [${fieldName}]`,
+            "          properties:",
+            `            ${fieldName}: { type: string }`,
+            "operations:",
+            "  sendOrder:",
+            "    action: send",
+            "    channel: { $ref: '#/channels/ordersCreated' }",
+          ].join("\n");
+
+          const inlineReport = ingestContractSpecText(
+            yamlText,
+            `repo://${svcName}.yaml`
+          );
+          expect(inlineReport.kind).toBe("asyncapi");
+          expect(inlineReport.services[0]?.id).toBe(svcName);
+          expect(inlineReport.edges[0]?.channel).toBe("ordersCreated");
+          expect(inlineReport.edges[0]?.presence).toBe("inferred");
+
+          // File-based YAML + safe local $ref + symlink escape block + cycle stop.
+          const baseDir = mkdtempSync(join(tmpdir(), "lion-contract-yaml-"));
+          const rootDir = join(baseDir, "repo");
+          const outsideDir = join(baseDir, "outside");
+          try {
+            mkdirSync(join(rootDir, "schemas"), { recursive: true });
+            mkdirSync(outsideDir, { recursive: true });
+            writeFileSync(
+              join(outsideDir, "secret.yaml"),
+              "type: object\nproperties:\n  secret:\n    type: string\n",
+              "utf8"
+            );
+            symlinkSync(
+              join(outsideDir, "secret.yaml"),
+              join(rootDir, "schemas", "escape.yaml")
+            );
+            writeFileSync(
+              join(rootDir, "schemas", "order.yaml"),
+              [
+                "definitions:",
+                "  OrderPayload:",
+                "    type: object",
+                `    required: [${fieldName}]`,
+                "    properties:",
+                `      ${fieldName}:`,
+                "        type: string",
+              ].join("\n"),
+              "utf8"
+            );
+            writeFileSync(
+              join(rootDir, "schemas", "cyc-a.yaml"),
+              "$ref: ./cyc-b.yaml\n",
+              "utf8"
+            );
+            writeFileSync(
+              join(rootDir, "schemas", "cyc-b.yaml"),
+              "$ref: ./cyc-a.yaml\n",
+              "utf8"
+            );
+            const entryYaml = join(rootDir, "api.yaml");
+            writeFileSync(
+              entryYaml,
+              [
+                "openapi: 3.1.0",
+                "info:",
+                `  title: ${svcName}-api`,
+                "  version: 1.0.0",
+                "components:",
+                "  schemas:",
+                "    Order:",
+                "      $ref: ./schemas/order.yaml#/definitions/OrderPayload",
+                "    BlockedEscape:",
+                "      $ref: ./schemas/escape.yaml",
+                "    Cyclic:",
+                "      $ref: ./schemas/cyc-a.yaml",
+              ].join("\n"),
+              "utf8"
+            );
+
+            const fileReport = ingestContractSpecFromFile(entryYaml, rootDir);
+            expect(fileReport.kind).toBe("openapi");
+            expect(
+              fileReport.findings.some((f) => f.kind === "external_ref_blocked")
+            ).toBe(true);
+            expect(
+              fileReport.findings.some((f) => f.kind === "unresolved_local_ref")
+            ).toBe(true);
+
+            // Resolved Order schema validates live in Lion!
+            const fits = (yield* run(
+              [
+                "begin",
+                ...fileReport.lionProgram.slice(1),
+                {
+                  bad: ["schema/fits?", { [fieldName]: 999 }, "Contract_Order"],
+                  good: [
+                    "schema/fits?",
+                    { [fieldName]: "ok" },
+                    "Contract_Order",
+                  ],
+                },
+              ],
+              safeStdlib
+            )) as { readonly bad: boolean; readonly good: boolean };
+            expect(fits.good).toBe(true);
+            expect(fits.bad).toBe(false);
+
+            // contractReportToCatalogSnapshot feeds diffArchitectureCatalogs cleanly.
+            const baseSnap = contractReportToCatalogSnapshot(fileReport);
+            expect(baseSnap.messages.some((m) => m.id === "Order")).toBe(true);
+          } finally {
+            rmSync(baseDir, { force: true, recursive: true });
+          }
+
+          // CLI commands exist and expose the wired flags.
+          expect(contractDiffCommand).toBeDefined();
+          expect(ingestCommand).toBeDefined();
+          expect(mcpCommand).toBeDefined();
+          expect(serveCommand).toBeDefined();
+        })
     );
   });
 

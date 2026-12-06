@@ -5887,6 +5887,22 @@
                     "type",
                     [
                       "quote",
+                      "approve-child"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "deny-child"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
                       "post-board"
                     ]
                   ]

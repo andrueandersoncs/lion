@@ -1,5 +1,12 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyUiProgram } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -105,8 +112,16 @@ describe("live Capability Atlas synchronization", () => {
         expect(liveInventory.specialForms.length).toBe(
           liveInventory.functionalFormCount + liveInventory.logicFormCount
         );
+        expect(liveInventory.cliCommands.length).toBeGreaterThanOrEqual(25);
+        expect(liveInventory.stdlibFunctions.length).toBeGreaterThan(0);
+        expect(liveInventory.policyInvariants.length).toBeGreaterThan(0);
+        expect(liveInventory.uiKinds.length).toBeGreaterThan(0);
 
         const synced = syncCapabilityAtlasProgram(baseProgram, liveInventory);
+        expect(JSON.stringify(synced)).not.toContain("All 0 CLI Subcommands");
+        expect(JSON.stringify(synced)).toContain(
+          `All ${liveInventory.cliCommands.length} CLI Subcommands`
+        );
         const { verification } = yield* verifyUiProgram(synced, {
           id: "capability-atlas",
           title: "Lion Capability Atlas",
@@ -114,5 +129,40 @@ describe("live Capability Atlas synchronization", () => {
         expect(verification.hardPassed).toBe(true);
         expect(verification.violations).toEqual([]);
       })
+  );
+
+  it.prop(
+    "extracts CLI_SUBCOMMAND_REGISTRY commands identically for both quoted and unquoted object keys",
+    {
+      cmdA: safeToken,
+      cmdB: safeToken,
+      quoted: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ cmdA, cmdB, quoted }) => {
+      const a = `a-${cmdA}`;
+      const b = `b-${cmdB}`;
+      const dir = mkdtempSync(join(tmpdir(), "lion-cli-reg-"));
+      try {
+        mkdirSync(join(dir, "packages/cli/src"), { recursive: true });
+        mkdirSync(join(dir, "packages/core/src"), { recursive: true });
+        mkdirSync(join(dir, "policy/invariants"), { recursive: true });
+        writeFileSync(
+          join(dir, "policy/spec-targets.json"),
+          JSON.stringify({ entries: [] }),
+          "utf8"
+        );
+        const key = quoted ? '"name"' : "name";
+        writeFileSync(
+          join(dir, "packages/cli/src/index.ts"),
+          `export const CLI_SUBCOMMAND_REGISTRY = [{ ${key}: "${a}" }, { ${key}: "${b}" }] as const;\n`,
+          "utf8"
+        );
+        const inv = collectLiveCapabilityInventory(dir);
+        expect(inv.cliCommands).toEqual([a, b]);
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 15 } }
   );
 });

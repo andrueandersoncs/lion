@@ -4769,12 +4769,15 @@
     {
       "body": [
         "return",
-        ["ingestContractSpecFileImpl", "filePath"]
+        ["ingestContractSpecFileImpl", "filePath", "rootDir"]
       ],
-      "doc": "Reads and ingests a local asyncapi, openapi, avro, or json-schema JSON contract file.",
+      "doc": "Reads and ingests a local JSON or YAML asyncapi, openapi, avro, or json-schema contract file with safe root-contained local $ref resolution.",
       "export": true,
       "name": "ingestContractSpecFromFile",
-      "params": [["filePath", "string"]],
+      "params": [
+        ["filePath", "string"],
+        ["rootDir?", "string"]
+      ],
       "returns": "ContractIngestReport",
       "runtimeOnly": true
     }

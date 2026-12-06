@@ -65,37 +65,35 @@ export const extractRepoTargets = (program: unknown): readonly string[] => {
   return ([...(targets)]).sort();
 };
 
-const globToRegExp = (pattern: string): RegExp => {
+/** Converts a repository glob pattern (supporting *, **, **\/, and ?) into an anchored RegExp. */
+export const globToRegExp = (pattern: string): RegExp => {
   let out = "^";
-  for (let i = 0; i < pattern.length; i += 1) {
-    {
-      const ch = pattern[i] ?? "";
-      if (ch === "*") {
-        {
-          if (pattern[(i + 1)] === "*") {
-            {
-              out += ".*";
-              i += 1;
-            }
-          } else {
-            {
-              out += "[^/]*";
-            }
-          }
-        }
-      } else if (ch === "?") {
-        {
-          out += "[^/]";
-        }
+  let i = 0;
+  while (i < pattern.length) {
+    if ((pattern[i] === "*") && (pattern[(i + 1)] === "*")) {
+      if (pattern[(i + 2)] === "/") {
+        out += "(?:.*/)?";
+        i += 3;
       } else {
-        {
-          out += ch.replace(REGEX_META_RE, "\\$&");
-        }
+        out += ".*";
+        i += 2;
       }
+      continue;
     }
+    if (pattern[i] === "*") {
+      out += "[^/]*";
+      i += 1;
+      continue;
+    }
+    if (pattern[i] === "?") {
+      out += "[^/]";
+      i += 1;
+      continue;
+    }
+    out += ((pattern[i] ?? "")).replace(REGEX_META_RE, "\\$&");
+    i += 1;
   }
-  out += "$";
-  return new RegExp(out);
+  return new RegExp(`${out}$`);
 };
 
 export const targetMatchesDocPath = (target: string, docPath: string): boolean => {

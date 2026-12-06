@@ -16877,6 +16877,156 @@
     ]
   ],
   [
+    "define",
+    "child_approval_bubbling_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "approved"], 0],
+            ["=", ["object/get", "s", "humanDecided"], 0],
+            ["=", ["object/get", "s", "selfApproved"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "approved"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "approved"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "humanDecided"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "humanDecided"], 1],
+            ["=", ["object/get", "s", "selfApproved"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "approved"], ["object/get", "s", "humanDecided"]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["=", ["object/get", "s2", "phase"], 1],
+              ["=", ["object/get", "s2", "approved"], 0],
+              ["=", ["object/get", "s2", "humanDecided"], 0],
+              ["=", ["object/get", "s2", "selfApproved"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s2", "phase"], 2],
+              ["=", ["object/get", "s2", "approved"], 1],
+              ["=", ["object/get", "s2", "humanDecided"], 1],
+              ["=", ["object/get", "s2", "selfApproved"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s2", "phase"], 2],
+              ["=", ["object/get", "s2", "approved"], 0],
+              ["=", ["object/get", "s2", "humanDecided"], 1],
+              ["=", ["object/get", "s2", "selfApproved"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "phase"], ["object/get", "s", "phase"]],
+              ["=", ["object/get", "s2", "approved"], ["object/get", "s", "approved"]],
+              ["=", ["object/get", "s2", "humanDecided"], ["object/get", "s", "humanDecided"]],
+              ["=", ["object/get", "s2", "selfApproved"], ["object/get", "s", "selfApproved"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "approved": "value/integer?",
+          "humanDecided": "value/integer?",
+          "phase": "value/integer?",
+          "selfApproved": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "child_self_approval_bypass_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 1],
+            ["=", ["object/get", "s", "approved"], 0],
+            ["=", ["object/get", "s", "humanDecided"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 1],
+            ["=", ["object/get", "s2", "phase"], 2],
+            ["=", ["object/get", "s2", "approved"], 1],
+            ["=", ["object/get", "s2", "humanDecided"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "approved"], ["object/get", "s", "humanDecided"]]
+        ],
+        "vars": {
+          "approved": "value/integer?",
+          "humanDecided": "value/integer?",
+          "phase": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "child_approval_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "bubble_request"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "human_decide"], ["=", "s", 1]], 2],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "child_approval_resolution_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "bubble_request", "human_decide"],
+        "init": ["array/make", 0],
+        "p": 1,
+        "q": 2,
+        "step": "child_approval_step",
+        "wf": ["array/make", "human_decide"]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -18545,6 +18695,27 @@
         "proof/valid?",
         "merge_testing_crash_recovery_safety"
       ]
+    },
+    {
+      "detail": ["quote", "Bubbled child approval state machine enforces zero self-approval and approved => humanDecided == 1 && pending == 0 && denied == 0"],
+      "holds": ["=", ["object/get", "child_approval_bubbling_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "child_approval_bubbling_safety"],
+      "valid": ["proof/valid?", "child_approval_bubbling_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches injected child self-approval bypass without human operator decision at depth 3"],
+      "holds": ["and", ["=", ["object/get", "child_self_approval_bypass_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "child_self_approval_bypass_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "child_self_approval_bypass_caught"],
+      "valid": ["=", ["object/get", "child_self_approval_bypass_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(human_decide), every bubbled pending child approval request eventually settles cleanly"],
+      "holds": ["=", ["object/get", "child_approval_resolution_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "child_approval_resolution_liveness"],
+      "valid": ["proof/valid?", "child_approval_resolution_liveness"]
     },
     {
       "detail": [

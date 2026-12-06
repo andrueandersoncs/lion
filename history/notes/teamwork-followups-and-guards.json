@@ -1,0 +1,73 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave child approval bubbling only inside in-process @lionlang/agent without Mission Control Queue UI, keep capability-atlas.json at 0 CLI subcommands, and rely on manual checks for Turbo inputs and WAL schema probes",
+      "rejected": "Leaves operators without a live Mission Control approval path for bubbled child requests, renders stale 0 CLI subcommands on lionlang.dev, and allows cross-worktree cache poisoning and hardcoded WAL schema probes to regress."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants",
+      "says": {
+        "area": "record",
+        "because": "Closing the live Mission Control approval loop, fixing quoted CLI registry extraction in Capability Atlas, and promoting caught friction classes into modular policy invariants eliminates three recurring operational failure classes with zero @lionlang/core LOC",
+        "chose": "ops-child-approval-and-modular-guards",
+        "decision": "teamwork-followups-and-guards-design",
+        "over": [
+          "in-process-only-approvals-and-manual-checks"
+        ]
+      }
+    },
+    {
+      "quote": "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-child-approval-bubbling-live",
+            "is": "supported"
+          },
+          {
+            "behavior": "capability-atlas-cli-subcommands-synced",
+            "is": "supported"
+          },
+          {
+            "behavior": "policy-turbo-and-wal-guards-enforced",
+            "is": "supported"
+          }
+        ],
+        "rule": "teamwork-followups-and-guards-invariant",
+        "statement": "Mission Control surfaces non-delegable child approval bubbling with SMT and TLA+ proofs, Capability Atlas extracts all CLI subcommands from quoted registry entries, and modular policy invariants enforce Turbo artifact cache inputs and complete WAL schema evolution."
+      }
+    },
+    {
+      "quote": "surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs",
+      "says": {
+        "area": "record",
+        "behavior": "ops-child-approval-bubbling-live",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0",
+      "says": {
+        "area": "record",
+        "behavior": "capability-atlas-cli-subcommands-synced",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants",
+      "says": {
+        "area": "record",
+        "behavior": "policy-turbo-and-wal-guards-enforced",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "The change will surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs, parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0, and enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants.",
+  "context": "After landing Stage-1 Antigravity Teamwork adoptions and live browser QA fixes onto main, three concrete follow-ups remain: (1) wiring interactive child approval bubbling into Mission Control plus empirical verifier/proc-eval calibration, (2) fixing Capability Atlas showing All 0 CLI Subcommands because CLI_REG_RE misses quoted keys emitted by Lion spec extraction, and (3) promoting the caught Turbo shared-worktree cache poisoning and hardcoded WAL schema probe friction classes into modular policy invariants.",
+  "decision": "We will wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants while keeping @lionlang/core at zero non-test LOC changes.",
+  "title": "Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards"
+}

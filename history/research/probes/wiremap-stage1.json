@@ -124,7 +124,7 @@
     "case": "ui-graph-diff-and-clustered-layout",
     "program": [
       "begin",
-      ["define", "r", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      ["define", "r", ["repo/read-closure", "packages/ui/src/render-rich.ts"]],
       ["define", "fs", ["repo/files", "specs/ui"]],
       [
         "cond",

@@ -1,45 +1,21 @@
 // Generated from specs/ui/circuit-layout-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified pure geometry, zoom clamping, chamfered polygon, cubic wire, repetition bracket, and axis-lock matching kernel for Neural Circuit Diagrams in @lionlang/ui.
+ * Verified pure geometry, chamfered polygon, cubic wire, repetition bracket, and axis-lock matching kernel for Neural Circuit Diagrams in @lionlang/ui (re-exporting shared viewport primitives from viewport-kernel).
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] clampNumber always stays within [minVal, maxVal] whenever minVal <= maxVal (proved: true, proof/valid?: true)
  * - [prove] axisMatchesLock is false for empty lock and true for matching non-empty axis (proved: true, proof/valid?: true)
- * - [prove] boxContainsBox is reflexive for all non-negative dimensions (proved: true, proof/valid?: true)
  * - [prove] chamferCutSize is always non-negative and never exceeds desired for non-negative desired (proved: true, proof/valid?: true)
  * - [prove] portBandLow and portBandHigh stay ordered inside [y, y + h] for all non-negative heights and arbitrary padding (proved: true, proof/valid?: true)
  * - [prove] portYPosition stays inside [y, y + h] for single-port, endpoints, and interior slots across all non-negative heights and arbitrary padding (proved: true, proof/valid?: true)
  */
 
-/** Clamps value into the inclusive interval [minVal, maxVal]. */
-export const clampNumber = (value: number, minVal: number, maxVal: number): number => {
-  if (value < minVal) {
-    return minVal;
-  }
-  if (value > maxVal) {
-    return maxVal;
-  }
-  return value;
-};
+import { boxContainsBox, clampNumber, computeFitScale } from "./viewport-kernel.ts";
 
-/** Computes a clamped zoom scale fitting content (contentW x contentH) inside viewport (viewW x viewH) with padding. */
-export const computeFitScale = (contentW: number, contentH: number, viewW: number, viewH: number, minScale: number, maxScale: number): number => {
-  if ((contentW <= 0) || (contentH <= 0) || (viewW <= 0) || (viewH <= 0)) {
-    return minScale;
-  }
-  const sx = viewW / contentW;
-  const sy = viewH / contentH;
-  const raw = sx < sy ? sx : sy;
-  return clampNumber(raw, minScale, maxScale);
-};
+export { boxContainsBox, clampNumber, computeFitScale } from "./viewport-kernel.ts";
 
 /** Returns true iff lockedAxis is non-empty and matches wireAxis exactly. */
 export const axisMatchesLock = (wireAxis: string, lockedAxis: string): boolean =>
   (lockedAxis !== "") && (wireAxis === lockedAxis);
-
-/** Returns true iff outer box (ox, oy, ow, oh) fully encloses inner box (ix, iy, iw, ih). */
-export const boxContainsBox = (ox: number, oy: number, ow: number, oh: number, ix: number, iy: number, iw: number, ih: number): boolean =>
-  (ox <= ix) && (oy <= iy) && ((ix + iw) <= (ox + ow)) && ((iy + ih) <= (oy + oh));
 
 /** Computes a safe chamfer cut size bounded to at most one-third of the box's smaller dimension. */
 export const chamferCutSize = (w: number, h: number, desired: number): number => {

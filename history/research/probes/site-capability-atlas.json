@@ -14,6 +14,11 @@
         "index_spec",
         ["repo/read", "specs/site-runtime/render-index.lion.json"]
       ],
+      [
+        "define",
+        "index_html",
+        ["repo/read", "docs/index.html"]
+      ],
       ["define", "examples", ["repo/files", "packages/examples"]],
       ["define", "artifacts", ["repo/files", "docs/artifacts"]],
       ["define", "blogs", ["repo/files", "docs-model/blog"]],
@@ -24,7 +29,8 @@
             "and",
             ["string/includes", "catalog", "capability-atlas"],
             ["string/includes", "catalog", "artifacts/capability-atlas.html"],
-            ["string/includes", "index_spec", "artifacts/capability-atlas.html"],
+            ["string/includes", "index_spec", "renderSiteFooter"],
+            ["string/includes", "index_html", "artifacts/capability-atlas.html"],
             ["array/includes?", "examples", "packages/examples/capability-atlas.json"],
             ["array/includes?", "artifacts", "docs/artifacts/capability-atlas.html"],
             ["array/includes?", "blogs", "docs-model/blog/lion-capability-atlas.json"]

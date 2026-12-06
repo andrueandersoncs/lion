@@ -30,80 +30,7 @@
         [
           ".call",
           [
-            ".call",
-            [
-              ".call",
-              [
-                ".call",
-                "text",
-                "replaceAll",
-                [
-                  "quote",
-                  "&lt;"
-                ],
-                [
-                  "quote",
-                  "<"
-                ]
-              ],
-              "replaceAll",
-              [
-                "quote",
-                "&gt;"
-              ],
-              [
-                "quote",
-                ">"
-              ]
-            ],
-            "replaceAll",
-            [
-              "quote",
-              "&quot;"
-            ],
-            [
-              "quote",
-              "\""
-            ]
-          ],
-          "replaceAll",
-          [
-            "quote",
-            "&#39;"
-          ],
-          [
-            "quote",
-            "'"
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          "&amp;"
-        ],
-        [
-          "quote",
-          "&"
-        ]
-      ],
-      "export": false,
-      "name": "decodeEntities",
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            "decodeEntities",
+            "decodeHtmlEntities",
             [
               ".call",
               "html",
@@ -137,49 +64,6 @@
       "params": [
         [
           "html",
-          "string"
-        ]
-      ],
-      "returns": "",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            ".call",
-            "text",
-            "toLowerCase"
-          ],
-          "replace",
-          [
-            "regex",
-            "[^a-z0-9]+",
-            "g"
-          ],
-          [
-            "quote",
-            "-"
-          ]
-        ],
-        "replace",
-        [
-          "regex",
-          "^-|-$",
-          "g"
-        ],
-        [
-          "quote",
-          ""
-        ]
-      ],
-      "export": false,
-      "name": "slug",
-      "params": [
-        [
-          "text",
           "string"
         ]
       ],
@@ -242,7 +126,7 @@
                     "array/make",
                     "name",
                     [
-                      "decodeEntities",
+                      "decodeHtmlEntities",
                       [
                         "??",
                         "value",
@@ -1556,7 +1440,7 @@
                             "-"
                           ],
                           [
-                            "slug",
+                            "slugifyHeading",
                             "text"
                           ]
                         ]
@@ -1754,7 +1638,7 @@
                           "-"
                         ],
                         [
-                          "slug",
+                          "slugifyHeading",
                           "name"
                         ]
                       ]
@@ -1767,7 +1651,7 @@
                   "push",
                   {
                     "t": [
-                      "decodeEntities",
+                      "decodeHtmlEntities",
                       "name"
                     ],
                     "d": [
@@ -2816,25 +2700,8 @@
           "define",
           "index",
           [
-            ".call",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              "search"
-            ],
-            "replaceAll",
-            [
-              "quote",
-              "<"
-            ],
-            [
-              "quote",
-              "\\u003c"
-            ]
+            "escapeScriptJson",
+            "search"
           ]
         ],
         [
@@ -3099,7 +2966,7 @@
                         [
                           "return",
                           [
-                            "decodeEntities",
+                            "decodeHtmlEntities",
                             [
                               "??",
                               "id",
@@ -4942,17 +4809,20 @@
       ]
     },
     {
+      "from": "@lionlang/ui/html",
+      "names": [
+        "decodeHtmlEntities",
+        "escapeHtml",
+        "escapeHtmlAttr",
+        "escapeScriptJson",
+        "slugifyHeading"
+      ]
+    },
+    {
       "from": "@lionlang/ui/ssr",
       "names": [
         "buildStaticPageHtml",
         "renderUiToHtml"
-      ]
-    },
-    {
-      "from": "@lionlang/ui/vdom",
-      "names": [
-        "escapeHtml",
-        "escapeHtmlAttr"
       ]
     },
     {

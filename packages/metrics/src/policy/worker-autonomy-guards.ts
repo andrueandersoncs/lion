@@ -31,12 +31,30 @@ const checkRequiredTokens = (repoRoot: string, relPath: string, tokens: readonly
   return;
 };
 
+const checkForbiddenTokens = (repoRoot: string, relPath: string, tokens: readonly string[], detail: string, findings: WorkerAutonomyGuardFinding[]): void => {
+  const fullPath = join(repoRoot, relPath);
+  if (!(existsSync(fullPath))) {
+    return;
+  }
+  const text = readFileSync(fullPath, "utf8");
+  for (const tok of tokens) {
+    if (text.includes(tok)) {
+      {
+        findings.push({ "detail": `${detail} (forbidden: ${tok})`, "subject": relPath });
+        return;
+      }
+    }
+  }
+  return;
+};
+
 /** Audits core journal rollback, queue fence propagation, worker ephemeral prime isolation, merging handoff, and generated artifact coverage against autonomous worker regressions. */
 export const auditWorkerAutonomyGuards = (repoRoot: string): readonly WorkerAutonomyGuardFinding[] => {
   const findings = [] as WorkerAutonomyGuardFinding[];
   checkRequiredTokens(repoRoot, "packages/core/src/logic/journal.ts", ["restoreDatabaseSnapshot", "cloneDatabase", "spines.size === 0"], "JournaledDatabase must restore in-memory snapshots on rollback instead of replaying the full WAL", findings);
-  checkRequiredTokens(repoRoot, "packages/metrics/src/queue-cli.ts", ["isTransientWalFenceError", "compactEvery", "compactSharedQueue"], "queue-cli must propagate WAL fencing errors immediately and enable periodic WAL compaction", findings);
-  checkRequiredTokens(repoRoot, "packages/metrics/src/mcp-repo.ts", ["LION_WORKER_ID", "compactEvery"], "mcp-repo must isolate worker project:prime into ephemeral mode and preserve work/clock", findings);
+  checkRequiredTokens(repoRoot, "packages/metrics/src/queue-cli.ts", ["isTransientWalFenceError", "compactEvery", "compactSharedQueue", "new ObjectStoreJournalStore"], "queue-cli must propagate WAL fencing errors immediately, defer writer claim until after WAL replay, and enable periodic WAL compaction", findings);
+  checkRequiredTokens(repoRoot, "packages/metrics/src/mcp-repo.ts", ["LION_WORKER_ID", "compactEvery", "hasMissingSchemaRelations", "filterNewSchemaForms"], "mcp-repo must isolate worker project:prime into ephemeral mode, preserve work/clock, and evolve all missing WAL schema relations", findings);
+  checkForbiddenTokens(repoRoot, "packages/metrics/src/mcp-repo.ts", ["hasInitializedProjectSchema"], "mcp-repo must not regress to hardcoded relation-subset WAL schema readiness probes", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/worker-cli.ts", ["markWorkTaskMerging", "reopenOrQuarantineWorkTask", "hbInFlight", "DEFAULT_MERGE_VALIDATE_CMD"], "worker-cli must transition committed branches to merging (never done pre-merge) with single-flight heartbeats, quarantine, and unified typecheck validation", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/worker-cli-helpers.ts", ["DEFAULT_MERGE_VALIDATE_CMD"], "worker-cli-helpers must interpolate DEFAULT_MERGE_VALIDATE_CMD into buildWorkerPrompt so worker prompts stay in sync with the typecheck gate", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/work-queue.ts", ["settleMergeItemAndTaskAtomic"], "work-queue must provide atomic merge-item and task settlement in one transaction", findings);

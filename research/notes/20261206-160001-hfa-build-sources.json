@@ -1,0 +1,269 @@
+{
+  "sources": [
+    {
+      "id": "hfa-build-bazel-hermeticity",
+      "url": "https://bazel.build/basics/hermeticity",
+      "title": "Bazel Documentation — Build system basics: Hermeticity",
+      "publisher": "Bazel Project",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["hfa-build-lead-hermetic-build-and-cache-soundness"]
+    },
+    {
+      "id": "hfa-build-turborepo-caching",
+      "url": "https://turborepo.dev/docs/crafting-your-repository/caching",
+      "title": "Turborepo Documentation — Caching",
+      "publisher": "Vercel",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["hfa-build-lead-hermetic-build-and-cache-soundness"]
+    },
+    {
+      "id": "hfa-build-salsa-overview",
+      "url": "https://salsa-rs.github.io/salsa/overview.html",
+      "title": "Salsa Book — Salsa Overview",
+      "publisher": "Salsa Project",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["hfa-build-lead-incremental-query-and-early-cutoff"]
+    },
+    {
+      "id": "hfa-build-salsa-algorithm",
+      "url": "https://salsa-rs.github.io/salsa/reference/algorithm.html",
+      "title": "Salsa Book — The red-green algorithm",
+      "publisher": "Salsa Project",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["hfa-build-lead-incremental-query-and-early-cutoff"]
+    },
+    {
+      "id": "hfa-build-buck2-why",
+      "url": "https://buck2.build/docs/about/why/",
+      "title": "Buck2 Documentation — Why Buck2",
+      "publisher": "Meta Platforms",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["hfa-build-lead-incremental-query-and-early-cutoff"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "hfa-build-s1",
+      "source": "hfa-build-turborepo-caching",
+      "where": "Task outputs — Providing file outputs",
+      "quote": "If you do not declare file outputs for a task, Turborepo will not cache them. This might be okay for some tasks (like linters) - but many tasks produce files that you will want to be cached.",
+      "says": {
+        "covers": "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy",
+        "by": "complete manifest-derived task output and input declaration audited by policy so cached builds never silently omit generated artifacts",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s2",
+      "source": "hfa-build-bazel-hermeticity",
+      "where": "Overview & Benefits",
+      "quote": "When given the same input source code and product configuration, a hermetic build system always returns the same output by isolating the build from changes to the host system.",
+      "says": {
+        "covers": "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy",
+        "by": "complete manifest-derived task output and input declaration audited by policy so cached builds never silently omit generated artifacts",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s3",
+      "source": "hfa-build-turborepo-caching",
+      "where": "Task inputs — Global hash inputs",
+      "quote": "Under the hood, Turborepo creates two hashes: a global hash and a task hash. If either of the hashes change, the task will miss cache.",
+      "says": {
+        "covers": "hfa-build-c-broader-turbo-inputs-cache-churn",
+        "by": "complete manifest-derived task output and input declaration audited by policy so cached builds never silently omit generated artifacts",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-build-s4",
+      "source": "hfa-build-bazel-hermeticity",
+      "where": "Benefits — Speed & Parallel execution",
+      "quote": "The output of an action can be cached, and the action need not be run again unless inputs change.",
+      "says": {
+        "covers": "in-task dist/.lion-src-hash stamping inside every dist-producing package build script with tsconfig and upstream workspace digest coverage",
+        "by": "hermetic in-action content-hash stamping inside each package build task so cache archives and worktree restores remain self-verifying",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s5",
+      "source": "hfa-build-turborepo-caching",
+      "where": "What gets cached? — Task outputs",
+      "quote": "Turborepo caches the file outputs of a task that are defined in the outputs key of turbo.json . When there's a cache hit, Turborepo will restore the files from the cache.",
+      "says": {
+        "covers": "in-task dist/.lion-src-hash stamping inside every dist-producing package build script with tsconfig and upstream workspace digest coverage",
+        "by": "hermetic in-action content-hash stamping inside each package build task so cache archives and worktree restores remain self-verifying",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s6",
+      "source": "hfa-build-turborepo-caching",
+      "where": "Git Worktree Cache Sharing — Outputs containing absolute paths",
+      "quote": "Cache artifacts are restored without rewriting their contents. If a task output contains the absolute path to its worktree, sharing that artifact can restore an output that points to another checkout.",
+      "says": {
+        "covers": "hfa-build-c-worktree-absolute-path-cache-leakage",
+        "by": "hermetic in-action content-hash stamping inside each package build task so cache archives and worktree restores remain self-verifying",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-build-s7",
+      "source": "hfa-build-salsa-algorithm",
+      "where": "Backdating: sometimes we can be smarter",
+      "quote": "We will then compare the resulting AST. If it's the same as last time, we can backdate the result, meaning that we say that, even though the inputs changed, the output didn't.",
+      "says": {
+        "covers": "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts",
+        "by": "red-green incremental memoization with backdating early cutoff, durability tiers, and content-addressed verifying traces",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s8",
+      "source": "hfa-build-salsa-algorithm",
+      "where": "Durability: an optimization",
+      "quote": "If a tracked function depends (transitively) only on high durability inputs, and you change a low durability input, then we can very easily determine that the tracked function result is still valid, avoiding the need to traverse the input edges one by one.",
+      "says": {
+        "adopted": "red-green incremental memoization with backdating early cutoff, durability tiers, and content-addressed verifying traces",
+        "in": "Salsa / rust-analyzer"
+      }
+    },
+    {
+      "id": "hfa-build-s9",
+      "source": "hfa-build-buck2-why",
+      "where": "What's different about Buck2?",
+      "quote": "Buck2 is not phased - there are no target graph/action graph phases, just a series of dependencies in a single graph on DICE that result in whatever the user requested.",
+      "says": {
+        "covers": "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts",
+        "by": "red-green incremental memoization with backdating early cutoff, durability tiers, and content-addressed verifying traces",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s10",
+      "source": "hfa-build-buck2-why",
+      "where": "What's different about Buck2? — Buck2 is fast",
+      "quote": "Buck2 is fast - in our internal tests, we observed that Buck2 completed builds 2x as fast as Buck1.",
+      "says": {
+        "result": "Buck2 single-graph incremental execution vs Buck1",
+        "measure": "build speedup factor",
+        "bound": "exact",
+        "times": 2
+      }
+    },
+    {
+      "id": "hfa-build-s11",
+      "source": "hfa-build-salsa-overview",
+      "where": "Goal of Salsa",
+      "quote": "Salsa assumes that your_program is a purely deterministic function of its inputs, or else this whole setup makes no sense.",
+      "says": {
+        "covers": "hfa-build-c-extractor-cache-key-unsoundness",
+        "by": "red-green incremental memoization with backdating early cutoff, durability tiers, and content-addressed verifying traces",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-build-s12",
+      "source": "hfa-build-turborepo-caching",
+      "where": "Overview",
+      "quote": "Turborepo assumes that your tasks are deterministic . If a task is able to produce different outputs given the set of inputs that Turborepo is aware of, caching may not work as expected.",
+      "says": {
+        "covers": "build-config duplicate-JSON-key policy scanning turbo.json, tsconfig.json, and policy JSON files plus injective demand-pull slug derivation",
+        "by": "universal declarative build-config JSON duplicate-key linting paired with injective demand-pull slug generation",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s13",
+      "source": "hfa-build-buck2-why",
+      "where": "Why does Buck2 exist?",
+      "quote": "Targets that can be queried - the build is defined as a series of targets, specified in BUCK files, that depend on other targets.",
+      "says": {
+        "covers": "build-config duplicate-JSON-key policy scanning turbo.json, tsconfig.json, and policy JSON files plus injective demand-pull slug derivation",
+        "by": "universal declarative build-config JSON duplicate-key linting paired with injective demand-pull slug generation",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s14",
+      "source": "hfa-build-bazel-hermeticity",
+      "where": "Identifying non-hermeticity",
+      "quote": "Writing to the source tree during the build. This prevents the same source tree from being used for another target. The first build writes to the source tree, fixing the source tree for target A. Then trying to build target B may fail.",
+      "says": {
+        "covers": "hfa-build-c-config-scanner-and-slug-migration-churn",
+        "by": "universal declarative build-config JSON duplicate-key linting paired with injective demand-pull slug generation",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-build-s15",
+      "source": "hfa-build-bazel-hermeticity",
+      "where": "Troubleshooting non-hermetic builds",
+      "quote": "Ensure null sequential builds: If you run make and get a successful build, running the build again should not rebuild any targets. If you run each build step twice or on different systems, compare a hash of the file contents and get results that differ, the build is not reproducible.",
+      "says": {
+        "covers": "automated null-sequential-build idempotency check and turbo --dry=json/--summarize worktree cache audit gate",
+        "by": "null sequential build verification and structured cache-summary inspection across local and linked worktree builds",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s16",
+      "source": "hfa-build-turborepo-caching",
+      "where": "Troubleshooting — Using Run Summaries",
+      "quote": "Turborepo has a --summarize flag that can be used to get an overview of all of a task's inputs, outputs, and more. Comparing two summaries will show why two task's hashes are different.",
+      "says": {
+        "covers": "automated null-sequential-build idempotency check and turbo --dry=json/--summarize worktree cache audit gate",
+        "by": "null sequential build verification and structured cache-summary inspection across local and linked worktree builds",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-build-s17",
+      "source": "hfa-build-bazel-hermeticity",
+      "where": "Troubleshooting non-hermetic builds",
+      "quote": "Execute a build within a docker container that contains nothing but the checked-out source tree and explicit list of host tools. Build breakages and error messages will catch implicit system dependencies.",
+      "says": {
+        "covers": "hfa-build-c-null-rebuild-ci-wall-time-overhead",
+        "by": "null sequential build verification and structured cache-summary inspection across local and linked worktree builds",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-build-s18",
+      "source": "hfa-build-bazel-hermeticity",
+      "where": "Identifying non-hermeticity",
+      "quote": "Actions or tooling that create files non-deterministically, usually involving build IDs or timestamps",
+      "says": {
+        "covers": "hfa-build-c-vcs-mtime-invalidation-breaks-hermeticity",
+        "by": "VCS diff and mtime-only dirty detection without content-addressed verifying traces or early cutoff",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-build-s19",
+      "source": "hfa-build-turborepo-caching",
+      "where": "Caching a task is slower than executing the task",
+      "quote": "Scripts that have their own caching : Some tasks have their own internal caching behavior. In these cases, configuration can quickly become complicated to make Turborepo's cache and the application cache work together.",
+      "says": {
+        "covers": "hfa-build-c-double-caching-slowdown-and-complexity",
+        "by": "blanket Turborepo caching enabled on fast scripts, double-cached tasks, and tasks emitting worktree-absolute paths",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-build-s20",
+      "source": "hfa-build-buck2-why",
+      "where": "Why use Buck2?",
+      "quote": "But it is early-stage software, so users may run into unexpected issues.",
+      "says": {
+        "raises": "Buck2 open-source toolchain maturity and local vs remote execution polish gap"
+      }
+    }
+  ]
+}

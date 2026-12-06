@@ -1,0 +1,330 @@
+Skip to content
+Latest
+The framework for building agents
+Frameworks
+Next.js
+Svelte
+Nuxt
+Nitro
+SDKs
+AI SDK
+Chat SDK
+Flags SDK
+UI SDK
+Workflow SDK
+Other
+shadcn/ui
+SWR
+just-bash
+deepsec
+Docs
+Blog
+Showcase
+Enterprise
+Search… ⌘K Ask AI Ask AI
+Search… ⌘K
+Docs Blog Showcase Enterprise GitHub Vercel OSS Latest
+eve
+Frameworks
+Next.js
+Svelte
+Nuxt
+Nitro
+SDKs
+AI SDK
+Chat SDK
+Flags SDK
+UI SDK
+Workflow SDK
+Other
+shadcn/ui
+SWR
+just-bash
+deepsec
+Introduction
+Getting started
+Crafting your repository
+API reference
+Core concepts
+Guides
+Community
+Support policy
+Glossary
+Changelog
+Crafting your repository
+Overview
+Structuring a repository
+Managing dependencies
+Creating an Internal Package
+Configuring tasks
+Running tasks
+Caching
+Developing applications
+Using environment variables
+Constructing CI
+Understanding your repository
+Upgrading
+Crafting your repository
+Menu
+Caching
+Copy for LLM View Markdown Ask AI about this page
+Turborepo uses caching to speed up builds, ensuring you never do the same work twice . When your task is cacheable, Turborepo will restore the results of your task from cache using a fingerprint from the first time the task ran.
+Turborepo's caching results in significant time savings when working locally - and is even more powerful when Remote Caching is enabled, sharing a cache among your entire team and CI.
+On this page, you'll learn:
+How to hit your first Turborepo cache
+How to enable Remote Caching
+What Turborepo uses for the inputs and outputs to a hash
+How to troubleshoot caching issues
+Turborepo assumes that your tasks are deterministic . If a task is able to
+produce different outputs given the set of inputs that Turborepo is aware of,
+caching may not work as expected.
+Hit your first Turborepo cache
+You can try out Turborepo's caching behavior in three steps:
+Create a new Turborepo project
+Use npx create-turbo@latest and follow the prompts to create a new Turborepo.
+Terminal
+npx create-turbo @ latest
+Run a build for the first time
+If you have turbo installed globally , run turbo build in your repository.
+Alternatively, you can run the build script in package.json using your package manager.
+pnpm yarn npm bun nub aube
+Terminal
+pnpm run build
+Terminal
+yarn build
+Terminal
+npm run build
+Terminal
+bun run build
+Terminal
+nub run build
+Terminal
+aube run build
+This will result in a cache miss, since you've never ran turbo before with this set of inputs in this repository. The inputs are turned into a hash to check for in your local filesystem cache or in the Remote Cache .
+Hit the cache
+Run turbo build again. You will see a message like this:
+Because the inputs' fingerprint is already in the cache, there's no reason to rebuild your applications from zero again. You can restore the results of the previous build from cache, saving resources and time.
+Remote Caching
+Turborepo stores the results of tasks in the .turbo/cache directory on your machine. However, you can make your entire organization even faster by sharing this cache with your teammates and CI.
+To learn more about Remote Caching and its benefits, visit the Remote Caching page .
+Enabling Remote Cache
+First, authenticate with your Remote Cache provider:
+Terminal
+npx turbo login
+Then, link the repository on your machine to Remote Cache:
+Terminal
+npx turbo link
+Now, when you run a task, Turborepo will automatically send the outputs of the task to Remote Cache. If you run the same task on a different machine that is also authenticated to your Remote Cache, it will hit cache the first time it runs the task.
+For information on how to connect your CI machines to Remote Cache, visit the Constructing CI guide .
+By default, Turborepo uses Vercel Remote
+Cache with zero
+configuration. If you'd like to use a different Remote Cache, visit the
+Remote Caching API
+documentation
+Git Worktree Cache Sharing
+When working with Git worktrees , Turborepo automatically shares the local filesystem cache between the main worktree and any linked worktrees. This enables:
+Cache hits across branches : Work done on one branch is available when you switch to another branch in a different worktree
+Reduced disk usage : Avoids duplicate cache entries across worktrees
+Faster iteration : Switching between feature branches benefits from existing cache
+How it works
+Git worktrees allow you to have multiple working directories attached to the same repository, each checked out to a different branch. When you create a linked worktree with git worktree add , Turborepo detects this configuration and automatically redirects the cache to the main worktree's .turbo/cache directory.
+Terminal
+# Create a linked worktree for a feature branch
+git worktree add ../my-feature feature-branch
+# Run turbo in the linked worktree - cache is shared with main worktree
+cd ../my-feature
+turbo build
+When worktree cache sharing is active, you'll see a message in the output:
+• Remote caching enabled, using shared worktree cache
+If you set an explicit cacheDir in
+your turbo.json , worktree cache sharing is disabled and each worktree will
+use its own cache directory as specified.
+Outputs containing absolute paths
+Cache artifacts are restored without rewriting their contents. If a task
+output contains the absolute path to its worktree, sharing that artifact can
+restore an output that points to another checkout. Set an explicit
+cacheDir , such as .turbo/cache ,
+to keep the local cache isolated to each worktree.
+With Remote Caching
+Git worktree cache sharing works alongside Remote Caching . When both are enabled:
+Local cache is shared between worktrees on the same machine
+Remote cache is shared across all machines and CI
+This means a task built in one worktree can be restored from the shared local cache in another worktree instantly, without a network request. If the local cache doesn't have the artifact, Turborepo will fall back to the Remote Cache as usual.
+What gets cached?
+Turborepo caches two types of outputs: Task outputs and Logs.
+Task outputs
+Turborepo caches the file outputs of a task that are defined in the outputs key of turbo.json . When there's a cache hit, Turborepo will restore the files from the cache.
+The outputs key is optional, see the API reference for how Turborepo behaves in this case.
+Providing file outputs
+If you do not declare file outputs for a task, Turborepo will not cache them. This might be okay for some tasks (like linters) - but many tasks produce files that you will want to be cached.
+If you're running into errors with files not being available when you hit cache, make sure that you have defined the outputs for your task.
+Logs
+Turborepo always captures the terminal outputs of your tasks, restoring those logs to your terminal from the first time that the task ran.
+You can configure the verbosity of the replayed logs using the --output-logs flag or outputLogs configuration option .
+Task inputs
+Inputs are hashed by Turborepo, creating a "fingerprint" for the task run. When "fingerprints" match, running the task will hit the cache.
+Under the hood, Turborepo creates two hashes: a global hash and a task hash. If either of the hashes change, the task will miss cache.
+Global hash inputs
+Input Example
+Resolved task definition from root turbo.json and package turbo.json Changing outputs in either root turbo.json or Package Configuration
+Lockfile changes that affect the Workspace root Updating dependencies in root package.json will cause all JavaScript and root tasks to miss cache
+Source files in internal packages used by the Workspace root If the root package.json depends on @repo/tooling , changing packages/tooling/src/index.ts will cause all JavaScript and root tasks to miss cache
+globalDependencies file contents Changing ./.env when it is listed in globalDependencies will cause all tasks to miss cache
+Values of variables listed in globalEnv Changing the value of GITHUB_TOKEN when it is listed in globalEnv
+Flag values that affect task runtime Using behavior-changing flags like --cache-dir , --framework-inference , or --env-mode
+Arbitrary passthrough arguments turbo build -- --arg=value will cause all tasks to miss cache when compared to either turbo build or turbo build -- --arg=diff (including dependencies of build that did not receive --arg=value )
+Root workspace dependencies
+Turborepo includes the source files of every internal workspace package that the
+root package.json depends on, directly or transitively, in the global hash of
+JavaScript tasks and root ( //# ) tasks. The root package's external
+dependencies from the lockfile are part of the same global hash. This keeps
+cache entries correct when root-level scripts or tooling use those packages.
+For example, if the root package depends on @repo/tooling , changing a source
+file in @repo/tooling causes every cacheable JavaScript task and root task to
+miss cache. A change to an internal package outside this root dependency
+closure only changes the relevant package and task hashes.
+Tasks in Rust, Python, and Go packages don't include the root package's internal
+or external dependencies, because those tasks don't run root package.json
+tooling. Changing @repo/tooling or bumping a root devDependency keeps their
+cache. A task in one of those packages still misses cache when it depends on a
+changed JavaScript task, for example through ^build . The globalCacheInputs
+section of --dry=json describes the global hash of JavaScript tasks and root
+tasks.
+--affected and turbo query affected select the same tasks that hashing
+invalidates. When comparing Git revisions, turbo query affected --packages
+reports the JavaScript packages and the root with the RootInternalDepChanged
+reason. See
+Understanding affected-package reasons
+for the diagnostic reason types.
+Package hash inputs
+Input Example
+Package Configuration changes Changing a package's turbo.json
+Lockfile changes that affect the package Updating dependencies in a package's package.json
+Package's package.json changes Updating the name field in a package's package.json
+File changes Defaults to all source-controlled files in the package directory. Configurable with inputs
+Troubleshooting
+Using dry runs
+Turborepo has a --dry flag that can be used to see what would happen if you ran a task without actually running it. This can be useful for debugging caching issues when you're not sure which tasks you're running.
+For more details, visit the --dry API reference .
+Using Run Summaries
+Turborepo has a --summarize flag that can be used to get an overview of all of a task's inputs, outputs, and more. Comparing two summaries will show why two task's hashes are different. This can be useful for:
+Debugging inputs: There are many inputs to a task in Turborepo. If a task is missing cache when you expect it to hit, you can use a Run Summary to check which inputs are different that you weren't expecting.
+Debugging outputs: If cache hits aren't restoring the files you're expecting, a Run Summary can help you understand what outputs are being restored from cache.
+Summaries viewer
+While there is not a Turborepo-native Run Summaries UI viewer, there are
+several community-built tools available:
+https://turbo.nullvoxpopuli.com - Web-based UI viewer for Run Summaries
+turborepo-summary - Generate human-readable reports from Turborepo run summary JSON output
+turborepo-summary-action - GitHub Action wrapping turborepo-summary to append them to GitHub Actions Job Summary
+Turning off caching
+Sometimes, you may not want to write the output of tasks to the cache. This can be set permanently for a task using "cache": false or for a whole run using the --cache <options> flag .
+Overwriting a cache
+If you want to force turbo to re-execute a task that has been cached, use the --force flag . Note that this disables reading the cache, not writing .
+Caching a task is slower than executing the task
+It's possible to create scenarios where caching ends up being slower than not caching. These cases are rare, but a few examples include:
+Tasks that execute extremely fast : If a task executes faster than a network round-trip to the Remote Cache , you should consider not caching the task.
+Tasks whose output assets are enormous : It's possible to create an artifact that is so big that the time to upload or download it exceeds the time to regenerate it, like a complete Docker Container. In these cases, you should consider not caching the task.
+Scripts that have their own caching : Some tasks have their own internal caching behavior. In these cases, configuration can quickly become complicated to make Turborepo's cache and the application cache work together.
+While these situations are rare, be sure to test the behavior of your projects to determine if disabling caching in specific places provides a performance benefit.
+Next steps
+Now that you've seen how Turborepo's caching makes your repository faster, let's take a look at how to develop applications and libraries in your Turborepo.
+Previous Running tasks Next Developing applications
+On this page
+Hit your first Turborepo cache Create a new Turborepo project Run a build for the first time Hit the cache Remote Caching Enabling Remote Cache Git Worktree Cache Sharing How it works With Remote Caching What gets cached? Task outputs Logs Task inputs Global hash inputs Root workspace dependencies Package hash inputs Troubleshooting Using dry runs Using Run Summaries Turning off caching Overwriting a cache Caching a task is slower than executing the task Next steps
+Give feedback Edit this page on GitHub 12,434,353 hours
+Total Compute Saved
+Get started with
+Remote Caching →
+Agent Stack
+AI SDK
+AI Gateway
+Sandbox
+Workflows
+Connect New
+Passport New
+eve New
+Core Platform
+CI/CD
+Content Delivery
+Fluid Compute
+Observability
+Security
+Platform Security
+WAF
+Bot Management
+Bot ID
+Tools
+Vercel Drop New
+Vercel Agent
+Vercel Plugin New
+Agent Skills
+Domains
+v0
+Frameworks
+eve New
+Next.js
+Nuxt
+SvelteKit
+Nitro
+Turborepo
+Tanstack Start
+FastAPI
+xmcp
+All frameworks
+SDKs
+Vercel SDK
+Workflow SDK New
+Flags SDK
+Chat SDK New
+Queues SDK New
+UI SDK New
+Streamdown
+Build
+AI Apps
+Web Apps
+Marketing Sites
+Platforms
+Commerce
+Platform Engineers
+Design Engineers
+Learn
+Docs
+Blog
+Changelog
+Knowledge Base
+Academy
+Articles
+Community
+Is Agentic
+Explore
+Customers
+Marketplace
+Templates
+Partner Finder
+Vercel + AWS
+Company
+About
+Careers
+Press
+Events
+Startups
+Shipped on Vercel
+Open Source Program
+Enterprise
+Pricing
+Help
+Legal & Trust
+Privacy Policy
+Terms of Service
+Cookie Policy
+DPA
+Acceptable Use Policy
+Legal
+Trust Center
+Status
+Social
+GitHub
+X
+LinkedIn
+YouTube
+Instagram

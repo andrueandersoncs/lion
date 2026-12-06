@@ -1809,6 +1809,7 @@
     {
       "from": "./runtime-commands.ts",
       "names": [
+        "contractDiffCommand",
         "ingestCommand",
         "mcpCommand",
         "ossieCommand",
@@ -4961,6 +4962,13 @@
             "name": [
               "quote",
               "ingest"
+            ]
+          },
+          {
+            "command": "contractDiffCommand",
+            "name": [
+              "quote",
+              "contract-diff"
             ]
           },
           {

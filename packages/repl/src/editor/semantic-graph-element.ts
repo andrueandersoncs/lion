@@ -1,4 +1,8 @@
 import {
+  createViewportController,
+  type ViewportController,
+} from "@lionlang/ui/viewport-controller";
+import {
   bindingOfSemanticNode,
   CHILD_CONTAINER_KINDS,
   canRunSemanticNode,
@@ -157,14 +161,13 @@ export class LionSemanticGraphElement extends HTMLElement {
   private lastLayoutSignature = "";
   private layoutSeq = 0;
   private shortcutsOpen = false;
-  private tx = 48;
-  private ty = 48;
-  private zoom = 1;
-  private panning = false;
-  private panStartX = 0;
-  private panStartY = 0;
-  private panOriginTx = 0;
-  private panOriginTy = 0;
+  private readonly viewport: ViewportController = createViewportController({
+    initialPanX: 48,
+    initialPanY: 48,
+    initialZoom: 1,
+    maxZoom: 2,
+    minZoom: 0.12,
+  });
   private dragSourceId: string | null = null;
   private portalMode: GraphPortalMode = "portals";
   private swimlaneLayout = false;
@@ -320,18 +323,14 @@ export class LionSemanticGraphElement extends HTMLElement {
   }
 
   private applyTransform(): void {
-    this.viewportEl.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.zoom})`;
+    this.viewportEl.style.transform = this.viewport.cssTransform();
   }
 
   private adjustZoom(factor: number): void {
     const rect = this.paneEl.getBoundingClientRect();
     const cx = rect.width / 2;
     const cy = rect.height / 2;
-    const nextZoom = Math.max(0.12, Math.min(2, this.zoom * factor));
-    const ratio = nextZoom / this.zoom;
-    this.tx = cx - (cx - this.tx) * ratio;
-    this.ty = cy - (cy - this.ty) * ratio;
-    this.zoom = nextZoom;
+    this.viewport.zoomBy(factor, cx, cy);
     this.applyTransform();
   }
 
@@ -376,16 +375,18 @@ export class LionSemanticGraphElement extends HTMLElement {
     const pad = st.narrow ? 36 : 72;
     const contentW = Math.max(GRAPH_NODE_WIDTH, maxX - minX);
     const contentH = Math.max(GRAPH_NODE_HEIGHT, maxY - minY);
-    const rawZoom = Math.min(
-      (viewW - pad * 2) / contentW,
-      (viewH - pad * 2) / contentH
-    );
     const minZoom = st.narrow ? 0.92 : 0.5;
-    this.zoom = Math.max(minZoom, Math.min(1.05, rawZoom));
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
-    this.tx = Math.round(viewW / 2 - cx * this.zoom);
-    this.ty = Math.round(viewH / 2 - cy * this.zoom);
+    this.viewport.fitContent(contentW, contentH, viewW, viewH, {
+      centerX: cx,
+      centerY: cy,
+      maxScale: 1.05,
+      minScale: minZoom,
+      padX: pad * 2,
+      padY: pad * 2,
+      round: true,
+    });
     this.applyTransform();
   }
 
@@ -398,26 +399,19 @@ export class LionSemanticGraphElement extends HTMLElement {
     ) {
       return;
     }
-    this.panning = true;
-    this.panStartX = event.clientX;
-    this.panStartY = event.clientY;
-    this.panOriginTx = this.tx;
-    this.panOriginTy = this.ty;
+    this.viewport.startDrag(event.clientX, event.clientY);
     this.paneEl.setPointerCapture?.(event.pointerId);
   };
 
   private readonly onPanePointerMove = (event: PointerEvent): void => {
-    if (!this.panning) {
+    if (!this.viewport.moveDrag(event.clientX, event.clientY)) {
       return;
     }
-    this.tx = this.panOriginTx + (event.clientX - this.panStartX);
-    this.ty = this.panOriginTy + (event.clientY - this.panStartY);
     this.applyTransform();
   };
 
   private readonly onPanePointerUp = (event: PointerEvent): void => {
-    if (this.panning) {
-      this.panning = false;
+    if (this.viewport.endDrag()) {
       this.paneEl.releasePointerCapture?.(event.pointerId);
     }
   };
@@ -428,11 +422,7 @@ export class LionSemanticGraphElement extends HTMLElement {
     const px = event.clientX - rect.left;
     const py = event.clientY - rect.top;
     const factor = event.deltaY < 0 ? 1.08 : 1 / 1.08;
-    const nextZoom = Math.max(0.12, Math.min(2, this.zoom * factor));
-    const ratio = nextZoom / this.zoom;
-    this.tx = px - (px - this.tx) * ratio;
-    this.ty = py - (py - this.ty) * ratio;
-    this.zoom = nextZoom;
+    this.viewport.zoomBy(factor, px, py);
     this.applyTransform();
   };
 

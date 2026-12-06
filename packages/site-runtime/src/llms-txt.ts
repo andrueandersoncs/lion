@@ -5,6 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { decodeHtmlEntities } from "@lionlang/ui/html";
+
 export interface PackageVersions {
   readonly cli: string;
   readonly core: string;
@@ -44,9 +46,6 @@ export const SITE_URL = "https://lionlang.dev";
 
 export const REPO_URL = "https://github.com/andrueandersoncs/lion";
 
-const decodeEntities = (text: string) =>
-  ((((((text.replaceAll("&lt;", "<")).replaceAll("&gt;", ">")).replaceAll("&quot;", "\"")).replaceAll("&#39;", "'")).replaceAll("&apos;", "'")).replaceAll("&nbsp;", " ")).replaceAll("&amp;", "&");
-
 const dedent = (text: string) => {
   const lines = ((text.replace(LEADING_BLANK_LINES, "")).replace(TRAILING_SPACE, "")).split("\n");
   const indents = (lines.filter(((line) => line.trim() !== ""))).map(((line) => ((line.match(INDENT))?.[0])?.length ?? 0));
@@ -57,16 +56,16 @@ const dedent = (text: string) => {
 const renderInline = (html: string): string => {
   let out = html;
   out = out.replace(/<a\s+[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, ((_, href: string, inner: string) => {
-  const target = decodeEntities(href);
+  const target = decodeHtmlEntities(href);
   const url = target.startsWith("#") ? `${SITE_URL}/docs.html${target}` : target;
   return `[${renderInline(inner)}](${url})`;
 }));
-  out = out.replace(/<(?:code|kbd)[^>]*>([\s\S]*?)<\/(?:code|kbd)>/gi, ((_, inner: string) => `\`${decodeEntities(inner.replace(/<[^>]+>/g, ""))}\``));
+  out = out.replace(/<(?:code|kbd)[^>]*>([\s\S]*?)<\/(?:code|kbd)>/gi, ((_, inner: string) => `\`${decodeHtmlEntities(inner.replace(/<[^>]+>/g, ""))}\``));
   out = out.replace(/<strong[^>]*>([\s\S]*?)<\/strong>/gi, ((_, inner: string) => `**${renderInline(inner)}**`));
   out = out.replace(/<em[^>]*>([\s\S]*?)<\/em>/gi, ((_, inner: string) => `*${renderInline(inner)}*`));
   out = out.replace(/<br\s*\/?>/gi, " ");
   out = out.replace(/<[^>]+>/g, "");
-  return ((decodeEntities(out)).replace(/\s+/g, " ")).trim();
+  return ((decodeHtmlEntities(out)).replace(/\s+/g, " ")).trim();
 };
 
 const renderTable = (tableHtml: string): string => {
@@ -134,7 +133,7 @@ export const htmlToMarkdown = (html: string, examples: readonly LlmsExample[] = 
   out = out.replace(EXAMPLE_TAG, ((_, _attrs: string, code: string) => {
   const evaluated = examples[exampleIndex];
   exampleIndex += 1;
-  const source = evaluated?.source ?? dedent(decodeEntities(code));
+  const source = evaluated?.source ?? dedent(decodeHtmlEntities(code));
   if (!(evaluated)) {
     return stash(`\`\`\`json\n${source}\n\`\`\``);
   }
@@ -145,7 +144,7 @@ export const htmlToMarkdown = (html: string, examples: readonly LlmsExample[] = 
 }));
   out = out.replace(CODE_BLOCK_TAG, ((_, attrs: string, code: string) => {
   const lang = (LANG_ATTR.exec(attrs))?.[1] ?? "";
-  const body = dedent(decodeEntities(code));
+  const body = dedent(decodeHtmlEntities(code));
   return stash(`\`\`\`${lang}\n${body}\n\`\`\``);
 }));
   out = out.replace(/<docs-map\s*><\/docs-map>/gi, "");
@@ -160,7 +159,7 @@ export const htmlToMarkdown = (html: string, examples: readonly LlmsExample[] = 
   out = out.replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, ((_, inner: string) => renderList(inner, true)));
   out = out.replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, ((_, inner: string) => `\n\n${renderInline(inner)}\n\n`));
   out = out.replace(/<[^>]+>/g, "");
-  out = decodeEntities(out);
+  out = decodeHtmlEntities(out);
   for (let i = 0; i < fencedBlocks.length; i += 1) {
     out = out.replace(`@@LIONBLOCK${i}@@`, (fencedBlocks[i] ?? ""));
   }

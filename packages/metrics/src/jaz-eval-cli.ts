@@ -5,15 +5,13 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { Effect } from "effect";
-import { type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool } from "../../agent/src/governance.ts";
-import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter } from "../../agent/src/models.ts";
-import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, createAgentHost, createMemoryWorkspace, type MetaOptimizeCandidate, type MetaOptimizeTask, type ModelAdapter } from "../../agent/src/runtime.ts";
-import type { CompiledWorkflowGraph } from "../../agent/src/workflow-compiler.ts";
+import { type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool } from "@lionlang/agent/governance";
+import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createClaudeCliModelAdapter, createFireworksModelAdapter, createSubqModelAdapter } from "@lionlang/agent/models";
+import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, createAgentHost, createMemoryWorkspace, type MetaOptimizeCandidate, type MetaOptimizeTask, type ModelAdapter } from "@lionlang/agent/runtime";
+import type { CompiledWorkflowGraph } from "@lionlang/agent/workflow-compiler";
 import { type AgentEvalSuiteResult, evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -221,55 +219,6 @@ export const parseStructuredModelAction = (rawText: string, callPrefix = "c"): A
   }
 };
 
-const invokeClaudeOnce = async (model: string, prompt: string, timeoutMs: number = 60_000): Promise<ClaudeJsonParsed> => {
-  return new Promise<ClaudeJsonParsed>(((resolvePromise: (val: ClaudeJsonParsed) => void, rejectPromise: (err: Error) => void) => {
-  const child = spawn("claude", ["-p", "--model", model, "--output-format", "json", "--no-session-persistence", "--setting-sources", "project", "--disable-slash-commands", "--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}", "--tools", "", "--", prompt], { "cwd": tmpdir(), "stdio": ["ignore", "pipe", "pipe"] });
-  let stdout = "";
-  let stderr = "";
-  child.stdout.on("data", ((chunk: Buffer) => {
-  stdout += chunk.toString("utf8");
-}));
-  child.stderr.on("data", ((chunk: Buffer) => {
-  stderr += chunk.toString("utf8");
-}));
-  const timer = setTimeout((() => {
-  child.kill("SIGTERM");
-  rejectPromise(new Error(`claude -p timed out after ${timeoutMs}ms`));
-}), timeoutMs);
-  child.on("error", ((err: Error) => {
-  clearTimeout(timer);
-  rejectPromise(err);
-}));
-  child.on("close", ((code: number | null) => {
-  clearTimeout(timer);
-  if (code !== 0) {
-    rejectPromise(new Error(`claude -p exited with code ${String(code)}: ${stderr.slice(0, 300)}`));
-  } else {
-    resolvePromise(parseClaudeJsonResponse(stdout));
-  }
-}));
-}));
-};
-
-const formatRequestForClaude = (req: AgentModelRequest, toolGuide: string): string => {
-  const lines = [] as string[];
-  if (req.systemPrompt !== undefined) {
-    lines.push(`SYSTEM:\n${req.systemPrompt}`);
-  }
-  if (req.compactionSummary !== undefined) {
-    lines.push(`COMPACTED_SUMMARY:\n${req.compactionSummary}`);
-  }
-  if (toolGuide.length > 0) {
-    lines.push(toolGuide);
-  }
-  lines.push("CONVERSATION:");
-  for (const m of req.messages) {
-    lines.push(`[${m.role} seq=${m.seq}] ${m.content}`);
-  }
-  lines.push("Respond with ONLY a single JSON object (no prose): either {\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"...\",\"args\":{...}}]} to call a tool, or {\"answer\":\"...\"} for your final answer.");
-  return lines.join("\n\n");
-};
-
 /** Creates a live Effect-native ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon with call tracking for paired JAZ evaluations. */
 export const createAgyEvalAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
   const inner = createAgyModelAdapter({ "enableShellExec": false, "modelId": model });
@@ -284,21 +233,20 @@ export const createAgyEvalAdapter = (model: string, toolGuide: string, costTrack
 }), "summarize": inner.summarize };
 };
 
-/** Creates a live Effect-native ModelAdapter backed by isolated `claude -p --output-format json` calls with real token and USD cost accounting. */
-const createClaudeCliModelAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
-  let seq = 0;
-  return { "generate": ((req: AgentModelRequest) => Effect.tryPromise({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (async () => {
-  seq = seq + 1;
-  const prompt = formatRequestForClaude(req, toolGuide);
-  const res = await invokeClaudeOnce(model, prompt, 60_000);
-  (costTracker)["totalCostUsd"] = (costTracker.totalCostUsd + res.costUsd);
+/** Creates a live Effect-native ModelAdapter backed by @lionlang/agent's shared createClaudeCliModelAdapter with call and USD cost tracking. */
+const createClaudeEvalAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
+  const inner = createClaudeCliModelAdapter({ "enableShellExec": false, "modelId": model, "onCost": ((usd: number) => {
+  return (costTracker)["totalCostUsd"] = (costTracker.totalCostUsd + usd);
+}) });
+  return { "generate": ((req: AgentModelRequest) => {
+  const mergedSys = (req.systemPrompt !== undefined) && (toolGuide.length > 0) ? `${req.systemPrompt}\n\n${toolGuide}` : (req.systemPrompt !== undefined ? req.systemPrompt : toolGuide);
+  const mergedReq = { ...(req), "systemPrompt": mergedSys };
+  return Effect.map(inner.generate(mergedReq), ((res: AgentModelResponse) => {
   (costTracker)["calls"] = (costTracker.calls + 1);
-  if (res.model !== "unknown") {
-    (costTracker)["lastCanonicalModel"] = res.model;
-  }
-  const action = parseStructuredModelAction(res.result, `cl-${seq}`);
-  return { ...(action), "usage": res.usage };
-}) })), "summarize": ((msgs) => Effect.succeed(`Summary of ${msgs.length} messages`)) };
+  (costTracker)["lastCanonicalModel"] = model;
+  return res;
+}));
+}), "summarize": inner.summarize };
 };
 
 /** Builds deterministic long-horizon far-recall tasks where an early policy token sits before a lossy compaction boundary and 30 distractor turns. */
@@ -421,10 +369,9 @@ const proposeMetaCandidateLive = async (provider: "agy" | "claude" | "dry-run" |
     }
   } else {
     {
-      const res = await invokeClaudeOnce(model, prompt, 60_000);
-      (costTracker)["totalCostUsd"] = (costTracker.totalCostUsd + res.costUsd);
-      (costTracker)["calls"] = (costTracker.calls + 1);
-      rawReply = res.result;
+      const claudeAdapter = createClaudeEvalAdapter(model, "Return ONLY the requested JSON object.", costTracker);
+      const claudeRes = await Effect.runPromise(claudeAdapter.generate({ "decisions": [], "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "notes": [], "turnSeq": 1 }));
+      rawReply = claudeRes.text ?? "";
     }
   }
   const trimmed = rawReply.trim();
@@ -453,7 +400,7 @@ const resolveLiveAdapter = (provider: "agy" | "claude" | "dry-run" | "fireworks"
     return { "adapter": createFireworksModelAdapter({ "modelId": model }), "pricing": SUBQ_DEFAULT_PRICING };
   }
   if (provider === "claude") {
-    return { "adapter": createClaudeCliModelAdapter(model, toolGuide, costTracker), "pricing": CLAUDE_HAIKU_PRICING };
+    return { "adapter": createClaudeEvalAdapter(model, toolGuide, costTracker), "pricing": CLAUDE_HAIKU_PRICING };
   }
   return { "adapter": createAgyEvalAdapter(model, toolGuide, costTracker), "pricing": AGY_NEON_PRICING_PER_MILLION };
 };
