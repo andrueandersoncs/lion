@@ -1657,7 +1657,7 @@
                       "ts/async-lambda",
                       [],
                       [
-                        "begin",
+                        "block",
                         [
                           "if",
                           "stopped",

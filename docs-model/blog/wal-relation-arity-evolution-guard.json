@@ -83,7 +83,7 @@
             ]
           },
           {
-            "code": "[\n  \"rule\",\n  [\"policy_violation\", \"wal-relation-arity-mutation\", \"?name\", \"?detail\"],\n  [\"locked_policy_relation_arity\", \"?name\", \"?locked\"],\n  [\"live_policy_relation_arity\", \"?name\", \"?live\", \"?file\"],\n  [\"!=\", \"?live\", \"?locked\"],\n  [\"=\", \"?detail\", [\"string/concat\", \"?file\", \" declared arity \", [\"number/toString\", \"?live\"], \" != locked WAL arity \", [\"number/toString\", \"?locked\"]]]\n]",
+            "code": "[\n  \"begin\",\n  [\"relation\", \"locked_policy_relation_arity\", [\"name\", \"arity\"]],\n  [\"relation\", \"live_policy_relation_arity\", [\"name\", \"arity\", \"file\"]],\n  [\"relation\", \"policy_violation\", [\"kind\", \"subject\", \"detail\"]],\n  [\n    \"rule\",\n    [\"policy_violation\", \"wal-relation-arity-mutation\", \"?name\", \"?detail\"],\n    [\"locked_policy_relation_arity\", \"?name\", \"?locked\"],\n    [\"live_policy_relation_arity\", \"?name\", \"?live\", \"?file\"],\n    [\"!=\", \"?live\", \"?locked\"],\n    [\"=\", \"?detail\", [\"string/concat\", \"?file\", \" declared arity \", [\"number/toString\", \"?live\"], \" != locked WAL arity \", [\"number/toString\", \"?locked\"]]]\n  ],\n  [\"fact\", [\"locked_policy_relation_arity\", \"active_decision\", 3]],\n  [\"fact\", [\"live_policy_relation_arity\", \"active_decision\", 4, \"policy/invariants/example.json\"]],\n  [\"query\", [\"policy_violation\", \"wal-relation-arity-mutation\", \"?name\", \"?detail\"]]\n]",
             "kind": "code",
             "label": "Declarative Lion Datalog rule blocking in-place policy relation arity mutations",
             "lang": "json"
