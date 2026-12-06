@@ -258,18 +258,25 @@ export const compactSharedQueue = async (repoRoot: string = REPOSITORY, override
   const gcRes = await Effect.runPromise(osj.gc({ "graceMs": 0 }));
   return { "checkpointRevision": cp.revision, "deletedBlocks": gcRes.deletedBlocks, "deletedManifests": gcRes.deletedManifests, "deletedWalObjects": gcRes.deletedWalObjects, "storePath": handle.storePath };
 }));
-  try {
-    {
-      const vacStore = await Effect.runPromise(SqliteObjectStore.open(res.storePath));
-      try {
-        vacStore.vacuum();
-      } catch (_vErr) {
-        undefined;
+  {
+    const vacLockPath = `${res.storePath}.write.lock`;
+    const heldVacLock = await acquireSharedWriteLock(vacLockPath, 15_000);
+    try {
+      {
+        const vacStore = await Effect.runPromise(SqliteObjectStore.open(res.storePath));
+        try {
+          vacStore.vacuum();
+        } catch (_vErr) {
+          undefined;
+        }
+        vacStore.close();
       }
-      vacStore.close();
+    } catch (_openErr) {
+      undefined;
     }
-  } catch (_openErr) {
-    undefined;
+    if (heldVacLock) {
+      releasePidLockFile(vacLockPath);
+    }
   }
   const afterBytes = existsSync(res.storePath) ? (statSync(res.storePath)).size : 0;
   return { afterBytes, beforeBytes, "checkpointRevision": res.checkpointRevision, "deletedBlocks": res.deletedBlocks, "deletedManifests": res.deletedManifests, "deletedWalObjects": res.deletedWalObjects, "storePath": res.storePath };
