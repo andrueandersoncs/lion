@@ -1,0 +1,328 @@
+[
+  "begin",
+  [
+    "define",
+    "shared_lock_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "mqActive"], 0],
+            ["=", ["object/get", "s", "mmActive"], 0],
+            ["=", ["object/get", "s", "lockOwner"], 0],
+            ["=", ["object/get", "s", "ownerAlive"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "mqActive"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "mmActive"], 0],
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "mqActive"], ["object/get", "s", "mmActive"]], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "mqActive"], ["object/get", "s", "ownerAlive"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "mmActive"], ["object/get", "s", "ownerAlive"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "ownerAlive"], ["object/get", "s", "lockOwner"]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "lockOwner"], 0],
+              ["=", ["object/get", "s", "mqActive"], 0],
+              ["=", ["object/get", "s", "mmActive"], 0],
+              ["=", ["object/get", "s2", "mqActive"], 1],
+              ["=", ["object/get", "s2", "mmActive"], 0],
+              ["=", ["object/get", "s2", "lockOwner"], 1],
+              ["=", ["object/get", "s2", "ownerAlive"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockOwner"], 0],
+              ["=", ["object/get", "s", "mqActive"], 0],
+              ["=", ["object/get", "s", "mmActive"], 0],
+              ["=", ["object/get", "s2", "mqActive"], 0],
+              ["=", ["object/get", "s2", "mmActive"], 1],
+              ["=", ["object/get", "s2", "lockOwner"], 2],
+              ["=", ["object/get", "s2", "ownerAlive"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockOwner"], 1],
+              ["=", ["object/get", "s", "mqActive"], 1],
+              ["=", ["object/get", "s2", "mqActive"], 0],
+              ["=", ["object/get", "s2", "mmActive"], 0],
+              ["=", ["object/get", "s2", "lockOwner"], 0],
+              ["=", ["object/get", "s2", "ownerAlive"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockOwner"], 2],
+              ["=", ["object/get", "s", "mmActive"], 1],
+              ["=", ["object/get", "s2", "mqActive"], 0],
+              ["=", ["object/get", "s2", "mmActive"], 0],
+              ["=", ["object/get", "s2", "lockOwner"], 0],
+              ["=", ["object/get", "s2", "ownerAlive"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "lockOwner"], 1],
+              ["=", ["object/get", "s", "ownerAlive"], 1],
+              ["=", ["object/get", "s2", "mqActive"], 0],
+              ["=", ["object/get", "s2", "mmActive"], 0],
+              ["=", ["object/get", "s2", "lockOwner"], 1],
+              ["=", ["object/get", "s2", "ownerAlive"], 0]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "lockOwner"], 1],
+              ["=", ["object/get", "s", "ownerAlive"], 0],
+              ["=", ["object/get", "s2", "mqActive"], 0],
+              ["=", ["object/get", "s2", "mmActive"], 1],
+              ["=", ["object/get", "s2", "lockOwner"], 2],
+              ["=", ["object/get", "s2", "ownerAlive"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "lockOwner": "value/integer?",
+          "mmActive": "value/integer?",
+          "mqActive": "value/integer?",
+          "ownerAlive": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "uncoordinated_merge_main_race_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "mqActive"], 0],
+            ["=", ["object/get", "s", "mmActive"], 0],
+            ["=", ["object/get", "s", "lockOwner"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "lockOwner"], 0],
+              ["=", ["object/get", "s2", "mqActive"], 1],
+              ["=", ["object/get", "s2", "mmActive"], ["object/get", "s", "mmActive"]],
+              ["=", ["object/get", "s2", "lockOwner"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "mmActive"], 0],
+              ["=", ["object/get", "s2", "mqActive"], ["object/get", "s", "mqActive"]],
+              ["=", ["object/get", "s2", "mmActive"], 1],
+              ["=", ["object/get", "s2", "lockOwner"], ["object/get", "s", "lockOwner"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "mqActive"], ["object/get", "s", "mmActive"]], 1]
+        ],
+        "vars": {
+          "lockOwner": "value/integer?",
+          "mmActive": "value/integer?",
+          "mqActive": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "shared_lock_liveness_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["=", "s", 0], ["=", "act", "mq_release"]], 1],
+        [["and", ["=", "s", 1], ["=", "act", "mm_acquire"]], 2],
+        [["and", ["=", "s", 2], ["=", "act", "mm_land_and_release"]], 3],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "shared_lock_merge_main_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "mq_release",
+          "mm_acquire",
+          "mm_land_and_release"
+        ],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 3,
+        "step": "shared_lock_liveness_step",
+        "wf": [
+          "array/make",
+          "mq_release",
+          "mm_acquire",
+          "mm_land_and_release"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "shared_lock_refines_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [
+          ["and", ["=", ["object/get", "s", "owner"], 0], ["=", ["object/get", "s", "landed"], 0], ["=", "act", "mq_acquire"]],
+          { "landed": 0, "owner": 1 }
+        ],
+        [
+          ["and", ["=", ["object/get", "s", "owner"], 1], ["=", "act", "mq_release"]],
+          { "landed": 0, "owner": 0 }
+        ],
+        [
+          ["and", ["=", ["object/get", "s", "owner"], 0], ["=", ["object/get", "s", "landed"], 0], ["=", "act", "mm_acquire"]],
+          { "landed": 0, "owner": 2 }
+        ],
+        [
+          ["and", ["=", ["object/get", "s", "owner"], 2], ["=", "act", "mm_land"]],
+          { "landed": 1, "owner": 0 }
+        ],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "shared_lock_serialized_landing_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a2", "a1"],
+              ["and", ["=", "a1", 0], ["=", "a2", 1]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "mq_acquire",
+            "mq_release",
+            "mm_acquire",
+            "mm_land"
+          ],
+          "init": [
+            "array/make",
+            { "landed": 0, "owner": 0 }
+          ],
+          "step": "shared_lock_refines_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["object/get", "s", "landed"]
+        ],
+        "maxStates": 64
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": [
+        "quote",
+        "Inductive safety: merge-queue and merge-main never enter the main-landing critical section concurrently, even with crash + dead-PID lock reclaim"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "shared_lock_safety", "proved"],
+        true
+      ],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "shared_merge_lock_tla_safety"],
+      "valid": ["proof/valid?", "shared_lock_safety"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected uncoordinated merge-main (skipping .merge.lock) entering a dual-writer race at depth <= 3"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "uncoordinated_merge_main_race_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "uncoordinated_merge_main_race_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "uncoordinated_merge_main_race_bug_caught"],
+      "valid": [
+        "=",
+        ["object/get", "uncoordinated_merge_main_race_bug_bmc", "phase"],
+        ["quote", "property"]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(mq_release, mm_acquire, mm_land_and_release), a waiting merge-main eventually acquires the shared lock and lands"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "shared_lock_merge_main_liveness", "holds"],
+        true
+      ],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "shared_merge_lock_tla_liveness"],
+      "valid": ["proof/valid?", "shared_lock_merge_main_liveness"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete 2-writer shared-lock protocol stuttering-refines the abstract monotonic single-landing specification"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "shared_lock_serialized_landing_refines", "refines"],
+        true
+      ],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "shared_merge_lock_tla_refines"],
+      "valid": ["proof/valid?", "shared_lock_serialized_landing_refines"]
+    }
+  ]
+]

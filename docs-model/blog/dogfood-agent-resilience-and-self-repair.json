@@ -1,0 +1,93 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "dogfood-agent-resilience-and-self-repair",
+      "2026-12-06",
+      "Fixing Three Dogfood Worker Failure Classes Behind Lion's Self-Eval Regressions",
+      "Kernel-verified Agy format-repair context preservation, 8x parallel-wave max_tool_steps scaling with proactive 75% warnings, and handoff-preserving worker self-repair resolve both 15f91642 and 0a4f09e0 proc-eval regressions with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["agents", "dogfooding", "formal-verification", "tla-plus", "evals"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion Mission Control's autonomous self-eval loop flagged two back-to-back `proc-eval --from-db` pass-rate drops (`94.6% -> 94.0%` at `15f91642` and `94.0% -> 93.5%` at `0a4f09e0`). Inspecting the live SQLite telemetry and shared worker logs pinned both drops to `@lionlang/agent` dogfood runs of `res-df-profiler-query-stats-and-autofix-dogfooding` (`e1` and `e2`), exposing three concrete structural bugs in the headless agent and worker self-repair loop:",
+              "Rather than widening eval thresholds to hide the drops, we fixed all three failure classes in declarative Lion specs with kernel-verified `proof/prove` theorems, TLA+ `proof/invariant` + negative `proof/bmc` checks, and property-based tests — adding **`0` `@lionlang/core` LOC**:"
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Format-Repair Safety",
+                "note": "selectAgyFormatRepairMode proves one-shot and dead-child retries resend full task context",
+                "value": "7 theorems"
+              },
+              {
+                "label": "Parallel Wave Budget",
+                "note": "computeDogfoodMaxToolSteps scales 8x maxTurns [64..800] with 75% LLMQueryEnter warning",
+                "value": "5 theorems"
+              },
+              {
+                "label": "Self-Repair Continuity",
+                "note": "buildWorkerSelfRepairPrompt preserves bounded pass-1 handoffs and filters *.building.json",
+                "value": "0 blind retries"
+              },
+              {
+                "label": "Core Complexity",
+                "note": "Zero @lionlang/core edits; 6/6 TLA+ checks valid in headless-tla-model.lion.json",
+                "value": "0 core LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Never Send a Context-Less Format-Correction Retry"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "When `createAgyModelAdapter` received a non-JSON reply, its format-correction retry previously sent a bare `FORMAT CORRECTION:` string on `sendOneShotTurn(repairPrompt)` or `sendPersistentTurn(repairPrompt, undefined)`. Whenever one-shot mode was active or the persistent child had exited without a conversation ID, the model received a brand-new conversation containing zero task context and replied `No task was provided in the conversation.` Now `selectAgyFormatRepairMode(persistent, isAlive, hasConvId)` in `specs/agent/agy-session-kernel.lion.json` proves that only a live persistent pipe uses `continue`, a dead pipe with an existing `conversationId` uses `resume`, and every other case sends the full clipped prompt plus the format correction."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Scale Tool-Call Steps for Parallel Waves and Warn at 75%"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`runLionAgentWorktreeTask` previously passed `reconcileMaxSteps = 4 * maxTurns` as both `submitUserMessage.maxSteps` (reconciliation rounds) and `maxToolSteps` (individual tool executions), with default `maxTurns = 20`. Because parallel tool waves invoke 5–6 read/grep calls per turn, workers hit `Tool step limit exceeded (max_tool_steps=100)` on turn 19 before writing a single edit, with zero advance warning. We split `computeDogfoodMaxToolSteps(maxTurns)` (`8 * maxTurns` in `[64, 800]`), aligned default `maxTurns` to `30`, and wired a proved `shouldWarnDogfoodToolStepBudget(used, max)` (`4 * used >= 3 * max`) `LLMQueryEnter` hook that injects a harness tail warning at 75% utilization."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Preserve Prior Handoffs Across Self-Repair and Ignore Transient Build Locks"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "When pass 1 exhausted its step budget after mapping the codebase, it returned a structured handoff summary in `finalText` — and `worker-cli` discarded it, launching self-repair pass 1 completely blind while asking it to inspect non-existent modified files (and misclassifying transient `research/live-probes.building.json` build locks as real diffs). `buildWorkerSelfRepairPrompt` now forwards up to 3,000 characters of `priorFinalText`, adapts empty-diff vs modified-file instructions, and `runWorktreeGate` ignores `*.building.json` artifacts."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"select_repair_mode\",\n    [\"lambda\", [\"pers\", \"alive\", \"conv\"],\n      [\"cond\",\n        [[\"and\", \"pers\", \"alive\"], [\"quote\", \"continue\"]],\n        [[\"and\", \"pers\", \"conv\"], [\"quote\", \"resume\"]],\n        [\"else\", [\"quote\", \"full\"]]]]],\n  [\"define\", \"thm\",\n    [\"proof/prove\",\n      [\"not\",\n        [\"exists\", [\"?p\", \"?a\", \"?c\"],\n          [\"and\",\n            [\"schema/fits?\", \"?p\", \"value/boolean?\"],\n            [\"schema/fits?\", \"?a\", \"value/boolean?\"],\n            [\"schema/fits?\", \"?c\", \"value/boolean?\"],\n            [\"or\", [\"not\", \"?p\"], [\"and\", [\"not\", \"?a\"], [\"not\", \"?c\"]]],\n            [\"not\", [\"=\", [\"select_repair_mode\", \"?p\", \"?a\", \"?c\"], [\"quote\", \"full\"]]]]]]]],\n  {\"proved\": [\"object/get\", \"thm\", \"proved\"], \"valid\": [\"proof/valid?\", \"thm\"]}\n]",
+            "kind": "code",
+            "label": "Runnable Lion proof: one-shot or session-less Agy format-correction retries always resend full task context",
+            "lang": "json"
+          }
+        ]
+      ]
+    ]
+  ]
+]

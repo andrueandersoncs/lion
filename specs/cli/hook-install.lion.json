@@ -2,7 +2,7 @@
   "module": "cli-hook-install",
   "target": "packages/cli/src/hook-install.ts",
   "tier": "compiled-module",
-  "description": "Ownership-safe multi-host agent hook installation, drift check, and uninstall for Claude Code (.claude/settings.json), Codex (.codex/hooks.json), and Antigravity (.agents/hooks.json), preserving all foreign user hooks.",
+  "description": "Ownership-safe multi-host agent hook installation, drift check, and uninstall for Claude Code (.claude/settings.json), Codex (.codex/hooks.json), and Antigravity (.agents/hooks.json using Antigravity's named-hook schema and tool matchers), preserving all foreign user hooks.",
   "imports": [
     {
       "from": "node:fs",
@@ -34,6 +34,37 @@
       "type": "readonly HookHost[]",
       "runtimeOnly": true,
       "value": ["array/make", ["quote", "claude"], ["quote", "codex"], ["quote", "antigravity"]]
+    },
+    {
+      "name": "ANTIGRAVITY_LION_HOOK_NAME",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "lion"]
+    },
+    {
+      "name": "MONOREPO_WORKTREE_HOOK_PREFIX",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "sh -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' --"
+      ]
+    },
+    {
+      "name": "ANTIGRAVITY_PRETOOL_MATCHER",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "edit_file|write_file|replace_file_content|multi_replace_file_content"]
+    },
+    {
+      "name": "ANTIGRAVITY_POSTTOOL_MATCHER",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "edit_file|write_file|replace_file_content|multi_replace_file_content|read_file|view_file"]
     }
   ],
   "functions": [
@@ -54,14 +85,14 @@
     {
       "name": "resolveDefaultCommandPrefix",
       "export": true,
-      "doc": "Resolves the Lion hook CLI invocation prefix: local monorepo dist binary when present, else `lion`.",
+      "doc": "Resolves the Lion hook CLI invocation prefix: worktree-safe monorepo dist binary resolver when packages/cli/package.json exists, else `lion`.",
       "params": [["cwd", "string"]],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "localCliPkg", ["join", ["resolve", "cwd"], ["quote", "packages"], ["quote", "cli"], ["quote", "package.json"]]],
-        ["if", ["existsSync", "localCliPkg"], ["return", ["quote", "bun packages/cli/dist/bin.mjs"]]],
+        ["if", ["existsSync", "localCliPkg"], ["return", "MONOREPO_WORKTREE_HOOK_PREFIX"]],
         ["return", ["quote", "lion"]]
       ]
     },
@@ -76,7 +107,7 @@
         "cond",
         [
           ["=", "host", ["quote", "antigravity"]],
-          ["array/make", ["quote", "SessionStart"], ["quote", "PreInvocation"], ["quote", "PreToolUse"], ["quote", "PostToolUse"], ["quote", "Stop"], ["quote", "SubagentStop"]]
+          ["array/make", ["quote", "SessionStart"], ["quote", "PreInvocation"], ["quote", "PreToolUse"], ["quote", "PostToolUse"], ["quote", "Stop"]]
         ],
         [
           "else",
@@ -87,16 +118,16 @@
     {
       "name": "buildDesiredHostHooks",
       "export": true,
-      "doc": "Builds the canonical Lion-owned hook matcher groups keyed by lifecycle event for a target host.",
+      "doc": "Builds the canonical Lion-owned hook entries keyed by lifecycle event for a target host (flat handler arrays for Antigravity non-tool events, grouped matcher objects for tool events and Claude/Codex).",
       "params": [
         ["host", "HookHost"],
         ["commandPrefix", "string"]
       ],
-      "returns": "Record<string, readonly HookMatcherGroup[]>",
+      "returns": "Record<string, readonly unknown[]>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "out", ["as", {}, "Record<string, readonly HookMatcherGroup[]>"]],
+        ["define", "out", ["as", {}, "Record<string, readonly unknown[]>"]],
         ["define", "events", ["managedEventsForHost", "host"]],
         [
           "for-of",
@@ -114,78 +145,148 @@
                 "type": ["as", ["quote", "command"], "\"command\""]
               }
             ],
-            ["define", "isTool", ["or", ["=", "ev", ["quote", "PreToolUse"]], ["=", "ev", ["quote", "PostToolUse"]]]],
+            ["define", "isPreTool", ["=", "ev", ["quote", "PreToolUse"]]],
+            ["define", "isPostTool", ["=", "ev", ["quote", "PostToolUse"]]],
+            ["define", "isTool", ["or", "isPreTool", "isPostTool"]],
             [
-              "define",
-              "group",
-              ["cond", ["isTool", { "hooks": ["array/make", "entry"], "matcher": ["quote", "Write|Edit"] }], ["else", { "hooks": ["array/make", "entry"] }]]
-            ],
-            ["set-index!", "out", "ev", ["array/make", "group"]]
+              "if",
+              ["=", "host", ["quote", "antigravity"]],
+              [
+                "if",
+                "isTool",
+                [
+                  "set-index!",
+                  "out",
+                  "ev",
+                  [
+                    "array/make",
+                    {
+                      "hooks": ["array/make", "entry"],
+                      "matcher": ["cond", ["isPreTool", "ANTIGRAVITY_PRETOOL_MATCHER"], ["else", "ANTIGRAVITY_POSTTOOL_MATCHER"]]
+                    }
+                  ]
+                ],
+                ["set-index!", "out", "ev", ["array/make", "entry"]]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "group",
+                  [
+                    "cond",
+                    ["isPreTool", { "hooks": ["array/make", "entry"], "matcher": ["quote", "Write|Edit"] }],
+                    ["isPostTool", { "hooks": ["array/make", "entry"], "matcher": ["quote", "Write|Edit|Read"] }],
+                    ["else", { "hooks": ["array/make", "entry"] }]
+                  ]
+                ],
+                ["set-index!", "out", "ev", ["array/make", "group"]]
+              ]
+            ]
           ]
         ],
         ["return", "out"]
       ]
     },
     {
-      "name": "stripOwnHookEntriesFromGroups",
+      "name": "stripOwnHookEntriesFromList",
       "export": false,
-      "params": [["rawGroups", "unknown"]],
-      "returns": "{ readonly foreignCount: number; readonly groups: Record<string, unknown>[] }",
+      "params": [["rawItems", "unknown"]],
+      "returns": "{ readonly foreignCount: number; readonly items: Record<string, unknown>[] }",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "kept", ["as", ["array/make"], "Record<string, unknown>[]"]],
         ["let", "foreignCount", 0],
-        ["if", ["not", [".call", ["global", "Array"], "isArray", "rawGroups"]], ["return", { "foreignCount": 0, "groups": "kept" }]],
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "rawItems"]], ["return", { "foreignCount": 0, "items": "kept" }]],
         [
           "for-of",
-          "rawGroup",
-          "rawGroups",
+          "rawItem",
+          "rawItems",
           [
             "begin",
-            ["if", ["or", ["!=", ["typeof", "rawGroup"], ["quote", "object"]], ["=", "rawGroup", null]], ["continue"]],
-            ["define", "grp", ["as", "rawGroup", "Record<string, unknown>"]],
-            ["define", "rawHooks", [".", "grp", "hooks"]],
+            ["if", ["or", ["!=", ["typeof", "rawItem"], ["quote", "object"]], ["=", "rawItem", null]], ["continue"]],
+            ["define", "obj", ["as", "rawItem", "Record<string, unknown>"]],
+            ["define", "rawHooks", [".", "obj", "hooks"]],
             [
               "if",
-              ["not", [".call", ["global", "Array"], "isArray", "rawHooks"]],
+              [".call", ["global", "Array"], "isArray", "rawHooks"],
               [
                 "begin",
-                [".call", "kept", "push", "grp"],
+                ["define", "keptHooks", ["as", ["array/make"], "unknown[]"]],
+                [
+                  "for-of",
+                  "rawEntry",
+                  "rawHooks",
+                  [
+                    "begin",
+                    ["define", "cmd", ["cond", [["and", ["=", ["typeof", "rawEntry"], ["quote", "object"]], ["!=", "rawEntry", null], ["=", ["typeof", [".", ["as", "rawEntry", "Record<string, unknown>"], "command"]], ["quote", "string"]]], ["as", [".", ["as", "rawEntry", "Record<string, unknown>"], "command"], "string"]], ["else", ["quote", ""]]]],
+                    ["if", ["and", ["number/greaterThan", [".", "cmd", "length"], 0], ["isOwnLionHookCommand", "cmd"]], ["continue"]],
+                    ["set!", "foreignCount", ["number/add", "foreignCount", 1]],
+                    [".call", "keptHooks", "push", "rawEntry"]
+                  ]
+                ],
+                ["if", ["number/greaterThan", [".", "keptHooks", "length"], 0], [".call", "kept", "push", ["object/spread", ["...", "obj"], ["prop", "hooks", "keptHooks"]]]],
                 ["continue"]
               ]
             ],
-            ["define", "keptHooks", ["as", ["array/make"], "unknown[]"]],
-            [
-              "for-of",
-              "rawEntry",
-              "rawHooks",
-              [
-                "begin",
-                ["define", "cmd", ["cond", [["and", ["=", ["typeof", "rawEntry"], ["quote", "object"]], ["!=", "rawEntry", null], ["=", ["typeof", [".", ["as", "rawEntry", "Record<string, unknown>"], "command"]], ["quote", "string"]]], ["as", [".", ["as", "rawEntry", "Record<string, unknown>"], "command"], "string"]], ["else", ["quote", ""]]]],
-                [
-                  "if",
-                  ["and", ["number/greaterThan", [".", "cmd", "length"], 0], ["isOwnLionHookCommand", "cmd"]],
-                  ["continue"]
-                ],
-                ["set!", "foreignCount", ["number/add", "foreignCount", 1]],
-                [".call", "keptHooks", "push", "rawEntry"]
-              ]
-            ],
+            ["define", "flatCmd", ["cond", [["=", ["typeof", [".", "obj", "command"]], ["quote", "string"]], ["as", [".", "obj", "command"], "string"]], ["else", ["quote", ""]]]],
+            ["if", ["and", ["number/greaterThan", [".", "flatCmd", "length"], 0], ["isOwnLionHookCommand", "flatCmd"]], ["continue"]],
+            ["set!", "foreignCount", ["number/add", "foreignCount", 1]],
+            [".call", "kept", "push", "obj"]
+          ]
+        ],
+        ["return", { "foreignCount": "foreignCount", "items": "kept" }]
+      ]
+    },
+    {
+      "name": "stripOwnFromEventMap",
+      "export": false,
+      "params": [["eventMap", "Record<string, unknown>"]],
+      "returns": "{ readonly cleaned: Record<string, unknown>; readonly foreignCount: number; readonly hasRemaining: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "next", ["as", {}, "Record<string, unknown>"]],
+        ["let", "foreignCount", 0],
+        ["let", "hasRemaining", false],
+        [
+          "for-of",
+          "ev",
+          [".call", ["global", "Object"], "keys", "eventMap"],
+          [
+            "begin",
+            ["define", "val", ["index", "eventMap", "ev"]],
             [
               "if",
-              ["number/greaterThan", [".", "keptHooks", "length"], 0],
-              [".call", "kept", "push", ["object/spread", ["...", "grp"], ["prop", "hooks", "keptHooks"]]]
+              ["not", [".call", ["global", "Array"], "isArray", "val"]],
+              [
+                "begin",
+                ["set-index!", "next", "ev", "val"],
+                ["set!", "hasRemaining", true],
+                ["continue"]
+              ]
+            ],
+            ["define", "stripped", ["stripOwnHookEntriesFromList", "val"]],
+            ["set!", "foreignCount", ["number/add", "foreignCount", [".", "stripped", "foreignCount"]]],
+            [
+              "if",
+              ["number/greaterThan", [".", [".", "stripped", "items"], "length"], 0],
+              [
+                "begin",
+                ["set-index!", "next", "ev", [".", "stripped", "items"]],
+                ["set!", "hasRemaining", true]
+              ]
             ]
           ]
         ],
-        ["return", { "foreignCount": "foreignCount", "groups": "kept" }]
+        ["return", { "cleaned": "next", "foreignCount": "foreignCount", "hasRemaining": "hasRemaining" }]
       ]
     },
     {
       "name": "mergeHostHookSettings",
       "export": true,
-      "doc": "Ownership-safely merges Lion hooks into an existing host settings object: replaces only Lion-owned entries (`isOwnLionHookCommand`) while preserving all foreign hooks and unrelated settings keys.",
+      "doc": "Ownership-safely merges Lion hooks into an existing host settings object: writes Antigravity's named `lion` hook schema for antigravity (migrating legacy `hooks` Lion entries cleanly) and `hooks` map for claude/codex while preserving all foreign hooks and unrelated settings keys.",
       "params": [
         ["existing", "Record<string, unknown>"],
         ["host", "HookHost"],
@@ -196,6 +297,63 @@
       "body": [
         "begin",
         ["define", "desired", ["buildDesiredHostHooks", "host", "commandPrefix"]],
+        [
+          "if",
+          ["=", "host", ["quote", "antigravity"]],
+          [
+            "begin",
+            ["define", "merged", ["as", {}, "Record<string, unknown>"]],
+            ["let", "preservedForeignHooks", 0],
+            [
+              "for-of",
+              "topKey",
+              [".call", ["global", "Object"], "keys", "existing"],
+              [
+                "begin",
+                ["if", ["=", "topKey", "ANTIGRAVITY_LION_HOOK_NAME"], ["continue"]],
+                ["define", "val", ["index", "existing", "topKey"]],
+                [
+                  "if",
+                  ["and", ["=", ["typeof", "val"], ["quote", "object"]], ["!=", "val", null], ["not", [".call", ["global", "Array"], "isArray", "val"]]],
+                  [
+                    "begin",
+                    ["define", "res", ["stripOwnFromEventMap", ["as", "val", "Record<string, unknown>"]]],
+                    ["set!", "preservedForeignHooks", ["number/add", "preservedForeignHooks", [".", "res", "foreignCount"]]],
+                    ["if", [".", "res", "hasRemaining"], ["set-index!", "merged", "topKey", [".", "res", "cleaned"]]],
+                    ["continue"]
+                  ]
+                ],
+                ["set-index!", "merged", "topKey", "val"]
+              ]
+            ],
+            ["define", "existingLion", ["index", "existing", "ANTIGRAVITY_LION_HOOK_NAME"]],
+            [
+              "if",
+              ["and", ["=", ["typeof", "existingLion"], ["quote", "object"]], ["!=", "existingLion", null], ["not", [".call", ["global", "Array"], "isArray", "existingLion"]]],
+              [
+                "begin",
+                ["define", "lionRes", ["stripOwnFromEventMap", ["as", "existingLion", "Record<string, unknown>"]]],
+                ["set!", "preservedForeignHooks", ["number/add", "preservedForeignHooks", [".", "lionRes", "foreignCount"]]],
+                ["define", "nextLion", ["as", {}, "Record<string, unknown>"]],
+                ["for-of", "k", [".call", ["global", "Object"], "keys", [".", "lionRes", "cleaned"]], ["set-index!", "nextLion", "k", ["index", [".", "lionRes", "cleaned"], "k"]]],
+                [
+                  "for-of",
+                  "ev",
+                  [".call", ["global", "Object"], "keys", "desired"],
+                  [
+                    "begin",
+                    ["define", "prevEv", ["index", "nextLion", "ev"]],
+                    ["define", "prevArr", ["cond", [[".call", ["global", "Array"], "isArray", "prevEv"], "prevEv"], ["else", ["array/make"]]]],
+                    ["set-index!", "nextLion", "ev", ["array/make", ["spread", "prevArr"], ["spread", ["??", ["index", "desired", "ev"], ["array/make"]]]]]
+                  ]
+                ],
+                ["set-index!", "merged", "ANTIGRAVITY_LION_HOOK_NAME", "nextLion"]
+              ],
+              ["set-index!", "merged", "ANTIGRAVITY_LION_HOOK_NAME", "desired"]
+            ],
+            ["return", { "merged": "merged", "preservedForeignHooks": "preservedForeignHooks" }]
+          ]
+        ],
         ["define", "rawHooksObj", [".", "existing", "hooks"]],
         ["define", "existingHooks", ["cond", [["and", ["=", ["typeof", "rawHooksObj"], ["quote", "object"]], ["!=", "rawHooksObj", null], ["not", [".call", ["global", "Array"], "isArray", "rawHooksObj"]]], ["as", "rawHooksObj", "Record<string, unknown>"]], ["else", {}]]],
         ["define", "allEventNames", ["as", ["array/make"], "string[]"]],
@@ -219,10 +377,10 @@
           "allEventNames",
           [
             "begin",
-            ["define", "stripped", ["stripOwnHookEntriesFromGroups", ["index", "existingHooks", "ev"]]],
+            ["define", "stripped", ["stripOwnHookEntriesFromList", ["index", "existingHooks", "ev"]]],
             ["set!", "preservedForeignHooks", ["number/add", "preservedForeignHooks", [".", "stripped", "foreignCount"]]],
             ["define", "ownGroups", ["??", ["index", "desired", "ev"], ["array/make"]]],
-            ["define", "combined", ["array/make", ["spread", [".", "stripped", "groups"]], ["spread", "ownGroups"]]],
+            ["define", "combined", ["array/make", ["spread", [".", "stripped", "items"]], ["spread", "ownGroups"]]],
             ["if", ["number/greaterThan", [".", "combined", "length"], 0], ["set-index!", "nextHooks", "ev", "combined"]]
           ]
         ],
@@ -233,12 +391,46 @@
     {
       "name": "uninstallHostHookSettings",
       "export": true,
-      "doc": "Removes ONLY Lion-owned hook entries (`isOwnLionHookCommand`) from a host settings object while preserving all foreign hooks and unrelated settings keys.",
-      "params": [["existing", "Record<string, unknown>"]],
+      "doc": "Removes ONLY Lion-owned hook entries (`isOwnLionHookCommand`) from a host settings object (both Claude/Codex `hooks` and Antigravity named hook blocks) while preserving all foreign hooks and unrelated settings keys.",
+      "params": [
+        ["existing", "Record<string, unknown>"],
+        ["host", "HookHost | undefined", ["undefined"]]
+      ],
       "returns": "{ readonly cleaned: Record<string, unknown>; readonly preservedForeignHooks: number }",
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          ["or", ["=", "host", ["quote", "antigravity"]], ["and", ["=", "host", ["undefined"]], ["not", ["value/undefined?", ["index", "existing", "ANTIGRAVITY_LION_HOOK_NAME"]]]]],
+          [
+            "begin",
+            ["define", "cleaned", ["as", {}, "Record<string, unknown>"]],
+            ["let", "preservedForeignHooks", 0],
+            [
+              "for-of",
+              "topKey",
+              [".call", ["global", "Object"], "keys", "existing"],
+              [
+                "begin",
+                ["define", "val", ["index", "existing", "topKey"]],
+                [
+                  "if",
+                  ["and", ["=", ["typeof", "val"], ["quote", "object"]], ["!=", "val", null], ["not", [".call", ["global", "Array"], "isArray", "val"]]],
+                  [
+                    "begin",
+                    ["define", "res", ["stripOwnFromEventMap", ["as", "val", "Record<string, unknown>"]]],
+                    ["set!", "preservedForeignHooks", ["number/add", "preservedForeignHooks", [".", "res", "foreignCount"]]],
+                    ["if", [".", "res", "hasRemaining"], ["set-index!", "cleaned", "topKey", [".", "res", "cleaned"]]],
+                    ["continue"]
+                  ]
+                ],
+                ["set-index!", "cleaned", "topKey", "val"]
+              ]
+            ],
+            ["return", { "cleaned": "cleaned", "preservedForeignHooks": "preservedForeignHooks" }]
+          ]
+        ],
         ["define", "rawHooksObj", [".", "existing", "hooks"]],
         ["if", ["or", ["!=", ["typeof", "rawHooksObj"], ["quote", "object"]], ["=", "rawHooksObj", null], [".call", ["global", "Array"], "isArray", "rawHooksObj"]], ["return", { "cleaned": "existing", "preservedForeignHooks": 0 }]],
         ["define", "existingHooks", ["as", "rawHooksObj", "Record<string, unknown>"]],
@@ -250,9 +442,9 @@
           [".call", ["global", "Object"], "keys", "existingHooks"],
           [
             "begin",
-            ["define", "stripped", ["stripOwnHookEntriesFromGroups", ["index", "existingHooks", "ev"]]],
+            ["define", "stripped", ["stripOwnHookEntriesFromList", ["index", "existingHooks", "ev"]]],
             ["set!", "preservedForeignHooks", ["number/add", "preservedForeignHooks", [".", "stripped", "foreignCount"]]],
-            ["if", ["number/greaterThan", [".", [".", "stripped", "groups"], "length"], 0], ["set-index!", "nextHooks", "ev", [".", "stripped", "groups"]]]
+            ["if", ["number/greaterThan", [".", [".", "stripped", "items"], "length"], 0], ["set-index!", "nextHooks", "ev", [".", "stripped", "items"]]]
           ]
         ],
         ["define", "cleaned", ["object/spread", ["...", "existing"], ["prop", "hooks", "nextHooks"]]],
@@ -351,8 +543,10 @@
             ["define", "loaded", ["readSettingsObject", "abs"]],
             ["define", "mergedRes", ["mergeHostHookSettings", [".", "loaded", "value"], "host", "prefix"]],
             ["define", "expectedEvents", ["managedEventsForHost", "host"]],
-            ["define", "actualHooks", ["cond", [["and", ["=", ["typeof", [".", [".", "loaded", "value"], "hooks"]], ["quote", "object"]], ["!=", [".", [".", "loaded", "value"], "hooks"], null]], ["as", [".", [".", "loaded", "value"], "hooks"], "Record<string, unknown>"]], ["else", {}]]],
-            ["define", "expectedHooks", ["as", [".", [".", "mergedRes", "merged"], "hooks"], "Record<string, unknown>"]],
+            ["define", "containerKey", ["cond", [["=", "host", ["quote", "antigravity"]], "ANTIGRAVITY_LION_HOOK_NAME"], ["else", ["quote", "hooks"]]]],
+            ["define", "rawActual", ["index", [".", "loaded", "value"], "containerKey"]],
+            ["define", "actualHooks", ["cond", [["and", ["=", ["typeof", "rawActual"], ["quote", "object"]], ["!=", "rawActual", null], ["not", [".call", ["global", "Array"], "isArray", "rawActual"]]], ["as", "rawActual", "Record<string, unknown>"]], ["else", {}]]],
+            ["define", "expectedHooks", ["as", ["index", [".", "mergedRes", "merged"], "containerKey"], "Record<string, unknown>"]],
             ["define", "missingEvents", ["as", ["array/make"], "string[]"]],
             ["define", "driftedEvents", ["as", ["array/make"], "string[]"]],
             [
@@ -374,6 +568,11 @@
                   ]
                 ]
               ]
+            ],
+            [
+              "if",
+              ["and", ["=", "host", ["quote", "antigravity"]], ["not", ["value/undefined?", [".", [".", "loaded", "value"], "hooks"]]]],
+              [".call", "driftedEvents", "push", ["quote", "legacy:hooks"]]
             ],
             ["define", "inSync", ["and", [".", "loaded", "exists"], ["=", [".", "missingEvents", "length"], 0], ["=", [".", "driftedEvents", "length"], 0]]],
             ["if", ["not", "inSync"], ["set!", "allInSync", false]],
@@ -427,7 +626,7 @@
                 ["continue"]
               ]
             ],
-            ["define", "res", ["uninstallHostHookSettings", [".", "loaded", "value"]]],
+            ["define", "res", ["uninstallHostHookSettings", [".", "loaded", "value"], "host"]],
             ["define", "nextJson", ["template", [".call", ["global", "JSON"], "stringify", [".", "res", "cleaned"], null, 2], ["quote", "\n"]]],
             ["define", "changed", ["!=", [".", "loaded", "raw"], "nextJson"]],
             [

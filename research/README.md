@@ -57,7 +57,7 @@ bun run research-runner pull
 bun run research-runner yield
 bun run research-runner ledger
 bun run research-runner digest
-bun run research-runner stage --dry-run
+bun run research-runner execute --dry-run
 bun run research-runner roadmap --run moldable-ux
 bun run research-runner promote --run moldable-ux --dry-run
 ```

@@ -36,6 +36,7 @@
  * - [prove] computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance (proved: true, proof/valid?: true)
+ * - [prove] workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked, quarantined, and done rows (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -45,6 +46,8 @@ export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 export type OpsQaMismatchKind = "none" | "wrong_intent" | "mental_model_gap" | "defect_regression" | "overengineered_scope";
 
 export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
+
+export type OpsTaskLane = "urgent" | "roadmap" | "followup";
 
 export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle"];
 
@@ -331,3 +334,42 @@ export const computeRollingBaselineBps = (sumBps: number, count: number): number
 /** Noise-resistant proc-eval regression detector: requires a basis-point drop below rollingBaselineBps beyond toleranceBps, positive thresholds, at least one new failure (preventing stagnant repeat alarms), AND either a multi-failure burst (newFailures >= minNewFailures) or a sustained rolling-window drop (consecutiveDrops >= minConsecutiveDrops). */
 export const detectProcEvalRegression = (rollingBaselineBps: number, currPassBps: number, toleranceBps: number, newFailures: number, minNewFailures: number, consecutiveDrops: number, minConsecutiveDrops: number): boolean =>
   detectEvalRegression(rollingBaselineBps, currPassBps, toleranceBps) && (minNewFailures > 0) && (minConsecutiveDrops > 0) && (newFailures > 0) && ((newFailures >= minNewFailures) || (consecutiveDrops >= minConsecutiveDrops));
+
+/** Maps a numeric scheduling lane (0 = urgent, 1 = roadmap, 2 = followup) to its canonical Mission Control lane badge label. */
+export const workTaskLaneLabel = (lane: number): OpsTaskLane => {
+  if (lane <= 0) {
+    return "urgent";
+  }
+  if (lane === 1) {
+    return "roadmap";
+  }
+  return "followup";
+};
+
+/** Maps a numeric scheduling lane (0 = urgent, 1 = roadmap, 2 = followup) to its deterministic @lionlang/ui semantic badge tone. */
+export const workTaskLaneTone = (lane: number): OpsTone => {
+  if (lane <= 0) {
+    return "error";
+  }
+  if (lane === 1) {
+    return "accent";
+  }
+  return "muted";
+};
+
+/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = quarantined, 4 = done/other. */
+export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasExpiredLease: boolean): number => {
+  if ((status === "awaiting_qa") || (status === "merging") || ((status === "claimed") && !(isClaimable) && !(hasExpiredLease))) {
+    return 0;
+  }
+  if (isClaimable) {
+    return 1;
+  }
+  if (status === "open") {
+    return 2;
+  }
+  if (status === "quarantined") {
+    return 3;
+  }
+  return 4;
+};

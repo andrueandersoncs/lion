@@ -305,7 +305,9 @@ describe("composable hook-runner isolation, deduplication, Antigravity spool, an
           expect(toolRes.exitCode).toBe(0);
           expect(toolRes.outcome).toBe("spooled");
           expect(toolRes.emittedContext).toBe("");
-          expect(toolRes.hostOutput).toEqual({});
+          expect(toolRes.hostOutput).toEqual(
+            toolEvent === "PreToolUse" ? { decision: "allow" } : {}
+          );
           expect(toolRes.spooledContext).toContain(`spool-msg:${note}`);
           const spoolPath = antigravitySpoolFilePath(dir, session);
           expect(existsSync(spoolPath)).toBe(true);
@@ -323,7 +325,13 @@ describe("composable hook-runner isolation, deduplication, Antigravity spool, an
           expect(flushRes.outcome).toBe("advised");
           expect(flushRes.emittedContext).toContain(`spool-msg:${note}`);
           expect(flushRes.hostOutput).toEqual({
-            additionalContext: `spool-msg:${note}`,
+            injectSteps: [
+              {
+                systemMessage: {
+                  systemMessage: `spool-msg:${note}`,
+                },
+              },
+            ],
           });
           expect(existsSync(spoolPath)).toBe(false);
         } finally {
@@ -575,6 +583,34 @@ describe("ownership-safe multi-host hook installation and drift checks", () => {
             "utf8"
           );
 
+          mkdirSync(join(dir, ".agents"), { recursive: true });
+          writeFileSync(
+            join(dir, ".agents", "hooks.json"),
+            JSON.stringify(
+              {
+                customAudit: {
+                  Stop: [{ command: foreignCommand, type: "command" }],
+                },
+                hooks: {
+                  SessionStart: [
+                    {
+                      hooks: [
+                        {
+                          command:
+                            "bun packages/cli/dist/bin.mjs hook --host antigravity SessionStart",
+                          type: "command",
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+              null,
+              2
+            ),
+            "utf8"
+          );
+
           const first = installHooks({
             commandPrefix: "lion",
             cwd: dir,
@@ -582,6 +618,26 @@ describe("ownership-safe multi-host hook installation and drift checks", () => {
           });
           expect(first.results.every((r) => r.written)).toBe(true);
           expect(first.results[0]?.preservedForeignHooks).toBe(1);
+          expect(first.results[2]?.preservedForeignHooks).toBe(1);
+
+          // Antigravity hooks.json uses native named `lion` schema, removes legacy Lion-only `hooks`, and keeps user's `customAudit`
+          const agyInstalled = JSON.parse(
+            readFileSync(join(dir, ".agents", "hooks.json"), "utf8")
+          ) as Record<string, unknown>;
+          expect(agyInstalled.hooks).toBeUndefined();
+          expect(agyInstalled.customAudit).toEqual({
+            Stop: [{ command: foreignCommand, type: "command" }],
+          });
+          const lionAgy = agyInstalled.lion as Record<string, unknown[]>;
+          expect(Array.isArray(lionAgy.SessionStart)).toBe(true);
+          expect(
+            (lionAgy.SessionStart?.[0] as Record<string, unknown> | undefined)
+              ?.hooks
+          ).toBeUndefined();
+          expect(
+            (lionAgy.PreToolUse?.[0] as Record<string, unknown> | undefined)
+              ?.matcher
+          ).toContain("edit_file");
 
           const checked = checkHooks({
             commandPrefix: "lion",
@@ -640,7 +696,7 @@ describe("ownership-safe multi-host hook installation and drift checks", () => {
 
 describe("Lion TLA+ hook behavioral model and live CLI binary contract", () => {
   it.effect.prop(
-    "packages/cli/hook-protocol-tla.lion.json proves all 7 formal & TLA+ checks and CLI SubagentStop exits 2 / 0 as verified",
+    "packages/cli/hook-protocol-tla.lion.json proves all 11 formal & TLA+ checks and CLI SubagentStop exits 2 / 0 as verified",
     {
       host: hostArb,
     },
@@ -654,7 +710,7 @@ describe("Lion TLA+ hook behavioral model and live CLI binary contract", () => {
           readonly name: string;
           readonly valid: boolean;
         }[];
-        expect(rows.length).toBe(7);
+        expect(rows.length).toBe(11);
         for (const row of rows) {
           expect(row.holds, `TLA+ check ${row.name} holds`).toBe(true);
           expect(row.valid, `TLA+ check ${row.name} valid`).toBe(true);

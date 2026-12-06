@@ -22,6 +22,7 @@
         "chmodSync",
         "existsSync",
         "mkdirSync",
+        "readdirSync",
         "readFileSync",
         "renameSync",
         "statSync",
@@ -628,9 +629,95 @@
       }
     },
     {
+      "name": "discoverOpsProofPaths",
+      "export": true,
+      "doc": "Discovers Mission Control's root formal-spec.lion.json, tla-model.lion.json, and all modular proof shards under packages/metrics/ops/proofs/*.lion.json in deterministic sorted order so new proofs avoid append-only monolith contention.",
+      "params": [
+        [
+          "repoRoot",
+          "string = REPOSITORY"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "paths",
+          [
+            "array/make",
+            ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/formal-spec.lion.json"]],
+            ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/tla-model.lion.json"]]
+          ]
+        ],
+        ["define", "proofsDir", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/proofs"]]],
+        [
+          "if",
+          ["existsSync", "proofsDir"],
+          [
+            "begin",
+            [
+              "define",
+              "shards",
+              [
+                ".call",
+                [
+                  ".call",
+                  ["readdirSync", "proofsDir"],
+                  "filter",
+                  ["lambda", [["entry", "string"]], [".call", "entry", "endsWith", ["quote", ".lion.json"]]]
+                ],
+                "sort"
+              ]
+            ],
+            [
+              "for-of",
+              "shard",
+              "shards",
+              [".call", "paths", "push", ["join", "proofsDir", "shard"]]
+            ]
+          ]
+        ],
+        ["return", "paths"]
+      ]
+    },
+    {
+      "name": "buildOpsProofCacheKey",
+      "export": false,
+      "params": [
+        [
+          "proofPaths",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          "proofPaths",
+          "map",
+          [
+            "lambda",
+            [["p", "string"]],
+            [
+              "template",
+              "p",
+              ["quote", "|"],
+              ["cond", [["existsSync", "p"], [".", ["statSync", "p"], "mtimeMs"]], ["else", 0]]
+            ]
+          ]
+        ],
+        "join",
+        ["quote", "|"]
+      ]
+    },
+    {
       "name": "runOpsFormalVerification",
       "export": true,
-      "doc": "Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true).",
+      "doc": "Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion (cached per repoRoot unless force=true).",
       "params": [
         [
           "repoRoot",
@@ -645,93 +732,8 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "fPath",
-          [
-            "resolveLionProgramPath",
-            "repoRoot",
-            [
-              "quote",
-              "packages/metrics/ops/formal-spec.lion.json"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "tPath",
-          [
-            "resolveLionProgramPath",
-            "repoRoot",
-            [
-              "quote",
-              "packages/metrics/ops/tla-model.lion.json"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "fMtime",
-          [
-            "if",
-            [
-              "existsSync",
-              "fPath"
-            ],
-            [
-              ".",
-              [
-                "statSync",
-                "fPath"
-              ],
-              "mtimeMs"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "tMtime",
-          [
-            "if",
-            [
-              "existsSync",
-              "tPath"
-            ],
-            [
-              ".",
-              [
-                "statSync",
-                "tPath"
-              ],
-              "mtimeMs"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "cacheKey",
-          [
-            "template",
-            "fPath",
-            [
-              "quote",
-              "|"
-            ],
-            "fMtime",
-            [
-              "quote",
-              "|"
-            ],
-            "tPath",
-            [
-              "quote",
-              "|"
-            ],
-            "tMtime"
-          ]
-        ],
+        ["define", "proofPaths", ["discoverOpsProofPaths", "repoRoot"]],
+        ["define", "cacheKey", ["buildOpsProofCacheKey", "proofPaths"]],
         [
           "define",
           "cached",
@@ -763,90 +765,38 @@
             "cached"
           ]
         ],
+        ["define", "combined", ["as", ["array/make"], "OpsProofCheckResult[]"]],
         [
-          "define",
-          "formalProg",
+          "for-of",
+          "proofPath",
+          "proofPaths",
           [
-            ".call",
+            "begin",
             [
-              "global",
-              "JSON"
-            ],
-            "parse",
-            [
-              "readFileSync",
-              "fPath",
+              "define",
+              "prog",
               [
-                "quote",
-                "utf8"
+                ".call",
+                ["global", "JSON"],
+                "parse",
+                ["readFileSync", "proofPath", ["quote", "utf8"]]
               ]
+            ],
+            [
+              "define",
+              "res",
+              [
+                "as",
+                [".call", "Effect", "runSync", ["run", "prog", "stdlib"]],
+                "readonly OpsProofCheckResult[]"
+              ]
+            ],
+            [
+              "for-of",
+              "item",
+              "res",
+              [".call", "combined", "push", "item"]
             ]
-          ]
-        ],
-        [
-          "define",
-          "tlaProg",
-          [
-            ".call",
-            [
-              "global",
-              "JSON"
-            ],
-            "parse",
-            [
-              "readFileSync",
-              "tPath",
-              [
-                "quote",
-                "utf8"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "formalRes",
-          [
-            "as",
-            [
-              ".call",
-              "Effect",
-              "runSync",
-              [
-                "run",
-                "formalProg",
-                "stdlib"
-              ]
-            ],
-            "readonly OpsProofCheckResult[]"
-          ]
-        ],
-        [
-          "define",
-          "tlaRes",
-          [
-            "as",
-            [
-              ".call",
-              "Effect",
-              "runSync",
-              [
-                "run",
-                "tlaProg",
-                "stdlib"
-              ]
-            ],
-            "readonly OpsProofCheckResult[]"
-          ]
-        ],
-        [
-          "define",
-          "combined",
-          [
-            ".call",
-            "formalRes",
-            "concat",
-            "tlaRes"
           ]
         ],
         [
@@ -871,7 +821,7 @@
       "name": "runOpsFormalVerificationAsync",
       "export": true,
       "async": true,
-      "doc": "Non-blocking async variant of runOpsFormalVerification running formal-spec.lion.json and tla-model.lion.json in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models.",
+      "doc": "Non-blocking async variant of runOpsFormalVerification running root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models.",
       "params": [
         [
           "repoRoot",
@@ -886,93 +836,8 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "fPath",
-          [
-            "resolveLionProgramPath",
-            "repoRoot",
-            [
-              "quote",
-              "packages/metrics/ops/formal-spec.lion.json"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "tPath",
-          [
-            "resolveLionProgramPath",
-            "repoRoot",
-            [
-              "quote",
-              "packages/metrics/ops/tla-model.lion.json"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "fMtime",
-          [
-            "if",
-            [
-              "existsSync",
-              "fPath"
-            ],
-            [
-              ".",
-              [
-                "statSync",
-                "fPath"
-              ],
-              "mtimeMs"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "tMtime",
-          [
-            "if",
-            [
-              "existsSync",
-              "tPath"
-            ],
-            [
-              ".",
-              [
-                "statSync",
-                "tPath"
-              ],
-              "mtimeMs"
-            ],
-            0
-          ]
-        ],
-        [
-          "define",
-          "cacheKey",
-          [
-            "template",
-            "fPath",
-            [
-              "quote",
-              "|"
-            ],
-            "fMtime",
-            [
-              "quote",
-              "|"
-            ],
-            "tPath",
-            [
-              "quote",
-              "|"
-            ],
-            "tMtime"
-          ]
-        ],
+        ["define", "proofPaths", ["discoverOpsProofPaths", "repoRoot"]],
+        ["define", "cacheKey", ["buildOpsProofCacheKey", "proofPaths"]],
         [
           "define",
           "cached",

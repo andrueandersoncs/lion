@@ -246,6 +246,51 @@
         [["number/lessThan", "live", "total"], ["number/add", "live", 1]],
         ["else", "live"]
       ]
+    },
+    {
+      "name": "extractDottedRootPrefix",
+      "doc": "Extracts the root identifier prefix before the first `.` when `.` appears after index 0 (e.g. `Foo` from `Foo.bar`), or `\"\"` when no non-empty dotted root prefix exists.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "dotIdx", ["string/indexOf", "raw", ["quote", "."]]],
+        [
+          "cond",
+          [["number/greaterThan", "dotIdx", 0], ["string/slice", "raw", 0, "dotIdx"]],
+          ["else", ["quote", ""]]
+        ]
+      ]
+    },
+    {
+      "name": "genericValuePrefix",
+      "doc": "Extracts the trimmed value/callee prefix before `<` from a potentially generic call head or callee string (e.g. `ns.fn` from `ns.fn<T>`), returning the trimmed input when no `<` is present.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "ltIdx", ["string/indexOf", "raw", ["quote", "<"]]],
+        [
+          "cond",
+          [["number/greaterThanOrEqualTo", "ltIdx", 0], ["string/trim", ["string/slice", "raw", 0, "ltIdx"]]],
+          ["else", ["string/trim", "raw"]]
+        ]
+      ]
+    },
+    {
+      "name": "genericTypeArgSuffix",
+      "doc": "Extracts the trailing generic type-argument slice starting at the first `<` (e.g. `<A, B>` from `map<A, B>`), returning `\"\"` when no `<` is present so leading method/callee names never leak into type-argument tokenization.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "ltIdx", ["string/indexOf", "raw", ["quote", "<"]]],
+        [
+          "cond",
+          [["number/greaterThanOrEqualTo", "ltIdx", 0], ["string/slice", "raw", "ltIdx"]],
+          ["else", ["quote", ""]]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -649,6 +694,23 @@
           ]
         ]
       }
+    },
+    {
+      "name": "genericValuePrefix and genericTypeArgSuffix strictly partition value prefixes from generic type arguments at `<` without masking",
+      "goal": [
+        "and",
+        ["=", ["genericValuePrefix", ["quote", "ns.invoke<A, B>"]], ["quote", "ns.invoke"]],
+        ["=", ["genericTypeArgSuffix", ["quote", "ns.invoke<A, B>"]], ["quote", "<A, B>"]],
+        ["=", ["genericValuePrefix", ["quote", "map<Foo>"]], ["quote", "map"]],
+        ["=", ["genericTypeArgSuffix", ["quote", "map<Foo>"]], ["quote", "<Foo>"]],
+        ["=", ["genericValuePrefix", ["quote", "<OnlyType>"]], ["quote", ""]],
+        ["=", ["genericTypeArgSuffix", ["quote", "<OnlyType>"]], ["quote", "<OnlyType>"]],
+        ["=", ["genericValuePrefix", ["quote", "plainFn"]], ["quote", "plainFn"]],
+        ["=", ["genericTypeArgSuffix", ["quote", "plainFn"]], ["quote", ""]],
+        ["=", ["extractDottedRootPrefix", ["quote", "Foo.bar.baz"]], ["quote", "Foo"]],
+        ["=", ["extractDottedRootPrefix", ["quote", ".leading"]], ["quote", ""]],
+        ["=", ["extractDottedRootPrefix", ["quote", "plain"]], ["quote", ""]]
+      ]
     }
   ]
 }
