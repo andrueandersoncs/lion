@@ -45,9 +45,28 @@
   ],
   [
     "schema",
+    "BlogBlockKind",
+    [
+      "schema/anyOf",
+      "heading",
+      "prose",
+      "metrics",
+      "table",
+      "code",
+      "callout",
+      "list"
+    ]
+  ],
+  [
+    "schema",
+    "BlogBlock",
+    ["schema/open", { "kind": "BlogBlockKind" }]
+  ],
+  [
+    "schema",
     "BlogPostRow",
     {
-      "blocks": ["schema/arrayOf", "value/any?"],
+      "blocks": ["schema/arrayOf", "BlogBlock"],
       "date": "value/string?",
       "slug": "value/string?",
       "summary": "value/string?",

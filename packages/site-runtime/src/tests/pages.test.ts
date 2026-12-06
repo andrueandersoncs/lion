@@ -15,7 +15,9 @@ import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
 import {
   BLOG_SITE_ORIGIN,
+  type BlogBlock,
   type BlogPost,
+  renderBlogBlockHtml,
   renderBlogFiles,
   renderBlogIndexHtml,
   renderBlogPostHtml,
@@ -529,6 +531,31 @@ describe("blog renderer", () => {
       expect(postHtml).toContain("https://x.com/intent/tweet?text=");
       expect(postHtml).toContain(`data-copy-text="${canonical}"`);
       expect(postHtml).toContain('href="../blog.html"');
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "rejects retired raw html and unknown blog block kinds at runtime instead of emitting unescaped markup",
+    {
+      badKind: Arbitrary.map(
+        Arbitrary.all([
+          Arbitrary.schema(
+            Schema.Literals(["html", "raw", "script", "invalid"])
+          ),
+          int(1, 99),
+        ]),
+        ([kind, n]) => (kind === "invalid" ? `unknown-${n}` : kind)
+      ),
+      payload: unsafeArb,
+    },
+    ({ badKind, payload }) => {
+      expect(() =>
+        renderBlogBlockHtml({
+          html: payload,
+          kind: badKind,
+        } as unknown as BlogBlock)
+      ).toThrow(`Unsupported blog block kind: ${badKind}`);
     },
     { arbitrary: { runs: 60 } }
   );
