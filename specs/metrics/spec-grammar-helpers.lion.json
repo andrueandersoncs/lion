@@ -2377,6 +2377,30 @@
                       "quote",
                       "ts/inst"
                     ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "map/from"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "set/from"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "instanceof"
+                    ]
                   ]
                 ],
                 [
