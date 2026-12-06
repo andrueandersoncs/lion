@@ -1017,7 +1017,8 @@
       "export": true,
       "params": [
         ["wtDir", "string"],
-        ["branch", "string"]
+        ["branch", "string"],
+        ["mergeStderr", "string = \"\""]
       ],
       "returns": "{ readonly error?: string | undefined; readonly handwritten?: readonly string[] | undefined; readonly ok: boolean; readonly resolvedGenerated: number }",
       "runtimeOnly": true,
@@ -1025,7 +1026,7 @@
         "begin",
         ["define", "uRes", ["gitExec", "wtDir", ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["quote", "--diff-filter=U"]]]],
         ["define", "conflicted", ["if", ["and", [".", "uRes", "ok"], ["number/greaterThan", [".", [".", "uRes", "stdout"], "length"], 0]], [".call", [".call", [".call", [".", "uRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]], ["as", ["array/make"], "string[]"]]],
-        ["if", ["=", [".", "conflicted", "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "git-merge-conflict:"], "branch"], "ok": false, "resolvedGenerated": 0 }]]],
+        ["if", ["=", [".", "conflicted", "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["if", ["number/greaterThan", [".", "mergeStderr", "length"], 0], ["template", ["quote", "git-merge-failed:"], "branch", ["quote", ":"], [".call", "mergeStderr", "slice", 0, 200]], ["template", ["quote", "git-merge-conflict:"], "branch"]], "ok": false, "resolvedGenerated": 0 }]]],
         ["define", "sem", ["resolveFrictionConflictsInRepo", "wtDir", "conflicted", "mergeFrictionJson"]],
         ["define", "wtGenSet", ["new", "Set<string>", ["generatedPathsOf", "wtDir"]]],
         [".call", "wtGenSet", "add", ["quote", "packages/examples/capability-atlas.json"]],
@@ -1057,7 +1058,8 @@
         ["branch", "string"],
         ["targetBranch", "string"],
         ["baseSha", "string"],
-        ["options", "GitMergeCycleOptions"]
+        ["options", "GitMergeCycleOptions"],
+        ["semanticError", "string | undefined = undefined"]
       ],
       "returns": "Promise<{ readonly error?: string | undefined; readonly newBranchSha?: string | undefined; readonly ok: boolean }>",
       "runtimeOnly": true,
@@ -1069,7 +1071,7 @@
           "try",
           [
             "begin",
-            ["define", "addRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "add"], ["quote", "--detach"], "resWt", "oldBranchSha"]]],
+            ["define", "addRes", ["gitExec", "repoRoot", ["array/make", ["quote", "-c"], ["quote", "core.hooksPath=/dev/null"], ["quote", "worktree"], ["quote", "add"], ["quote", "--detach"], "resWt", "oldBranchSha"]]],
             ["if", ["not", [".", "addRes", "ok"]], ["return", { "error": ["template", ["quote", "resolve-worktree-add-failed:"], [".", "addRes", "stderr"]], "ok": false }]],
             ["define", "mRes", ["gitExec", "resWt", ["array/make", ["quote", "merge"], ["quote", "--no-ff"], ["quote", "--no-edit"], "baseSha"]]],
             [
@@ -1133,6 +1135,35 @@
                 ["if", ["number/greaterThan", [".", [".", "stillU", "stdout"], "length"], 0], ["return", { "error": ["template", ["quote", "unresolved-conflicts-remain:"], "branch"], "ok": false }]],
                 ["define", "cmRes", ["gitExec", "resWt", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "chore(merge-queue): resolve conflicts with "], "targetBranch"]]]],
                 ["if", ["not", [".", "cmRes", "ok"]], ["return", { "error": ["template", ["quote", "conflict-resolve-commit-failed:"], [".", "cmRes", "stderr"]], "ok": false }]]
+              ],
+              [
+                "if",
+                ["!=", "semanticError", ["undefined"]],
+                [
+                  "block",
+                  ["define", "semMsg", ["if", ["number/greaterThan", [".", "semanticError", "length"], 0], "semanticError", ["quote", "regeneration/validation command exited non-zero"]]],
+                  ["if", ["=", [".", "options", "resolveConflictBranch"], ["undefined"]], ["ensureWorktreeDepsInstalled", "resWt"]],
+                  [
+                    "if",
+                    ["!=", [".", "options", "resolveConflictBranch"], ["undefined"]],
+                    [
+                      "block",
+                      ["define", "customRes", ["ts/await", ["ts/call", [".", "options", "resolveConflictBranch"], { "branch": "branch", "conflictedFiles": ["array/make", ["quote", "<semantic-merge-failure>"]], "targetBranch": "targetBranch", "worktreeDir": "resWt" }]]],
+                      ["if", ["not", [".", "customRes", "ok"]], ["return", { "error": ["??", [".", "customRes", "error"], ["template", ["quote", "conflict-resolver-failed:"], "branch"]], "ok": false }]]
+                    ],
+                    [
+                      "block",
+                      ["define", "semPrompt", ["template", ["quote", "You are resolving a semantic merge incompatibility for verified Lion worker branch "], "branch", ["quote", " after cleanly merging latest "], "targetBranch", ["quote", ".\nRegeneration/validation failed with:\n"], [".call", "semMsg", "slice", -1500], ["quote", "\n\nRules:\n1. Preserve BOTH "], "targetBranch", ["quote", "'s features/fixes AND "], "branch", ["quote", "'s complete feature/fix.\n2. Fix the root cause in declarative specs/*.lion.json or source files (NEVER hand-edit generated .ts or docs/* files).\n3. Run: bun run extract --changed && bun run build && bun run check && bun run policy\n4. Stage resolved files (git add -A) without switching branches or pushing.\n"]]],
+                      [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[merge-queue] auto-resolving semantic merge failure on "], "branch", ["quote", " (model="], ["??", [".", "options", "conflictModel"], "DEFAULT_WORKER_MODEL"], ["quote", ")...\n"]]],
+                      ["define", "agRes", ["ts/await", ["runAgentPromptAsync", { "cwd": "resWt", "effort": ["??", [".", "options", "conflictEffort"], ["quote", "high"]], "model": ["??", [".", "options", "conflictModel"], "DEFAULT_WORKER_MODEL"], "onProgress": ["lambda", [["line", "string"]], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[merge-resolve] "], "line", ["quote", "\n"]]]], "printTimeout": ["quote", "0s"], "prompt": "semPrompt", "runner": ["??", [".", "options", "conflictRunner"], ["quote", "agy"]] }]]],
+                      ["if", ["!=", [".", "agRes", "exitCode"], 0], ["return", { "error": ["template", ["quote", "conflict-resolver-agent-exit:"], [".", "agRes", "exitCode"]], "ok": false }]]
+                    ]
+                  ],
+                  ["define", "chkRes", ["gitExec", "resWt", ["array/make", ["quote", "diff"], ["quote", "--check"]]]],
+                  ["if", ["not", [".", "chkRes", "ok"]], ["return", { "error": ["template", ["quote", "conflict-markers-remain:"], "branch"], "ok": false }]],
+                  ["define", "semDirty", ["gitExec", "resWt", ["array/make", ["quote", "status"], ["quote", "--porcelain"]]]],
+                  ["if", ["number/greaterThan", [".", [".", "semDirty", "stdout"], "length"], 0], ["block", ["stmt", ["gitExec", "resWt", ["array/make", ["quote", "add"], ["quote", "-A"]]]], ["define", "cmSem", ["gitExec", "resWt", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "chore(merge-queue): resolve semantic conflict with "], "targetBranch"]]]], ["if", ["not", [".", "cmSem", "ok"]], ["return", { "error": ["template", ["quote", "conflict-resolve-commit-failed:"], [".", "cmSem", "stderr"]], "ok": false }]]]]
+                ]
               ]
             ],
             ["define", "newSha", ["resolveGitSha", "resWt", ["quote", "HEAD"]]],
@@ -1212,6 +1243,8 @@
             "repoRoot",
             [
               "array/make",
+              ["quote", "-c"],
+              ["quote", "core.hooksPath=/dev/null"],
               [
                 "quote",
                 "worktree"
@@ -1299,7 +1332,7 @@
               ["not", [".", "mRes", "ok"]],
               [
                 "block",
-                ["define", "genRes", ["resolveGeneratedMergeConflicts", "wtDir", [".", "item", "branch"]]],
+                ["define", "genRes", ["resolveGeneratedMergeConflicts", "wtDir", [".", "item", "branch"], [".", "mRes", "stderr"]]],
                 [
                   "if",
                   ["not", [".", "genRes", "ok"]],
@@ -1315,7 +1348,7 @@
                       [
                         "block",
                         [".call", [".", "resolveStats", "attemptsByBranch"], "set", [".", "item", "branch"], ["number/add", "prevAtt", 1]],
-                        ["define", "rRes", ["ts/await", ["resolveHandwrittenMergeConflicts", "repoRoot", [".", "item", "branch"], ["??", [".", "options", "targetBranch"], ["quote", "main"]], "baseSha", "options"]]],
+                        ["define", "rRes", ["ts/await", ["resolveHandwrittenMergeConflicts", "repoRoot", [".", "item", "branch"], ["??", [".", "options", "targetBranch"], ["quote", "main"]], "baseSha", "options", ["undefined"]]]],
                         ["if", ["not", [".", "rRes", "ok"]], ["return", { "error": ["??", [".", "rRes", "error"], ["template", ["quote", "git-merge-conflict:"], [".", "item", "branch"]]], "ok": false }]],
                         ["set!", [".", "resolveStats", "count"], ["number/add", [".", "resolveStats", "count"], 1]],
                         ["set!", "needsGeneratedRegen", true],
@@ -1325,7 +1358,7 @@
                           ["not", [".", "retryMerge", "ok"]],
                           [
                             "block",
-                            ["define", "retryGen", ["resolveGeneratedMergeConflicts", "wtDir", [".", "item", "branch"]]],
+                            ["define", "retryGen", ["resolveGeneratedMergeConflicts", "wtDir", [".", "item", "branch"], [".", "retryMerge", "stderr"]]],
                             ["if", ["and", ["!=", [".", "retryGen", "handwritten"], ["undefined"]], ["number/greaterThan", [".", [".", "retryGen", "handwritten"], "length"], 0]], [".call", [".", "resolveStats", "conflictedFilesByBranch"], "set", [".", "item", "branch"], [".", "retryGen", "handwritten"]]],
                             ["if", ["not", [".", "retryGen", "ok"]], ["return", { "error": ["??", [".", "retryGen", "error"], ["template", ["quote", "git-merge-conflict:"], [".", "item", "branch"]]], "ok": false }]]
                           ]
@@ -1380,7 +1413,29 @@
             [
               "if",
               ["not", [".", "rRes", "ok"]],
-              ["return", { "error": ["template", ["quote", "regen-failed:"], [".call", [".", "rRes", "output"], "slice", 0, 200]], "ok": false }]
+              [
+                "block",
+                ["define", "singleItem", ["if", ["=", [".", "batch", "length"], 1], ["index", "batch", 0], ["undefined"]]],
+                ["define", "maxRes", [".call", ["global", "Math"], "min", 2, [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxConflictResolves"], 1]]]]],
+                ["define", "prevAtt", ["if", ["!=", "singleItem", ["undefined"]], ["??", [".call", [".", "resolveStats", "attemptsByBranch"], "get", [".", "singleItem", "branch"]], 0], 99]],
+                [
+                  "if",
+                  ["and", ["!=", "singleItem", ["undefined"]], ["=", [".", "options", "autoResolveConflicts"], true], ["!=", [".", "options", "dryRun"], true], ["shouldRunConflictResolve", true, "prevAtt", "maxRes"]],
+                  [
+                    "block",
+                    [".call", [".", "resolveStats", "attemptsByBranch"], "set", [".", "singleItem", "branch"], ["number/add", "prevAtt", 1]],
+                    ["define", "srRes", ["ts/await", ["resolveHandwrittenMergeConflicts", "repoRoot", [".", "singleItem", "branch"], ["??", [".", "options", "targetBranch"], ["quote", "main"]], "baseSha", "options", [".", "rRes", "output"]]]],
+                    ["if", ["not", [".", "srRes", "ok"]], ["return", { "error": ["??", [".", "srRes", "error"], ["template", ["quote", "regen-failed:"], [".call", [".", "rRes", "output"], "slice", -400]]], "ok": false }]],
+                    ["set!", [".", "resolveStats", "count"], ["number/add", [".", "resolveStats", "count"], 1]],
+                    ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "reset"], ["quote", "--hard"], "baseSha"]]],
+                    ["define", "reMerge", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--no-ff"], ["quote", "--no-edit"], [".", "singleItem", "branch"]]]],
+                    ["if", ["not", [".", "reMerge", "ok"]], ["block", ["define", "reGen", ["resolveGeneratedMergeConflicts", "wtDir", [".", "singleItem", "branch"], [".", "reMerge", "stderr"]]], ["if", ["not", [".", "reGen", "ok"]], ["return", { "error": ["??", [".", "reGen", "error"], ["template", ["quote", "git-merge-conflict:"], [".", "singleItem", "branch"]]], "ok": false }]]]],
+                    ["define", "rRes2", ["runShellInDir", "wtDir", "effectiveRegenCmd"]],
+                    ["if", ["not", [".", "rRes2", "ok"]], ["return", { "error": ["template", ["quote", "regen-failed:"], [".call", [".", "rRes2", "output"], "slice", -400]], "ok": false }]]
+                  ],
+                  ["return", { "error": ["template", ["quote", "regen-failed:"], [".call", [".", "rRes", "output"], "slice", -400]], "ok": false }]
+                ]
+              ]
             ],
             ["define", "dirty", ["gitExec", "wtDir", ["array/make", ["quote", "status"], ["quote", "--porcelain"]]]],
             [
@@ -1486,8 +1541,7 @@
                           "output"
                         ],
                         "slice",
-                        0,
-                        200
+                        -400
                       ]
                     ],
                     "ok": false
@@ -2672,12 +2726,15 @@
                         "block",
                         ["let", "shaToLand", [".", "entry", "mergedSha"], "string"],
                         ["let", "expectedBase", [".", "entry", "expectedBase"], "string"],
-                        ["define", "liveTargetSha", ["resolveGitSha", "repoRoot", "targetBranch"]],
+                        ["let", "casTries", 0, "number"],
                         [
-                          "if",
-                          ["!=", "liveTargetSha", "expectedBase"],
+                          "while",
+                          ["number/lessThan", "casTries", 3],
                           [
                             "block",
+                            ["define", "liveTargetSha", ["resolveGitSha", "repoRoot", "targetBranch"]],
+                            ["if", ["=", "liveTargetSha", "expectedBase"], ["break"]],
+                            ["set!", "casTries", ["number/add", "casTries", 1]],
                             ["define", "retryWt", ["mkdtempSync", ["join", ["tmpdir"], ["quote", "lion-mq-cas-"]]]],
                             [
                               "try",

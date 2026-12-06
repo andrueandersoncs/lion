@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 598 questions have been decided, 354 records explain them, and of what the records assert, 1853 hold when Lion is run, 0 are broken, 772 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 599 questions have been decided, 355 records explain them, and of what the records assert, 1853 hold when Lion is run, 0 are broken, 773 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -598,6 +598,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage5-agy-neon-and-cleanup`](#agent-trace-memory-stage5-agy-neon-and-cleanup) | `agy-gemini-4-neon-agent-dogfooding-and-cleanup` | [Agent execution trace-to-memory Stage 5 (Antigravity/agy + Gemini 4 Neon @lionlang/agent dogfooding, grep/glob, ATIF bounce telemetry, and structural cleanup)](#agent-trace-memory-stage5) |
 | 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`merge-queue-live-dogfood-hardening-design`](#merge-queue-live-dogfood-hardening-design) | `hook-free-temp-worktrees-and-post-hydrate-writer-claim` | [Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims](#merge-queue-live-dogfood-hardening) |
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
 | 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
 | 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
@@ -14831,6 +14832,34 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="merge-queue-live-dogfood-hardening-design"></a>
+
+## merge-queue-live-dogfood-hardening-design
+
+Now: `hook-free-temp-worktrees-and-post-hydrate-writer-claim`.
+
+- 2026-12-05 `merge-queue-live-dogfood-hardening-design`: `hook-free-temp-worktrees-and-post-hydrate-writer-claim` over `default-hooks-and-pre-hydrate-writer-claim`: "Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration." (`merge-queue-live-dogfood-hardening.json`)
+
+<a id="merge-queue-live-dogfood-hardening"></a>
+
+### Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims
+
+Recorded 2026-12-05 in `history/notes/merge-queue-live-dogfood-hardening.json`.
+
+**Context.** Running bun run merge-queue --auto-resolve-conflicts live against a fast-moving main branch with concurrent worker heartbeats surfaced three operational failure classes: post-checkout hooks modifying tracked artifacts in temp worktrees, semantic post-merge build conflicts in specs/agent/runtime.lion.json, and pre-hydration openObjectStoreJournal writer-epoch fencing during 20s WAL replays.
+
+**Decision.** Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration.
+
+**Consequences.** Temporary merge-queue worktrees never dirty tracked files via post-checkout hooks, textual and semantic conflicts both flow through the bounded resolver, back-to-back concurrent landings on main re-validate cleanly up to 3 CAS retries, and shared SQLite WAL compaction and queue mutations succeed without pre-hydration epoch fencing livelock.
+
+**Alternatives considered.**
+
+- Leave post-checkout hooks enabled in detached temp merge worktrees and claim SQLite writerEpoch before WAL hydration. Post-checkout turbo builds dirty tracked artifacts before git merge starts, and pre-hydration writer claims starve under concurrent worker heartbeats.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-live-dogfood-hardening-design`: `hook-free-temp-worktrees-and-post-hydrate-writer-claim`. "Disable git hooks in detached temp merge worktrees via -c core.hooksPath=/dev/null, unify semantic post-merge failures into resolveHandwrittenMergeConflicts, bound CAS-race retries, and claim SQLite writerEpoch post-hydration."
 
 <a id="mission-control-auto-drain-workers-and-docs"></a>
 
