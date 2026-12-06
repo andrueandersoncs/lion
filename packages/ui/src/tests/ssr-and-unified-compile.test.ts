@@ -6,8 +6,13 @@ import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { makeUiBindings } from "../bindings.ts";
 import { compileToHtml } from "../compile.ts";
+import { vnodeToHtml } from "../html.ts";
 import { sanitizeHref } from "../render-rich.ts";
-import { buildStaticPageHtml, renderUiToHtml } from "../ssr.ts";
+import {
+  buildStaticPageHtml,
+  parseInlineProse,
+  renderUiToHtml,
+} from "../ssr.ts";
 import { UI_KINDS, type UiKind, type UiNode } from "../types.ts";
 import {
   isSafeHrefProtocol,
@@ -424,6 +429,16 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
       expect(proseHtml).not.toContain("<script>alert(1)</script>");
       expect(proseHtml).not.toContain('"><img src=x');
       expect(proseHtml).not.toContain("<code>**</code>");
+
+      const directInlineHtml = parseInlineProse(
+        `Literal \`\` \`${innerToken}\` \`\` and [doc](#sec) and [bad](javascript:alert(1)) before \`${tailToken}\``
+      )
+        .map(vnodeToHtml)
+        .join("");
+      expect(directInlineHtml).toContain(`<code>\`${innerToken}\`</code>`);
+      expect(directInlineHtml).toContain('<a href="#sec">doc</a>');
+      expect(directInlineHtml).toContain('<a href="#">bad</a>');
+      expect(directInlineHtml).not.toContain("javascript:");
     },
     { arbitrary: { runs: 50 } }
   );

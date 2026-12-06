@@ -11,6 +11,7 @@ import { isUiNode, type UiNode } from "./types.ts";
 import { escapeHtml, escapeHtmlAttr, vnodeToHtml } from "./vdom.ts";
 
 export { makeUiBindings } from "./bindings.ts";
+export { parseInlineProse } from "./render-rich.ts";
 export { isPropsRecord, isUiKind, isUiNode, normalizeChildren, UI_KINDS, type UiChild, type UiKind, type UiNode, type UiProps } from "./types.ts";
 export { escapeHtml, escapeHtmlAttr } from "./vdom.ts";
 

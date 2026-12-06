@@ -178,7 +178,7 @@ bun run proc-eval --agents --rex --concurrency 2</code></pre></div></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Optional external runtime</strong>: Superlogical Rex is an external macOS/Linux terminal multiplexer; in headless CI or machines without <code>rex</code>, <code>shouldEnableRexSupervision</code> and <code>resolveDefaultAgentShellAdapter</code> remain silent zero-cost no-ops.</li>
-<li><strong>Explicit <code>--rex</code> pane activation for workers</strong>: Inside a developer&#39;s Rex terminal (<code>$REX_BLOCK</code> set), OSC 7501 stderr progress activates automatically when TTY and non-JSON, whereas routing <code>--runner cmd</code> into live watchable Rex panes requires explicit <code>--rex</code> so background test suites never spawn unexpected host panes.</li>
+<li><strong>Explicit <code>--rex</code> pane activation for workers</strong>: Inside a developer's Rex terminal (<code>$REX_BLOCK</code> set), OSC 7501 stderr progress activates automatically when TTY and non-JSON, whereas routing <code>--runner cmd</code> into live watchable Rex panes requires explicit <code>--rex</code> so background test suites never spawn unexpected host panes.</li>
 <li><strong>Fail-closed secret regex</strong>: <code>SECRET_ENV_NAME_RE</code> always runs ahead of <code>LION_*</code> and <code>extraAllowlist</code>, so non-secret custom env vars whose names happen to contain <code>KEY</code> or <code>TOKEN</code> are intentionally rejected.</li>
 </ul>
       </article>

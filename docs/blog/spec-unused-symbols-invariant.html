@@ -168,7 +168,7 @@ bun run policy
 bunx vitest run packages/metrics/src/tests/policy-spec-unused-symbols.test.ts</code></pre></div></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
-<li><strong>Intentional side-effect bindings:</strong> Module-init side-effect constants should either live in top-level <code>&quot;statements&quot;</code> (as we migrated <code>autoBootLiveShell</code> and <code>autoBootStaticViewer</code>) or use a leading <code>_</code> prefix (<code>_compilerRegistered</code>, <code>_proversRegistered</code>, <code>_applyInRegistered</code>, <code>_rowDeriverRegistered</code>), matching TypeScript and Biome conventions.</li>
+<li><strong>Intentional side-effect bindings:</strong> Module-init side-effect constants should either live in top-level <code>"statements"</code> (as we migrated <code>autoBootLiveShell</code> and <code>autoBootStaticViewer</code>) or use a leading <code>_</code> prefix (<code>_compilerRegistered</code>, <code>_proversRegistered</code>, <code>_applyInRegistered</code>, <code>_rowDeriverRegistered</code>), matching TypeScript and Biome conventions.</li>
 <li><strong>Lexical shadowing conservatism:</strong> Identifier references are collected over the full spec AST without per-block shadowing subtraction, guaranteeing zero false positives on complex macros/type strings while catching all truly unreferenced imports and dead private constants.</li>
 <li><strong>Compiler trigger closure:</strong> Adding <code>spec-unused-symbols-kernel.ts</code> and <code>spec-unused-symbols.ts</code> to <code>COMPILER_FILES</code> and <code>SPEC_EXTRACT_COMPILER_FILES</code> ensures any edit to the analyzer automatically re-verifies every spec during <code>bun run extract --changed</code>.</li>
 </ul>

@@ -174,7 +174,7 @@ bun run research-runner quarantined-extract --id &lt;source-id&gt; --json</code>
 <ul class="blog-list">
 <li><strong>Paired external baselines preserved (<code>df-c-agent-dogfood-baseline-and-ceiling</code>)</strong>: <code>agy</code> and <code>claude</code> remain first-class runners alongside <code>lion-agent</code>/<code>lion</code>, and <code>corpus-run</code>/<code>skill-eval</code> default to <code>claude</code> unless <code>--runner</code> is specified so longitudinal eval series stay comparable and <code>improvement/</code> keeps its isolated pinned judge.</li>
 <li><strong>Host boundary ceiling preserved</strong>: <code>packages/agent/src/index.ts</code> stays at 70 LOC (under the 100-LOC <code>package_host_loc_ceiling</code>), while <code>headless.ts</code>, <code>lib.ts</code>, and <code>dogfood-runner.ts</code> are 100% extracted from <code>specs/agent/*.lion.json</code>.</li>
-<li><strong>Quarantined mode blocks tools at two independent layers</strong>: Both the host boundary (<code>assertQuarantinedToolBoundary</code> + empty <code>createMemoryWorkspace</code> + <code>shell: undefined</code>) and Lion&#39;s Datalog harness (<code>policy_blocked_tool</code> facts committed before turn 1) refuse privileged capabilities independently.</li>
+<li><strong>Quarantined mode blocks tools at two independent layers</strong>: Both the host boundary (<code>assertQuarantinedToolBoundary</code> + empty <code>createMemoryWorkspace</code> + <code>shell: undefined</code>) and Lion's Datalog harness (<code>policy_blocked_tool</code> facts committed before turn 1) refuse privileged capabilities independently.</li>
 </ul>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">

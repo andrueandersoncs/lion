@@ -176,7 +176,7 @@ const html = buildStaticPageHtml({
   title: &quot;DOM-Free Lion UI SSR&quot;,
 });
 console.log(fragment.length, html.length);</code></pre></div></div>
-<h2 id="2-unified-compiletohtml-static-across-all-47-ui-kinds">2. Unified compileToHtml(&quot;static&quot;) Across All 47 UI_KINDS</h2>
+<h2 id="2-unified-compiletohtml-static-across-all-47-ui-kinds">2. Unified compileToHtml("static") Across All 47 UI_KINDS</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Removing the 120-line duplicate <code>STATIC_HTML_RENDERERS</code> table in <code>packages/ui/src/compile.ts</code> and delegating directly to <code>vnodeToHtml(lowerUiToVNode(node, { classes: STATIC_UX_CLASSES }))</code> raised static HTML compilation coverage from <code>15 / 45</code> (<code>33.33%</code>) to <code>47 / 47</code> (<code>100%</code>) while preserving every proof gate (<code>verifyUiUx</code>), ARIA contract, and interactive <code>data-ux-action</code> hook.</p><p>Two new site-native primitives — <code>ui/prose</code> (XSS-safe structured paragraphs with inline <code>code</code>, <code>**bold**</code>, and <code>*italic*</code> lowered directly to VNodes) and <code>ui/playground</code> (emitting hydratable runnable Lion code/output blocks) — let <code>render-index.ts</code>, <code>render-blog.ts</code>, <code>build-docs.ts</code>, <code>build-artifacts.ts</code>, <code>history/outputs.json</code>, and <code>docs-model/pages/</code> share one rendering kernel.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Kernel-checked Lion SMT + interval-bound proof certifying &gt;3x UI_KINDS uplift and &gt;=755 KB static hydration savings</div><div class="code-block"><pre><code data-highlight="lion">[
   &quot;begin&quot;,
