@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 628 questions have been decided, 384 records explain them, and of what the records assert, 1983 hold when Lion is run, 0 are broken, 803 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 629 questions have been decided, 385 records explain them, and of what the records assert, 1987 hold when Lion is run, 0 are broken, 804 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -634,6 +634,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-imports-constants-design`](#spec-unused-imports-constants-design) | `modular-policy-spec-unused-imports-constants` | [Enforce no unused spec imports and private constants repo-wide](#spec-unused-imports-constants) |
 | 2026-12-06 | [`spec-unused-private-types-and-classes-design`](#spec-unused-private-types-and-classes-design) | `unified-private-const-function-class-type-liveness-fixpoint` | [Enforce no unused non-exported classes or private: types/interfaces across Lion specs](#spec-unused-private-types-and-classes) |
 | 2026-12-06 | [`spec-unused-private-types-design`](#spec-unused-private-types-design) | `modular-policy-spec-unused-private-types` | [Enforce no unused private: type aliases and interfaces across Lion specs](#spec-unused-private-types) |
+| 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
 
 <a id="program-representation"></a>
 
@@ -16061,3 +16062,36 @@ Recorded 2026-12-06 in `history/notes/spec-unused-private-types.json`.
 - Holds when Lion is run: `spec-unused-private-types-policy-extension` is `supported`. "auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests"
 - Holds when Lion is run: `spec-unused-private-types-invariant-rules` is `supported`. "policy/invariants/spec-unused-private-types.json"
 - Holds when Lion is run: `spec-unused-private-types-blog-published` is `supported`. "publish docs-model/blog/spec-unused-private-types.json"
+
+<a id="wal-relation-arity-evolution-guard-design"></a>
+
+## wal-relation-arity-evolution-guard-design
+
+Now: `verified-wal-arity-guard-and-policy-invariant`.
+
+- 2026-12-06 `wal-relation-arity-evolution-guard-design`: `verified-wal-arity-guard-and-policy-invariant` over `name-only-strip-and-manual-discipline`, `destructive-wal-reset`: "guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant" (`wal-relation-arity-evolution-guard.json`)
+
+<a id="wal-relation-arity-evolution-guard"></a>
+
+### Guard shared SQLite WAL sessions against policy relation arity evolution
+
+Recorded 2026-12-06 in `history/notes/wal-relation-arity-evolution-guard.json`.
+
+**Context.** Shared SQLite WAL sessions opened by project:prime, mcp:repo, queue, ops, worker, and merge-queue persist LogicDatabase relation schemas across commits. Lion's LogicDatabase.evolveRelation forbids changing the arity of rule-referenced relations, and mcp-repo.ts previously stripped already-declared relation forms by name alone without checking arity—allowing updated rules, invariants, and derived fact atoms to execute against the older persisted arity and crash live WAL sessions with LogicError arity mismatches.
+
+**Decision.** We will guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant, keeping @lionlang/core at zero non-test LOC changes.
+
+**Consequences.** Eliminates the entire class of shared SQLite WAL LogicError arity-mismatch crashes: we integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches, add modular policy invariant policy/invariants/wal-relation-arity-evolution.json and spec-extracted collector packages/metrics/src/policy/wal-relation-arity-evolution.ts enforcing locked WAL relation arities, cross-file arity consistency, internal rule/fact arity checks, and mcp-repo guard presence, and ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety.
+
+**Alternatives considered.**
+
+- Leave stripDeclaredRelations checking only relation name membership and rely on manual developer discipline when editing policy/invariants/*.json. Silently strips mutated relation declarations while letting rules, invariants, and derived fact atoms run against the old persisted WAL arity, crashing shared SQLite WAL sessions with LogicError arity mismatches.
+- Drop and rebuild the entire shared SQLite WAL database whenever a relation arity drifts. Destroys live work/task, work/lease, work/merge_item, session_task, and board/* state persisted by concurrent workers and Mission Control.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wal-relation-arity-evolution-guard-design`: `verified-wal-arity-guard-and-policy-invariant`. "guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant"
+- Holds when Lion is run: rule `wal-relation-arity-evolution-guard-invariant` holds. "guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant"
+- Holds when Lion is run: `wal-schema-evolution-guard-in-mcp-repo` is `supported`. "integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches"
+- Holds when Lion is run: `policy-wal-relation-arity-evolution-enforced` is `supported`. "add modular policy invariant policy/invariants/wal-relation-arity-evolution.json and spec-extracted collector packages/metrics/src/policy/wal-relation-arity-evolution.ts enforcing locked WAL relation arities, cross-file arity consistency, internal rule/fact arity checks, and mcp-repo guard presence"
+- Holds when Lion is run: `wal-schema-evolution-tla-and-docs-verified` is `supported`. "ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety"

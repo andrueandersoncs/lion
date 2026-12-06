@@ -1645,6 +1645,10 @@
       "target": "packages/metrics/src/policy/vitest-shared-config.ts"
     },
     {
+      "spec": "specs/metrics/policy-wal-relation-arity-evolution.lion.json",
+      "target": "packages/metrics/src/policy/wal-relation-arity-evolution.ts"
+    },
+    {
       "spec": "specs/metrics/policy-worker-autonomy-guards.lion.json",
       "target": "packages/metrics/src/policy/worker-autonomy-guards.ts"
     },
@@ -1891,6 +1895,14 @@
     {
       "spec": "specs/metrics/vocabulary.lion.json",
       "target": "packages/metrics/src/vocabulary.ts"
+    },
+    {
+      "spec": "specs/metrics/wal-schema-evolution-kernel.lion.json",
+      "target": "packages/metrics/src/wal-schema-evolution-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/wal-schema-evolution.lion.json",
+      "target": "packages/metrics/src/wal-schema-evolution.ts"
     },
     {
       "spec": "specs/metrics/work-queue.lion.json",
@@ -2781,6 +2793,7 @@
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
     "packages/metrics/src/policy/vitest-shared-config.ts",
+    "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
@@ -2843,6 +2856,8 @@
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/vocabulary-kernel.ts",
     "packages/metrics/src/vocabulary.ts",
+    "packages/metrics/src/wal-schema-evolution-kernel.ts",
+    "packages/metrics/src/wal-schema-evolution.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
     "packages/metrics/src/worker-cli.ts",
