@@ -13,6 +13,10 @@
     {
       "commit": "1337da3",
       "quote": "fix(metrics,ops): guard reconciler and ops auto-land with external merge-queue PID lock"
+    },
+    {
+      "commit": "684d134",
+      "quote": "fix(ops): preserve running processes in Mission Control proc ring buffer"
     }
   ],
   "claims": [
