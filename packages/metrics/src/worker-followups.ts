@@ -9,6 +9,7 @@ import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import type { GitMergeCycleReport } from "./merge-queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
 import { effectiveFollowupLimit } from "./worker-procedure-kernel.ts";
+import { shouldAcceptFollowupEnqueue } from "./ops-kernel.ts";
 
 export interface FollowupTaskDraft {
   readonly id: string;
@@ -116,8 +117,46 @@ export const extractFollowupTasks = (finalText: string, parentTaskId: string, ma
   return out;
 };
 
+/** Infers the recursion depth of a parent task so FOLLOWUP: chains stay bounded (0 = roadmap/root task, 1 = depth-1 followup, 2 = depth-2 [d2] followup). */
+export const inferFollowupChainDepth = (parentTaskId: string, parentTitle = ""): number => {
+  if (parentTitle.includes("[d2]") || parentTaskId.startsWith("followup-d2-")) {
+    return 2;
+  }
+  if (parentTaskId.startsWith("followup-")) {
+    return 1;
+  }
+  return 0;
+};
+
+/** Computes integer Jaccard token-overlap percentage (0..100) between two task descriptions after lowercasing and dropping trivial stopwords so near-duplicate FOLLOWUP tasks are deduplicated. */
+export const computeTaskTokenOverlapPct = (textA: string, textB: string): number => {
+  const stop = new Set(["the", "and", "for", "with", "from", "into", "that", "this", "followup", "task"]);
+  const toks = (s: string) => {
+  const set = new Set() as Set<string>;
+  for (const raw of (s.toLowerCase()).split(/[^a-z0-9]+/)) {
+    if ((raw.length >= 3) && !(stop.has(raw))) {
+      set.add(raw);
+    }
+  }
+  return set;
+};
+  const setA = toks(textA);
+  const setB = toks(textB);
+  if ((setA.size === 0) || (setB.size === 0)) {
+    return 0;
+  }
+  let inter: number = 0;
+  for (const t of setA) {
+    if (setB.has(t)) {
+      inter += 1;
+    }
+  }
+  const uni = (setA.size + setB.size) - inter;
+  return uni <= 0 ? 0 : Math.floor(((inter * 100) / uni));
+};
+
 /** Parses bounded FOLLOWUP lines from a completed worker output and enqueues any unseen follow-up tasks into the shared SQLite work/task queue. */
-export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, finalText: string, parentTaskId: string, maxFollowups = 3): Promise<readonly string[]> => {
+export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, finalText: string, parentTaskId: string, maxFollowups = 3, maxChainDepth = 1, maxOverlapPct = 65): Promise<readonly string[]> => {
   const parsed = extractFollowupTasks(finalText, parentTaskId, maxFollowups);
   if (parsed.length === 0) {
     return [];
@@ -125,12 +164,31 @@ export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, fi
   const enqueued = [] as string[];
   const existingRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?_m", "?_st", "?_ts"]]);
   const existingTasks = [] as { readonly id: string; readonly title: string }[];
+  let parentTitle: string = "";
   for (const row of existingRows) {
-    existingTasks.push({ "id": String((row["id"] ?? "")), "title": String((row["title"] ?? "")) });
+    {
+      const rid = String((row["id"] ?? ""));
+      const rt = String((row["title"] ?? ""));
+      if (rid === parentTaskId) {
+        parentTitle = rt;
+      }
+      existingTasks.push({ "id": rid, "title": rt });
+    }
   }
+  const parentDepth = inferFollowupChainDepth(parentTaskId, parentTitle);
   for (const fu of parsed) {
     if (!(isNearDuplicateFollowup(fu.id, fu.title, existingTasks))) {
-      {
+      const candText = `${fu.id} ${fu.title}`;
+      let maxOv: number = 0;
+      for (const ex of existingTasks) {
+        {
+          const ov = computeTaskTokenOverlapPct(candText, `${ex.id} ${ex.title}`);
+          if (ov > maxOv) {
+            maxOv = ov;
+          }
+        }
+      }
+      if (shouldAcceptFollowupEnqueue(parentDepth, maxChainDepth, maxOv, maxOverlapPct)) {
         await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": fu.id, "magnitude": fu.magnitude, "title": fu.title });
         existingTasks.push({ "id": fu.id, "title": fu.title });
         enqueued.push(fu.id);

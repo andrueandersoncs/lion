@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
-import { shouldUseEnvProjectDb } from "./merge-queue-lock-kernel.ts";
+import { isProdProjectDbWriteBlocked, shouldUseEnvProjectDb } from "./merge-queue-lock-kernel.ts";
 import { readMap } from "./reach.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -520,6 +520,43 @@ export const resolveSharedProjectDbPath = (repoRoot: string = REPOSITORY, overri
     return join(repoCommonDir, "lion-project.sqlite");
   }
   return join(repoRoot, "out", "lion-project.sqlite");
+};
+
+/** Returns true iff process environment indicates an active test runner (VITEST, BUN_TEST, or NODE_ENV=test). */
+export const isTestRunnerEnvironment = (env: Readonly<Record<string, string | undefined>> = process.env): boolean => {
+  const vitestVal = (((env["VITEST"] ?? "")).trim()).toLowerCase();
+  if ((vitestVal.length > 0) && (vitestVal !== "0") && (vitestVal !== "false")) {
+    return true;
+  }
+  const bunTestVal = (((env["BUN_TEST"] ?? "")).trim()).toLowerCase();
+  if ((bunTestVal === "1") || (bunTestVal === "true")) {
+    return true;
+  }
+  const nodeEnv = (((env["NODE_ENV"] ?? "")).trim()).toLowerCase();
+  return nodeEnv === "test";
+};
+
+/** Resolves the canonical path of the live repository's shared <git-common-dir>/lion-project.sqlite store (used to fail-close accidental test writes). */
+export const resolveLiveRepoProjectDbPath = (): string => {
+  const hostCommonDir = resolveGitCommonDirSafe(REPOSITORY);
+  if (hostCommonDir.length > 0) {
+    return canonicalPathSafe(join(hostCommonDir, "lion-project.sqlite"));
+  }
+  return canonicalPathSafe(join(REPOSITORY, "out", "lion-project.sqlite"));
+};
+
+/** Fail-closed guard throwing when a test runner attempts a writable open/lock/commit targeting the live repository's shared lion-project.sqlite without explicit LION_ALLOW_PROD_DB_IN_TESTS=1 opt-in. */
+export const assertSafeProjectDbWritePath = (storePath: string, readOnly = false, repoRoot: string = REPOSITORY, env: Readonly<Record<string, string | undefined>> = process.env): void => {
+  const inTest = isTestRunnerEnvironment(env);
+  if (!(inTest) || readOnly) {
+    return;
+  }
+  const allowOverride = ((env["LION_ALLOW_PROD_DB_IN_TESTS"] ?? "")).trim() === "1";
+  const prodPath = resolveLiveRepoProjectDbPath();
+  const candPath = canonicalPathSafe(resolve(repoRoot, storePath));
+  if (isProdProjectDbWriteBlocked(inTest, readOnly, allowOverride, ((prodPath.length > 0) && (candPath === prodPath)))) {
+    throw new Error(`Refusing writable Project DB access to live repository store (${storePath}) inside a test runner. Pass an isolated temp storePath (e.g. join(tmpDir, "lion-project.sqlite")), open with { readOnly: true }, or set LION_ALLOW_PROD_DB_IN_TESTS=1.`);
+  }
 };
 
 /** Fast target-scoped reached-test lookup using the cached reach map plus sibling src/tests/<stem>.test.ts discovery. */
