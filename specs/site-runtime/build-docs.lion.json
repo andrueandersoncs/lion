@@ -2045,41 +2045,6 @@
     },
     {
       "body": [
-        ".call",
-        [
-          ".call",
-          "html",
-          "replace",
-          "RAW_TABLE",
-          [
-            "quote",
-            "<div class=\"doc-table\"><table"
-          ]
-        ],
-        "replace",
-        [
-          "regex",
-          "(?<!<\\/table><\\/div>)<\\/table>(?!<\\/div>)",
-          "g"
-        ],
-        [
-          "quote",
-          "</table></div>"
-        ]
-      ],
-      "export": false,
-      "name": "wrapPlainTables",
-      "params": [
-        [
-          "html",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         "begin",
         [
           "if",
@@ -3278,100 +3243,6 @@
             ".",
             "block",
             "kind"
-          ],
-          [
-            "case",
-            [
-              [
-                "quote",
-                "html"
-              ]
-            ],
-            [
-              "block",
-              [
-                "define",
-                "rawHtml",
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      [
-                        "typeof",
-                        [
-                          ".",
-                          [
-                            ".",
-                            "block",
-                            "payload"
-                          ],
-                          "html"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "string"
-                      ]
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "block",
-                        "payload"
-                      ],
-                      "html"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "html",
-                [
-                  "expandSiteCatalogTokens",
-                  "rawHtml",
-                  "ARTIFACT_SPECS",
-                  [
-                    "countUiPrimitives"
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                [
-                  ".",
-                  "acc",
-                  "htmlParts"
-                ],
-                "push",
-                [
-                  "wrapPlainTables",
-                  "html"
-                ]
-              ],
-              [
-                ".call",
-                [
-                  ".",
-                  "acc",
-                  "rawParts"
-                ],
-                "push",
-                "html"
-              ],
-              [
-                "return"
-              ]
-            ]
           ],
           [
             "case",
@@ -5131,16 +5002,6 @@
           "quote",
           "reference"
         ]
-      ]
-    },
-    {
-      "export": false,
-      "name": "RAW_TABLE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "<table(?![^>]*\\blion-ui-table\\b)",
-        "g"
       ]
     },
     {

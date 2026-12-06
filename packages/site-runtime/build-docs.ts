@@ -63,8 +63,6 @@ const ENTRY = /<([a-z][\w-]*)((?:\s[^>]*)?\sdata-entry="([^"]*)"[^>]*)>/g;
 
 const MAP_ORDER = ["tutorials", "how-to", "explanation", "reference"];
 
-const RAW_TABLE = /<table(?![^>]*\blion-ui-table\b)/g;
-
 const ID = /\sid="([^"]+)"/g;
 
 const LINK = /\shref="#([^"]*)"/g;
@@ -213,9 +211,6 @@ const renderMap = (docs: readonly BuiltDoc[], quadrants: readonly DocQuadrant[])
   return `<div class="docs-map" role="group" aria-label="The four kinds of documentation">\n    <span class="docs-map-axis is-top" aria-hidden="true">Practical · what to do</span>\n    <span class="docs-map-axis is-bottom" aria-hidden="true">Theoretical · what to know</span>\n    <span class="docs-map-axis is-left" aria-hidden="true">When you study</span>\n    <span class="docs-map-axis is-right" aria-hidden="true">When you work</span>\n    ${cards.join("\n    ")}\n  </div>`;
 };
 
-const wrapPlainTables = (html: string): string =>
-  (html.replace(RAW_TABLE, "<div class=\"doc-table\"><table")).replace(/(?<!<\/table><\/div>)<\/table>(?!<\/div>)/g, "</table></div>");
-
 const renderToc = (doc: BuiltDoc) => {
   if (doc.headings.length < 2) {
     {
@@ -278,14 +273,6 @@ const checkLineBudget = (label: string, text: string) => {
 
 const expandSingleBlock = async (pageId: string, block: DocBlock, database: Awaited<ReturnType<typeof loadDocsModel>>["database"], acc: ExpandedBlocks) => {
   switch (block.kind) {
-    case "html":
-      {
-        const rawHtml = (typeof block.payload.html) === "string" ? block.payload.html : "";
-        const html = expandSiteCatalogTokens(rawHtml, ARTIFACT_SPECS, countUiPrimitives());
-        acc.htmlParts.push(wrapPlainTables(html));
-        acc.rawParts.push(html);
-        return;
-      }
     case "code":
       {
         const lang = (typeof block.payload.lang) === "string" ? block.payload.lang : "";
