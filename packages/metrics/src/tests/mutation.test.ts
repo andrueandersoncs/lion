@@ -21,6 +21,8 @@ import {
   summarizeMutationVerdicts,
   type Verdict,
 } from "../mutation.ts";
+import { MUTATIONS } from "../mutations.ts";
+import { REPOSITORY } from "../sources.ts";
 import { between, element, text } from "./generators.ts";
 
 // The text around a mutation never holds the letters the mutation looks for.
@@ -522,6 +524,43 @@ describe("summarizeMutationVerdicts and parseMutateArgs", () => {
         "find",
         ["quote", nextFind],
       ]);
+    }
+  );
+});
+
+describe("weights.ts mutation anchors", () => {
+  const weightsFile = "packages/core/src/logic/weights.ts";
+  const weightsSource = readFileSync(join(REPOSITORY, weightsFile), "utf8");
+  const weightsMutations = MUTATIONS.filter((m) => m.file === weightsFile);
+
+  it.prop(
+    "every weights.ts mutation anchor matches extracted weights.ts uniquely and mutates its source",
+    {
+      mutation: element(weightsMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const broken = mutated(weightsSource, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(weightsSource);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset of weights.ts mutations",
+    {
+      indices: Arbitrary.array(between(0, weightsMutations.length - 1), {
+        maxLength: 16,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => weightsMutations[idx] as (typeof weightsMutations)[number]
+      );
+      expect(
+        findStaleMutations(subset, REPOSITORY, new Set([weightsFile]))
+      ).toEqual([]);
     }
   );
 });

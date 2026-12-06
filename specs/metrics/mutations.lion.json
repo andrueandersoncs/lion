@@ -2265,11 +2265,11 @@
           ],
           [
             "quote",
-            "      yield* this.lost.lookup(positions, values);"
+            "rowsView(rowsOf(model, name), taken, added)"
           ],
           [
             "quote",
-            ""
+            "rowsView(rowsOf(model, name), undefined, added)"
           ]
         ],
         [
@@ -2280,11 +2280,11 @@
           ],
           [
             "quote",
-            "      if (!this.gained.has(tuple)) {"
+            "if (!(excluded?.has(tuple))) {"
           ],
           [
             "quote",
-            "      if (tuple) {"
+            "if (tuple) {"
           ]
         ],
         [
@@ -2310,11 +2310,11 @@
           ],
           [
             "quote",
-            "setOf(net > 0 ? gained : lost, relation)"
+            "    return Effect.succeed(splitNet(run.net));"
           ],
           [
             "quote",
-            "setOf(net > 0 ? new Map() : lost, relation)"
+            "    return Effect.succeed({ ...splitNet(run.net), gained: new Map() });"
           ]
         ],
         [
@@ -2325,11 +2325,11 @@
           ],
           [
             "quote",
-            "setOf(net > 0 ? gained : lost, relation)"
+            "    return Effect.succeed(splitNet(run.net));"
           ],
           [
             "quote",
-            "setOf(net > 0 ? gained : new Map(), relation)"
+            "    return Effect.succeed({ ...splitNet(run.net), lost: new Map() });"
           ]
         ],
         [
@@ -2370,11 +2370,11 @@
           ],
           [
             "quote",
-            "  return from === undefined ? 0 : from + 1;"
+            "  candidateLevel((vars.get(FROM) as number | undefined));"
           ],
           [
             "quote",
-            "  return from === undefined ? 0 : from;"
+            "  (vars.get(FROM) as number | undefined) ?? 0;"
           ]
         ],
         [
@@ -2441,11 +2441,11 @@
           ],
           [
             "quote",
-            "      : joined(rule, kind, running[at], kept);"
+            "    running[at] = evalAggregate(rule, kind, kept, first, running[at]);"
           ],
           [
             "quote",
-            "      : combined(rule, kind, kept);"
+            "    running[at] = evalAggregate(rule, kind, kept, true, running[at]);"
           ]
         ],
         [
@@ -2471,11 +2471,11 @@
           ],
           [
             "quote",
-            "  const values = given(kind, kept).sort(compareValues);"
+            "  const values = first ? raw.sort(compareValues) : [current, ...(raw)];"
           ],
           [
             "quote",
-            "  const values = given(kind, kept).reverse();"
+            "  const values = first ? raw.reverse() : [current, ...(raw)];"
           ],
           [
             "array/make",
@@ -2702,11 +2702,11 @@
           ],
           [
             "quote",
-            "    : new Both(rowsOf(model, name), past);"
+            "  return (past === undefined) || (past.size === 0) ? rowsOf(model, name) : rowsView(rowsOf(model, name), past);"
           ],
           [
             "quote",
-            "    : undefined;"
+            "  return rowsOf(model, name);"
           ]
         ],
         [
@@ -2732,11 +2732,11 @@
           ],
           [
             "quote",
-            "    if (other !== undefined && other !== entry) {\n      mark(run, other);"
+            "  for (const other of keyPeers(run, entry, false)) {\n    mark(run, other);"
           ],
           [
             "quote",
-            "    if (other !== undefined && other === entry) {\n      mark(run, other);"
+            "  for (const other of keyPeers(run, entry, false)) {\n    if (other === entry) mark(run, other);"
           ]
         ],
         [
@@ -2762,11 +2762,11 @@
           ],
           [
             "quote",
-            "      (by < 0 ||\n        pairs.every("
+            "((by < 0) || pairs.every("
           ],
           [
             "quote",
-            "      (by < -1 ||\n        pairs.every("
+            "((by < -1) || pairs.every("
           ]
         ],
         [
@@ -2777,11 +2777,11 @@
           ],
           [
             "quote",
-            "        )) &&\n      met(run.support.chase, entry, other, by);"
+            "&& met(run.support.chase, entry, other, by);"
           ],
           [
             "quote",
-            "        )) &&\n      (by < 0 || met(run.support.chase, entry, other, by));"
+            "&& ((by < 0) || met(run.support.chase, entry, other, by));"
           ]
         ],
         [
@@ -3034,11 +3034,11 @@
           ],
           [
             "quote",
-            "          .sort(compareMatches(model.rules))[0]"
+            ".sort(compareMatches(model.rules)))[0]"
           ],
           [
             "quote",
-            "          .reverse()[0]"
+            ".reverse())[0]"
           ],
           "TOLD_TESTS"
         ],
@@ -3066,11 +3066,11 @@
           ],
           [
             "quote",
-            "(at === level ? [vars] : [])"
+            "at === level ? [vars] : []"
           ],
           [
             "quote",
-            "(at >= level ? [vars] : [])"
+            "at >= level ? [vars] : []"
           ],
           "TOLD_TESTS"
         ],
@@ -20256,11 +20256,11 @@
           ],
           "find": [
             "quote",
-            "  const repeats = [\"collect\", \"count\", \"mean\", \"median\", \"sum\"].includes(kind);"
+            "  const repeats = isMultiplicitySensitive(kind);"
           ],
           "replace": [
             "quote",
-            "  const repeats = [\"collect\", \"count\", \"mean\", \"sum\"].includes(kind);"
+            "  const repeats = kind !== \"median\" && isMultiplicitySensitive(kind);"
           ],
           "tests": [
             "array/make",
