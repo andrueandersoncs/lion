@@ -1,0 +1,94 @@
+{
+  "alternatives": [
+    {
+      "option": "Add a per-filename merge rule solely for formal-spec.lion.json and tla-model.lion.json",
+      "rejected": "Plays whack-a-mole on individual files instead of eliminating the entire structured Lion/JSON merge-conflict class repo-wide."
+    },
+    {
+      "option": "Leave merge-main uncoordinated with the shared merge-queue PID lock",
+      "rejected": "Allows 24/7 Mission Control merge-queue sweeps to race and lap manual merge-main landings mid-validation."
+    },
+    {
+      "option": "Delete stageIsolatedResearchBranch immediately",
+      "rejected": "Breaks backward compatibility with existing stage2 property tests; instead deprecate it clearly and retire legacy stage wording from CLI docs and guidelines."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json",
+      "says": {
+        "area": "process",
+        "because": "Every structured JSON and .lion.json merge conflict belongs to one structural class that a single verified AST merger plus directory proof sharding eliminates permanently, while shared .merge.lock coordination eliminates concurrent merge-main vs merge-queue races.",
+        "chose": "universal-lion-json-merge-and-lock-sync",
+        "decision": "structural-json-merge-and-lock-sync-design",
+        "over": [
+          "per-file-proof-merge-whack-a-mole",
+          "uncoordinated-merge-main"
+        ]
+      }
+    },
+    {
+      "quote": "auto-discover sharded ops proof files under packages/metrics/ops/proofs/, coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue), retire legacy stage wording, and strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agents-structural-solutions-rule",
+            "is": "supported"
+          },
+          {
+            "behavior": "universal-lion-json-merge-and-proof-shards",
+            "is": "supported"
+          },
+          {
+            "behavior": "merge-main-shared-lock-coordination",
+            "is": "supported"
+          },
+          {
+            "behavior": "retire-legacy-stage-wording",
+            "is": "supported"
+          }
+        ],
+        "rule": "structural-json-merge-and-lock-sync-invariant",
+        "statement": "AGENTS.md mandates structural class-eliminating solutions; all .lion.json and non-generated .json files route through a formally verified commutative fail-closed 3-way AST merger; Mission Control auto-discovers modular proofs under packages/metrics/ops/proofs/*.lion.json; merge-main coordinates via the shared .merge.lock and supports --via-merge-queue; and legacy research-runner stage wording is retired in favor of execute [--no-auto-land]."
+      }
+    },
+    {
+      "quote": "strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions",
+      "says": {
+        "area": "process",
+        "behavior": "agents-structural-solutions-rule",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "registered once for *.lion.json and non-generated *.json, auto-discover sharded ops proof files under packages/metrics/ops/proofs/",
+      "says": {
+        "area": "process",
+        "behavior": "universal-lion-json-merge-and-proof-shards",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue)",
+      "says": {
+        "area": "process",
+        "behavior": "merge-main-shared-lock-coordination",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "retire legacy stage wording",
+      "says": {
+        "area": "process",
+        "behavior": "retire-legacy-stage-wording",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates structured JSON/.lion.json merge conflicts repo-wide with one verified commutative AST engine, prevents ops proof monolith contention via packages/metrics/ops/proofs/*.lion.json sharding, prevents live merge-queue vs merge-main races via shared .merge.lock acquisition, aligns research-runner docs with auto-landing, and permanently encodes structural class-eliminating engineering in AGENTS.md with 0 @lionlang/core LOC.",
+  "context": "Ad-hoc per-filename merge rules in SEMANTIC_MERGE_RULES created whack-a-mole conflicts on specs/*.lion.json, formal-spec.lion.json, tla-model.lion.json, and high-contention JSON registries; manual bun run merge-main was uncoordinated with background Mission Control merge-queue sweeps holding <storePath>.merge.lock; and legacy research-runner stage wording remained after auto-integrated research branches landed.",
+  "decision": "Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json, auto-discover sharded ops proof files under packages/metrics/ops/proofs/, coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue), retire legacy stage wording, and strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions.",
+  "title": "Universal structural Lion/JSON 3-way merge, modular ops proof shards, shared merge-main lock coordination, and AGENTS.md structural-solutions mandate"
+}

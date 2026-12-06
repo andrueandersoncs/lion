@@ -36,6 +36,7 @@ import {
   buildSpecTargetManifest,
   SPEC_TARGETS_MANIFEST_FILE,
 } from "./src/spec-manifest.ts";
+import { decideJsonDriverFallback } from "./src/universal-json-merge-kernel.ts";
 
 const argv = process.argv.slice(2);
 const mode = argv[0];
@@ -243,27 +244,46 @@ if (mode === "--install") {
     );
     process.exit(1);
   }
-  if (
+  const root = activeRoot();
+  const hasSemanticRule =
     findSemanticMergeRule(repoPath) !== undefined &&
     basePath !== undefined &&
-    otherPath !== undefined
-  ) {
+    otherPath !== undefined;
+  const isGeneratedArtifact = isGeneratedPath(repoPath, generatedPathsOf(root));
+  const action = decideJsonDriverFallback(hasSemanticRule, isGeneratedArtifact);
+  if (action === "semantic-merge") {
     const ok = resolveSemanticMergeFile({
-      basePath,
+      basePath: basePath as string,
       currentPath,
-      otherPath,
+      otherPath: otherPath as string,
       repoPath,
     });
     if (!ok) {
+      spawnSync(
+        "git",
+        ["merge-file", currentPath, basePath as string, otherPath as string],
+        {
+          cwd: root,
+          env: gitEnvForCwd(root),
+        }
+      );
       process.exit(1);
     }
-  } else {
+  } else if (action === "generated-sentinel") {
     resolveGeneratedMerge({
       basePath,
       currentPath,
-      gitDir: resolveGitDir(activeRoot()),
+      gitDir: resolveGitDir(root),
       otherPath,
       repoPath,
     });
+  } else {
+    if (basePath !== undefined && otherPath !== undefined) {
+      spawnSync("git", ["merge-file", currentPath, basePath, otherPath], {
+        cwd: root,
+        env: gitEnvForCwd(root),
+      });
+    }
+    process.exit(1);
   }
 }

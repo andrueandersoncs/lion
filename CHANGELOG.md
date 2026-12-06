@@ -201,6 +201,10 @@
 - specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control. (`metrics-jaz-eval-stage-proposals-to-ops-db` is `supported`)
 - specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (`metrics-stage7-mutation-anchors` is `supported`)
 - specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (`metrics-zero-claude-runner-paths` is `supported`)
+- strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions (`agents-structural-solutions-rule` is `supported`)
+- coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue) (`merge-main-shared-lock-coordination` is `supported`)
+- retire legacy stage wording (`retire-legacy-stage-wording` is `supported`)
+- registered once for *.lion.json and non-generated *.json, auto-discover sharded ops proof files under packages/metrics/ops/proofs/ (`universal-lion-json-merge-and-proof-shards` is `supported`)
 
 ### Documentation
 
@@ -309,6 +313,7 @@
 - Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`)
 - Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs. (`unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment` over `separate-user-facing-merge-tab-without-qa-or-alignment`, `manual-qa-on-all-internal-tasks`)
 - Implement Stage 7 (Option C) upgrading @lionlang/agent to persistent bidirectional Agy stream-json + --json-schema + --resume sessions, wiring jaz-eval --stage-proposals into Mission Control, retiring remaining --runner claude paths, and trimming four near-ceiling metrics modules below 850 LOC strictly outside @lionlang/core (`agent-trace-memory-stage7-design`: `stage7-persistent-agy-stream-json-and-cleanup` over `keep-stateless-per-turn-agy-spawns`, `defer-near-ceiling-loc-splits-and-claude-runner-cleanup`)
+- Implement a universal verified commutative fail-closed 3-way Lion/JSON AST merger registered once for *.lion.json and non-generated *.json (`structural-json-merge-and-lock-sync-design`: `universal-lion-json-merge-and-lock-sync` over `per-file-proof-merge-whack-a-mole`, `uncoordinated-merge-main`)
 
 ### Rules
 
@@ -434,6 +439,7 @@
 - specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control. (rule `metrics-jaz-eval-stage-proposals-rule`)
 - specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (rule `metrics-stage7-mutation-anchors-rule`)
 - specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (rule `metrics-zero-claude-runner-paths-rule`)
+- auto-discover sharded ops proof files under packages/metrics/ops/proofs/, coordinate merge-main with the shared <storePath>.merge.lock (+ --via-merge-queue), retire legacy stage wording, and strengthen AGENTS.md Goal #10 to mandate structural class-eliminating solutions (rule `structural-json-merge-and-lock-sync-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

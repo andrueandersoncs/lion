@@ -1849,6 +1849,10 @@
       "target": "packages/metrics/src/semantic-merge-engines.ts"
     },
     {
+      "spec": "specs/metrics/shared-merge-lock.lion.json",
+      "target": "packages/metrics/src/shared-merge-lock.ts"
+    },
+    {
       "spec": "specs/metrics/skill-eval.lion.json",
       "target": "packages/metrics/src/skill-eval.ts"
     },
@@ -1903,6 +1907,14 @@
     {
       "spec": "specs/metrics/turbo-test-deps-kernel.lion.json",
       "target": "packages/metrics/src/turbo-test-deps-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/universal-json-merge-kernel.lion.json",
+      "target": "packages/metrics/src/universal-json-merge-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/universal-json-merge.lion.json",
+      "target": "packages/metrics/src/universal-json-merge.ts"
     },
     {
       "spec": "specs/metrics/variants.lion.json",
@@ -2868,6 +2880,7 @@
     "packages/metrics/src/salesworlds.ts",
     "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
+    "packages/metrics/src/shared-merge-lock.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-grammar-helpers.ts",
@@ -2882,6 +2895,8 @@
     "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/turbo-test-deps-kernel.ts",
+    "packages/metrics/src/universal-json-merge-kernel.ts",
+    "packages/metrics/src/universal-json-merge.ts",
     "packages/metrics/src/variants.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/vocabulary-kernel.ts",

@@ -45,6 +45,7 @@ export interface MergeMainCliOptions {
   readonly continueMerge: boolean;
   readonly maxRetries: number;
   readonly traceUnmapped: boolean;
+  readonly viaMergeQueue: boolean;
   readonly waitSeconds: number;
 }
 
@@ -166,6 +167,7 @@ export const parseMergeMainArgs = (argv: readonly string[]): MergeMainCliOptions
   let continueMerge = false;
   let maxRetries = DEFAULT_MERGE_RETRIES;
   let traceUnmapped = false;
+  let viaMergeQueue = false;
   let waitSeconds = 0;
   for (let i = 0; i < argv.length; i += 1) {
     {
@@ -188,6 +190,12 @@ export const parseMergeMainArgs = (argv: readonly string[]): MergeMainCliOptions
           continue;
         }
       }
+      if (arg === "--via-merge-queue") {
+        {
+          viaMergeQueue = true;
+          continue;
+        }
+      }
       const waitOpt = readNamedOption(argv, i, "--wait");
       if (waitOpt !== undefined) {
         {
@@ -205,7 +213,7 @@ export const parseMergeMainArgs = (argv: readonly string[]): MergeMainCliOptions
       }
     }
   }
-  return { checkOnly, continueMerge, maxRetries, traceUnmapped, waitSeconds };
+  return { checkOnly, continueMerge, maxRetries, traceUnmapped, viaMergeQueue, waitSeconds };
 };
 
 export const formatUnmappedTestsAdvisory = (unmappedTests: readonly string[]): string | undefined => {
