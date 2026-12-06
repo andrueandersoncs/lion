@@ -817,7 +817,7 @@
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14],
     ["spec_coverage_floor", 37, 379, 110],
-    ["mutation_stale_ceiling", 93],
+    ["mutation_stale_ceiling", 67],
     ["legacy_friction_ceiling", 46],
     ["friction_cluster_default_ceiling", 3],
     ["friction_surface_ceiling", "packages/history/src/plan.ts", 4]

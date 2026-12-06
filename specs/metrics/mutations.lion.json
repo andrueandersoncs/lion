@@ -3880,11 +3880,11 @@
           ],
           "find": [
             "quote",
-            "computedAddedTo(computedCall(head), \"a rule\")"
+            "checkMutableRelation(database, head, \"a rule\")"
           ],
           "replace": [
             "quote",
-            "computedAddedTo(computedCall(head), \"a fact\")"
+            "checkMutableRelation(database, head, \"a fact\")"
           ],
           "tests": [
             "array/make",
@@ -5186,11 +5186,11 @@
           ],
           "find": [
             "quote",
-            "    yield* addRules(database, rules, invariants);"
+            "((invariants) => addRules(database, rules, invariants))"
           ],
           "replace": [
             "quote",
-            "    yield* addRules(database, rules, []);"
+            "((_invariants) => addRules(database, rules, []))"
           ],
           "tests": "EXISTENTIAL_TESTS"
         },
@@ -5469,11 +5469,11 @@
           ],
           "find": [
             "quote",
-            "      return values.sort(compareValues);"
+            "((values) => values.sort(compareValues))"
           ],
           "replace": [
             "quote",
-            "      return values;"
+            "((values) => values)"
           ]
         },
         {
@@ -5693,11 +5693,11 @@
           ],
           "find": [
             "quote",
-            "  const question = asked(\n    rule.body,\n    rule.invents === undefined\n      ? rule.head.args\n      : headsOf(rule).flatMap((head) => head.args)\n  ).find(inCycle);"
+            "const question = nonPlainComponent ? (asked(rule.body, headArgs)).find(inCycle) : (forbiddenQuestions(rule.body, headArgs, component))[0];"
           ],
           "replace": [
             "quote",
-            "  const question = asked([], []).find(inCycle);"
+            "const question = (asked([], [])).find(inCycle);"
           ]
         },
         {
@@ -5714,11 +5714,11 @@
           ],
           "find": [
             "quote",
-            "    if (model === undefined || running) {\n      invalidateDatabaseModel(database);\n      return Effect.succeed(undefined);\n    }\n    if (goals.size"
+            "  if ((model === undefined) || isModelRunning(model)) {\n    invalidateDatabaseModel(database);\n    return Effect.succeed(undefined);\n  }\n  if (goals.size"
           ],
           "replace": [
             "quote",
-            "    if (true) {\n      return Effect.succeed(undefined);\n    }\n    if (goals.size"
+            "  if (true) {\n    return Effect.succeed(undefined);\n  }\n  if (goals.size"
           ]
         },
         {
@@ -6248,11 +6248,11 @@
           ],
           "find": [
             "quote",
-            "  copy.rules = database.rules;\n  return copy;"
+            "  if (fullClone) {\n    copy.invariants = [...(database.invariants)];\n    copy.revision = database.revision;\n  }"
           ],
           "replace": [
             "quote",
-            "  copy.rules = database.rules;\n  copy.invariants = database.invariants;\n  return copy;"
+            "  copy.invariants = [...(database.invariants)];\n  if (fullClone) {\n    copy.revision = database.revision;\n  }"
           ],
           "tests": [
             "array/make",
@@ -6412,11 +6412,11 @@
           ],
           "find": [
             "quote",
-            "      return yield* reading(copy, (model) => answer(model, expression));"
+            "  return yield* reading(copy, ((model) => withBeforeModel(model, prev, answer(model, expression))));"
           ],
           "replace": [
             "quote",
-            "      return yield* reading(database, (model) => answer(model, expression));"
+            "  return yield* reading(database, ((model) => withBeforeModel(model, prev, answer(model, expression))));"
           ],
           "tests": "ASSUMING_TESTS"
         },
@@ -6705,11 +6705,11 @@
           ],
           "find": [
             "quote",
-            "          const next = polyTrySub(total, p);"
+            "foldPolysSync(rest, (first as NumberSym), polyTrySub, name)"
           ],
           "replace": [
             "quote",
-            "          const next = polyTryAdd(total, p);"
+            "foldPolysSync(rest, (first as NumberSym), polyTryAdd, name)"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -6727,11 +6727,11 @@
           ],
           "find": [
             "quote",
-            "        cases.push({ sym: polyScale(x, negate(ONE)), when: lt });"
+            "  return guardedCases([[x, ge], [polyScale(x, negate(ONE)), lt]]);"
           ],
           "replace": [
             "quote",
-            "        cases.push({ sym: x, when: lt });"
+            "  return guardedCases([[x, ge], [x, lt]]);"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -7123,11 +7123,11 @@
           ],
           "find": [
             "quote",
-            "                Effect.map(orEqualAny(syms[0] as Sym, items, context), (f) =>\n                  and(when, f)"
+            "  binaryCases(elements, lists, ((el, list) => orEqualAnySync(el, listOfSync(list, \"in\"), context)));"
           ],
           "replace": [
             "quote",
-            "                Effect.map(orEqualAny(syms[0] as Sym, items, context), () =>\n                  FALSE"
+            "  binaryCases(elements, lists, ((_el, list) => (listOfSync(list, \"in\"), FALSE)));"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -8613,11 +8613,11 @@
           ],
           "find": [
             "quote",
-            "  if (database.schemas.has(name)) {"
+            "  if (database.schemas.has(name)) {\n    return logicError(namedTwice(name, \"schema\", \"relation\"));\n  }"
           ],
           "replace": [
             "quote",
-            "  if (false) {"
+            "  if (false) {\n    return logicError(namedTwice(name, \"schema\", \"relation\"));\n  }"
           ],
           "tests": [
             "array/make",
@@ -8641,11 +8641,11 @@
           ],
           "find": [
             "quote",
-            "    const where =\n      rows.length === 0 ? \"\" : yield* misfitOf(database, goal, exampleOf(rows));"
+            "  const where = rows.length === 0 ? Effect.succeed(\"\") : misfitOf(database, goal, exampleOf(rows));"
           ],
           "replace": [
             "quote",
-            "    const where = \"\";"
+            "  const where = Effect.succeed(\"\");"
           ],
           "tests": [
             "array/make",
@@ -9049,11 +9049,11 @@
           ],
           "find": [
             "quote",
-            "      names.push(...(edges.get(name) ?? []));\n"
+            "  const others = reachableFrom(pending.flatMap((({ computed, name }) => [name, ...((computed?.dependencies ?? []))])), edges);"
           ],
           "replace": [
             "quote",
-            ""
+            "  const others = reachableFrom(pending.flatMap((({ computed, name }) => [name, ...((computed?.dependencies ?? []))])), new Map());"
           ],
           "tests": [
             "array/make",
@@ -9081,11 +9081,11 @@
           ],
           "find": [
             "quote",
-            "    name,\n    ...(computed?.dependencies ?? []),"
+            "[name, ...((computed?.dependencies ?? []))]"
           ],
           "replace": [
             "quote",
-            "    name,"
+            "[name]"
           ],
           "tests": [
             "array/make",
@@ -9145,11 +9145,11 @@
           ],
           "find": [
             "quote",
-            "      const into = count > 0 ? gained : lost;"
+            "  return splitNet(counts);"
           ],
           "replace": [
             "quote",
-            "      const into = lost;"
+            "  return { \"gained\": new Map(), \"lost\": splitNet(counts).lost };"
           ],
           "tests": [
             "array/make",
@@ -9598,11 +9598,11 @@
           ],
           "find": [
             "quote",
-            "        made(MERGED, rule, merge, () => {"
+            "      rules.push(made(MERGED, rule, merge, (() => {"
           ],
           "replace": [
             "quote",
-            "        rule ?? made(MERGED, rule, merge, () => {"
+            "      rules.push(rule ?? made(MERGED, rule, merge, (() => {"
           ],
           "tests": [
             "array/make",
@@ -18087,11 +18087,11 @@
           ],
           "find": [
             "quote",
-            "    return Effect.succeed(one(truthSym(fields.has(key.value) ? TRUE : FALSE)));"
+            "  return one(truthSym((resolved.fields.has(resolved.key) ? TRUE : FALSE)));"
           ],
           "replace": [
             "quote",
-            "    return Effect.succeed(one(truthSym(TRUE)));"
+            "  return one(truthSym(TRUE));"
           ],
           "tests": [
             "array/make",
@@ -18115,11 +18115,11 @@
           ],
           "find": [
             "quote",
-            "    const found = fields.get(key.value) ?? missing;"
+            "  const found = resolved.fields.get(resolved.key) ?? missing;"
           ],
           "replace": [
             "quote",
-            "    const found = fields.get(key.value) ?? fromValue(null);"
+            "  const found = resolved.fields.get(resolved.key) ?? fromValue(null);"
           ],
           "tests": [
             "array/make",
@@ -19160,7 +19160,7 @@
           ],
           "find": [
             "quote",
-            "    { linear: minus(plus(q, constant(ONE)), linear), relation: \">\" },"
+            ", { \"linear\": minus(plus(q, constant(ONE)), linear), \"relation\": \">\" }"
           ],
           "replace": [
             "quote",
@@ -19188,7 +19188,7 @@
           ],
           "find": [
             "quote",
-            "          ...(negWhen.length === 0\n            ? []\n            : [\n                {\n                  sym: numberSym(plus(dividend, times(negQ, k))),\n                  when: negWhen,\n                },\n              ]),"
+            ", [numberSym(plus((dividend as Linear), times(negQ, k))), atom({ \"linear\": times((dividend as Linear), negate(ONE)), \"relation\": \">\" })]"
           ],
           "replace": [
             "quote",
@@ -19304,11 +19304,11 @@
           ],
           "find": [
             "quote",
-            "    if (mentions(value.fn, context)) {\n      return Effect.flatMap(term(value.fn, context, depth), (fns) =>"
+            "    if (mentions(value.fn, context)) {\n      return Effect.flatMap(term(value.fn, context, depth), ((fns) =>"
           ],
           "replace": [
             "quote",
-            "    if (mentions(value.fn, context)) {\n      return unboundFunction(\"a call\");\n      return Effect.flatMap(term(value.fn, context, depth), (fns) =>"
+            "    if (mentions(value.fn, context)) {\n      return unboundFunction(\"a call\");\n      return Effect.flatMap(term(value.fn, context, depth), ((fns) =>"
           ],
           "tests": [
             "array/make",
@@ -19579,16 +19579,16 @@
             "core",
             [
               "quote",
-              "logic/symbolic.ts"
+              "logic/symbols.ts"
             ]
           ],
           "find": [
             "quote",
-            "    const diff = polySub(pa, pb);\n    if (diff.nonlinear === undefined) {"
+            "  const direct = polyTrySub(a, b);\n  if (direct !== undefined) {\n    return polyFormula(direct, op, sorts);\n  }"
           ],
           "replace": [
             "quote",
-            "    const diff = polySub(pa, pb);\n    if (pa.nonlinear === undefined && pb.nonlinear === undefined && diff.nonlinear === undefined) {"
+            "  const direct = polyTrySub(a, b);\n  if (direct !== undefined) {\n    return ((a.nonlinear !== undefined) || (b.nonlinear !== undefined)) && (direct.nonlinear === undefined) ? undefined : polyFormula(direct, op, sorts);\n  }"
           ],
           "tests": [
             "array/make",
@@ -19836,11 +19836,11 @@
           ],
           "find": [
             "quote",
-            "const isGuaranteed = (fit: Formula, context: Context): boolean => {\n  const violation = and(context.guard ?? TRUE, not(fit));"
+            "const isGuaranteed = (fit: Formula, context: Context): boolean => {\n  for (const conj of and((context.guard ?? TRUE), not(fit))) {"
           ],
           "replace": [
             "quote",
-            "const isGuaranteed = (_fit: Formula, _context: Context): boolean => {\n  return true;\n  const violation = and(_context.guard ?? TRUE, not(_fit));"
+            "const isGuaranteed = (fit: Formula, context: Context): boolean => {\n  return true;\n  for (const conj of and((context.guard ?? TRUE), not(fit))) {"
           ],
           "tests": [
             "array/make",
@@ -19864,11 +19864,11 @@
           ],
           "find": [
             "quote",
-            "    const next = new Map(fields);\n    next.set(key.value, value as Sym);"
+            "  const next = new Map(resolved.fields);\n  if (value === undefined) {"
           ],
           "replace": [
             "quote",
-            "    const next = new Map<string, Sym>();\n    next.set(key.value, value as Sym);"
+            "  const next = value === undefined ? new Map(resolved.fields) : new Map<string, Sym>();\n  if (value === undefined) {"
           ],
           "tests": [
             "array/make",
@@ -19892,11 +19892,11 @@
           ],
           "find": [
             "quote",
-            "    const other = qs.find((q) => !sameSymUnit(q.unit, first.unit));"
+            "  const other = qs.find(((q) => !(sameVerifiedUnit(q.unit, first.unit))));"
           ],
           "replace": [
             "quote",
-            "    const other = undefined;"
+            "  const other: SymQuantity | undefined = undefined;"
           ],
           "tests": [
             "array/make",
@@ -20676,11 +20676,11 @@
           ],
           "find": [
             "quote",
-            "      return one(polyScale(diff, ratio(1n, unitMs)));"
+            "one(polyScale(diff, ratio(1n, unitMs)))"
           ],
           "replace": [
             "quote",
-            "      return one(diff);"
+            "one(diff)"
           ],
           "tests": [
             "array/make",
