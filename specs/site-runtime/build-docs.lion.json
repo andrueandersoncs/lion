@@ -4718,10 +4718,34 @@
           ]
         ],
         [
+          "define",
+          "improvementHtml",
+          [
+            "stampPage",
+            [
+              "quote",
+              "improvement.html"
+            ],
+            [
+              "renderImprovementHtml",
+              [
+                "loadImprovementRecord",
+                "REPOSITORY"
+              ]
+            ],
+            "version"
+          ]
+        ],
+        [
+          "checkLinks",
+          "improvementHtml"
+        ],
+        [
           "return",
           {
             "blogFiles": "blogFiles",
             "html": "html",
+            "improvementHtml": "improvementHtml",
             "indexHtml": "indexHtml",
             "llmsFullTxt": "llmsFullTxt",
             "llmsTxt": "llmsTxt",
@@ -4892,6 +4916,13 @@
       "from": "./src/render-blog.ts",
       "names": [
         "renderBlogFiles"
+      ]
+    },
+    {
+      "from": "./src/render-improvement.ts",
+      "names": [
+        "loadImprovementRecord",
+        "renderImprovementHtml"
       ]
     },
     {
@@ -5093,6 +5124,18 @@
             ".",
             "built",
             "blogFiles"
+          ]
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "docs/improvement.html"
+          ],
+          [
+            ".",
+            "built",
+            "improvementHtml"
           ]
         ],
         [

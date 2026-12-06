@@ -227,6 +227,16 @@
       "reads_scope",
       ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
       ["quote", "guidelines"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "improvement/notes"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "docs/improvement.html"]
     ]
   ],
   [

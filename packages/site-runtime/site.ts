@@ -13,7 +13,7 @@ export const DOCS = join(import.meta.dirname, "../../docs");
 
 const HASHED = ["lion-worker.js", "playground.js", "script.js", "highlight.js", "pure.js", "docs.js", "styles.css"];
 
-export const PAGES: Readonly<Record<string, readonly string[]>> = { "index.html": ["styles.css", "script.js"], "docs.html": ["styles.css", "script.js", "playground.js", "docs.js"] };
+export const PAGES: Readonly<Record<string, readonly string[]>> = { "index.html": ["styles.css", "script.js"], "docs.html": ["styles.css", "script.js", "playground.js", "docs.js"], "improvement.html": ["styles.css", "script.js"] };
 
 export const assetVersion = () => {
   const hash = createHash("sha256");

@@ -943,7 +943,7 @@
       "params": [
         [
           "page",
-          "\"blog\" | \"changelog\" | \"docs\" | \"index\" | \"research\""
+          "\"blog\" | \"changelog\" | \"docs\" | \"improvement\" | \"index\" | \"research\""
         ],
         [
           "basePrefix?",
@@ -1148,6 +1148,28 @@
               "label": [
                 "quote",
                 "Research"
+              ]
+            },
+            {
+              "current": [
+                "=",
+                "page",
+                [
+                  "quote",
+                  "improvement"
+                ]
+              ],
+              "href": [
+                "template",
+                "root",
+                [
+                  "quote",
+                  "improvement.html"
+                ]
+              ],
+              "label": [
+                "quote",
+                "Improvement"
               ]
             },
             [
@@ -1438,7 +1460,7 @@
       "params": [
         [
           "options",
-          "{\n  readonly basePrefix?: string;\n  readonly page: \"blog\" | \"docs\" | \"index\";\n  readonly scrolled?: boolean;\n}"
+          "{\n  readonly basePrefix?: string;\n  readonly page: \"blog\" | \"docs\" | \"improvement\" | \"index\";\n  readonly scrolled?: boolean;\n}"
         ]
       ],
       "returns": "string",
@@ -1958,6 +1980,8 @@
               "base",
               "blog.html\">Blog</a>\n            <a href=\"",
               "base",
+              "improvement.html\">Improvement</a>\n            <a href=\"",
+              "base",
               "llms.txt\">llms.txt</a>\n            <a href=\"",
               "base",
               "llms-full.txt\">llms-full.txt</a>\n            <a href=\"",
@@ -1975,6 +1999,8 @@
               "blog.html\">Blog</a>\n            <a href=\"",
               "base",
               "research.html\">Research</a>\n            <a href=\"",
+              "base",
+              "improvement.html\">Improvement</a>\n            <a href=\"",
               "base",
               "llms.txt\">llms.txt</a>\n            <a href=\"",
               "base",

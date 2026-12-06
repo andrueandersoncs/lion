@@ -384,6 +384,11 @@ const buildPlaygroundHtml = (
               },
               {
                 $ui: "link",
+                children: ["Improvement"],
+                props: { href: "./improvement.html" },
+              },
+              {
+                $ui: "link",
                 children: ["llms.txt"],
                 props: { href: "./llms.txt" },
               },
