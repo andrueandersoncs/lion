@@ -34,7 +34,7 @@ const collectParamListRefs = (params: unknown, out: Set<string>, dynamicTypes: b
     return;
   }
   for (const entry of params) {
-    if (Array.isArray(entry)) {
+    if (Array.isArray(entry) && (entry[0] !== "destr")) {
       {
         if (entry.length >= 2) {
           collectTypeStringIdents(entry[1], out);
