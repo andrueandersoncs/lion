@@ -1,0 +1,57 @@
+[
+  {
+    "case": "policy-mutation-stale-ceiling-zero",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "pol", ["repo/json", "policy/repo-invariants.json"]],
+      ["define", "polTest", ["repo/read", "packages/metrics/src/tests/policy.test.ts"]],
+      [
+        "define",
+        "ceiling_zero",
+        [
+          "array/some?",
+          "pol",
+          [
+            "lambda",
+            ["form"],
+            [
+              "and",
+              ["value/array?", "form"],
+              ["number/greaterThan", ["array/length", "form"], 1],
+              ["=", ["array/head", "form"], ["quote", "fact"]],
+              [
+                "array/some?",
+                ["array/tail", "form"],
+                [
+                  "lambda",
+                  ["row"],
+                  [
+                    "and",
+                    ["value/array?", "row"],
+                    ["number/greaterThan", ["array/length", "row"], 1],
+                    ["=", ["array/head", "row"], ["quote", "mutation_stale_ceiling"]],
+                    ["=", ["array/head", ["array/tail", "row"]], 0]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            "ceiling_zero",
+            ["string/includes", "polTest", "expect(mutationStaleCeiling).toBe(0)"],
+            ["string/includes", "polTest", "hasStale"]
+          ],
+          ["quote", "enforced-0"]
+        ],
+        ["else", ["quote", "relaxed"]]
+      ]
+    ]
+  }
+]

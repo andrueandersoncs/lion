@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 622 questions have been decided, 378 records explain them, and of what the records assert, 1962 hold when Lion is run, 0 are broken, 797 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 623 questions have been decided, 379 records explain them, and of what the records assert, 1963 hold when Lion is run, 0 are broken, 798 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -628,6 +628,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`analytical-aggregates-and-lattice-sketches-design`](#analytical-aggregates-and-lattice-sketches-design) | `exact-analytical-aggregates-with-opt-in-hll-separation` | [Exact rational analytical aggregates and opt-in HyperLogLog lattice sketches](#analytical-aggregates-and-lattice-sketches) |
 | 2026-12-05 | [`columnar-block-compression-in-prolly-spines-design`](#columnar-block-compression-in-prolly-spines-design) | `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` | [Columnar block compression in Prolly spines and ObjectStoreBlockStore](#columnar-block-compression-in-prolly-spines) |
 | 2026-12-06 | [`docs-model-ui-prose-migration-design`](#docs-model-ui-prose-migration-design) | `declarative-ui-prose-docs-model` | [Migrate all docs-model/pages raw HTML blocks to declarative ui/prose and ui/* blocks](#docs-model-ui-prose-migration) |
+| 2026-12-06 | [`mutation-stale-ceiling-locked-at-zero`](#mutation-stale-ceiling-locked-at-zero) | `zero-mutation-stale-ceiling-probe-and-balanced-property-test` | [Lock mutation_stale_ceiling at zero across all 842 catalog mutations](#mutation-stale-ceiling-zero) |
 
 <a id="program-representation"></a>
 
@@ -15861,3 +15862,33 @@ Recorded 2026-12-06 in `history/notes/docs-model-ui-prose-migration.json`.
 - Holds when Lion is run: rule `docs-model-declarative-ui-invariant` holds. "Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata."
 - Holds when Lion is run: `docs-model-declarative-ui` is `supported`. "Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata."
 - Holds when Lion is run: `ui-prose-structured-docs-primitives` is `supported`. "Extend @lionlang/ui lowering with XSS-safe inline links, nested bold/code, keyboard shortcuts, prose lists, heading/table data-* metadata, and ui/kv entries layout without adding new UI_KINDS."
+
+<a id="mutation-stale-ceiling-locked-at-zero"></a>
+
+## mutation-stale-ceiling-locked-at-zero
+
+Now: `zero-mutation-stale-ceiling-probe-and-balanced-property-test`.
+
+- 2026-12-06 `mutation-stale-ceiling-locked-at-zero`: `zero-mutation-stale-ceiling-probe-and-balanced-property-test` over `leave-probe-ceiling-at-94`, `uniform-500-stale-sampling`: "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run." (`mutation-stale-ceiling-zero.json`)
+
+<a id="mutation-stale-ceiling-zero"></a>
+
+### Lock mutation_stale_ceiling at zero across all 842 catalog mutations
+
+Recorded 2026-12-06 in `history/notes/mutation-stale-ceiling-zero.json`.
+
+**Context.** After re-anchoring every stale mutation anchor across packages/metrics/src/mutations.ts (842 total mutations, 0 stale, 0 auto-recoverable), policy/repo-invariants.json ratcheted mutation_stale_ceiling to 0, but no standing history rule or Lion probe verified mutation_stale_ceiling === 0 (the tightest existing probe only asserted <= 94) and policy.test.ts sampled stale uniformly in [0, 500] so the zero-stale passing branch was rarely exercised.
+
+**Decision.** Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run.
+
+**Consequences.** Any future regression relaxing mutation_stale_ceiling above 0 fails both packages/metrics/src/tests/policy.test.ts and the Lion history probe policy-mutation-stale-ceiling-zero, while policy.test.ts reliably exercises both the passing stale === 0 path and failing stale > 0 path with kernel-verified why proofs.
+
+**Alternatives considered.**
+
+- Leave the standing history probe ceiling at <= 94. Allows mutation_stale_ceiling to be silently relaxed back up to 94 without triggering a history contradiction.
+- Keep uniform [0, 500] sampling for stale in policy.test.ts. With ceiling 0 and 25 runs, uniform [0, 500] skips stale === 0 in over 95% of test runs, leaving the passing branch untested.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `mutation-stale-ceiling-locked-at-zero`: `zero-mutation-stale-ceiling-probe-and-balanced-property-test`. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
+- Holds when Lion is run: rule `policy-enforces-zero-mutation-stale-ceiling` holds. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
