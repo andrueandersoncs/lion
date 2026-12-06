@@ -488,6 +488,234 @@ describe("validateSpecAst parameter default bare-nullish validation", () => {
     },
     OPTIONS
   );
+
+  it.prop(
+    "skips destr parameter tuples in checkParamDefaults across functions, class methods, constructors, and lambdas while preserving left-to-right binding and shadowing",
+    {
+      bareGlobal: Arbitrary.schema(
+        Schema.Literals(["Math", "Set", "Map", "JSON", "Object"])
+      ),
+      bareNullish: Arbitrary.schema(Schema.Literals(["undefined", "null"])),
+      className: safeIdentArb,
+      destrTrapKind: Arbitrary.schema(
+        Schema.Literals([
+          "bareGlobalHead",
+          "arityHelperHead",
+          "stmtOnlyHead",
+          "bareNullishThird",
+        ])
+      ),
+      fnName: safeIdentArb,
+      helperName: safeIdentArb,
+      isConstructor: Arbitrary.schema(Schema.Boolean),
+      lambdaHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/fn", "ts/async-lambda", "ts/gen"])
+      ),
+      localParam: safeIdentArb,
+      secondParam: safeIdentArb,
+    },
+    ({
+      bareGlobal,
+      bareNullish,
+      className,
+      destrTrapKind,
+      fnName,
+      helperName,
+      isConstructor,
+      lambdaHead,
+      localParam,
+      secondParam,
+    }) => {
+      if (
+        localParam === secondParam ||
+        localParam === fnName ||
+        secondParam === fnName ||
+        helperName === fnName ||
+        helperName === localParam ||
+        helperName === secondParam
+      ) {
+        return;
+      }
+
+      const arities = new Map<string, readonly [number, number]>([
+        [helperName, [2, 2]],
+      ]);
+
+      // Each destr tuple puts a would-be grammar/arity/bare-nullish trap in p[2]
+      // so removing `p[0] !== "destr"` from checkParamDefaults fails immediately.
+      const destrTupleMap = {
+        arityHelperHead: ["destr", `{ ${helperName} }`, [helperName]],
+        bareGlobalHead: [
+          "destr",
+          `{ ${bareGlobal}, ${localParam} }`,
+          [bareGlobal, localParam],
+        ],
+        bareNullishThird: ["destr", `{ ${localParam} }`, bareNullish],
+        stmtOnlyHead: [
+          "destr",
+          `[return, ${localParam}]`,
+          ["return", localParam],
+        ],
+      } as const;
+      const destrParam = destrTupleMap[destrTrapKind];
+      const actualMethod = isConstructor ? "constructor" : fnName;
+
+      // 1. Function, class method/constructor, and all lambda forms skip destr p[2] without false positives
+      const fnSpec = {
+        description: "function destr param skipped by checkParamDefaults",
+        functions: [
+          {
+            body: ["return", localParam],
+            export: true,
+            name: fnName,
+            params: [destrParam],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "fn-destr-param",
+        target: "packages/metrics/src/fn-destr-param.ts",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(fnSpec, arities)).toEqual([]);
+
+      const methodSpec = {
+        classes: [
+          {
+            export: true,
+            methods: [
+              {
+                body: isConstructor ? ["begin"] : ["return", localParam],
+                ...(isConstructor ? { kind: "constructor" as const } : {}),
+                name: actualMethod,
+                params: [destrParam],
+                ...(isConstructor ? {} : { returns: "unknown" }),
+              },
+            ],
+            name: className,
+          },
+        ],
+        description: "class method destr param skipped by checkParamDefaults",
+        functions: [],
+        module: "method-destr-param",
+        target: "packages/metrics/src/method-destr-param.ts",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(methodSpec, arities)).toEqual([]);
+
+      const lambdaSpec = {
+        description: "lambda destr param skipped by checkParamDefaults",
+        functions: [
+          {
+            body: [
+              "return",
+              [lambdaHead, [destrParam], ["return", localParam]],
+            ],
+            export: true,
+            name: fnName,
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "lambda-destr-param",
+        target: "packages/metrics/src/lambda-destr-param.ts",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(lambdaSpec, arities)).toEqual([]);
+
+      // 2. Destructured names still bind into paramShadowed left-to-right for later defaults and body
+      const destrShadowsLaterSpec = {
+        description: "destr param binds names for subsequent default and body",
+        functions: [
+          {
+            body: ["return", [bareGlobal, secondParam]],
+            export: true,
+            name: fnName,
+            params: [
+              [
+                "destr",
+                `{ ${bareGlobal}, ${localParam} }`,
+                [bareGlobal, localParam],
+              ],
+              [secondParam, "unknown", [bareGlobal, 1]],
+            ],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "destr-shadows-later",
+        target: "packages/metrics/src/destr-shadows-later.ts",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(destrShadowsLaterSpec, arities)).toEqual([]);
+
+      // 3. Bare dotted string in a later default referencing a destr-bound name IS caught
+      const destrDottedLaterSpec = {
+        description: "destr param triggers dotted-local check in later default",
+        functions: [
+          {
+            body: ["return", secondParam],
+            export: true,
+            name: fnName,
+            params: [
+              ["destr", `{ ${localParam} }`, [localParam]],
+              [secondParam, "string", `${localParam}.value`],
+            ],
+            returns: "string",
+            runtimeOnly: true,
+          },
+        ],
+        module: "destr-dotted-later",
+        target: "packages/metrics/src/destr-dotted-later.ts",
+      } as unknown as LionModuleSpec;
+      const dottedErrs = validateSpecAst(destrDottedLaterSpec, arities);
+      expect(dottedErrs.length).toBe(1);
+      expect(dottedErrs[0]).toContain(
+        `bare dotted string "${localParam}.value"`
+      );
+
+      // 4. A later destr param does NOT shadow an earlier default (left-to-right scoping)
+      const destrTdzEarlierSpec = {
+        description: "later destr param does not shadow earlier default",
+        functions: [
+          {
+            body: ["return", secondParam],
+            export: true,
+            name: fnName,
+            params: [
+              [secondParam, "unknown", [bareGlobal, 1]],
+              ["destr", `{ ${bareGlobal} }`, [bareGlobal]],
+            ],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "destr-tdz-earlier",
+        target: "packages/metrics/src/destr-tdz-earlier.ts",
+      } as unknown as LionModuleSpec;
+      const tdzErrs = validateSpecAst(destrTdzEarlierSpec, arities);
+      expect(tdzErrs.length).toBe(1);
+      expect(tdzErrs[0]).toContain(`bare JS global "${bareGlobal}"`);
+
+      // 5. Normal parameter defaults following a destr param are still validated
+      const badAfterDestrSpec = {
+        description: "normal default after destr param still checked",
+        functions: [
+          {
+            body: ["return", secondParam],
+            export: true,
+            name: fnName,
+            params: [destrParam, [secondParam, "unknown", bareNullish]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "bad-after-destr",
+        target: "packages/metrics/src/bad-after-destr.ts",
+      } as unknown as LionModuleSpec;
+      const afterErrs = validateSpecAst(badAfterDestrSpec, arities);
+      expect(afterErrs.length).toBe(1);
+      expect(afterErrs[0]).toContain(`bare string "${bareNullish}"`);
+    },
+    OPTIONS
+  );
 });
 
 describe("findBareUndefinedOrNullStrings lambda parameter default validation", () => {
