@@ -704,10 +704,20 @@ const walkTypeArgForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>
 };
 
 const walkCollectionNewForm = (expr: readonly unknown[], _shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+  if (expr.length < 2) {
+    return;
+  }
+  const typeArg = expr[1];
+  if ((expr.length === 2) && ((typeof typeArg) === "string") && ((typeArg.trim()).length > 0)) {
+    return;
+  }
   const head = expr[0] as string;
+  const desc = head === "set/new" ? "type-arg string (use [\"set/new\", \"T\"])" : `comma-separated type-args string (use ["${head}", "K, V"])`;
   if (expr.length > 2) {
-    const desc = head === "set/new" ? "type-arg string (use [\"set/new\", \"T\"])" : `comma-separated type-args string (use ["${head}", "K, V"])`;
     ctx.errors.push(`${ctx.where}: "${head}" takes at most 1 ${desc}, got ${expr.length - 1}`);
+  } else {
+    const fromHint = head === "weakmap/new" ? "" : ` (for initial elements use ["${head === "set/new" ? "set/from" : "map/from"}", ...])`;
+    ctx.errors.push(`${ctx.where}: "${head}" type-arg must be a non-empty ${desc}${fromHint}`);
   }
 };
 
