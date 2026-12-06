@@ -1,6 +1,8 @@
 /**
  * Property-based tests for the docs-model-declarative-ui modular policy invariant.
  */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
@@ -9,6 +11,14 @@ import {
   docsModelDeclarativeUiExtension,
   findRawHtmlDocBlocks,
 } from "../policy/docs-model-declarative-ui.ts";
+import {
+  extractReleaseGuidesFromModel,
+  extractStdlibEntriesFromModel,
+  type GuaranteeErrorFact,
+  type GuaranteeLimitFact,
+  parseDocGuarantees,
+} from "../policy.ts";
+import { identArb } from "./policy-test-helpers.ts";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../..");
 
@@ -105,5 +115,190 @@ describe("docs-model-declarative-ui policy extension", () => {
       expect(hint).toContain("ui/prose");
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "extractReleaseGuidesFromModel, extractStdlibEntriesFromModel, and parseDocGuarantees read declarative ui/* metadata and ignore retired legacy raw-HTML regex formats",
+    {
+      entryName: identArb,
+      errorCode: identArb,
+      labelName: identArb,
+      limitVal: int(1, 99_999),
+      minor: int(1, 99),
+      retryable: Schema.Boolean,
+      status: pick([400, 413, 429, 500, 503] as const),
+      useUi: Schema.Boolean,
+    },
+    ({
+      entryName,
+      errorCode,
+      labelName,
+      limitVal,
+      minor,
+      retryable,
+      status,
+      useUi,
+    }) => {
+      const coreVer = `0.${minor}.0`;
+      const cliVer = `0.${minor}.1`;
+      const fullEntry = `mod/${entryName}`;
+      const fullLabel = `alt/${labelName}`;
+      const limitName = `DEFAULT_${entryName.toUpperCase()}_LIMIT`;
+
+      const relDoc = JSON.stringify([
+        "begin",
+        [
+          "fact",
+          [
+            "doc_block",
+            "releases",
+            1,
+            useUi ? "ui" : "html",
+            [
+              "quote",
+              useUi
+                ? {
+                    program: [
+                      "ui/heading",
+                      [
+                        "quote",
+                        { cliRelease: cliVer, level: 2, release: coreVer },
+                      ],
+                    ],
+                  }
+                : {
+                    html: `<h2 data-release="${coreVer}" data-cli-release="${cliVer}">Release</h2>`,
+                  },
+            ],
+          ],
+        ],
+        [
+          "fact",
+          [
+            "doc_block",
+            "releases",
+            2,
+            "example",
+            ["quote", { name: "demo", source: '["number/add", 1, 2]' }],
+          ],
+        ],
+      ]);
+      expect(extractReleaseGuidesFromModel(relDoc)).toEqual(
+        useUi
+          ? [
+              ["@lionlang/core", coreVer],
+              ["@lionlang/cli", cliVer],
+            ]
+          : []
+      );
+
+      const stdlibDoc = JSON.stringify([
+        "begin",
+        [
+          "fact",
+          [
+            "doc_block",
+            "standard-library",
+            1,
+            useUi ? "ui" : "html",
+            [
+              "quote",
+              useUi
+                ? {
+                    program: [
+                      "ui/kv",
+                      [
+                        "quote",
+                        {
+                          items: [
+                            { entry: fullEntry, label: `\`${fullLabel}\`` },
+                          ],
+                        },
+                      ],
+                    ],
+                  }
+                : {
+                    html: `<tr data-entry="${fullEntry}"></tr><dt><code>${fullLabel}</code></dt>`,
+                  },
+            ],
+          ],
+        ],
+      ]);
+      const expectedEntries = useUi ? [fullEntry, fullLabel].sort() : [];
+      expect(extractStdlibEntriesFromModel(stdlibDoc)).toEqual(expectedEntries);
+
+      const root = mkdtempSync(join(tmpdir(), "lion-guarantees-parse-"));
+      try {
+        const docPath = join(root, "guarantees.json");
+        const docContent = useUi
+          ? JSON.stringify([
+              "begin",
+              [
+                "fact",
+                [
+                  "doc_block",
+                  "guarantees",
+                  1,
+                  "ui",
+                  [
+                    "quote",
+                    {
+                      program: [
+                        "ui/table",
+                        [
+                          "quote",
+                          {
+                            rows: [
+                              {
+                                guaranteeLimit: limitName,
+                                guaranteeValue: limitVal,
+                              },
+                              {
+                                guaranteeError: errorCode,
+                                guaranteeRetryable: retryable,
+                                guaranteeStatus: status,
+                              },
+                            ],
+                          },
+                        ],
+                      ],
+                    },
+                  ],
+                ],
+              ],
+            ])
+          : JSON.stringify([
+              "begin",
+              [
+                "fact",
+                [
+                  "doc_block",
+                  "guarantees",
+                  1,
+                  "html",
+                  [
+                    "quote",
+                    {
+                      html: `<tr data-guarantee-limit="${limitName}" data-guarantee-value="${limitVal}"></tr><tr data-guarantee-error="${errorCode}" data-guarantee-status="${status}" data-guarantee-retryable="${String(retryable)}"></tr>`,
+                    },
+                  ],
+                ],
+              ],
+            ]);
+        writeFileSync(docPath, docContent);
+        const limitsOut: GuaranteeLimitFact[] = [];
+        const errorsOut: GuaranteeErrorFact[] = [];
+        parseDocGuarantees(docPath, limitsOut, errorsOut);
+        expect(limitsOut).toEqual(
+          useUi ? [{ name: limitName, value: limitVal }] : []
+        );
+        expect(errorsOut).toEqual(
+          useUi ? [{ code: errorCode, retryable, status }] : []
+        );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

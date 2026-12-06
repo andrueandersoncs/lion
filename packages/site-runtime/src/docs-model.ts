@@ -78,10 +78,6 @@ const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
 
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
 
-const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
-
-const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
-
 const runJsonFile = async (filePath: string, database: LogicDatabase): Promise<unknown> => {
   const program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
   return await Effect.runPromise(run(program, stdlib, { database }));
@@ -228,29 +224,17 @@ const collectUiReleaseTags = (node: unknown, cores: string[], clis: string[]): v
   }
 };
 
-const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (readonly [pkg: string, version: string])[] => {
+export const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (readonly [pkg: string, version: string])[] => {
   if (!(releasesPage)) {
     return [];
   }
-  const seen = new Set("string");
+  const seen = new Set<string>();
   const out = [] as [string, string][];
   let pendingCore = [] as string[];
   let pendingCli = [] as string[];
   for (const block of releasesPage.blocks) {
     {
-      if ((block.kind === "html") && ((typeof block.payload.html) === "string")) {
-        {
-          const html = block.payload.html;
-          const cores = ([...(html.matchAll(DATA_RELEASE_RE))]).map(((m) => m[1] ?? ""));
-          const clis = ([...(html.matchAll(DATA_CLI_RELEASE_RE))]).map(((m) => m[1] ?? ""));
-          if ((cores.length > 0) || (clis.length > 0)) {
-            {
-              pendingCore = cores;
-              pendingCli = clis;
-            }
-          }
-        }
-      } else if (block.kind === "ui") {
+      if (block.kind === "ui") {
         {
           const cores = [] as string[];
           const clis = [] as string[];
@@ -279,11 +263,6 @@ const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (re
 
 const blockText = (block: DocBlock): string => {
   const p = block.payload;
-  if ((block.kind === "html") && ((typeof p.html) === "string")) {
-    {
-      return p.html;
-    }
-  }
   if ((block.kind === "example") && ((typeof p.source) === "string")) {
     {
       return p.source;
@@ -308,7 +287,7 @@ const referenceMatchesSymbol = (text: string, symbol: CodeSymbolFact): boolean =
       return text.includes(symbol.name);
     }
   }
-  return ((text.includes(JSON.stringify(symbol.name)) || text.includes(`>${symbol.name}<`)) || text.includes(`data-entry="${symbol.name}"`)) || text.includes(`\`${symbol.name}\``);
+  return text.includes(JSON.stringify(symbol.name)) || text.includes(`\`${symbol.name}\``);
 };
 
 const collectExampleMentionFacts = (page: DocPage, symbols: readonly CodeSymbolFact[], factForms: unknown[]) => {

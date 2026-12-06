@@ -3474,7 +3474,7 @@
     },
     {
       "name": "extractReleaseGuidesFromModel",
-      "export": false,
+      "export": true,
       "params": [
         [
           "relDoc",
@@ -3600,37 +3600,15 @@
             [
               "if",
               [
-                "and",
+                "=",
                 [
-                  "=",
-                  [
-                    ".",
-                    "block",
-                    "kind"
-                  ],
-                  [
-                    "quote",
-                    "html"
-                  ]
+                  ".",
+                  "block",
+                  "kind"
                 ],
                 [
-                  "=",
-                  [
-                    "typeof",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "block",
-                        "payload"
-                      ],
-                      "html"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "string"
-                  ]
+                  "quote",
+                  "ui"
                 ]
               ],
               [
@@ -3639,98 +3617,39 @@
                   "define",
                   "cores",
                   [
-                    ".call",
+                    "as",
                     [
-                      "array/make",
-                      [
-                        "spread",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            [
-                              ".",
-                              "block",
-                              "payload"
-                            ],
-                            "html"
-                          ],
-                          "matchAll",
-                          "DATA_RELEASE_RE"
-                        ]
-                      ]
+                      "array/make"
                     ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "m",
-                          ""
-                        ]
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "m",
-                          1
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
+                    "string[]"
                   ]
                 ],
                 [
                   "define",
                   "clis",
                   [
-                    ".call",
+                    "as",
                     [
-                      "array/make",
-                      [
-                        "spread",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            [
-                              ".",
-                              "block",
-                              "payload"
-                            ],
-                            "html"
-                          ],
-                          "matchAll",
-                          "DATA_CLI_RELEASE_RE"
-                        ]
-                      ]
+                      "array/make"
                     ],
-                    "map",
+                    "string[]"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    "collectUiReleaseTagsPolicy",
                     [
-                      "lambda",
+                      ".",
                       [
-                        [
-                          "m",
-                          ""
-                        ]
+                        ".",
+                        "block",
+                        "payload"
                       ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "m",
-                          1
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
+                      "program"
+                    ],
+                    "cores",
+                    "clis"
                   ]
                 ],
                 [
@@ -3782,136 +3701,42 @@
                   ],
                   [
                     "quote",
-                    "ui"
+                    "example"
                   ]
                 ],
                 [
                   "block",
                   [
-                    "define",
-                    "cores",
+                    "for-of",
+                    "raw",
+                    "pendingCore",
                     [
-                      "as",
+                      "stmt",
                       [
-                        "array/make"
-                      ],
-                      "string[]"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "clis",
-                    [
-                      "as",
-                      [
-                        "array/make"
-                      ],
-                      "string[]"
-                    ]
-                  ],
-                  [
-                    "stmt",
-                    [
-                      "collectUiReleaseTagsPolicy",
-                      [
-                        ".",
+                        "pushCsvVersions",
+                        "raw",
                         [
-                          ".",
-                          "block",
-                          "payload"
+                          "quote",
+                          "@lionlang/core"
                         ],
-                        "program"
-                      ],
-                      "cores",
-                      "clis"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "or",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "cores",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "clis",
-                          "length"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "pendingCore",
-                        "cores"
-                      ],
-                      [
-                        "set!",
-                        "pendingCli",
-                        "clis"
+                        "out"
                       ]
                     ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "block",
-                      "kind"
-                    ],
-                    [
-                      "quote",
-                      "example"
-                    ]
                   ],
                   [
-                    "block",
+                    "for-of",
+                    "raw",
+                    "pendingCli",
                     [
-                      "for-of",
-                      "raw",
-                      "pendingCore",
+                      "stmt",
                       [
-                        "stmt",
+                        "pushCsvVersions",
+                        "raw",
                         [
-                          "pushCsvVersions",
-                          "raw",
-                          [
-                            "quote",
-                            "@lionlang/core"
-                          ],
-                          "out"
-                        ]
-                      ]
-                    ],
-                    [
-                      "for-of",
-                      "raw",
-                      "pendingCli",
-                      [
-                        "stmt",
-                        [
-                          "pushCsvVersions",
-                          "raw",
-                          [
-                            "quote",
-                            "@lionlang/cli"
-                          ],
-                          "out"
-                        ]
+                          "quote",
+                          "@lionlang/cli"
+                        ],
+                        "out"
                       ]
                     ]
                   ]
@@ -4176,7 +4001,7 @@
     },
     {
       "name": "extractStdlibEntriesFromModel",
-      "export": false,
+      "export": true,
       "params": [
         [
           "stdlibDoc",
@@ -4242,8 +4067,7 @@
           "entries",
           [
             "new",
-            "Set",
-            "string"
+            "Set<string>"
           ]
         ],
         [
@@ -4278,44 +4102,21 @@
             [
               "if",
               [
-                "and",
+                "=",
                 [
-                  "=",
-                  [
-                    ".",
-                    "block",
-                    "kind"
-                  ],
-                  [
-                    "quote",
-                    "html"
-                  ]
+                  ".",
+                  "block",
+                  "kind"
                 ],
                 [
-                  "=",
-                  [
-                    "typeof",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "block",
-                        "payload"
-                      ],
-                      "html"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "string"
-                  ]
+                  "quote",
+                  "ui"
                 ]
               ],
               [
-                "block",
+                "stmt",
                 [
-                  "define",
-                  "html",
+                  "collectUiStdlibEntriesPolicy",
                   [
                     ".",
                     [
@@ -4323,133 +4124,9 @@
                       "block",
                       "payload"
                     ],
-                    "html"
-                  ]
-                ],
-                [
-                  "for-of",
-                  "match",
-                  [
-                    ".call",
-                    "html",
-                    "matchAll",
-                    "STDLIB_DATA_ENTRY_RE"
+                    "program"
                   ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "index",
-                          "match",
-                          1
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ],
-                    [
-                      "stmt",
-                      [
-                        ".call",
-                        "entries",
-                        "add",
-                        [
-                          "??",
-                          [
-                            "index",
-                            "match",
-                            1
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "for-of",
-                  "match",
-                  [
-                    ".call",
-                    "html",
-                    "matchAll",
-                    "STDLIB_DT_CODE_RE"
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "index",
-                          "match",
-                          1
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ],
-                    [
-                      "stmt",
-                      [
-                        ".call",
-                        "entries",
-                        "add",
-                        [
-                          "??",
-                          [
-                            "index",
-                            "match",
-                            1
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  [
-                    ".",
-                    "block",
-                    "kind"
-                  ],
-                  [
-                    "quote",
-                    "ui"
-                  ]
-                ],
-                [
-                  "stmt",
-                  [
-                    "collectUiStdlibEntriesPolicy",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "block",
-                        "payload"
-                      ],
-                      "program"
-                    ],
-                    "entries"
-                  ]
+                  "entries"
                 ]
               ]
             ]
@@ -6339,7 +6016,7 @@
     },
     {
       "name": "parseDocGuarantees",
-      "export": false,
+      "export": true,
       "params": [
         [
           "docPath",
@@ -6380,198 +6057,6 @@
             [
               "quote",
               "utf8"
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "match",
-          [
-            ".call",
-            "docText",
-            "matchAll",
-            "DOC_LIMIT_RE"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "name",
-              [
-                "??",
-                [
-                  "index",
-                  "match",
-                  1
-                ],
-                [
-                  "quote",
-                  ""
-                ]
-              ]
-            ],
-            [
-              "define",
-              "value",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "match",
-                    2
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "name",
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Number"
-                  ],
-                  "isFinite",
-                  "value"
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  ".call",
-                  "limitsOut",
-                  "push",
-                  {
-                    "name": "name",
-                    "value": "value"
-                  }
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "match",
-          [
-            ".call",
-            "docText",
-            "matchAll",
-            "DOC_ERROR_RE"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "code",
-              [
-                "??",
-                [
-                  "index",
-                  "match",
-                  1
-                ],
-                [
-                  "quote",
-                  ""
-                ]
-              ]
-            ],
-            [
-              "define",
-              "status",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "match",
-                    2
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "code",
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Number"
-                  ],
-                  "isFinite",
-                  "status"
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  ".call",
-                  "errorsOut",
-                  "push",
-                  {
-                    "code": "code",
-                    "retryable": [
-                      "=",
-                      [
-                        "index",
-                        "match",
-                        3
-                      ],
-                      [
-                        "quote",
-                        "true"
-                      ]
-                    ],
-                    "status": "status"
-                  }
-                ]
-              ]
             ]
           ]
         ],
@@ -19093,46 +18578,6 @@
     },
     {
       "export": false,
-      "name": "DATA_RELEASE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-release=\"([^\"]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "DATA_CLI_RELEASE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-cli-release=\"([^\"]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "STDLIB_DATA_ENTRY_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-entry=\"([^\"]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "STDLIB_DT_CODE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "<dt><code>([^<]+)<\\/code><\\/dt>",
-        "g"
-      ]
-    },
-    {
-      "export": false,
       "name": "DEFAULT_CONST_RE",
       "runtimeOnly": true,
       "value": [
@@ -19158,26 +18603,6 @@
       "value": [
         "regex",
         "code:\\s*\"([a-z0-9_]+)\"[\\s\\S]*?retryable:\\s*(true|false)[\\s\\S]*?status:\\s*(\\d+)",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "DOC_LIMIT_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-guarantee-limit=\\\\?\"([A-Z0-9_]+)\\\\?\"\\s+data-guarantee-value=\\\\?\"(\\d+)\\\\?\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "DOC_ERROR_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-guarantee-error=\\\\?\"([a-z0-9_]+)\\\\?\"\\s+data-guarantee-status=\\\\?\"(\\d+)\\\\?\"\\s+data-guarantee-retryable=\\\\?\"(true|false)\\\\?\"",
         "g"
       ]
     },
