@@ -246,6 +246,150 @@
     ]
   ],
   [
+    "define",
+    "dogfood_repair_context_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "usedSteps"], 0],
+            ["=", ["object/get", "s", "warned"], 0],
+            ["=", ["object/get", "s", "contextDropped"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 4],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "usedSteps"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "usedSteps"], 4],
+            ["=", ["object/get", "s", "contextDropped"], 0],
+            [
+              "or",
+              ["number/lessThan", ["object/get", "s", "usedSteps"], 3],
+              ["=", ["object/get", "s", "warned"], 1]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["=", ["object/get", "s2", "phase"], 1],
+              ["=", ["object/get", "s2", "usedSteps"], 1],
+              ["=", ["object/get", "s2", "warned"], 0],
+              ["=", ["object/get", "s2", "contextDropped"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["number/lessThan", ["object/get", "s", "usedSteps"], 2],
+              ["=", ["object/get", "s2", "phase"], 1],
+              ["=", ["object/get", "s2", "usedSteps"], ["number/add", ["object/get", "s", "usedSteps"], 1]],
+              ["=", ["object/get", "s2", "warned"], 0],
+              ["=", ["object/get", "s2", "contextDropped"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s", "usedSteps"], 2],
+              ["=", ["object/get", "s2", "phase"], 2],
+              ["=", ["object/get", "s2", "usedSteps"], 3],
+              ["=", ["object/get", "s2", "warned"], 1],
+              ["=", ["object/get", "s2", "contextDropped"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 2],
+              ["=", ["object/get", "s", "warned"], 1],
+              ["=", ["object/get", "s2", "phase"], 3],
+              ["=", ["object/get", "s2", "usedSteps"], 4],
+              ["=", ["object/get", "s2", "warned"], 1],
+              ["=", ["object/get", "s2", "contextDropped"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 3],
+              ["=", ["object/get", "s2", "phase"], 4],
+              ["=", ["object/get", "s2", "usedSteps"], ["object/get", "s", "usedSteps"]],
+              ["=", ["object/get", "s2", "warned"], ["object/get", "s", "warned"]],
+              ["=", ["object/get", "s2", "contextDropped"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "contextDropped"], 0],
+            [
+              "or",
+              ["number/lessThan", ["object/get", "s", "usedSteps"], 3],
+              ["=", ["object/get", "s", "warned"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "contextDropped": "value/integer?",
+          "phase": "value/integer?",
+          "usedSteps": "value/integer?",
+          "warned": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "context_drop_repair_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "contextDropped"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s2", "phase"], 1],
+            ["=", ["object/get", "s2", "contextDropped"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "contextDropped"], 0]
+        ],
+        "vars": {
+          "contextDropped": "value/integer?",
+          "phase": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "Quarantined headless agent never executes privileged tools and only stages when anti-slop holds"],
@@ -278,6 +422,24 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "unified-runner-refinement"],
       "valid": ["proof/valid?", "unified_runner_refinement"]
+    },
+    {
+      "detail": ["quote", "Dogfood format-repair never drops task context and always warns at >= 75% tool-step budget before exhaustion"],
+      "holds": ["=", ["object/get", "dogfood_repair_context_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "dogfood-repair-context-safety"],
+      "valid": ["proof/valid?", "dogfood_repair_context_safety"]
+    },
+    {
+      "detail": ["quote", "Injected context-dropping format-repair bug is caught by BMC counterexample"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "context_drop_repair_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "context_drop_repair_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "context-drop-repair-bug-counterexample"],
+      "valid": ["=", ["object/get", "context_drop_repair_bug_bmc", "phase"], ["quote", "property"]]
     }
   ]
 ]

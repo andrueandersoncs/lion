@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "dogfood-agent-format-repair-and-step-budget",
+      "agent",
+      "metrics",
+      "promoted",
+      "specs/agent/agy-session-kernel.lion.json",
+      "probe:fix-dogfood-eval-regression-ready"
+    ],
+    [
+      "friction_lesson",
+      "worker-self-repair-discarded-handoff-and-building-lock",
+      "agent",
+      "metrics",
+      "promoted",
+      "specs/metrics/worker-cli.lion.json",
+      "probe:fix-dogfood-eval-regression-ready"
+    ]
+  ]
+]
