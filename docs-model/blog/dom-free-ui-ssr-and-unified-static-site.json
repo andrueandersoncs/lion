@@ -74,7 +74,7 @@
             "kind": "prose",
             "text": [
               "Removing the 120-line duplicate `STATIC_HTML_RENDERERS` table in `packages/ui/src/compile.ts` and delegating directly to `vnodeToHtml(lowerUiToVNode(node, { classes: STATIC_UX_CLASSES }))` raised static HTML compilation coverage from `15 / 45` (`33.33%`) to `47 / 47` (`100%`) while preserving every proof gate (`verifyUiUx`), ARIA contract, and interactive `data-ux-action` hook.",
-              "Two new site-native primitives — `ui/prose` (XSS-safe structured paragraphs with inline `` `code` ``, `**bold**`, and `*italic*` lowered directly to VNodes) and `ui/playground` (emitting hydratable runnable Lion code/output blocks) — let `render-index.ts`, `render-blog.ts`, `build-docs.ts`, `build-artifacts.ts`, `history/outputs.json`, and `docs-model/pages/` share one rendering kernel."
+              "Two new site-native primitives — `ui/prose` (XSS-safe structured paragraphs with inline `code`, `**bold**`, and `*italic*` lowered directly to VNodes) and `ui/playground` (emitting hydratable runnable Lion code/output blocks) — let `render-index.ts`, `render-blog.ts`, `build-docs.ts`, `build-artifacts.ts`, `history/outputs.json`, and `docs-model/pages/` share one rendering kernel."
             ]
           },
           {

@@ -6,6 +6,9 @@
  * A page here is a model: headings at places down a document that can scroll
  * so far, moved the way a browser moves it.
  */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
@@ -17,11 +20,22 @@ import {
   renderBlogIndexHtml,
   renderBlogPostHtml,
 } from "../render-blog.ts";
+import {
+  canonicalQuestionKey,
+  extractNoteOrder,
+  formatQuestionLabel,
+  IMPROVEMENT_SITE_ORIGIN,
+  type ImprovementRecord,
+  isBetterMetricValue,
+  loadImprovementRecord,
+  renderImprovementHtml,
+} from "../render-improvement.ts";
 import { renderIndexHtml } from "../render-index.ts";
 import {
   ARTIFACT_SPECS,
   countUiPrimitives,
   expandSiteCatalogTokens,
+  renderSiteFooter,
   renderSiteNav,
   siteNavLinksFor,
 } from "../site-catalog.ts";
@@ -345,7 +359,13 @@ describe("the unified site navigation and generated landing page", () => {
         expect(html).toContain(`playground.html#preset=${block.id}`);
       }
 
-      for (const page of ["blog", "docs", "changelog", "research"] as const) {
+      for (const page of [
+        "blog",
+        "docs",
+        "changelog",
+        "improvement",
+        "research",
+      ] as const) {
         const navLinks = siteNavLinksFor(page);
         expect(navLinks.some((l) => l.href === "playground.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "docs.html")).toBe(true);
@@ -354,6 +374,13 @@ describe("the unified site navigation and generated landing page", () => {
         ).toBe(true);
         expect(navLinks.some((l) => l.href === "blog.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "research.html")).toBe(true);
+        expect(
+          navLinks.some(
+            (l) =>
+              l.href === "improvement.html" &&
+              Boolean(l.current) === (page === "improvement")
+          )
+        ).toBe(true);
         expect(navLinks.some((l) => l.href === "llms.txt")).toBe(true);
         expect(navLinks.some((l) => l.href === "changelog.html")).toBe(true);
         for (const link of navLinks) {
@@ -369,9 +396,21 @@ describe("the unified site navigation and generated landing page", () => {
         nestedNav.some((l) => l.href === "../blog.html" && l.current)
       ).toBe(true);
       expect(nestedNav.some((l) => l.href === "../docs.html")).toBe(true);
+      expect(nestedNav.some((l) => l.href === "../improvement.html")).toBe(
+        true
+      );
       expect(
         nestedNav.some((l) => l.href === "../artifacts/capability-atlas.html")
       ).toBe(true);
+      expect(renderSiteNav({ page: "improvement", scrolled: true })).toContain(
+        'href="improvement.html" aria-current="page"'
+      );
+      expect(renderSiteFooter({ variant: "index" })).toContain(
+        'href="improvement.html"'
+      );
+      expect(
+        renderSiteFooter({ basePrefix: "../", variant: "blog" })
+      ).toContain('href="../improvement.html"');
       expect(
         ARTIFACT_SPECS.some(
           (a) =>
@@ -493,4 +532,235 @@ describe("blog renderer", () => {
     },
     { arbitrary: { runs: 60 } }
   );
+});
+
+describe("improvement record loader and DOM-free SSR renderer", () => {
+  const unsafeArb = Arbitrary.schema(
+    Schema.Literals([
+      "<script>alert(1)</script>",
+      '"><img src=x onerror=alert(1)>',
+      "capability passed & <latency>",
+      "proof/prove & exact rationals",
+    ])
+  );
+  const directionArb = Arbitrary.schema(Schema.Literals(["higher", "lower"]));
+
+  it.prop(
+    "escapes untrusted strings, renders SEO/OpenGraph/Twitter metadata with zero inline JS, and marks improvement.html current in nav",
+    {
+      better: directionArb,
+      label: unsafeArb,
+      statement: unsafeArb,
+      tries: unsafeArb,
+      valA: int(-100, 500),
+      valB: int(-100, 500),
+      version: Arbitrary.map(int(100, 9999), (n) => `v${n}`),
+    },
+    ({ better, label, statement, tries, valA, valB, version }) => {
+      expect(isBetterMetricValue("higher", valA, valA)).toBe(false);
+      expect(isBetterMetricValue("lower", valA, valA)).toBe(false);
+      expect(isBetterMetricValue("higher", valA, valB)).toBe(valA > valB);
+      expect(isBetterMetricValue("lower", valA, valB)).toBe(valA < valB);
+
+      expect(canonicalQuestionKey({ a: label, b: tries })).toBe(
+        canonicalQuestionKey({ b: tries, a: label })
+      );
+      expect(formatQuestionLabel({ a: label, b: tries })).toContain(label);
+
+      const bestVal = isBetterMetricValue(better, valB, valA) ? valB : valA;
+      const record: ImprovementRecord = {
+        beliefs: [
+          {
+            id: "b-1",
+            noteFile: "02-belief.json",
+            predictsCount: 3,
+            statement,
+            tries,
+          },
+        ],
+        directions: [
+          {
+            addresses: ["p-1"],
+            beliefCount: 1,
+            id: tries,
+            needsCount: 0,
+            noteFile: "01-frame.json",
+            observationNotes: 1,
+            patience: 2,
+            statement,
+          },
+        ],
+        notes: [
+          {
+            beliefCount: 1,
+            directionCount: 1,
+            file: "02-run.json",
+            highlights: [statement],
+            id: "02-run",
+            kinds: ["beliefs", "observations"],
+            observationCount: 2,
+            order: 2,
+            problemCount: 1,
+            scoreCount: 1,
+            title: label,
+            tries: [tries],
+          },
+        ],
+        problems: [
+          {
+            id: "p-1",
+            noteFile: "01-frame.json",
+            questionLabel: label,
+            statement,
+            targetValue: String(valA),
+          },
+        ],
+        scores: [
+          {
+            bestSource: "run-2",
+            bestValue: bestVal,
+            better,
+            firstSource: "run-1",
+            firstValue: valA,
+            key: canonicalQuestionKey({ metric: label }),
+            label,
+            latestSource: "run-2",
+            latestValue: valB,
+            observationCount: 2,
+            requiresCount: 5,
+          },
+        ],
+        totalObservations: 2,
+      };
+
+      const html = renderImprovementHtml(record, version);
+      const canonical = `${IMPROVEMENT_SITE_ORIGIN}/improvement.html`;
+
+      expect(html).not.toContain("<script>alert(1)</script>");
+      expect(html).not.toContain('"><img src=x');
+      expect(html).not.toMatch(INLINE_SCRIPT_RE);
+      expect(html).toContain(`<link rel="canonical" href="${canonical}">`);
+      expect(html).toContain(`<meta property="og:url" content="${canonical}">`);
+      expect(html).toContain(
+        'name="twitter:card" content="summary_large_image"'
+      );
+      expect(html).toContain('href="improvement.html" aria-current="page"');
+      expect(html).toContain(`href="styles.css?v=${version}"`);
+      expect(html).toContain(`src="script.js?v=${version}"`);
+      expect(html).toContain('id="scoreboard"');
+      expect(html).toContain('id="directions"');
+      expect(html).toContain('id="beliefs"');
+      expect(html).toContain('id="notes"');
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "aggregates synthetic improvement/notes/*.json in natural numeric order with exact first/best/latest tracking",
+    {
+      better: directionArb,
+      v1: int(1, 500),
+      v2: int(1, 500),
+      v3: int(1, 500),
+    },
+    ({ better, v1, v2, v3 }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-imp-notes-"));
+      try {
+        const notesDir = join(root, "improvement/notes");
+        mkdirSync(notesDir, { recursive: true });
+        writeFileSync(
+          join(notesDir, "1-frame.json"),
+          JSON.stringify({
+            directions: [{ id: "dir-a", statement: "Improve metric" }],
+            problems: [
+              {
+                id: "p-a",
+                question: { metric: "core" },
+                statement: "Too slow",
+                value: v1,
+              },
+            ],
+            scores: [{ better, question: { metric: "core" }, requires: [] }],
+          })
+        );
+        writeFileSync(
+          join(notesDir, "2-first.json"),
+          JSON.stringify({
+            observations: [
+              {
+                id: "o1",
+                question: { metric: "core" },
+                source: "s1",
+                tries: "dir-a",
+                value: v1,
+              },
+            ],
+          })
+        );
+        writeFileSync(
+          join(notesDir, "10-third.json"),
+          JSON.stringify({
+            observations: [
+              {
+                id: "o3",
+                question: { metric: "core" },
+                source: "s3",
+                tries: "dir-a",
+                value: v3,
+              },
+            ],
+          })
+        );
+        writeFileSync(
+          join(notesDir, "3-second.json"),
+          JSON.stringify({
+            beliefs: [
+              {
+                id: "b1",
+                predicts: [{ question: { metric: "core" }, value: v2 }],
+                statement: "Predicts v2",
+                tries: "dir-a",
+              },
+            ],
+            observations: [
+              {
+                id: "o2",
+                question: { metric: "core" },
+                source: "s2",
+                tries: "dir-a",
+                value: v2,
+              },
+            ],
+          })
+        );
+
+        const rec = loadImprovementRecord(root);
+        expect(extractNoteOrder("10-third.json")).toBe(10);
+        expect(rec.notes.map((n) => n.order)).toEqual([10, 3, 2, 1]);
+        expect(rec.totalObservations).toBe(3);
+        expect(rec.scores.length).toBe(1);
+        const s = rec.scores[0];
+        expect(s?.firstValue).toBe(v1);
+        expect(s?.latestValue).toBe(v3);
+        expect(s?.bestValue).toBe(
+          better === "higher" ? Math.max(v1, v2, v3) : Math.min(v1, v2, v3)
+        );
+        expect(rec.directions[0]?.beliefCount).toBe(1);
+        expect(rec.directions[0]?.observationNotes).toBe(3);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it("loads the live repository improvement/notes/ record read-only without error", () => {
+    const repoRoot = resolve(import.meta.dirname, "../../../..");
+    const rec = loadImprovementRecord(repoRoot);
+    expect(rec.notes.length).toBeGreaterThanOrEqual(50);
+    expect(rec.scores.length).toBeGreaterThanOrEqual(20);
+    expect(rec.directions.length).toBeGreaterThanOrEqual(8);
+    expect(rec.totalObservations).toBeGreaterThanOrEqual(500);
+    expect(rec.notes[0]?.order).toBeGreaterThan(rec.notes.at(-1)?.order ?? 0);
+  });
 });

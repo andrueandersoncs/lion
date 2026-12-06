@@ -17,6 +17,7 @@ import { effectiveExampleMs, formatSlowExampleDetail, HARD_WALL_EXAMPLE_MS, MAX_
 import { type LlmsDoc, type LlmsExample, type LlmsKindGroup, type PackageVersions, renderLlmsFullTxt, renderLlmsTxt } from "./src/llms-txt.ts";
 import { packageReadme } from "./src/package-readme.ts";
 import { renderBlogFiles } from "./src/render-blog.ts";
+import { loadImprovementRecord, renderImprovementHtml } from "./src/render-improvement.ts";
 import { renderIndexHtml } from "./src/render-index.ts";
 import { renderUiNodeToHtml, renderUiNodeToMarkdown } from "./src/render-ui-html.ts";
 import { ARTIFACT_SPECS, countUiPrimitives, expandSiteCatalogTokens, renderSiteNav } from "./src/site-catalog.ts";
@@ -379,7 +380,9 @@ const build = async () => {
   const llmsTxt = renderLlmsTxt(groups, packageVersions);
   const llmsFullTxt = renderLlmsFullTxt(llmsTxt, llmsDocs);
   const blogFiles = renderBlogFiles(model.blogPosts, version);
-  return { blogFiles, html, indexHtml, llmsFullTxt, llmsTxt, "repo": model.repo };
+  const improvementHtml = stampPage("improvement.html", renderImprovementHtml(loadImprovementRecord(REPOSITORY)), version);
+  checkLinks(improvementHtml);
+  return { blogFiles, html, improvementHtml, indexHtml, llmsFullTxt, llmsTxt, "repo": model.repo };
 };
 
 const currentOf = (path: string) => {
@@ -396,7 +399,7 @@ const currentOf = (path: string) => {
 
 const built = await build();
 
-const written: readonly (readonly [path: string, text: string])[] = [["docs/index.html", built.indexHtml], ["docs/docs.html", built.html], ...(built.blogFiles), ["docs/llms.txt", built.llmsTxt], ["docs/llms-full.txt", built.llmsFullTxt], ["README.md", built.repo.readme], ["packages/core/README.md", packageReadme(stripGeneratedHeader(built.repo.readme))], ["AGENTS.md", built.repo.agents], ["CLAUDE.md", built.repo.claude], ...(built.repo.guidelines.map(((g) => [g.path, g.content] as readonly [string, string])))];
+const written: readonly (readonly [path: string, text: string])[] = [["docs/index.html", built.indexHtml], ["docs/docs.html", built.html], ...(built.blogFiles), ["docs/improvement.html", built.improvementHtml], ["docs/llms.txt", built.llmsTxt], ["docs/llms-full.txt", built.llmsFullTxt], ["README.md", built.repo.readme], ["packages/core/README.md", packageReadme(stripGeneratedHeader(built.repo.readme))], ["AGENTS.md", built.repo.agents], ["CLAUDE.md", built.repo.claude], ...(built.repo.guidelines.map(((g) => [g.path, g.content] as readonly [string, string])))];
 
 for (const __item0 of written) {
   {

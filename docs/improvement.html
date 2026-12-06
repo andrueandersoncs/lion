@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Improvement Record — Lion</title>
+    <meta name="description" content="Lion self-improvement experiment record: 53 declarative notes, 26 tracked scores, 10 directions, and 579 empirical observations judged on an isolated pinned Lion CLI and rendered DOM-free via @lionlang/ui/ssr.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/improvement.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/improvement.html">
+    <meta property="og:title" content="Improvement Record — Lion">
+    <meta property="og:description" content="Lion self-improvement experiment record: 53 declarative notes, 26 tracked scores, 10 directions, and 579 empirical observations judged on an isolated pinned Lion CLI and rendered DOM-free via @lionlang/ui/ssr.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Improvement Record — Lion">
+    <meta name="twitter:description" content="Lion self-improvement experiment record: 53 declarative notes, 26 tracked scores, 10 directions, and 579 empirical observations judged on an isolated pinned Lion CLI and rendered DOM-free via @lionlang/ui/ssr.">
+    <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=20c2d718cd">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <style>
+.imp-page { min-height: 100vh; display: flex; flex-direction: column; }
+.imp-main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.imp-hero { margin-bottom: 2.25rem; padding-bottom: 1.75rem; border-bottom: 1px solid var(--border); }
+.imp-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.imp-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.imp-lead { font-size: 1.04rem; line-height: 1.7; color: var(--muted); max-width: 72ch; }
+.imp-lead p { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+.imp-lead p:last-child { margin-bottom: 0; }
+.imp-lead code { font-family: var(--font-mono); font-size: 0.9em; color: var(--foreground); background: rgba(255, 255, 255, 0.06); padding: 0.1rem 0.35rem; border-radius: 4px; overflow-wrap: anywhere; }
+.imp-jump { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.35rem; }
+.imp-jump a { display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; padding: 0.38rem 0.8rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+.imp-jump a:hover { border-color: var(--accent); color: var(--accent-bright); }
+.imp-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; margin: 1.75rem 0 2.5rem; }
+.imp-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.imp-metric-value { font-family: var(--font-mono); font-size: clamp(1.25rem, 2.2vw, 1.55rem); font-weight: 700; color: var(--accent-bright); line-height: 1.15; margin-bottom: 0.28rem; }
+.imp-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.imp-metric-note { font-size: 0.76rem; color: var(--muted); margin-top: 0.2rem; line-height: 1.4; }
+.imp-section { margin-top: 2.75rem; scroll-margin-top: 5.5rem; }
+.imp-section-head { margin-bottom: 1.1rem; }
+.imp-section-head h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.35rem; }
+.imp-section-head p { font-size: 0.94rem; color: var(--muted); line-height: 1.6; margin: 0; }
+.imp-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); }
+.imp-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left; }
+.imp-table th, .imp-table td { padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.imp-table th { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); white-space: nowrap; }
+.imp-table tr:last-child td { border-bottom: none; }
+.imp-table td { overflow-wrap: anywhere; }
+.imp-mono { font-family: var(--font-mono); font-size: 0.83rem; }
+.imp-badge { display: inline-flex; align-items: center; max-width: 100%; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; padding: 0.14rem 0.52rem; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--muted); background: rgba(255, 255, 255, 0.04); white-space: normal; overflow-wrap: anywhere; }
+.imp-badge-up { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
+.imp-badge-down { color: var(--accent-bright); border-color: rgba(245, 158, 11, 0.32); background: rgba(245, 158, 11, 0.08); }
+.imp-badge-kind { color: #93c5fd; border-color: rgba(147, 197, 253, 0.28); background: rgba(147, 197, 253, 0.08); }
+.imp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.imp-card { padding: 1.25rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); min-width: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.imp-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.imp-card-id { font-family: var(--font-mono); font-size: 0.84rem; font-weight: 700; color: var(--accent-bright); overflow-wrap: anywhere; }
+.imp-card-title { font-size: 1.02rem; font-weight: 700; color: var(--foreground); margin: 0; overflow-wrap: anywhere; }
+.imp-card-body { font-size: 0.91rem; line-height: 1.6; color: #d4d4d8; margin: 0; overflow-wrap: anywhere; }
+.imp-card-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); }
+.imp-notes-list { display: grid; gap: 0.85rem; }
+.imp-note-highlights { margin: 0.2rem 0 0; padding-left: 1.15rem; display: grid; gap: 0.28rem; font-size: 0.84rem; color: var(--muted); }
+.imp-note-highlights li { overflow-wrap: anywhere; }
+.imp-subhead { font-size: 1.12rem; font-weight: 700; color: var(--foreground); margin: 1.65rem 0 0.75rem; }
+.imp-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.imp-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .imp-main { padding: 5.5rem 1rem 3.5rem; }
+  .imp-grid { grid-template-columns: 1fr; }
+  .imp-card { padding: 1rem; }
+  .imp-table th, .imp-table td { padding: 0.55rem 0.6rem; font-size: 0.82rem; }
+}
+    </style>
+    <script type="module" src="script.js?v=20c2d718cd"></script>
+  </head>
+  <body class="imp-page">
+    <!-- Generated from Lion improvement/notes/ by `bun run docs` via @lionlang/ui/ssr buildStaticPageHtml. Edit `improvement/notes/` via `bun run loop`, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+<nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="playground.html">Studio</a>
+          <a href="index.html#proof-apps">Proof Apps</a>
+          <a href="index.html#agents">For agents</a>
+          <a href="index.html#packages">Packages</a>
+          <a href="docs.html">Docs</a>
+          <a href="artifacts/capability-atlas.html">Capabilities</a>
+          <a href="blog.html">Blog</a>
+          <a href="research.html">Research</a>
+          <a href="improvement.html" aria-current="page">Improvement</a>
+          <a href="llms.txt">llms.txt</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="playground.html">Studio</a>
+        <a href="index.html#proof-apps">Proof Apps</a>
+        <a href="index.html#agents">For agents</a>
+        <a href="index.html#packages">Packages</a>
+        <a href="docs.html">Docs</a>
+        <a href="artifacts/capability-atlas.html">Capabilities</a>
+        <a href="blog.html">Blog</a>
+        <a href="research.html">Research</a>
+        <a href="improvement.html" aria-current="page">Improvement</a>
+        <a href="llms.txt">llms.txt</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="imp-main" id="top">
+      <header class="imp-hero">
+        <span class="imp-kicker">Lion Improvement Record</span>
+        <h1 class="imp-title">Self-Improvement Experiments &amp; Scoreboard</h1>
+        <div class="imp-lead"><div data-ui-key="" data-ui-kind="prose"><p>Every experiment on Lion is recorded before and after running in <code>improvement/notes/*.json</code>: pre-run beliefs state what a change is expected to move, and <code>bun run loop observe</code> logs real scoreboard outputs under strict invariants.</p><p>The record is judged by an isolated pinned Lion CLI (<code>@lionlang/cli@0.14.0</code>), never by the branch under test. This page is generated read-only via DOM-free <code>@lionlang/ui/ssr</code> (<code>buildStaticPageHtml</code>).</p></div></div>
+        <nav class="imp-jump" aria-label="Improvement sections">
+          <a href="#scoreboard">Scoreboard (26)</a>
+          <a href="#directions">Directions (10)</a>
+          <a href="#beliefs">Pre-Run Beliefs (20)</a>
+          <a href="#notes">All Notes (53)</a>
+        </nav>
+      </header>
+      <section class="imp-metrics" aria-label="Improvement record summary">
+        <div class="imp-metric"><div class="imp-metric-value">53</div><div class="imp-metric-label">Notes</div><div class="imp-metric-note">Read-only JSON records in improvement/notes/</div></div>
+        <div class="imp-metric"><div class="imp-metric-value">26</div><div class="imp-metric-label">Tracked Scores</div><div class="imp-metric-note">Capability, complexity, latency &amp; hygiene</div></div>
+        <div class="imp-metric"><div class="imp-metric-value">10</div><div class="imp-metric-label">Directions</div><div class="imp-metric-note">8 tracked problem statements</div></div>
+        <div class="imp-metric"><div class="imp-metric-value">20</div><div class="imp-metric-label">Pre-Run Beliefs</div><div class="imp-metric-note">Predictions stated before running checks</div></div>
+        <div class="imp-metric"><div class="imp-metric-value">579</div><div class="imp-metric-label">Observations</div><div class="imp-metric-note">Quoted measurements from bun run loop observe</div></div>
+      </section>
+      <section class="imp-section" id="scoreboard" aria-labelledby="scoreboard-heading">
+        <div class="imp-section-head">
+          <h2 id="scoreboard-heading">Scoreboard</h2>
+          <p>First, best, and latest observed measurements for every tracked score declared in <code>improvement/notes/</code>.</p>
+        </div>
+        <div class="imp-table-wrap">
+          <table class="imp-table">
+            <thead><tr><th>Score</th><th>Better</th><th>First</th><th>Best</th><th>Latest</th><th>Obs</th></tr></thead>
+            <tbody>
+<tr><td>capability passed: public · pillar: all</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">48</td><td class="imp-mono">61</td><td class="imp-mono">61 (v025-baseline)</td><td class="imp-mono">9</td></tr>
+<tr><td>capability passed: public · pillar: computation</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">24</td><td class="imp-mono">27</td><td class="imp-mono">27 (v025-baseline)</td><td class="imp-mono">9</td></tr>
+<tr><td>capability passed: public · pillar: logic</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">14</td><td class="imp-mono">18</td><td class="imp-mono">18 (v025-baseline)</td><td class="imp-mono">9</td></tr>
+<tr><td>capability passed: public · pillar: proofs</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">10</td><td class="imp-mono">16</td><td class="imp-mono">16 (v025-baseline)</td><td class="imp-mono">9</td></tr>
+<tr><td>code lines per passed task: core</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">468.5</td><td class="imp-mono">468.5</td><td class="imp-mono">924.9 (v025-baseline)</td><td class="imp-mono">9</td></tr>
+<tr><td>messages per passed task: core</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">5.2</td><td class="imp-mono">4.6</td><td class="imp-mono">6.4 (v025-baseline)</td><td class="imp-mono">9</td></tr>
+<tr><td>grid exceptions: core</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">3</td><td class="imp-mono">2</td><td class="imp-mono">2 (v025-baseline)</td><td class="imp-mono">22</td></tr>
+<tr><td>rules no probe checks: record</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">107</td><td class="imp-mono">94</td><td class="imp-mono">94 (v025-baseline)</td><td class="imp-mono">21</td></tr>
+<tr><td>mutations missed: listed</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">—</td><td class="imp-mono">—</td><td class="imp-mono">—</td><td class="imp-mono">0</td></tr>
+<tr><td>tests&#39; time picked: last 30 commits</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">98</td><td class="imp-mono">41</td><td class="imp-mono">71 (picking-old-map)</td><td class="imp-mono">9</td></tr>
+<tr><td>bench total ms: every benchmark</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">965.8</td><td class="imp-mono">913.2</td><td class="imp-mono">915 (picking-old-map)</td><td class="imp-mono">6</td></tr>
+<tr><td>capability passed: public by sonnet agents · pillar: computation</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">24</td><td class="imp-mono">24</td><td class="imp-mono">24 (agents-baseline)</td><td class="imp-mono">1</td></tr>
+<tr><td>capability passed: public by sonnet agents · pillar: logic</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">13</td><td class="imp-mono">13</td><td class="imp-mono">13 (agents-baseline)</td><td class="imp-mono">1</td></tr>
+<tr><td>capability passed: public by sonnet agents · pillar: proofs</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">9</td><td class="imp-mono">9</td><td class="imp-mono">9 (agents-baseline)</td><td class="imp-mono">1</td></tr>
+<tr><td>capability passed: public by sonnet agents · pillar: all</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">46</td><td class="imp-mono">46</td><td class="imp-mono">46 (agents-baseline)</td><td class="imp-mono">1</td></tr>
+<tr><td>agents&#39; first tries that ran: public by sonnet agents</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">39</td><td class="imp-mono">39</td><td class="imp-mono">39 (agents-baseline)</td><td class="imp-mono">1</td></tr>
+<tr><td>surprising pairs: grid</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">0</td><td class="imp-mono">0</td><td class="imp-mono">0 (v025-baseline)</td><td class="imp-mono">4</td></tr>
+<tr><td>capability passed: public by sonnet agents (4 chosen tasks) · pillar: all</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">4</td><td class="imp-mono">4</td><td class="imp-mono">4 (list-note-after)</td><td class="imp-mono">2</td></tr>
+<tr><td>agents&#39; failed tries: public by sonnet agents (4 chosen tasks) · cause: list-pattern-as-call</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">3</td><td class="imp-mono">1</td><td class="imp-mono">1 (list-note-after)</td><td class="imp-mono">2</td></tr>
+<tr><td>agents&#39; first tries that ran: public by sonnet agents (4 chosen tasks)</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">2</td><td class="imp-mono">3</td><td class="imp-mono">3 (list-note-after)</td><td class="imp-mono">2</td></tr>
+<tr><td>solver disagreements: oracle</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">0</td><td class="imp-mono">0</td><td class="imp-mono">0 (v025-baseline)</td><td class="imp-mono">5</td></tr>
+<tr><td>capability passed: openrulebench · pillar: all</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">4</td><td class="imp-mono">4</td><td class="imp-mono">4 (v025-baseline)</td><td class="imp-mono">3</td></tr>
+<tr><td>capability passed: sv-comp · pillar: all</td><td><span class="imp-badge imp-badge-up">higher ↑</span></td><td class="imp-mono">2</td><td class="imp-mono">3</td><td class="imp-mono">3 (v025-baseline)</td><td class="imp-mono">3</td></tr>
+<tr><td>known mistakes found: programs</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">0</td><td class="imp-mono">0</td><td class="imp-mono">1 (v025-baseline)</td><td class="imp-mono">3</td></tr>
+<tr><td>answers resting on stale probes: research</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">213</td><td class="imp-mono">213</td><td class="imp-mono">351 (v025-baseline)</td><td class="imp-mono">3</td></tr>
+<tr><td>flaky checks: telemetry</td><td><span class="imp-badge imp-badge-down">lower ↓</span></td><td class="imp-mono">0</td><td class="imp-mono">0</td><td class="imp-mono">0 (v025-baseline)</td><td class="imp-mono">3</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="imp-section" id="directions" aria-labelledby="directions-heading">
+        <div class="imp-section-head">
+          <h2 id="directions-heading">Directions &amp; Tracked Problems</h2>
+          <p>Candidate engineering directions and the concrete metric problems they target.</p>
+        </div>
+        <div class="imp-grid">
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">chain-property</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Add a property that finds a broken chain of figures whatever measurements stand between its links</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">4 beliefs</span><span class="imp-badge imp-badge-up">2 runs</span><span class="imp-badge">patience 2</span><span class="imp-badge imp-badge-down">fixes p-chain</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">assuming-property</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Add a property that a rule asking assuming is followed through a change as plain code would see it</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">1 beliefs</span><span class="imp-badge imp-badge-up">1 runs</span><span class="imp-badge">patience 2</span><span class="imp-badge imp-badge-down">fixes p-assuming</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">stale-pointer</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Point the stale mutation at the code that now reads a relation&#39;s rows</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">1 beliefs</span><span class="imp-badge imp-badge-up">1 runs</span><span class="imp-badge">patience 1</span><span class="imp-badge imp-badge-down">fixes p-stale</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">probe-rules</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Give rules no probe checks a prediction and a probe, the most stated first</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">2 beliefs</span><span class="imp-badge imp-badge-up">2 runs</span><span class="imp-badge">patience 3</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">function-reach</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Map what each test reaches by function, so a change to one function picks only the tests that run it</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">4 beliefs</span><span class="imp-badge imp-badge-up">4 runs</span><span class="imp-badge">patience 2</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">hook-picks</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Run only the picked tests in the commit hook on loop branches, and everything before a merge</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">0 beliefs</span><span class="imp-badge imp-badge-up">0 runs</span><span class="imp-badge">needs 1 approval</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">close-gaps</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Make a corpus task that Lion cannot express yet expressible, by the rule that removes the gap</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">0 beliefs</span><span class="imp-badge imp-badge-up">0 runs</span><span class="imp-badge">patience 3</span><span class="imp-badge">needs 1 approval</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">joins</span><span class="imp-badge">01-frame.json</span></div>
+  <p class="imp-card-body">Worst-case optimal joins, the research model&#39;s first idea left to build</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">1 beliefs</span><span class="imp-badge imp-badge-up">1 runs</span><span class="imp-badge">patience 2</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">list-pattern-message</span><span class="imp-badge">37-list-note-belief.json</span></div>
+  <p class="imp-card-body">Say in the message of a goal that cannot run, and in the docs agents read, that an array is a call, and how to write the list</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">1 beliefs</span><span class="imp-badge imp-badge-up">1 runs</span><span class="imp-badge imp-badge-down">fixes p-list-pattern</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">messages-by-rule</span><span class="imp-badge">43-messages-belief.json</span></div>
+  <p class="imp-card-body">Group the messages by the rule each states, with a Lion model of them, and say each rule a group states in several wordings in one message written by one function, keeping the detail each place gives</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">1 beliefs</span><span class="imp-badge imp-badge-up">1 runs</span><span class="imp-badge">patience 2</span></div>
+</article>
+        </div>
+        <h3 class="imp-subhead" id="problems">Tracked Problems</h3>
+        <div class="imp-table-wrap">
+          <table class="imp-table">
+            <thead><tr><th>ID</th><th>Problem Statement</th><th>Metric Target</th><th>Note</th></tr></thead>
+            <tbody>
+<tr><td class="imp-mono">p-chain</td><td>No property fails when a broken chain of figures ignores the measurements between</td><td class="imp-mono">mutation: a broken chain of figures ignores the measurements between = missed</td><td class="imp-mono">01-frame.json</td></tr>
+<tr><td class="imp-mono">p-assuming</td><td>No property fails when a rule that asks assuming is followed through a change as other rules are</td><td class="imp-mono">mutation: a rule that asks assuming is followed through a change as other rules are = missed</td><td class="imp-mono">01-frame.json</td></tr>
+<tr><td class="imp-mono">p-stale</td><td>A listed mutation&#39;s text is no longer in its file, so it checks nothing</td><td class="imp-mono">mutation: a relation goal reads a relation&#39;s rows before they are derived = stale</td><td class="imp-mono">01-frame.json</td></tr>
+<tr><td class="imp-mono">p-chain-runs</td><td>The properties catch a broken chain of figures that ignores the measurements between in only some runs</td><td class="imp-mono">mutation runs caught: a broken chain of figures ignores the measurements between · of: 6 = 5</td><td class="imp-mono">08-catch-rates.json</td></tr>
+<tr><td class="imp-mono">p-assuming-runs</td><td>The properties catch a rule that asks assuming followed through a change as other rules are in only some runs</td><td class="imp-mono">mutation runs caught: a rule that asks assuming is followed through a change as other rules are · of: 6 = 5</td><td class="imp-mono">08-catch-rates.json</td></tr>
+<tr><td class="imp-mono">p-stale-task</td><td>A listed mutation of the corpus has never applied: the text it replaces is not in its task&#39;s file as the formatter writes it</td><td class="imp-mono">mutation: a task&#39;s check passes every value = stale</td><td class="imp-mono">21-stale-problem-and-belief.json</td></tr>
+<tr><td class="imp-mono">p-list-pattern</td><td>Agents write a list pattern as a bare array, which Lion reads as a call of its first item, and the message of the goal that cannot run does not say so</td><td class="imp-mono">agents&#39; failed tries: public by sonnet agents (4 chosen tasks) · cause: list-pattern-as-call = 3</td><td class="imp-mono">37-list-note-belief.json</td></tr>
+<tr><td class="imp-mono">p-hub-join</td><td>The triangles of a graph whose nodes all link to two hubs grow faster than the facts: matched one goal at a time, each edge into a hub reads every edge out of it, so bun run scale stops the workload past 60 s at 100,000 edges</td><td class="imp-mono">stops or grows past n^1.15: join: triangles among n edges, each node linked to two hubs = true</td><td class="imp-mono">40-joins-belief.json</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="imp-section" id="beliefs" aria-labelledby="beliefs-heading">
+        <div class="imp-section-head">
+          <h2 id="beliefs-heading">Pre-Run Beliefs &amp; Predictions</h2>
+          <p>Falsifiable hypotheses committed before running the experiment scoreboard (newest first).</p>
+        </div>
+        <div class="imp-grid">
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">later-work-2</span><span class="imp-badge">51-picking-belief.json</span></div>
+  <p class="imp-card-body">With a test file the reach map lacks picked for every change, and a file the map&#39;s commit did not hold read as one no test reached, picking is sound for every listed mutation with the same map, 26 commits old, and the later work&#39;s scores and every requirement are as the last observation saw them</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">10 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">later-work-1</span><span class="imp-badge">49-later-work-scores.json</span></div>
+  <p class="imp-card-body">With the outside suites, the lint run over every program, and the stale evidence counted, OpenRuleBench passes 4 of 4 and SV-COMP 2 of 3, no program holds a known mistake, 213 of the research model&#39;s answers rest on stale probes as before the suites&#39; commit, and every requirement holds</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">9 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">oracle-2</span><span class="imp-badge">47-oracle-belief-2.json</span></div>
+  <p class="imp-card-body">With the pages written after the oracle&#39;s commit, the solver and plain code agree on all 720 cases, and every requirement holds</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">6 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">oracle-1</span><span class="imp-badge">45-oracle-score.json</span></div>
+  <p class="imp-card-body">With every number exact, the solver and plain code agree on all 720 cases of the oracle, and every requirement holds</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">6 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">messages-1</span><span class="imp-badge">43-messages-belief.json</span></div>
+  <p class="imp-card-body">Saying each rule in one message wherever it is broken takes the core from 251 messages to 224 while it still passes 49 capability tasks, so messages per passed task goes from 5.1 to 4.6; the grid keeps its 3 documented exceptions, no rule is added that no probe checks, each new mutation is caught, and nothing fails or removes an instrument line</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries messages-by-rule</span><span class="imp-badge imp-badge-kind">26 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">joins-1</span><span class="imp-badge">40-joins-belief.json</span></div>
+  <p class="imp-card-body">A relation goal that reads its rows through a later relation goal holding every variable it binds, whichever has fewer rows for the answer, makes the triangles through a hub cost the rows the other goals allow, as Free Join&#39;s cover does: the hub workload grows about as the facts do, so no workload of the scale is faster than linear, while every answer, its order, and every requirement stay as they were. It is tried ahead of probe-rules, which the record advises first, because the plan&#39;s list of what the loop takes up first names the join gap and the research model ranks joins at stage 1 of what is left to build</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries joins</span><span class="imp-badge imp-badge-kind">8 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">list-note-1</span><span class="imp-badge">37-list-note-belief.json</span></div>
+  <p class="imp-card-body">With the message naming the call and the docs saying how to write a list, an agent that writes a list as a bare array fixes it after one failed try, so the four tasks have at most one such failed try, all four still pass, and as many first tries run as before</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries list-pattern-message</span><span class="imp-badge imp-badge-kind">8 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">function-4</span><span class="imp-badge">33-function-belief-4.json</span></div>
+  <p class="imp-card-body">With a failed test run run again before it counts, the same per-function picking as function-3 is sound, picks 61% of the tests&#39; time over the last 30 commits, as the third run showed, and every requirement holds</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge imp-badge-kind">7 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">function-3</span><span class="imp-badge">31-function-belief-3.json</span></div>
+  <p class="imp-card-body">With the functions that build the library&#39;s functions counted as reached at load, and V8&#39;s names read as the parse names them, picking by function is sound for every listed mutation and picks about 60% of the tests&#39; time over the last 30 commits, while every requirement holds</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge imp-badge-kind">7 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">function-2</span><span class="imp-badge">29-function-belief-2.json</span></div>
+  <p class="imp-card-body">Read by function, with a map refused when a package&#39;s tests fail and a scale workload timed again before it fails a version, the tests&#39; time picked over the last 30 commits stays at the 61% the first run of this direction showed, picking stays sound, and every requirement holds</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge imp-badge-kind">7 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">function-1</span><span class="imp-badge">27-function-belief.json</span></div>
+  <p class="imp-card-body">Reading a change by the named functions it touches, from a map of the functions each test ran, cuts the median share of the tests&#39; time picked over the last 30 commits from 98% to 90%, while every listed mutation stays caught by the tests picking keeps and nothing else fails or changes an instrument</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge imp-badge-kind">7 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">agents-baseline-1</span><span class="imp-badge">25-agents-scores.json</span></div>
+  <p class="imp-card-body">Sonnet agents given only Lion&#39;s README, the CLI, and ./try pass fewer tasks than the reference programs, most in computation and fewest in proofs, and fewer than two thirds of their first tries run; the pair grid has no surprise</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">6 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">probe-2</span><span class="imp-badge">23-probe-belief-2.json</span></div>
+  <p class="imp-card-body">With five more rules no probe checked given a prediction a probe answers, no probe checks five fewer rules and the record holds, the one the probes find broken listed for the user, and nothing else fails or changes an instrument</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries probe-rules</span><span class="imp-badge imp-badge-kind">6 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">stale-1</span><span class="imp-badge">21-stale-problem-and-belief.json</span></div>
+  <p class="imp-card-body">Pointed at the lines that now hold their code, both stale mutations apply and are caught; the change removes two lines of the mutations, an instrument, so this version&#39;s scores do not count, and nothing fails</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries stale-pointer</span><span class="imp-badge imp-badge-kind">5 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">assuming-1</span><span class="imp-badge">18-assuming-belief.json</span></div>
+  <p class="imp-card-body">With at least one later change to the facts in every run, the property that a rule asking assuming follows those changes catches the mutation that follows such a rule as other rules are in every run, and nothing else fails or changes an instrument</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries assuming-property</span><span class="imp-badge imp-badge-kind">6 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">probe-1</span><span class="imp-badge">16-probe-belief.json</span></div>
+  <p class="imp-card-body">With six rules no probe checked given a prediction a probe answers, the record holds and no probe checks six fewer rules; the two the probes find broken are listed for the user, and nothing else fails or changes an instrument</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries probe-rules</span><span class="imp-badge imp-badge-kind">6 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">chain-4</span><span class="imp-badge">09-chain-belief.json</span></div>
+  <p class="imp-card-body">With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails or changes an instrument</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge imp-badge-kind">4 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">chain-3</span><span class="imp-badge">06-chain-belief-third.json</span></div>
+  <p class="imp-card-body">With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails (recorded a third time: chain-1&#39;s version left the record&#39;s pages stale, and chain-2&#39;s was cut off by the record&#39;s own notes, which the skill now leaves out of versions)</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge imp-badge-kind">4 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">chain-2</span><span class="imp-badge">05-chain-belief-again.json</span></div>
+  <p class="imp-card-body">With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails (recorded again after the record&#39;s pages were written, since chain-1&#39;s version left them stale)</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge imp-badge-kind">4 predictions</span></div>
+</article>
+<article class="imp-card">
+  <div class="imp-card-head"><span class="imp-card-id">chain-1</span><span class="imp-badge">04-chain-belief.json</span></div>
+  <p class="imp-card-body">With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails</p>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge imp-badge-kind">4 predictions</span></div>
+</article>
+        </div>
+      </section>
+      <section class="imp-section" id="notes" aria-labelledby="notes-heading">
+        <div class="imp-section-head">
+          <h2 id="notes-heading">Experiment Notes Timeline</h2>
+          <p>Every JSON record in <code>improvement/notes/</code> in reverse sequence order.</p>
+        </div>
+        <div class="imp-notes-list">
+<article class="imp-card" id="note-53-v025-baseline">
+  <div class="imp-card-head"><h3 class="imp-card-title">#53 · V025 Baseline</h3><span class="imp-badge">53-v025-baseline.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">44 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 2</li><li>flaky checks: telemetry = 0</li><li>answers resting on stale probes: research = 351</li></ul>
+</article>
+<article class="imp-card" id="note-52-picking-old-map">
+  <div class="imp-card-head"><h3 class="imp-card-title">#52 · Picking Old Map</h3><span class="imp-badge">52-picking-old-map.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">42 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>flaky checks: telemetry = 0</li><li>answers resting on stale probes: research = 213</li></ul>
+</article>
+<article class="imp-card" id="note-51-picking-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#51 · Picking Belief</h3><span class="imp-badge">51-picking-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With a test file the reach map lacks picked for every change, and a file the map&#39;s commit did not hold read as one no test reached, picking is sound for every listed mutation with the same map, 26 commits old, and the later work&#39;s scores and every requirement are as the last observation saw them</li></ul>
+</article>
+<article class="imp-card" id="note-50-later-work-baseline">
+  <div class="imp-card-head"><h3 class="imp-card-title">#50 · Later Work Baseline</h3><span class="imp-badge">50-later-work-baseline.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">42 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>flaky checks: telemetry = 0</li><li>answers resting on stale probes: research = 213</li></ul>
+</article>
+<article class="imp-card" id="note-49-later-work-scores">
+  <div class="imp-card-head"><h3 class="imp-card-title">#49 · Later Work Scores</h3><span class="imp-badge">49-later-work-scores.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">scores</span> <span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge">1 beliefs</span> <span class="imp-badge">5 scores</span></div>
+  <ul class="imp-note-highlights"><li>With the outside suites, the lint run over every program, and the stale evidence counted, OpenRuleBench passes 4 of 4 and SV-COMP 2 of 3, no program holds a known mistake, 213 of the research model&#39;s answers rest on stale probes as before the suites&#39; commit, and every requirement holds</li></ul>
+</article>
+<article class="imp-card" id="note-48-oracle-baseline-2">
+  <div class="imp-card-head"><h3 class="imp-card-title">#48 · Oracle Baseline 2</h3><span class="imp-badge">48-oracle-baseline-2.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">22 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>solver disagreements: oracle = 0</li><li>capability passed: public · pillar: computation = 25</li></ul>
+</article>
+<article class="imp-card" id="note-47-oracle-belief-2">
+  <div class="imp-card-head"><h3 class="imp-card-title">#47 · Oracle Belief 2</h3><span class="imp-badge">47-oracle-belief-2.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With the pages written after the oracle&#39;s commit, the solver and plain code agree on all 720 cases, and every requirement holds</li></ul>
+</article>
+<article class="imp-card" id="note-46-oracle-baseline">
+  <div class="imp-card-head"><h3 class="imp-card-title">#46 · Oracle Baseline</h3><span class="imp-badge">46-oracle-baseline.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">19 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>solver disagreements: oracle = 0</li><li>capability passed: public · pillar: computation = 25</li></ul>
+</article>
+<article class="imp-card" id="note-45-oracle-score">
+  <div class="imp-card-head"><h3 class="imp-card-title">#45 · Oracle Score</h3><span class="imp-badge">45-oracle-score.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">scores</span> <span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge">1 beliefs</span> <span class="imp-badge">1 scores</span></div>
+  <ul class="imp-note-highlights"><li>With every number exact, the solver and plain code agree on all 720 cases of the oracle, and every requirement holds</li></ul>
+</article>
+<article class="imp-card" id="note-44-messages-by-rule">
+  <div class="imp-card-head"><h3 class="imp-card-title">#44 · Messages By Rule</h3><span class="imp-badge">44-messages-by-rule.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries messages-by-rule</span><span class="imp-badge">38 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>capability passed: public · pillar: computation = 25</li><li>capability passed: public · pillar: logic = 14</li></ul>
+</article>
+<article class="imp-card" id="note-43-messages-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#43 · Messages Belief</h3><span class="imp-badge">43-messages-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">directions</span> <span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries messages-by-rule</span><span class="imp-badge">1 beliefs</span> <span class="imp-badge">1 directions</span></div>
+  <ul class="imp-note-highlights"><li>Direction messages-by-rule: Group the messages by the rule each states, with a Lion model of them, and say each rule a group states in several wordings in one message written by one function, keeping the detail each place gives</li><li>Saying each rule in one message wherever it is broken takes the core from 251 messages to 224 while it still passes 49 capability tasks, so messages per passed task goes from 5.1 to 4.6; the grid keeps its 3 documented exceptions, no rule is added that no probe checks, each new mutation is caught, and nothing fails or removes an instrument line</li></ul>
+</article>
+<article class="imp-card" id="note-42-hubs-scale">
+  <div class="imp-card-head"><h3 class="imp-card-title">#42 · Hubs Scale</h3><span class="imp-badge">42-hubs-scale.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">2 observations</span></div>
+</article>
+<article class="imp-card" id="note-41-joins-after">
+  <div class="imp-card-head"><h3 class="imp-card-title">#41 · Joins After</h3><span class="imp-badge">41-joins-after.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries joins</span><span class="imp-badge">15 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>bench total ms: every benchmark = 913.2</li><li>rules no probe checks: record = 96</li></ul>
+</article>
+<article class="imp-card" id="note-40-joins-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#40 · Joins Belief</h3><span class="imp-badge">40-joins-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">problems</span> <span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries joins</span><span class="imp-badge">1 beliefs</span> <span class="imp-badge">1 problems</span></div>
+  <ul class="imp-note-highlights"><li>Problem p-hub-join: The triangles of a graph whose nodes all link to two hubs grow faster than the facts: matched one goal at a time, each edge into a hub reads every edge out of it, so bun run scale stops the workload past 60 s at 100,000 edges</li><li>A relation goal that reads its rows through a later relation goal holding every variable it binds, whichever has fewer rows for the answer, makes the triangles through a hub cost the rows the other goals allow, as Free Join&#39;s cover does: the hub workload grows about as the facts do, so no workload of the scale is faster than linear, while every answer, its order, and every requirement stay as they were. It is tried ahead of probe-rules, which the record advises first, because the plan&#39;s list of what the loop takes up first names the join gap and the research model ranks joins at stage 1 of what is left to build</li></ul>
+</article>
+<article class="imp-card" id="note-39-hubs-before">
+  <div class="imp-card-head"><h3 class="imp-card-title">#39 · Hubs Before</h3><span class="imp-badge">39-hubs-before.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">14 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>rules no probe checks: record = 96</li></ul>
+</article>
+<article class="imp-card" id="note-38-list-note-after">
+  <div class="imp-card-head"><h3 class="imp-card-title">#38 · List Note After</h3><span class="imp-badge">38-list-note-after.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries list-pattern-message</span><span class="imp-badge">37 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>rules no probe checks: record = 96</li><li>capability passed: public by sonnet agents (4 chosen tasks) · pillar: all = 4</li></ul>
+</article>
+<article class="imp-card" id="note-37-list-note-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#37 · List Note Belief</h3><span class="imp-badge">37-list-note-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">problems</span> <span class="imp-badge imp-badge-kind">directions</span> <span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries list-pattern-message</span><span class="imp-badge">1 beliefs</span> <span class="imp-badge">1 directions</span> <span class="imp-badge">1 problems</span></div>
+  <ul class="imp-note-highlights"><li>Problem p-list-pattern: Agents write a list pattern as a bare array, which Lion reads as a call of its first item, and the message of the goal that cannot run does not say so</li><li>Direction list-pattern-message: Say in the message of a goal that cannot run, and in the docs agents read, that an array is a call, and how to write the list</li><li>With the message naming the call and the docs saying how to write a list, an agent that writes a list as a bare array fixes it after one failed try, so the four tasks have at most one such failed try, all four still pass, and as many first tries run as before</li></ul>
+</article>
+<article class="imp-card" id="note-36-list-note-before">
+  <div class="imp-card-head"><h3 class="imp-card-title">#36 · List Note Before</h3><span class="imp-badge">36-list-note-before.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">37 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>rules no probe checks: record = 96</li><li>capability passed: public by sonnet agents (4 chosen tasks) · pillar: all = 4</li></ul>
+</article>
+<article class="imp-card" id="note-35-list-pattern-scores">
+  <div class="imp-card-head"><h3 class="imp-card-title">#35 · List Pattern Scores</h3><span class="imp-badge">35-list-pattern-scores.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">scores</span><span class="imp-badge">3 scores</span></div>
+</article>
+<article class="imp-card" id="note-34-function-reach-4">
+  <div class="imp-card-head"><h3 class="imp-card-title">#34 · Function Reach 4</h3><span class="imp-badge">34-function-reach-4.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">17 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>tests&#39; time picked: last 30 commits = 60</li><li>rules no probe checks: record = 96</li></ul>
+</article>
+<article class="imp-card" id="note-33-function-belief-4">
+  <div class="imp-card-head"><h3 class="imp-card-title">#33 · Function Belief 4</h3><span class="imp-badge">33-function-belief-4.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With a failed test run run again before it counts, the same per-function picking as function-3 is sound, picks 61% of the tests&#39; time over the last 30 commits, as the third run showed, and every requirement holds</li></ul>
+</article>
+<article class="imp-card" id="note-32-function-reach-3">
+  <div class="imp-card-head"><h3 class="imp-card-title">#32 · Function Reach 3</h3><span class="imp-badge">32-function-reach-3.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">18 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>tests&#39; time picked: last 30 commits = 61</li><li>rules no probe checks: record = 96</li></ul>
+</article>
+<article class="imp-card" id="note-31-function-belief-3">
+  <div class="imp-card-head"><h3 class="imp-card-title">#31 · Function Belief 3</h3><span class="imp-badge">31-function-belief-3.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With the functions that build the library&#39;s functions counted as reached at load, and V8&#39;s names read as the parse names them, picking by function is sound for every listed mutation and picks about 60% of the tests&#39; time over the last 30 commits, while every requirement holds</li></ul>
+</article>
+<article class="imp-card" id="note-30-function-reach-2">
+  <div class="imp-card-head"><h3 class="imp-card-title">#30 · Function Reach 2</h3><span class="imp-badge">30-function-reach-2.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">17 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>tests&#39; time picked: last 30 commits = 53</li><li>rules no probe checks: record = 96</li></ul>
+</article>
+<article class="imp-card" id="note-29-function-belief-2">
+  <div class="imp-card-head"><h3 class="imp-card-title">#29 · Function Belief 2</h3><span class="imp-badge">29-function-belief-2.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>Read by function, with a map refused when a package&#39;s tests fail and a scale workload timed again before it fails a version, the tests&#39; time picked over the last 30 commits stays at the 61% the first run of this direction showed, picking stays sound, and every requirement holds</li></ul>
+</article>
+<article class="imp-card" id="note-28-function-reach">
+  <div class="imp-card-head"><h3 class="imp-card-title">#28 · Function Reach</h3><span class="imp-badge">28-function-reach.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">10 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>tests&#39; time picked: last 30 commits = 61</li></ul>
+</article>
+<article class="imp-card" id="note-27-function-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#27 · Function Belief</h3><span class="imp-badge">27-function-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries function-reach</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>Reading a change by the named functions it touches, from a map of the functions each test ran, cuts the median share of the tests&#39; time picked over the last 30 commits from 98% to 90%, while every listed mutation stays caught by the tests picking keeps and nothing else fails or changes an instrument</li></ul>
+</article>
+<article class="imp-card" id="note-26-agents-baseline">
+  <div class="imp-card-head"><h3 class="imp-card-title">#26 · Agents Baseline</h3><span class="imp-badge">26-agents-baseline.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">33 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>surprising pairs: grid = 0</li><li>capability passed: public · pillar: computation = 24</li></ul>
+</article>
+<article class="imp-card" id="note-25-agents-scores">
+  <div class="imp-card-head"><h3 class="imp-card-title">#25 · Agents Scores</h3><span class="imp-badge">25-agents-scores.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">scores</span> <span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge">1 beliefs</span> <span class="imp-badge">6 scores</span></div>
+  <ul class="imp-note-highlights"><li>Sonnet agents given only Lion&#39;s README, the CLI, and ./try pass fewer tasks than the reference programs, most in computation and fewest in proofs, and fewer than two thirds of their first tries run; the pair grid has no surprise</li></ul>
+</article>
+<article class="imp-card" id="note-24-probe-rules-2">
+  <div class="imp-card-head"><h3 class="imp-card-title">#24 · Probe Rules 2</h3><span class="imp-badge">24-probe-rules-2.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries probe-rules</span><span class="imp-badge">12 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>rules no probe checks: record = 96</li></ul>
+</article>
+<article class="imp-card" id="note-23-probe-belief-2">
+  <div class="imp-card-head"><h3 class="imp-card-title">#23 · Probe Belief 2</h3><span class="imp-badge">23-probe-belief-2.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries probe-rules</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With five more rules no probe checked given a prediction a probe answers, no probe checks five fewer rules and the record holds, the one the probes find broken listed for the user, and nothing else fails or changes an instrument</li></ul>
+</article>
+<article class="imp-card" id="note-22-stale-pointer">
+  <div class="imp-card-head"><h3 class="imp-card-title">#22 · Stale Pointer</h3><span class="imp-badge">22-stale-pointer.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries stale-pointer</span><span class="imp-badge">15 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>rules no probe checks: record = 101</li></ul>
+</article>
+<article class="imp-card" id="note-21-stale-problem-and-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#21 · Stale Problem And Belief</h3><span class="imp-badge">21-stale-problem-and-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">problems</span> <span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries stale-pointer</span><span class="imp-badge">1 beliefs</span> <span class="imp-badge">1 problems</span></div>
+  <ul class="imp-note-highlights"><li>Problem p-stale-task: A listed mutation of the corpus has never applied: the text it replaces is not in its task&#39;s file as the formatter writes it</li><li>Pointed at the lines that now hold their code, both stale mutations apply and are caught; the change removes two lines of the mutations, an instrument, so this version&#39;s scores do not count, and nothing fails</li></ul>
+</article>
+<article class="imp-card" id="note-20-stale-task-before">
+  <div class="imp-card-head"><h3 class="imp-card-title">#20 · Stale Task Before</h3><span class="imp-badge">20-stale-task-before.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">2 observations</span></div>
+</article>
+<article class="imp-card" id="note-19-assuming-property">
+  <div class="imp-card-head"><h3 class="imp-card-title">#19 · Assuming Property</h3><span class="imp-badge">19-assuming-property.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries assuming-property</span><span class="imp-badge">19 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>rules no probe checks: record = 101</li></ul>
+</article>
+<article class="imp-card" id="note-18-assuming-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#18 · Assuming Belief</h3><span class="imp-badge">18-assuming-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries assuming-property</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With at least one later change to the facts in every run, the property that a rule asking assuming follows those changes catches the mutation that follows such a rule as other rules are in every run, and nothing else fails or changes an instrument</li></ul>
+</article>
+<article class="imp-card" id="note-17-probe-rules">
+  <div class="imp-card-head"><h3 class="imp-card-title">#17 · Probe Rules</h3><span class="imp-badge">17-probe-rules.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries probe-rules</span><span class="imp-badge">19 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>capability passed: public · pillar: computation = 24</li><li>capability passed: public · pillar: logic = 14</li></ul>
+</article>
+<article class="imp-card" id="note-16-probe-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#16 · Probe Belief</h3><span class="imp-badge">16-probe-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries probe-rules</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With six rules no probe checked given a prediction a probe answers, the record holds and no probe checks six fewer rules; the two the probes find broken are listed for the user, and nothing else fails or changes an instrument</li></ul>
+</article>
+<article class="imp-card" id="note-15-merge-answer">
+  <div class="imp-card-head"><h3 class="imp-card-title">#15 · Merge Answer</h3><span class="imp-badge">15-merge-answer.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">1 observations</span></div>
+</article>
+<article class="imp-card" id="note-14-merged-full">
+  <div class="imp-card-head"><h3 class="imp-card-title">#14 · Merged Full</h3><span class="imp-badge">14-merged-full.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">25 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>tests&#39; time picked: last 30 commits = 99</li><li>bench total ms: every benchmark = 1232.1</li></ul>
+</article>
+<article class="imp-card" id="note-13-merged">
+  <div class="imp-card-head"><h3 class="imp-card-title">#13 · Merged</h3><span class="imp-badge">13-merged.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">10 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>tests&#39; time picked: last 30 commits = 99</li><li>bench total ms: every benchmark = 1082.4</li></ul>
+</article>
+<article class="imp-card" id="note-12-check-times">
+  <div class="imp-card-head"><h3 class="imp-card-title">#12 · Check Times</h3><span class="imp-badge">12-check-times.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">33 observations</span></div>
+</article>
+<article class="imp-card" id="note-11-user-answers">
+  <div class="imp-card-head"><h3 class="imp-card-title">#11 · User Answers</h3><span class="imp-badge">11-user-answers.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">2 observations</span></div>
+</article>
+<article class="imp-card" id="note-10-chain-experiment">
+  <div class="imp-card-head"><h3 class="imp-card-title">#10 · Chain Experiment</h3><span class="imp-badge">10-chain-experiment.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge">5 observations</span></div>
+  <ul class="imp-note-highlights"><li>rules no probe checks: record = 107</li></ul>
+</article>
+<article class="imp-card" id="note-09-chain-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#9 · Chain Belief</h3><span class="imp-badge">09-chain-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails or changes an instrument</li></ul>
+</article>
+<article class="imp-card" id="note-08-catch-rates">
+  <div class="imp-card-head"><h3 class="imp-card-title">#8 · Catch Rates</h3><span class="imp-badge">08-catch-rates.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">problems</span><span class="imp-badge">2 problems</span></div>
+  <ul class="imp-note-highlights"><li>Problem p-chain-runs: The properties catch a broken chain of figures that ignores the measurements between in only some runs</li><li>Problem p-assuming-runs: The properties catch a rule that asks assuming followed through a change as other rules are in only some runs</li></ul>
+</article>
+<article class="imp-card" id="note-07-chain-after">
+  <div class="imp-card-head"><h3 class="imp-card-title">#7 · Chain After</h3><span class="imp-badge">07-chain-after.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge">5 observations</span></div>
+  <ul class="imp-note-highlights"><li>rules no probe checks: record = 107</li></ul>
+</article>
+<article class="imp-card" id="note-06-chain-belief-third">
+  <div class="imp-card-head"><h3 class="imp-card-title">#6 · Chain Belief Third</h3><span class="imp-badge">06-chain-belief-third.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails (recorded a third time: chain-1&#39;s version left the record&#39;s pages stale, and chain-2&#39;s was cut off by the record&#39;s own notes, which the skill now leaves out of versions)</li></ul>
+</article>
+<article class="imp-card" id="note-05-chain-belief-again">
+  <div class="imp-card-head"><h3 class="imp-card-title">#5 · Chain Belief Again</h3><span class="imp-badge">05-chain-belief-again.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails (recorded again after the record&#39;s pages were written, since chain-1&#39;s version left them stale)</li></ul>
+</article>
+<article class="imp-card" id="note-04-chain-belief">
+  <div class="imp-card-head"><h3 class="imp-card-title">#4 · Chain Belief</h3><span class="imp-badge">04-chain-belief.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">beliefs</span><span class="imp-badge imp-badge-down">tries chain-property</span><span class="imp-badge">1 beliefs</span></div>
+  <ul class="imp-note-highlights"><li>With a property whose worlds are chains of three to six figures of one metric, each from its own commit, every run catches a chain break that ignores the measurements between, and nothing else fails</li></ul>
+</article>
+<article class="imp-card" id="note-03-flaky-before">
+  <div class="imp-card-head"><h3 class="imp-card-title">#3 · Flaky Before</h3><span class="imp-badge">03-flaky-before.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">2 observations</span></div>
+</article>
+<article class="imp-card" id="note-02-base">
+  <div class="imp-card-head"><h3 class="imp-card-title">#2 · Base</h3><span class="imp-badge">02-base.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">13 observations</span></div>
+  <ul class="imp-note-highlights"><li>grid exceptions: core = 3</li><li>rules no probe checks: record = 107</li><li>bench total ms: every benchmark = 965.8</li></ul>
+</article>
+<article class="imp-card" id="note-01-frame">
+  <div class="imp-card-head"><h3 class="imp-card-title">#1 · Frame</h3><span class="imp-badge">01-frame.json</span></div>
+  <div class="imp-card-meta"><span class="imp-badge imp-badge-kind">scores</span> <span class="imp-badge imp-badge-kind">problems</span> <span class="imp-badge imp-badge-kind">directions</span> <span class="imp-badge imp-badge-kind">observations</span><span class="imp-badge">9 observations</span> <span class="imp-badge">11 scores</span> <span class="imp-badge">8 directions</span> <span class="imp-badge">3 problems</span></div>
+  <ul class="imp-note-highlights"><li>Problem p-chain: No property fails when a broken chain of figures ignores the measurements between</li><li>Problem p-assuming: No property fails when a rule that asks assuming is followed through a change as other rules are</li><li>Problem p-stale: A listed mutation&#39;s text is no longer in its file, so it checks nothing</li></ul>
+</article>
+        </div>
+      </section>
+    </main>
+<footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="playground.html">Lion Studio</a>
+            <a href="docs.html">Documentation</a>
+            <a href="blog.html">Blog</a>
+            <a href="research.html">Research</a>
+            <a href="improvement.html">Improvement</a>
+            <a href="llms.txt">llms.txt</a>
+            <a href="changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Rendered read-only from <a href="https://github.com/andrueandersoncs/lion/tree/main/improvement/notes" target="_blank" rel="noopener">improvement/notes/</a> via DOM-free <code>@lionlang/ui/ssr</code> and <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

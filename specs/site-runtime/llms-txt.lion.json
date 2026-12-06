@@ -2369,7 +2369,12 @@
             "SITE_URL",
             [
               "quote",
-              "/research.html\nChangelog: "
+              "/research.html\nImprovement record: "
+            ],
+            "SITE_URL",
+            [
+              "quote",
+              "/improvement.html\nChangelog: "
             ],
             "SITE_URL",
             [

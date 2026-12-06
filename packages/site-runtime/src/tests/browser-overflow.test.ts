@@ -478,4 +478,62 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
   });
+
+  it("renders docs/improvement.html cleanly across mobile (375px) and desktop (1280px) with zero console errors, zero failed local assets, and zero horizontal overflow", async () => {
+    const page = await browser.newPage({
+      viewport: { height: 900, width: 1280 },
+    });
+    const consoleErrors: string[] = [];
+    const failedLocalAssets: string[] = [];
+    const snapshots: BrowserSnapshot[] = [];
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(baseUrl) && res.status() >= 400) {
+        failedLocalAssets.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    try {
+      for (const vp of [
+        { height: 812, name: "mobile-375", width: 375 },
+        { height: 900, name: "desktop-1280", width: 1280 },
+      ]) {
+        await page.setViewportSize({ height: vp.height, width: vp.width });
+        await page.goto(`${baseUrl}/improvement.html`, {
+          waitUntil: "domcontentloaded",
+        });
+        await page.waitForSelector("main.imp-main", { timeout: 10_000 });
+        await page.waitForTimeout(150);
+        snapshots.push(
+          await collectSnapshot(page, `improvement-${vp.name}`, "main")
+        );
+      }
+
+      // Verify end-to-end navigation from index.html site nav to improvement.html
+      await page.setViewportSize({ height: 900, width: 1280 });
+      await page.goto(`${baseUrl}/index.html`, {
+        waitUntil: "domcontentloaded",
+      });
+      const impLink = page.locator('.nav-links a[href="improvement.html"]');
+      expect(await impLink.count()).toBe(1);
+      await impLink.click();
+      await page.waitForSelector("main.imp-main", { timeout: 10_000 });
+      expect(page.url()).toContain("/improvement.html");
+    } finally {
+      await page.close();
+    }
+
+    expect(consoleErrors).toEqual([]);
+    expect(failedLocalAssets).toEqual([]);
+    const report = await Effect.runPromise(
+      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
+    );
+    const failures = formatOverflowFailures(report.violations);
+    expect(failures, failures).toBe("");
+  });
 });

@@ -909,6 +909,7 @@
         ["index.html#packages", "Packages"],
         ["docs.html", "Docs"],
         ["research.html", "Research"],
+        ["improvement.html", "Improvement"],
         ["llms.txt", "llms.txt"]
       ]
     ]

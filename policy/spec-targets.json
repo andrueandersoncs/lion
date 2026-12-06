@@ -2105,6 +2105,10 @@
       "target": "packages/site-runtime/src/render-blog.ts"
     },
     {
+      "spec": "specs/site-runtime/render-improvement.lion.json",
+      "target": "packages/site-runtime/src/render-improvement.ts"
+    },
+    {
       "spec": "specs/site-runtime/render-index.lion.json",
       "target": "packages/site-runtime/src/render-index.ts"
     },
@@ -2824,6 +2828,7 @@
     "packages/site-runtime/src/llms-txt.ts",
     "packages/site-runtime/src/package-readme.ts",
     "packages/site-runtime/src/render-blog.ts",
+    "packages/site-runtime/src/render-improvement.ts",
     "packages/site-runtime/src/render-index.ts",
     "packages/site-runtime/src/render-ui-html.ts",
     "packages/site-runtime/src/research-live-probes.ts",
