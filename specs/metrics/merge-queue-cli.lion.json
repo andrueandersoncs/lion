@@ -127,6 +127,12 @@
       ]
     },
     {
+      "from": "./ops-alignment.ts",
+      "names": [
+        "settleMergedItemWithSelectiveQa"
+      ]
+    },
+    {
       "from": "./research-promote.ts",
       "names": [
         "promoteRoadmapCandidatesToQueue"
@@ -1731,22 +1737,19 @@
                       [
                         "ts/await",
                         [
-                          "settleMergeItemAndTaskAtomic",
+                          "settleMergedItemWithSelectiveQa",
                           [
                             ".",
                             "h",
                             "session"
                           ],
+                          "repoRoot",
                           {
                             "baseSha": "baseSha",
                             "branch": "branch",
                             "epoch": "epoch",
                             "headSha": "rawHeadSha",
-                            "id": "id",
-                            "outcome": [
-                              "quote",
-                              "merged"
-                            ]
+                            "id": "id"
                           }
                         ]
                       ]
@@ -3995,12 +3998,13 @@
                               [
                                 "ts/await",
                                 [
-                                  "settleMergeItemAndTaskAtomic",
+                                  "settleMergedItemWithSelectiveQa",
                                   [
                                     ".",
                                     "h",
                                     "session"
                                   ],
+                                  "repoRoot",
                                   {
                                     "agentId": [
                                       "quote",
@@ -4031,11 +4035,7 @@
                                       "mergedItem",
                                       "id"
                                     ],
-                                    "maxAttempts": "maxAttempts",
-                                    "outcome": [
-                                      "quote",
-                                      "merged"
-                                    ]
+                                    "maxAttempts": "maxAttempts"
                                   }
                                 ]
                               ]

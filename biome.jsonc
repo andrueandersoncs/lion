@@ -397,6 +397,7 @@
       "!packages/metrics/src/mirrors-restatements.ts",
       "!packages/metrics/src/mutation.ts",
       "!packages/metrics/src/mutations.ts",
+      "!packages/metrics/src/ops-alignment.ts",
       "!packages/metrics/src/ops-board.ts",
       "!packages/metrics/src/ops-conductor.ts",
       "!packages/metrics/src/ops-kernel.ts",

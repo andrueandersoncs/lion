@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 636 questions have been decided, 392 records explain them, and of what the records assert, 2028 hold when Lion is run, 0 are broken, 811 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 637 questions have been decided, 393 records explain them, and of what the records assert, 2034 hold when Lion is run, 0 are broken, 812 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -640,6 +640,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`prod-db-test-guard-and-merge-hygiene-design`](#prod-db-test-guard-and-merge-hygiene-design) | `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` | [Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning](#prod-db-test-guard-and-merge-hygiene) |
 | 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
+| 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
 | 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 
@@ -16260,7 +16261,7 @@ Recorded 2026-12-06 in `history/notes/lion-agent-cli-context-and-step-preservati
 
 **Decision.** Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (clampDogfoodMaxTurns, clampDogfoodBudgetCents, computeDogfoodReconcileMaxSteps), lossless formatCliModelPromptBody and buildFallbackCompactionSummary plus semantic CLI summarize in specs/agent/models.lion.json, and self-repair logging/board forwarding in specs/metrics/worker-cli.lion.json. Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks.
 
-**Consequences.** Eliminates the entire CLI-adapter context-amnesia and step-truncation failure class across bun run worker --runner lion, lion-agent -p, and self-repair passes. Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix.
+**Consequences.** Eliminates the entire CLI-adapter context-amnesia and step-truncation failure class across bun run worker --runner lion, lion-agent -p, and self-repair passes. We also scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB so parallel 5-6 tool waves per turn never hit the old 100-tool-call discovery ceiling. Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix.
 
 **Alternatives considered.**
 
@@ -16272,6 +16273,42 @@ Recorded 2026-12-06 in `history/notes/lion-agent-cli-context-and-step-preservati
 - Holds when Lion is run: rule `lion-agent-cli-context-and-step-preservation-invariant` holds. "Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks."
 - Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds"
 - Holds when Lion is run: `lion-agent-dogfood-formal-and-tla-verified` is `supported`. "Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix."
+- Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB"
+
+<a id="unified-queue-selective-qa-and-intent-alignment-design"></a>
+
+## unified-queue-selective-qa-and-intent-alignment-design
+
+Now: `unified-single-queue-selective-qa-and-measurable-intent-alignment`.
+
+- 2026-12-06 `unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment` over `separate-user-facing-merge-tab-without-qa-or-alignment`, `manual-qa-on-all-internal-tasks`: "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs." (`unified-queue-selective-qa-and-intent-alignment.json`)
+
+<a id="unified-queue-selective-qa-and-intent-alignment"></a>
+
+### Unified single-queue lifecycle, selective live QA, and measurable intent alignment
+
+Recorded 2026-12-06 in `history/notes/unified-queue-selective-qa-and-intent-alignment.json`.
+
+**Context.** Exposing serialized branch landing as a separate user-facing Speculative Merge Queue tab split each task across two state machines (work/task and work/merge_item) while marking merged tasks done before live manual QA. Operators want minimal human intervention (only UI, user-facing, and CLI tasks pausing for live QA) combined with maximal, objectively measurable alignment with their understanding and intention.
+
+**Decision.** Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs. Specifically: ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal. ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics. Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness.
+
+**Consequences.** Operators manage one unified Work Queue across 6 Mission Control tabs instead of juggling separate Queue and Merge tabs. Internal core/policy/compiler/research tasks complete autonomously on merge with zero human intervention, while UI, user-facing, and CLI tasks land on main and pause in awaiting_qa for 1-click live QA signoff or structured misalignment feedback (wrong_intent, mental_model_gap, defect_regression, overengineered_scope). Intent Alignment %, First-Pass Live QA %, Mental-Model Clarity %, Autonomy Rate %, and Interventions per Landed Task are computed honestly from conductor-only Project DB facts, while living User Principles feed directly back into autonomous worker prompts. Zero LOC changes in @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep a separate user-facing Speculative Merge Queue tab and mark all merged tasks done without live QA. Splits every work item across two state machines (work/task and work/merge_item), leaks internal merge mechanics into the UI, and marks UI/CLI changes done before live manual QA.
+- Require manual QA signoff on every queued task regardless of surface. Maximizes human bottleneck on internal core, compiler, policy, test, and research tasks, violating minimal human intervention.
+- Use an ungrounded LLM vibe score for alignment without human ground truth. Gameable and opaque; alignment with human understanding and intention must be derived honestly from ground-truth QA verdicts, decision concordance, mental-model clarity, and recorded intent signals, reporting unmeasured when n=0.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment`. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
+- Holds when Lion is run: `ops-selective-qa-and-alignment-kernel` is `supported`. "ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal."
+- Holds when Lion is run: `ops-alignment-module-and-selective-landing` is `supported`. "ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics."
+- Holds when Lion is run: `ops-single-queue-ui-no-merge-tab` is `supported`. "Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab."
+- Holds when Lion is run: `ops-selective-qa-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness."
+- Holds when Lion is run: rule `unified-queue-selective-qa-and-intent-alignment-invariant` holds. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
 
 <a id="research-self-review-and-auto-queue-design"></a>
 

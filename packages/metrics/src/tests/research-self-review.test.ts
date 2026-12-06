@@ -725,11 +725,29 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
           []
         );
         const mergeJson = JSON.stringify(mergeTree);
-        expect(mergeJson).toContain("Pending Research Branches (0)");
+        expect(mergeJson).not.toContain("Pending Research Branches (0)");
         expect(mergeJson).not.toContain("Staged Research Branches");
         const mergeVerified = yield* verifyUiTree(mergeTree);
         expect(mergeVerified.violations).toEqual([]);
         expect(mergeVerified.hardPassed).toBe(true);
+
+        const pendingMergeTree = buildOpsDashboardUi(
+          {
+            ...snap,
+            branches: {
+              ...snap.branches,
+              researchBranches: [`research/auto/20261206-${slug}`],
+            },
+          },
+          { ...base, activeTab: "merge" },
+          []
+        );
+        const pendingMergeJson = JSON.stringify(pendingMergeTree);
+        expect(pendingMergeJson).toContain("Pending Research Branches (1)");
+        expect(pendingMergeJson).not.toContain("Staged Research Branches");
+        const pendingMergeVerified = yield* verifyUiTree(pendingMergeTree);
+        expect(pendingMergeVerified.violations).toEqual([]);
+        expect(pendingMergeVerified.hardPassed).toBe(true);
       }),
     { arbitrary: { runs: 5 } }
   );

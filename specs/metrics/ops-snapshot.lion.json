@@ -156,9 +156,20 @@
       ]
     },
     {
+      "from": "./ops-alignment.ts",
+      "names": [
+        "classifyTaskQaSurfacePreview",
+        "collectOpsAlignmentSnapshot"
+      ],
+      "typeNames": [
+        "OpsAlignmentSummary"
+      ]
+    },
+    {
       "from": "./ops-conductor.ts",
       "names": [
         "loadOpsEvalStatus",
+        "readFrontierMatrix",
         "readOpsConductorStatus",
         "readOpsDbHealth"
       ],
@@ -170,7 +181,7 @@
     }
   ],
   "interfaces": {
-    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly status: string;\n  readonly title: string;\n}",
+    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly qaSurface?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly status: string;\n  readonly title: string;\n}",
     "OpsScopeLockItem": "{\n  readonly agentId: string;\n  readonly mode: string;\n  readonly pathPrefix: string;\n  readonly taskId: string;\n}",
     "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly branchExists?: boolean | undefined;\n  readonly commitsAhead?: number | undefined;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly reason?: string | undefined;\n  readonly rejectionReason?: string | undefined;\n  readonly status: string;\n  readonly supersededByMerged?: boolean | undefined;\n}",
     "OpsTelemetryItem": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
@@ -188,7 +199,7 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly alignment?: OpsAlignmentSummary | undefined;\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -1316,497 +1327,6 @@
         [
           "return",
           "out"
-        ]
-      ]
-    },
-    {
-      "name": "readFrontierMatrix",
-      "export": false,
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ]
-      ],
-      "returns": "OpsFrontierSummary",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "taxPath",
-          [
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              "research/frontier/taxonomy.json"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "domains",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ]
-        ],
-        [
-          "define",
-          "levels",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ]
-        ],
-        [
-          "define",
-          "countsMap",
-          [
-            "new",
-            "Map<string, number>"
-          ]
-        ],
-        [
-          "if",
-          [
-            "existsSync",
-            "taxPath"
-          ],
-          [
-            "try",
-            [
-              "block",
-              [
-                "define",
-                "tax",
-                [
-                  "as",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "JSON"
-                    ],
-                    "parse",
-                    [
-                      "readFileSync",
-                      "taxPath",
-                      [
-                        "quote",
-                        "utf8"
-                      ]
-                    ]
-                  ],
-                  "unknown[]"
-                ]
-              ],
-              [
-                "for-of",
-                "form",
-                "tax",
-                [
-                  "block",
-                  [
-                    "if",
-                    [
-                      "or",
-                      [
-                        "not",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          "form"
-                        ]
-                      ],
-                      [
-                        "!=",
-                        [
-                          "index",
-                          "form",
-                          0
-                        ],
-                        [
-                          "quote",
-                          "fact"
-                        ]
-                      ]
-                    ],
-                    [
-                      "continue"
-                    ]
-                  ],
-                  [
-                    "for-of",
-                    "atom",
-                    [
-                      ".call",
-                      "form",
-                      "slice",
-                      1
-                    ],
-                    [
-                      "block",
-                      [
-                        "if",
-                        [
-                          "not",
-                          [
-                            ".call",
-                            [
-                              "global",
-                              "Array"
-                            ],
-                            "isArray",
-                            "atom"
-                          ]
-                        ],
-                        [
-                          "continue"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "rel",
-                        [
-                          "index",
-                          "atom",
-                          0
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "=",
-                          "rel",
-                          [
-                            "quote",
-                            "research_domain"
-                          ]
-                        ],
-                        [
-                          "block",
-                          [
-                            "define",
-                            "d",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              [
-                                "index",
-                                "atom",
-                                1
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              "not",
-                              [
-                                ".call",
-                                "domains",
-                                "includes",
-                                "d"
-                              ]
-                            ],
-                            [
-                              ".call",
-                              "domains",
-                              "push",
-                              "d"
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "=",
-                          "rel",
-                          [
-                            "quote",
-                            "abstraction_level"
-                          ]
-                        ],
-                        [
-                          "block",
-                          [
-                            "define",
-                            "lv",
-                            [
-                              "ts/call",
-                              [
-                                "global",
-                                "String"
-                              ],
-                              [
-                                "index",
-                                "atom",
-                                1
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              "not",
-                              [
-                                ".call",
-                                "levels",
-                                "includes",
-                                "lv"
-                              ]
-                            ],
-                            [
-                              ".call",
-                              "levels",
-                              "push",
-                              "lv"
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "=",
-                          "rel",
-                          [
-                            "quote",
-                            "explored_run"
-                          ]
-                        ],
-                        [
-                          "block",
-                          [
-                            "define",
-                            "k",
-                            [
-                              "template",
-                              [
-                                "ts/call",
-                                [
-                                  "global",
-                                  "String"
-                                ],
-                                [
-                                  "index",
-                                  "atom",
-                                  2
-                                ]
-                              ],
-                              [
-                                "quote",
-                                "::"
-                              ],
-                              [
-                                "ts/call",
-                                [
-                                  "global",
-                                  "String"
-                                ],
-                                [
-                                  "index",
-                                  "atom",
-                                  3
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "countsMap",
-                            "set",
-                            "k",
-                            [
-                              "number/add",
-                              [
-                                "??",
-                                [
-                                  ".call",
-                                  "countsMap",
-                                  "get",
-                                  "k"
-                                ],
-                                0
-                              ],
-                              1
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            "taxErr",
-            [
-              "undefined"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "rows",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "OpsFrontierMatrixRow[]"
-          ]
-        ],
-        [
-          "let",
-          "coveredNiches",
-          0,
-          "number"
-        ],
-        [
-          "for-of",
-          "d",
-          "domains",
-          [
-            "block",
-            [
-              "define",
-              "counts",
-              [
-                "as",
-                {},
-                "Record<string, number>"
-              ]
-            ],
-            [
-              "let",
-              "total",
-              0,
-              "number"
-            ],
-            [
-              "for-of",
-              "lv",
-              "levels",
-              [
-                "block",
-                [
-                  "define",
-                  "c",
-                  [
-                    "??",
-                    [
-                      ".call",
-                      "countsMap",
-                      "get",
-                      [
-                        "template",
-                        "d",
-                        [
-                          "quote",
-                          "::"
-                        ],
-                        "lv"
-                      ]
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "set!",
-                  [
-                    "index",
-                    "counts",
-                    "lv"
-                  ],
-                  "c"
-                ],
-                [
-                  "set!",
-                  "total",
-                  [
-                    "number/add",
-                    "total",
-                    "c"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    "c",
-                    0
-                  ],
-                  [
-                    "set!",
-                    "coveredNiches",
-                    [
-                      "number/add",
-                      "coveredNiches",
-                      1
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "rows",
-              "push",
-              {
-                "counts": "counts",
-                "domain": "d",
-                "total": "total"
-              }
-            ]
-          ]
-        ],
-        [
-          "define",
-          "totalNiches",
-          [
-            "number/multiply",
-            [
-              ".",
-              "domains",
-              "length"
-            ],
-            [
-              ".",
-              "levels",
-              "length"
-            ]
-          ]
-        ],
-        [
-          "return",
-          {
-            "coveredNiches": "coveredNiches",
-            "domains": "domains",
-            "levels": "levels",
-            "rows": "rows",
-            "totalNiches": "totalNiches",
-            "uncoveredNiches": [
-              "number/subtract",
-              "totalNiches",
-              "coveredNiches"
-            ]
-          }
         ]
       ]
     },
@@ -3896,6 +3416,18 @@
         ],
         [
           "let",
+          "alignmentSnapshot",
+          [
+            "as",
+            [
+              "undefined"
+            ],
+            "OpsAlignmentSummary | undefined"
+          ],
+          "OpsAlignmentSummary | undefined"
+        ],
+        [
+          "let",
           "traceMemory",
           {
             "attestationCount": 0,
@@ -5794,6 +5326,64 @@
                       ]
                     ],
                     "status": "st",
+                    "qaSurface": [
+                      ".",
+                      [
+                        "classifyTaskQaSurfacePreview",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "t",
+                              [
+                                "quote",
+                                "title"
+                              ]
+                            ],
+                            "tid"
+                          ]
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ],
+                      "surface"
+                    ],
+                    "requiresManualQa": [
+                      ".",
+                      [
+                        "classifyTaskQaSurfacePreview",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              "index",
+                              "t",
+                              [
+                                "quote",
+                                "title"
+                              ]
+                            ],
+                            "tid"
+                          ]
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ],
+                      "requiresManualQa"
+                    ],
                     "title": [
                       "ts/call",
                       [
@@ -5847,6 +5437,31 @@
                     "id"
                   ]
                 ]
+              ]
+            ],
+            [
+              "try",
+              [
+                "set!",
+                "alignmentSnapshot",
+                [
+                  "ts/await",
+                  [
+                    "collectOpsAlignmentSnapshot",
+                    [
+                      ".",
+                      "handle",
+                      "session"
+                    ],
+                    "tasks",
+                    "workBriefs",
+                    "childApprovalDecisions"
+                  ]
+                ]
+              ],
+              "alErr",
+              [
+                "undefined"
               ]
             ],
             [
@@ -8582,6 +8197,7 @@
         [
           "return",
           {
+            "alignment": "alignmentSnapshot",
             "boardPosts": "boardPosts",
             "branches": "branches",
             "budget": [

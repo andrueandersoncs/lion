@@ -1126,8 +1126,13 @@
                   ],
                   [
                     "prop",
+                    "maxToolOutputChars",
+                    24000
+                  ],
+                  [
+                    "prop",
                     "maxToolSteps",
-                    "maxTurns"
+                    "reconcileMaxSteps"
                   ],
                   [
                     "prop",

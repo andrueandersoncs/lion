@@ -20,6 +20,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { isProcessAlive, openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
+import { settleMergedItemWithSelectiveQa } from "./ops-alignment.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { finalizeLandedResearchBranch } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -218,7 +219,7 @@ const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: strin
       }
     } else if (decision === "mark_merged") {
       {
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await settleMergeItemAndTaskAtomic(h.session, { baseSha, branch, epoch, "headSha": rawHeadSha, id, "outcome": "merged" })));
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await settleMergedItemWithSelectiveQa(h.session, repoRoot, { baseSha, branch, epoch, "headSha": rawHeadSha, id })));
         recovered.push(`${id}:merged`);
       }
     } else {
@@ -394,7 +395,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (useDb) {
     await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => {
   for (const mergedItem of batch) {
-    await settleMergeItemAndTaskAtomic(h.session, { "agentId": "merge-queue", "baseSha": mergedItem.baseSha, "branch": mergedItem.branch, "epoch": mergedItem.epoch, "headSha": mergedItem.headSha, "id": mergedItem.id, maxAttempts, "outcome": "merged" });
+    await settleMergedItemWithSelectiveQa(h.session, repoRoot, { "agentId": "merge-queue", "baseSha": mergedItem.baseSha, "branch": mergedItem.branch, "epoch": mergedItem.epoch, "headSha": mergedItem.headSha, "id": mergedItem.id, maxAttempts });
   }
 }));
   }

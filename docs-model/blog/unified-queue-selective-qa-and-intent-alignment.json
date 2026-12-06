@@ -1,0 +1,93 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "unified-queue-selective-qa-and-intent-alignment",
+      "2026-12-06",
+      "One Unified Queue, Selective Live QA, and Measurable Intent Alignment in Lion Mission Control",
+      "Lion Mission Control collapses the separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI changes pause for live QA while internal tasks auto-complete on merge — paired with formally verified, conductor-only Intent Alignment & Autonomy metrics and living User Principles injected into every worker.",
+      [
+        "quote",
+        ["ops", "alignment", "qa", "formal-verification", "tla-plus", "autonomy"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Exposing serialized branch landing as a separate **Merge** tab forced every piece of work into two parallel state machines (`work/task` and `work/merge_item`) while encoding the wrong Definition of Done: tasks flipped straight to `done` the moment `main` advanced, before any live QA on user-facing surfaces.",
+              "From first principles, the goal of an autonomous engineering control plane is the top-right corner of a Pareto frontier: **minimal human intervention** and **maximal measurable alignment with the operator's understanding and intention**. Today we collapse Mission Control to one unified queue, add selective post-merge live QA strictly for UI/user-facing/CLI tasks, and measure intent alignment honestly in Lion with `0` lines touched in `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "All QA gating, alignment math, principles, UI, and proofs live in metrics",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Ops Kernel Theorems",
+                "note": "Added selective QA surface, override, alignment honesty & autonomy proofs",
+                "value": "30 proved"
+              },
+              {
+                "label": "Formal & TLA+ Checks",
+                "note": "Added 6 new proofs including human-only QA SMT & skip-QA negative BMC",
+                "value": "156/156 ok"
+              },
+              {
+                "label": "Mission Control Tabs",
+                "note": "Removed top-level Merge tab; background landing lives quietly inside Queue",
+                "value": "6 focused"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. One Queue Lifecycle with Selective Live QA (Zero-Touch Internal Merges)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every queued item now follows one linear lifecycle: `open` -> `claimed` -> `landing` -> `awaiting_qa` (UI, user-facing, and CLI changes only) -> `done`. Serialized CAS branch landing stays active internally behind the scenes, and legacy `#merge` links redirect cleanly to **Queue**.",
+              "When a branch lands onto `main`, `settleMergedItemWithSelectiveQa` inspects its committed diff (`git diff --name-only`) with the verified Lion kernel `classifyQaSurfaceFromPath`:",
+              "- **Internal tasks** (`packages/core/`, `specs/core/`, `policy/`, `research/`, `docs-model/`, and all `*.test.ts` / `/tests/` edits) auto-complete directly to **`done`** with zero human touches.",
+              "- **UI, CLI, and user-facing tasks** (`packages/ui/`, `packages/repl/`, `packages/metrics/ops/`, `packages/cli/`, `packages/rex/`, `packages/site-runtime/`) land on `main` and pause in **`awaiting_qa`** at the top of the **Queue** tab with their `main` commit SHA, touched files, 1-click **Approve QA**, and structured **Fail QA** (`wrong_intent`, `mental_model_gap`, `defect_regression`, `overengineered_scope`)."
+            ]
+          },
+          {
+            "code": "import { classifyQaSurfaceFromPath, postMergeTaskStatus, taskRequiresManualQa } from \"@lionlang/metrics/ops-kernel\";\n\nconst uiSurface = classifyQaSurfaceFromPath(\"packages/metrics/ops/app.lion.json\"); // \"ui\"\nconst uiStatus = postMergeTaskStatus(taskRequiresManualQa(uiSurface, \"Refine Queue QA\")); // \"awaiting_qa\"\n\nconst coreSurface = classifyQaSurfaceFromPath(\"packages/core/src/logic/database.ts\"); // \"internal\"\nconst coreStatus = postMergeTaskStatus(taskRequiresManualQa(coreSurface, \"Optimize index\")); // \"done\"\n\nconst testSurface = classifyQaSurfaceFromPath(\"packages/cli/src/tests/cli.test.ts\"); // \"internal\"\nconst testStatus = postMergeTaskStatus(taskRequiresManualQa(testSurface, \"Add CLI test\")); // \"done\"\nvoid uiStatus;\nvoid coreStatus;\nvoid testStatus;",
+            "kind": "code",
+            "label": "Verified selective live QA classification in @lionlang/metrics/ops-kernel",
+            "lang": "typescript"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Honest, Non-Forgeable Intent Alignment & Living User Principles"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Rather than an opaque LLM vibe score, Mission Control computes **Intent Alignment**, **First-Pass Live QA**, **Mental-Model Clarity**, **Autonomy Rate**, and **Interventions per Landed Task** strictly from conductor-only SQLite Project DB facts (`work/qa_review`, `work/intent_signal`, `work/brief`, `work/child_approval_decision`). Autonomous workers are blocked at the ACL boundary (`mcp-repo.ts`) from writing any review, signal, or principle relation.",
+              "- **Honesty when unmeasured:** `computeAlignmentScorePct(0, 0)` returns `-1` (`Unmeasured`) — never faking `100%` before human verdicts exist.",
+              "- **Understanding & intention weighting:** `wrong_intent` and `mental_model_gap` carry 2× weight over routine visual defects, and every **Fail QA** decision atomically reopens the task, logs human friction for `HFI`, and posts verbatim feedback to `work/board_post` for the next worker.",
+              "- **Closed-loop steering:** Living **User Principles** (`work/user_principle`) editable on the **Overview** tab are automatically formatted and injected into `buildWorkerPrompt`, aligning every autonomous run with your mental model before it writes a line of code."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Open Lion Mission Control (`bun run ops`) to track Intent Alignment alongside Autonomy Rate on Overview, edit active User Principles, and approve or reopen landed UI/CLI tasks from the top of the unified Queue tab.",
+            "title": "Maximal Alignment, Minimal Intervention"
+          }
+        ]
+      ]
+    ]
+  ]
+]

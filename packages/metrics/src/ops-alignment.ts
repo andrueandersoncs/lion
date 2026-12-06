@@ -1,0 +1,575 @@
+// Generated from specs/metrics/ops-alignment.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Selective live QA surface classification, awaiting_qa settlement and human approve/fail transitions, living user understanding/intention principles, and grounded Intent Alignment & Autonomy metrics for Lion Mission Control.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { Effect } from "effect";
+import { gitExec } from "./hot-reload.ts";
+import { alignmentMisalignmentWeight, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, type OpsQaSurface, taskRequiresManualQa } from "./ops-kernel.ts";
+import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
+
+export interface OpsQaSurfaceClassification {
+  readonly requiresManualQa: boolean;
+  readonly surface: OpsQaSurface;
+  readonly touchedSummary: string;
+  readonly userFacingFiles: readonly string[];
+}
+
+export interface OpsPendingQaItem {
+  readonly commitSha: string;
+  readonly epoch: number;
+  readonly landedMs: number;
+  readonly surface: string;
+  readonly taskId: string;
+  readonly title: string;
+  readonly touchedSummary: string;
+}
+
+export interface OpsQaReviewItem {
+  readonly epoch: number;
+  readonly mismatchKind: string;
+  readonly note: string;
+  readonly reviewedMs: number;
+  readonly taskId: string;
+  readonly verdict: string;
+}
+
+export interface OpsUserPrincipleItem {
+  readonly active: boolean;
+  readonly principleId: string;
+  readonly statement: string;
+  readonly title: string;
+  readonly updatedMs: number;
+}
+
+export interface OpsIntentSignalItem {
+  readonly aligned: boolean;
+  readonly kind: string;
+  readonly note: string;
+  readonly recordedMs: number;
+  readonly signalId: string;
+  readonly taskId: string;
+}
+
+export interface OpsMismatchBreakdown {
+  readonly defectRegression: number;
+  readonly mentalModelGap: number;
+  readonly overengineeredScope: number;
+  readonly wrongIntent: number;
+}
+
+export interface OpsAlignmentSummary {
+  readonly alignedCount: number;
+  readonly autoDoneCount: number;
+  readonly autonomyRatePct: number | null;
+  readonly confidence: "high" | "low" | "medium" | "unmeasured";
+  readonly firstPassQaPct: number | null;
+  readonly intentAlignmentPct: number | null;
+  readonly interventionsPerLandedTask: number;
+  readonly manualQaDoneCount: number;
+  readonly mentalModelClarityPct: number | null;
+  readonly misalignedCount: number;
+  readonly mismatchBreakdown: OpsMismatchBreakdown;
+  readonly pendingQaCount: number;
+  readonly pendingQaItems: readonly OpsPendingQaItem[];
+  readonly preventableInterventionPct: number | null;
+  readonly principles: readonly OpsUserPrincipleItem[];
+  readonly ratedDecisions: number;
+  readonly recentReviews: readonly OpsQaReviewItem[];
+  readonly recentSignals: readonly OpsIntentSignalItem[];
+  readonly totalLandedCount: number;
+}
+
+export const DEFAULT_USER_PRINCIPLES: readonly OpsUserPrincipleItem[] = [{ "active": true, "principleId": "p-single-queue-dod", "statement": "Merged into main (plus live manual QA for UI, user-facing, and CLI changes) is done; keep branch landing internal instead of exposing a separate merge queue.", "title": "Single Queue Definition of Done", "updatedMs": 0 }, { "active": true, "principleId": "p-minimal-human-intervention", "statement": "Maximize autonomy: only UI, user-facing, and CLI tasks pause in awaiting_qa for live QA; internal core, policy, compiler, test, and research tasks auto-complete on merge.", "title": "Minimal Human Intervention", "updatedMs": 0 }, { "active": true, "principleId": "p-workers-auto-drain", "statement": "Autonomous workers automatically claim, implement, verify, and land queued tasks without requiring manual start clicks.", "title": "Automatic Queue Drain", "updatedMs": 0 }, { "active": true, "principleId": "p-honest-mental-model", "statement": "Never show controls that contradict live state or fake alignment metrics; always explain plainly what changed, why, and how to verify it live.", "title": "Mental-Model Honest Controls", "updatedMs": 0 }];
+
+const qStr = (s: string): readonly ["quote", string] =>
+  ["quote", s];
+
+const SURFACE_PRIORITY_TABLE: Readonly<Record<string, number>> = {
+  "cli": 2,
+  "ui": 3,
+  "user-facing": 1,
+};
+
+const surfacePriority = (s: OpsQaSurface): number =>
+  SURFACE_PRIORITY_TABLE[s] ?? 0;
+
+/** Normalizes a human QA failure mismatch category into one of the four certified misalignment kinds (defaulting unknown input to wrong_intent). */
+export const normalizeMismatchKind = (raw: string): "defect_regression" | "mental_model_gap" | "overengineered_scope" | "wrong_intent" => {
+  const norm = (raw.trim()).toLowerCase();
+  if (norm === "mental_model_gap") {
+    return "mental_model_gap";
+  }
+  if (norm === "defect_regression") {
+    return "defect_regression";
+  }
+  if (norm === "overengineered_scope") {
+    return "overengineered_scope";
+  }
+  return "wrong_intent";
+};
+
+/** Classifies a set of changed repository paths plus task title into its highest-priority QA surface and whether live manual QA is required. */
+export const classifyPathsQaSurface = (paths: readonly string[], title: string): OpsQaSurfaceClassification => {
+  let bestSurface: OpsQaSurface = "internal";
+  const ufSet = new Set<string>();
+  for (const rawPath of paths) {
+    {
+      const p = rawPath.trim();
+      if (p.length > 0) {
+        {
+          const surf = classifyQaSurfaceFromPath(p);
+          if (surf !== "internal") {
+            {
+              ufSet.add(p);
+              if (surfacePriority(surf) > surfacePriority(bestSurface)) {
+                bestSurface = surf;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  const ufFiles = (Array.from(ufSet)).sort();
+  const requiresManualQa = taskRequiresManualQa(bestSurface, title);
+  const touchedSummary = ufFiles.length > 4 ? `${(ufFiles.slice(0, 4)).join(", ")} (+${ufFiles.length - 4} more)` : (ufFiles.length > 0 ? ufFiles.join(", ") : (requiresManualQa ? "Tagged [qa:manual]" : "Internal changes only"));
+  return { requiresManualQa, "surface": bestSurface, touchedSummary, "userFacingFiles": ufFiles.slice(0, 12) };
+};
+
+/** Previews a queued task's expected QA tier from its scope prefixes and title before git diff is available. */
+export const classifyTaskQaSurfacePreview = (title: string, scopePrefixes: readonly string[]): { readonly requiresManualQa: boolean; readonly surface: OpsQaSurface } => {
+  const fromScope = classifyPathsQaSurface(scopePrefixes, title);
+  if (fromScope.surface !== "internal") {
+    return { "requiresManualQa": fromScope.requiresManualQa, "surface": fromScope.surface };
+  }
+  const lower = title.toLowerCase();
+  const inferred: OpsQaSurface = lower.includes("packages/ui") || lower.includes("specs/ui") || lower.includes("packages/repl") || lower.includes("ops/app") || lower.includes("mission control") || lower.includes("dashboard") ? "ui" : (lower.includes("packages/cli") || lower.includes("specs/cli") || lower.includes("packages/rex") || lower.includes("cli subcommand") || lower.includes("cli flag") ? "cli" : (lower.includes("site-runtime") || lower.includes("playground") || lower.includes("viewer") ? "user-facing" : "internal"));
+  return { "requiresManualQa": taskRequiresManualQa(inferred, title), "surface": inferred };
+};
+
+/** Inspects committed files on a landing branch (git diff --name-only baseSha..headSha) and classifies whether the merged branch requires live manual QA. */
+export const classifyBranchQaSurface = (repoRoot: string, baseSha: string, headSha: string, taskTitle: string): OpsQaSurfaceClassification => {
+  let paths: string[] = [];
+  if ((baseSha.length > 0) && (headSha.length > 0)) {
+    {
+      const dRes = gitExec(repoRoot, ["diff", "--name-only", `${baseSha}..${headSha}`]);
+      if (dRes.ok) {
+        paths = ((dRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+      }
+    }
+  }
+  if ((paths.length === 0) && (headSha.length > 0)) {
+    {
+      const sRes = gitExec(repoRoot, ["show", "--pretty=format:", "--name-only", headSha]);
+      if (sRes.ok) {
+        paths = ((sRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0));
+      }
+    }
+  }
+  return classifyPathsQaSurface(paths, taskTitle);
+};
+
+/** Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done. */
+export const settleMergedItemWithSelectiveQa = async (session: LionRuntimeSession, repoRoot: string, req: Omit<WorkMergeSettleRequest, "outcome">): Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
+  const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
+  let title: string = "";
+  if (taskId !== undefined) {
+    {
+      const tRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?_mag", "?_st", "?_cr"]]);
+      const firstRow = tRows[0];
+      if (firstRow !== undefined) {
+        title = String((firstRow.title ?? ""));
+      }
+    }
+  }
+  const cls = classifyBranchQaSurface(repoRoot, req.baseSha, req.headSha, title);
+  return await settleMergeItemAndTaskAtomic(session, { "agentId": req.agentId, "baseSha": req.baseSha, "branch": req.branch, "epoch": req.epoch, "headSha": req.headSha, "id": req.id, "maxAttempts": req.maxAttempts, "outcome": "merged", "qaSurface": cls.surface, "qaTouchedSummary": cls.touchedSummary, "reason": req.reason, "requiresManualQa": cls.requiresManualQa });
+};
+
+/** Human-only live QA approval: records aligned work/qa_review and atomically transitions an awaiting_qa work/task to done. */
+export const approveTaskQa = async (session: LionRuntimeSession, taskId: string, note = ""): Promise<{ readonly revision: number; readonly taskId: string }> => {
+  const baseRev = session.revision;
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
+  const taskRow = taskRows[0];
+  if (taskRow === undefined) {
+    throw new Error(`Unknown work/task: ${taskId}`);
+  }
+  const status = String((taskRow.status ?? ""));
+  if (status !== "awaiting_qa") {
+    throw new Error(`Task ${taskId} is not awaiting_qa (status=${status})`);
+  }
+  let epoch: number = 1;
+  if (session.database.relations.has("work/qa_gate")) {
+    {
+      const gates = await queryRows(session, ["query", ["work/qa_gate", qStr(taskId), "?ep", "?_sha", "?_s", "?_t", "?_m", "?_ts"]]);
+      for (const g of gates) {
+        {
+          const gep = Number((g.ep ?? 1));
+          if (gep > epoch) {
+            epoch = gep;
+          }
+        }
+      }
+    }
+  }
+  const forms: unknown[] = [];
+  if (!(session.database.relations.has("work/qa_review"))) {
+    forms.push(["relation", "work/qa_review", ["task_id", "epoch", "verdict", "mismatch_kind", "note", "reviewed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
+  }
+  const cleanNote = (note.trim()).slice(0, 400);
+  forms.push(["fact", ["work/qa_review", qStr(taskId), epoch, qStr("aligned"), qStr("none"), qStr(cleanNote), Date.now()], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return { "revision": Number((res.revision ?? session.revision)), taskId };
+};
+
+/** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post. */
+export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly revision: number; readonly taskId: string }> => {
+  const baseRev = session.revision;
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
+  const taskRow = taskRows[0];
+  if (taskRow === undefined) {
+    throw new Error(`Unknown work/task: ${taskId}`);
+  }
+  const status = String((taskRow.status ?? ""));
+  if (status !== "awaiting_qa") {
+    throw new Error(`Task ${taskId} is not awaiting_qa (status=${status})`);
+  }
+  const kind = normalizeMismatchKind(mismatchKind);
+  let epoch: number = 1;
+  if (session.database.relations.has("work/qa_gate")) {
+    {
+      const gates = await queryRows(session, ["query", ["work/qa_gate", qStr(taskId), "?ep", "?_sha", "?_s", "?_t", "?_m", "?_ts"]]);
+      for (const g of gates) {
+        {
+          const gep = Number((g.ep ?? 1));
+          if (gep > epoch) {
+            epoch = gep;
+          }
+        }
+      }
+    }
+  }
+  const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
+  let leaseAgent: string = "human-qa";
+  let leaseEpoch: number = epoch;
+  for (const lr of existingLeases) {
+    {
+      const lep = Number((lr.ep ?? 0));
+      if (lep >= leaseEpoch) {
+        {
+          leaseEpoch = lep;
+          leaseAgent = String((lr.agent ?? leaseAgent));
+        }
+      }
+    }
+  }
+  const nowMs = Date.now();
+  const trimmedNote = note.trim();
+  const cleanNote = ((trimmedNote.length > 0 ? trimmedNote : `Live QA flagged ${kind}`)).slice(0, 400);
+  const forms: unknown[] = [];
+  if (!(session.database.relations.has("work/qa_review"))) {
+    forms.push(["relation", "work/qa_review", ["task_id", "epoch", "verdict", "mismatch_kind", "note", "reviewed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
+  }
+  const facts: unknown[] = [["work/qa_review", qStr(taskId), epoch, qStr("misaligned"), qStr(kind), qStr(cleanNote), nowMs], ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("open"), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr("human-operator"), qStr("human"), qStr(kind), qStr(cleanNote), epoch]];
+  if (session.database.relations.has("work/board_post")) {
+    facts.push(["work/board_post", qStr(`qa-fail-${taskId}-e${epoch}-${nowMs}`), qStr(taskId), qStr("human-operator"), qStr("human"), qStr(`[Live QA Failed: ${kind}] ${cleanNote}`), nowMs]);
+  }
+  forms.push(["fact", ...(facts)]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return { "mismatchKind": kind, "revision": Number((res.revision ?? session.revision)), taskId };
+};
+
+/** Records a direct human understanding/intention alignment observation in work/intent_signal (and logs human friction when misaligned). */
+export const recordIntentSignal = async (session: LionRuntimeSession, taskId: string, kind: string, aligned: boolean, note: string): Promise<{ readonly revision: number; readonly signalId: string }> => {
+  const nowMs = Date.now();
+  const sigId = `sig-${nowMs}`;
+  const cleanKind = aligned ? "aligned_confirm" : normalizeMismatchKind(kind);
+  const cleanNote = (note.trim()).slice(0, 400);
+  const cleanTask = taskId.trim();
+  const forms: unknown[] = [];
+  if (!(session.database.relations.has("work/intent_signal"))) {
+    forms.push(["relation", "work/intent_signal", ["signal_id", "task_id", "kind", "aligned", "note", "recorded_ms"], { "certified": true, "key": ["signal_id"] }]);
+  }
+  const facts: unknown[] = [["work/intent_signal", qStr(sigId), qStr(cleanTask), qStr(cleanKind), (aligned ? 1 : 0), qStr(cleanNote), nowMs]];
+  if (!(aligned)) {
+    facts.push(["work/friction_event", qStr(`fr-intent-${nowMs}`), qStr("human-operator"), qStr("human"), qStr(cleanKind), qStr((cleanNote.length > 0 ? cleanNote : cleanKind)), 0]);
+  }
+  forms.push(["fact", ...(facts)]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return { "revision": Number((res.revision ?? session.revision)), "signalId": sigId };
+};
+
+/** Persists a living user understanding/intention principle in work/user_principle so autonomous workers align with it automatically. */
+export const addUserPrinciple = async (session: LionRuntimeSession, title: string, statement: string, principleId: string | undefined = undefined): Promise<{ readonly principleId: string; readonly revision: number }> => {
+  const cleanTitle = (title.trim()).slice(0, 120);
+  const cleanStatement = (statement.trim()).slice(0, 400);
+  if ((cleanTitle.length === 0) || (cleanStatement.length === 0)) {
+    throw new Error("Principle title and statement are required");
+  }
+  const nowMs = Date.now();
+  const pid = (principleId !== undefined) && ((principleId.trim()).length > 0) ? principleId.trim() : `p-user-${nowMs}`;
+  const forms: unknown[] = [];
+  if (!(session.database.relations.has("work/user_principle"))) {
+    forms.push(["relation", "work/user_principle", ["principle_id", "title", "statement", "active", "updated_ms"], { "certified": true, "key": ["principle_id"] }]);
+  }
+  forms.push(["fact", ["work/user_principle", qStr(pid), qStr(cleanTitle), qStr(cleanStatement), 1, nowMs]]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return { "principleId": pid, "revision": Number((res.revision ?? session.revision)) };
+};
+
+/** Activates or pauses a user understanding/intention principle in work/user_principle (materializing built-in defaults on first toggle). */
+export const toggleUserPrinciple = async (session: LionRuntimeSession, principleId: string, active: boolean): Promise<{ readonly active: boolean; readonly principleId: string; readonly revision: number }> => {
+  let title: string = "";
+  let statement: string = "";
+  if (session.database.relations.has("work/user_principle")) {
+    {
+      const rows = await queryRows(session, ["query", ["work/user_principle", qStr(principleId), "?title", "?stmt", "?_act", "?_ts"]]);
+      const first = rows[0];
+      if (first !== undefined) {
+        {
+          title = String((first.title ?? ""));
+          statement = String((first.stmt ?? ""));
+        }
+      }
+    }
+  }
+  if (title.length === 0) {
+    for (const d of DEFAULT_USER_PRINCIPLES) {
+      if (d.principleId === principleId) {
+        {
+          title = d.title;
+          statement = d.statement;
+        }
+      }
+    }
+  }
+  if (title.length === 0) {
+    throw new Error(`Unknown work/user_principle: ${principleId}`);
+  }
+  const forms: unknown[] = [];
+  if (!(session.database.relations.has("work/user_principle"))) {
+    forms.push(["relation", "work/user_principle", ["principle_id", "title", "statement", "active", "updated_ms"], { "certified": true, "key": ["principle_id"] }]);
+  }
+  forms.push(["fact", ["work/user_principle", qStr(principleId), qStr(title), qStr(statement), (active ? 1 : 0), Date.now()]]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return { active, principleId, "revision": Number((res.revision ?? session.revision)) };
+};
+
+/** Loads all living user understanding/intention principles, merging built-in defaults with any persisted overrides or additions from work/user_principle. */
+export const queryUserPrinciples = async (session: LionRuntimeSession): Promise<readonly OpsUserPrincipleItem[]> => {
+  const byId = new Map<string, OpsUserPrincipleItem>();
+  for (const d of DEFAULT_USER_PRINCIPLES) {
+    byId.set(d.principleId, d);
+  }
+  if (session.database.relations.has("work/user_principle")) {
+    {
+      const rows = await queryRows(session, ["query", ["work/user_principle", "?pid", "?title", "?stmt", "?act", "?ts"]]);
+      for (const r of rows) {
+        {
+          const pid = String((r.pid ?? ""));
+          if (pid.length > 0) {
+            byId.set(pid, { "active": (Number((r.act ?? 0)) > 0), "principleId": pid, "statement": String((r.stmt ?? "")), "title": String((r.title ?? "")), "updatedMs": Number((r.ts ?? 0)) });
+          }
+        }
+      }
+    }
+  }
+  const all = Array.from(byId.values());
+  all.sort(((a: OpsUserPrincipleItem, b: OpsUserPrincipleItem) => {
+  if (a.active !== b.active) {
+    if (a.active) {
+      return -1;
+    }
+    return 1;
+  }
+  return a.principleId.localeCompare(b.principleId);
+}));
+  return all;
+};
+
+/** Formats active user understanding/intention principles into a compact worker prompt block so autonomous agents align with operator expectations. */
+export const formatActivePrinciplesPromptBlock = (principles: readonly OpsUserPrincipleItem[]): string => {
+  const active = (principles.filter(((p: OpsUserPrincipleItem) => p.active))).slice(0, 8);
+  if (active.length === 0) {
+    return "";
+  }
+  const lines = active.map(((p: OpsUserPrincipleItem) => `- ${p.title}: ${p.statement}`));
+  return `\nUser Understanding & Intention Principles (optimize for alignment and minimal human intervention):\n${lines.join("\n")}\n`;
+};
+
+/** Computes grounded Intent Alignment, Mental-Model Clarity, First-Pass Live QA, Autonomy Rate, and human-intervention telemetry strictly from Project DB facts. */
+export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, tasks: readonly { readonly id: string; readonly status: string; readonly title: string }[], briefs: readonly WorkBriefRow[], childDecisions: readonly WorkChildApprovalDecisionRow[]): Promise<OpsAlignmentSummary> => {
+  const principles = await queryUserPrinciples(session);
+  const gateByTask = new Map<string, { readonly commitSha: string; readonly epoch: number; readonly landedMs: number; readonly mode: string; readonly surface: string; readonly touchedSummary: string }>();
+  let autoDoneCount: number = 0;
+  let manualGateCount: number = 0;
+  if (session.database.relations.has("work/qa_gate")) {
+    {
+      const gRows = await queryRows(session, ["query", ["work/qa_gate", "?tid", "?ep", "?sha", "?surf", "?touched", "?mode", "?ts"]]);
+      for (const g of gRows) {
+        {
+          const tid = String((g.tid ?? ""));
+          const ep = Number((g.ep ?? 1));
+          const prev = gateByTask.get(tid);
+          if ((prev === undefined) || (ep >= prev.epoch)) {
+            gateByTask.set(tid, { "commitSha": String((g.sha ?? "")), "epoch": ep, "landedMs": Number((g.ts ?? 0)), "mode": String((g.mode ?? "auto_done")), "surface": String((g.surf ?? "internal")), "touchedSummary": String((g.touched ?? "")) });
+          }
+        }
+      }
+    }
+  }
+  const reviews: OpsQaReviewItem[] = [];
+  if (session.database.relations.has("work/qa_review")) {
+    {
+      const rRows = await queryRows(session, ["query", ["work/qa_review", "?tid", "?ep", "?v", "?mk", "?note", "?ts"]]);
+      for (const r of rRows) {
+        reviews.push({ "epoch": Number((r.ep ?? 1)), "mismatchKind": String((r.mk ?? "none")), "note": String((r.note ?? "")), "reviewedMs": Number((r.ts ?? 0)), "taskId": String((r.tid ?? "")), "verdict": String((r.v ?? "aligned")) });
+      }
+    }
+  }
+  reviews.sort(((a: OpsQaReviewItem, b: OpsQaReviewItem) => b.reviewedMs - a.reviewedMs));
+  const signals: OpsIntentSignalItem[] = [];
+  if (session.database.relations.has("work/intent_signal")) {
+    {
+      const sRows = await queryRows(session, ["query", ["work/intent_signal", "?sid", "?tid", "?kind", "?al", "?note", "?ts"]]);
+      for (const s of sRows) {
+        signals.push({ "aligned": (Number((s.al ?? 0)) > 0), "kind": String((s.kind ?? "")), "note": String((s.note ?? "")), "recordedMs": Number((s.ts ?? 0)), "signalId": String((s.sid ?? "")), "taskId": String((s.tid ?? "")) });
+      }
+    }
+  }
+  signals.sort(((a: OpsIntentSignalItem, b: OpsIntentSignalItem) => b.recordedMs - a.recordedMs));
+  const pendingQaItems: OpsPendingQaItem[] = [];
+  let manualQaDoneCount: number = 0;
+  for (const t of tasks) {
+    {
+      const gate = gateByTask.get(t.id);
+      if (t.status === "awaiting_qa") {
+        {
+          manualGateCount += 1;
+          pendingQaItems.push({ "commitSha": (gate !== undefined ? gate.commitSha : ""), "epoch": (gate !== undefined ? gate.epoch : 1), "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": (gate !== undefined ? gate.surface : "ui"), "taskId": t.id, "title": t.title, "touchedSummary": (gate !== undefined ? gate.touchedSummary : "UI/CLI surface change on main") });
+        }
+      } else if (t.status === "done") {
+        if ((gate !== undefined) && (gate.mode === "manual_qa")) {
+          {
+            manualGateCount += 1;
+            manualQaDoneCount += 1;
+          }
+        } else {
+          autoDoneCount += 1;
+        }
+      }
+    }
+  }
+  pendingQaItems.sort(((a: OpsPendingQaItem, b: OpsPendingQaItem) => b.landedMs - a.landedMs));
+  let alignedCount: number = 0;
+  let misalignedCount: number = 0;
+  let alignedWeight: number = 0;
+  let misalignedWeight: number = 0;
+  let wrongIntent: number = 0;
+  let mentalModelGap: number = 0;
+  let defectRegression: number = 0;
+  let overengineeredScope: number = 0;
+  let firstPassAlignedQa: number = 0;
+  let qaTotalCount: number = 0;
+  for (const rev of reviews) {
+    {
+      qaTotalCount += 1;
+      if (rev.verdict === "aligned") {
+        {
+          alignedCount += 1;
+          alignedWeight += 2;
+          if (rev.epoch === 1) {
+            firstPassAlignedQa += 1;
+          }
+        }
+      } else {
+        {
+          misalignedCount += 1;
+          const w = alignmentMisalignmentWeight(rev.mismatchKind);
+          misalignedWeight += (w > 0 ? w : 1);
+          if (rev.mismatchKind === "wrong_intent") {
+            wrongIntent += 1;
+          } else if (rev.mismatchKind === "mental_model_gap") {
+            mentalModelGap += 1;
+          } else if (rev.mismatchKind === "defect_regression") {
+            defectRegression += 1;
+          } else if (rev.mismatchKind === "overengineered_scope") {
+            overengineeredScope += 1;
+          } else {
+            wrongIntent += 1;
+          }
+        }
+      }
+    }
+  }
+  for (const sig of signals) {
+    if (sig.aligned) {
+      {
+        alignedCount += 1;
+        alignedWeight += 1;
+      }
+    } else {
+      {
+        misalignedCount += 1;
+        const sw = alignmentMisalignmentWeight(sig.kind);
+        misalignedWeight += (sw > 0 ? sw : 1);
+        if (sig.kind === "wrong_intent") {
+          wrongIntent += 1;
+        } else if (sig.kind === "mental_model_gap") {
+          mentalModelGap += 1;
+        } else if (sig.kind === "defect_regression") {
+          defectRegression += 1;
+        } else if (sig.kind === "overengineered_scope") {
+          overengineeredScope += 1;
+        } else {
+          wrongIntent += 1;
+        }
+      }
+    }
+  }
+  for (const br of briefs) {
+    if (br.status === "approved") {
+      {
+        alignedCount += 1;
+        alignedWeight += 1;
+      }
+    } else if (br.status === "rejected") {
+      {
+        misalignedCount += 1;
+        misalignedWeight += 2;
+        wrongIntent += 1;
+      }
+    }
+  }
+  for (const cd of childDecisions) {
+    if (cd.decision === "approve") {
+      {
+        alignedCount += 1;
+        alignedWeight += 1;
+      }
+    } else if (cd.decision === "deny") {
+      {
+        misalignedCount += 1;
+        misalignedWeight += 2;
+        wrongIntent += 1;
+      }
+    }
+  }
+  const ratedDecisions = alignedCount + misalignedCount;
+  const rawAlign = computeAlignmentScorePct(alignedWeight, misalignedWeight);
+  const intentAlignmentPct = rawAlign < 0 ? null : rawAlign;
+  const totalLandedCount = autoDoneCount + manualGateCount;
+  const rawAutonomy = computeAutonomyRatePct(autoDoneCount, totalLandedCount);
+  const autonomyRatePct = rawAutonomy < 0 ? null : rawAutonomy;
+  const interventionsPerLandedTask = totalLandedCount > 0 ? (Math.round(((ratedDecisions / totalLandedCount) * 100)) / 100) : 0;
+  const preventableInterventionPct = ratedDecisions > 0 ? Math.floor(((misalignedCount * 100) / ratedDecisions)) : null;
+  const firstPassQaPct = qaTotalCount > 0 ? Math.floor(((firstPassAlignedQa * 100) / qaTotalCount)) : null;
+  const clarityDenom = qaTotalCount + signals.length;
+  const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
+  const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));
+  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, principles, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount };
+};
