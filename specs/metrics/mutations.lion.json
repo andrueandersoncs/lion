@@ -22918,6 +22918,35 @@
               "src/tests/metrics-cli.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "policy-mutated-source-parse-errors: collectMutatedSourceParseErrorAtomsFor skips findMutatedSourceParseErrors"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/policy/mutated-source-parse-errors.ts"
+          ],
+          "find": [
+            "quote",
+            "const errors = findMutatedSourceParseErrors(mutations, repoRoot, targetFiles, readText);"
+          ],
+          "replace": [
+            "quote",
+            "const errors = [] as ReturnType<typeof findMutatedSourceParseErrors>;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-mutated-source-parse-errors.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true
