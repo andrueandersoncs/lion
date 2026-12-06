@@ -1,0 +1,48 @@
+{
+  "title": "Lock mutation_stale_ceiling at zero across all 842 catalog mutations",
+  "context": "After re-anchoring every stale mutation anchor across packages/metrics/src/mutations.ts (842 total mutations, 0 stale, 0 auto-recoverable), policy/repo-invariants.json ratcheted mutation_stale_ceiling to 0, but no standing history rule or Lion probe verified mutation_stale_ceiling === 0 (the tightest existing probe only asserted <= 94) and policy.test.ts sampled stale uniformly in [0, 500] so the zero-stale passing branch was rarely exercised.",
+  "decision": "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run.",
+  "consequences": "Any future regression relaxing mutation_stale_ceiling above 0 fails both packages/metrics/src/tests/policy.test.ts and the Lion history probe policy-mutation-stale-ceiling-zero, while policy.test.ts reliably exercises both the passing stale === 0 path and failing stale > 0 path with kernel-verified why proofs.",
+  "alternatives": [
+    {
+      "option": "Leave the standing history probe ceiling at <= 94",
+      "rejected": "Allows mutation_stale_ceiling to be silently relaxed back up to 94 without triggering a history contradiction."
+    },
+    {
+      "option": "Keep uniform [0, 500] sampling for stale in policy.test.ts",
+      "rejected": "With ceiling 0 and 25 runs, uniform [0, 500] skips stale === 0 in over 95% of test runs, leaving the passing branch untested."
+    }
+  ],
+  "claims": [
+    {
+      "commits": ["610a6ff0", "3142c623"],
+      "quote": "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run.",
+      "says": {
+        "decision": "mutation-stale-ceiling-locked-at-zero",
+        "chose": "zero-mutation-stale-ceiling-probe-and-balanced-property-test",
+        "over": [
+          "leave-probe-ceiling-at-94",
+          "uniform-500-stale-sampling"
+        ],
+        "area": "metrics",
+        "because": "locking mutation_stale_ceiling at 0 in both policy and history probes prevents any future stale-mutation drift across all 842 catalog mutations while balanced property sampling exercises both branches reliably"
+      }
+    },
+    {
+      "commits": ["610a6ff0", "3142c623"],
+      "quote": "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run.",
+      "says": {
+        "rule": "policy-enforces-zero-mutation-stale-ceiling",
+        "holds": true,
+        "statement": "policy/repo-invariants.json locks mutation_stale_ceiling at 0 (zero stale anchors across all 842 mutations in packages/metrics/src/mutations.ts) and packages/metrics/src/tests/policy.test.ts explicitly exercises both stale === 0 and stale > 0.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-mutation-stale-ceiling-zero",
+            "is": "enforced-0"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -337,12 +337,14 @@ describe("declarative Lion repo policy gate", () => {
       extraLive: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
       ),
-      stale: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
+      hasStale: Schema.Boolean,
+      positiveStale: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))
       ),
     },
-    ({ extraLive, stale }) =>
+    ({ extraLive, hasStale, positiveStale }) =>
       Effect.gen(function* () {
+        const stale = hasStale ? positiveStale : 0;
         const lion = yield* load(join(REPOSITORY, CORE));
         const facts: RepoFacts = {
           ...emptyFacts(),
