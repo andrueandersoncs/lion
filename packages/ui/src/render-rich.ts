@@ -7,7 +7,7 @@
 
 import { isUiNode, type UiChild, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
-import { isSafeHrefProtocol } from "./vdom-kernel.ts";
+import { isSafeHrefProtocol, normalizeCodeSpanContent } from "./vdom-kernel.ts";
 import { clampDiffProgress, diffEdgeStrokeDashoffset, diffNodeOpacity } from "./graph-layout-kernel.ts";
 import { bundleIdenticalExternals, type GroupRegionBox, shortenDottedLabels, unionGraphForDiff } from "./graph-layout-ops.ts";
 import { layoutGraph } from "./geometry-scene.ts";
@@ -60,8 +60,6 @@ export interface GraphLayoutResult {
 }
 
 export type RichLowerer = (node: UiNode, ctx: LowerRichContext) => DomVNode;
-
-const INLINE_PROSE_RE: RegExp = /`([^`]+)`|\[\[([^\[\]\n]+)\]\]|\[((?:`[^`]+`|[^\]])+)\]\(([^)\s]+)\)|\*\*((?:`[^`]+`|[^*])+)\*\*|\*([^\s*][^\n*<>]*?)\*|(\n)/g;
 
 const SAFE_DATA_KEY_RE: RegExp = /^[a-zA-Z][a-zA-Z0-9-]*$/;
 
@@ -161,40 +159,260 @@ export const safeDataset = (raw: unknown): Record<string, string> => {
   return out;
 };
 
-export const parseInlineProse = (raw: string): DomVChild[] => {
-  const out = [] as DomVChild[];
-  let lastIndex = 0;
-  for (const match of raw.matchAll(INLINE_PROSE_RE)) {
-    {
-      const idx = match.index ?? 0;
-      if (idx > lastIndex) {
-        out.push(raw.slice(lastIndex, idx));
-      }
-      if (match[1] !== undefined) {
-        out.push(h("code", {  }, match[1]));
-      } else if (match[2] !== undefined) {
-        out.push(h("kbd", {  }, match[2]));
-      } else if ((match[3] !== undefined) && (match[4] !== undefined)) {
-        {
-          const href = sanitizeHref(match[4]);
-          const isExt = href.startsWith("https://") || href.startsWith("http://");
-          out.push(h("a", { "attrs": (isExt ? { href, "rel": "noopener", "target": "_blank" } : { href }) }, parseInlineProse(match[3])));
+const isInlineWhitespace = (ch: number): boolean =>
+  (ch === 32) || (ch === 9) || (ch === 10) || (ch === 13);
+
+const countBackticksAt = (raw: string, pos: number): number => {
+  let end = pos;
+  while ((end < raw.length) && (raw.charCodeAt(end) === 96)) {
+    end += 1;
+  }
+  return end - pos;
+};
+
+const findCodeSpanClose = (raw: string, afterOpen: number, tickCount: number): number => {
+  let pos = afterOpen;
+  while (pos < raw.length) {
+    if (raw.charCodeAt(pos) === 96) {
+      {
+        const run = countBackticksAt(raw, pos);
+        if (run === tickCount) {
+          return pos;
         }
-      } else if (match[5] !== undefined) {
-        out.push(h("strong", {  }, parseInlineProse(match[5])));
-      } else if (match[6] !== undefined) {
-        out.push(h("em", {  }, parseInlineProse(match[6])));
-      } else if (match[7] !== undefined) {
-        out.push(h("br", {  }));
-      } else {
-        out.push((match[0] ?? ""));
+        pos += run;
       }
-      lastIndex = idx + ((match[0] ?? "")).length;
+    } else {
+      pos += 1;
     }
   }
-  if (lastIndex < raw.length) {
-    out.push(raw.slice(lastIndex));
+  return -1;
+};
+
+const matchInlineKbd = (raw: string, pos: number): readonly [string, number] | undefined => {
+  if ((raw.charCodeAt(pos) !== 91) || (raw.charCodeAt((pos + 1)) !== 91)) {
+    return undefined;
   }
+  let k = pos + 2;
+  while (k < raw.length) {
+    {
+      const ch = raw.charCodeAt(k);
+      if ((ch === 93) && (raw.charCodeAt((k + 1)) === 93)) {
+        if (k > (pos + 2)) {
+          return [raw.slice((pos + 2), k), (k + 2)];
+        } else {
+          return undefined;
+        }
+      }
+      if ((ch === 91) || (ch === 93) || (ch === 10)) {
+        return undefined;
+      }
+      k += 1;
+    }
+  }
+  return undefined;
+};
+
+const matchInlineLink = (raw: string, pos: number): readonly [string, string, number] | undefined => {
+  let k = pos + 1;
+  while (k < raw.length) {
+    {
+      const ch = raw.charCodeAt(k);
+      if (ch === 96) {
+        {
+          const run = countBackticksAt(raw, k);
+          const close = findCodeSpanClose(raw, (k + run), run);
+          k = close !== -1 ? (close + run) : (k + run);
+        }
+      } else if (ch === 91) {
+        return undefined;
+      } else if (ch === 93) {
+        {
+          if ((k > (pos + 1)) && (raw.charCodeAt((k + 1)) === 40)) {
+            {
+              let hEnd = k + 2;
+              while ((hEnd < raw.length) && (raw.charCodeAt(hEnd) !== 41) && !(isInlineWhitespace(raw.charCodeAt(hEnd)))) {
+                hEnd += 1;
+              }
+              if ((hEnd > (k + 2)) && (hEnd < raw.length) && (raw.charCodeAt(hEnd) === 41)) {
+                return [raw.slice((pos + 1), k), raw.slice((k + 2), hEnd), (hEnd + 1)];
+              }
+            }
+          }
+          return undefined;
+        }
+      } else {
+        k += 1;
+      }
+    }
+  }
+  return undefined;
+};
+
+const matchInlineBold = (raw: string, pos: number): readonly [string, number] | undefined => {
+  if ((raw.charCodeAt(pos) !== 42) || (raw.charCodeAt((pos + 1)) !== 42)) {
+    return undefined;
+  }
+  let k = pos + 2;
+  while (k < raw.length) {
+    {
+      const ch = raw.charCodeAt(k);
+      if (ch === 96) {
+        {
+          const run = countBackticksAt(raw, k);
+          const close = findCodeSpanClose(raw, (k + run), run);
+          k = close !== -1 ? (close + run) : (k + run);
+        }
+      } else if ((ch === 42) && (raw.charCodeAt((k + 1)) === 42)) {
+        {
+          let sEnd = k + 2;
+          while ((sEnd < raw.length) && (raw.charCodeAt(sEnd) === 42)) {
+            sEnd += 1;
+          }
+          const closeAt = sEnd - 2;
+          if (closeAt > (pos + 2)) {
+            return [raw.slice((pos + 2), closeAt), sEnd];
+          } else {
+            return undefined;
+          }
+        }
+      } else {
+        k += 1;
+      }
+    }
+  }
+  return undefined;
+};
+
+const matchInlineItalic = (raw: string, pos: number): readonly [string, number] | undefined => {
+  if ((raw.charCodeAt(pos) !== 42) || ((pos + 1) >= raw.length)) {
+    return undefined;
+  }
+  const first = raw.charCodeAt((pos + 1));
+  if ((first === 42) || (first === 60) || (first === 62) || isInlineWhitespace(first)) {
+    return undefined;
+  }
+  let k = pos + 1;
+  while (k < raw.length) {
+    {
+      const ch = raw.charCodeAt(k);
+      if (ch === 96) {
+        {
+          const run = countBackticksAt(raw, k);
+          const close = findCodeSpanClose(raw, (k + run), run);
+          k = close !== -1 ? (close + run) : (k + run);
+        }
+      } else if (ch === 42) {
+        if (k > (pos + 1)) {
+          return [raw.slice((pos + 1), k), (k + 1)];
+        } else {
+          return undefined;
+        }
+      } else if ((ch === 10) || (ch === 60) || (ch === 62)) {
+        return undefined;
+      } else {
+        k += 1;
+      }
+    }
+  }
+  return undefined;
+};
+
+export const parseInlineProse = (raw: string): DomVChild[] => {
+  const out = [] as DomVChild[];
+  let pos = 0;
+  let plainStart = 0;
+  const flushPlain = (end: number) => {
+  if (end > plainStart) {
+    out.push(raw.slice(plainStart, end));
+  }
+};
+  while (pos < raw.length) {
+    {
+      const ch = raw.charCodeAt(pos);
+      if (ch === 96) {
+        {
+          const run = countBackticksAt(raw, pos);
+          const close = findCodeSpanClose(raw, (pos + run), run);
+          if (close !== -1) {
+            {
+              flushPlain(pos);
+              out.push(h("code", {  }, normalizeCodeSpanContent(raw.slice((pos + run), close))));
+              pos = close + run;
+              plainStart = pos;
+            }
+          } else {
+            pos += run;
+          }
+        }
+      } else if (ch === 91) {
+        {
+          const kbdMatch = matchInlineKbd(raw, pos);
+          if (kbdMatch !== undefined) {
+            {
+              flushPlain(pos);
+              out.push(h("kbd", {  }, kbdMatch[0]));
+              pos = kbdMatch[1];
+              plainStart = pos;
+            }
+          } else {
+            {
+              const linkMatch = matchInlineLink(raw, pos);
+              if (linkMatch !== undefined) {
+                {
+                  flushPlain(pos);
+                  const href = sanitizeHref(linkMatch[1]);
+                  const isExt = href.startsWith("https://") || href.startsWith("http://");
+                  out.push(h("a", { "attrs": (isExt ? { href, "rel": "noopener", "target": "_blank" } : { href }) }, parseInlineProse(linkMatch[0])));
+                  pos = linkMatch[2];
+                  plainStart = pos;
+                }
+              } else {
+                pos += 1;
+              }
+            }
+          }
+        }
+      } else if (ch === 42) {
+        {
+          const boldMatch = matchInlineBold(raw, pos);
+          if (boldMatch !== undefined) {
+            {
+              flushPlain(pos);
+              out.push(h("strong", {  }, parseInlineProse(boldMatch[0])));
+              pos = boldMatch[1];
+              plainStart = pos;
+            }
+          } else if (raw.charCodeAt((pos + 1)) === 42) {
+            pos += 2;
+          } else {
+            {
+              const emMatch = matchInlineItalic(raw, pos);
+              if (emMatch !== undefined) {
+                {
+                  flushPlain(pos);
+                  out.push(h("em", {  }, parseInlineProse(emMatch[0])));
+                  pos = emMatch[1];
+                  plainStart = pos;
+                }
+              } else {
+                pos += 1;
+              }
+            }
+          }
+        }
+      } else if (ch === 10) {
+        {
+          flushPlain(pos);
+          out.push(h("br", {  }));
+          pos += 1;
+          plainStart = pos;
+        }
+      } else {
+        pos += 1;
+      }
+    }
+  }
+  flushPlain(raw.length);
   return out;
 };
 

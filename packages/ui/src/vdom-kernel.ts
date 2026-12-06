@@ -9,6 +9,7 @@
  * - [prove] isSafeHrefProtocol accepts safe URLs and relative paths and rejects javascript:, data:, vbscript:, and protocol-relative // schemes (proved: true, proof/valid?: true)
  * - [prove] shouldPatchChildren preserves reused opaque island children and patches normal or newly mounted nodes (proved: true, proof/valid?: true)
  * - [prove] isVoidHtmlTag classifies HTML5 void elements vs container elements (proved: true, proof/valid?: true)
+ * - [prove] normalizeCodeSpanContent strips one symmetric space pad on non-blank code spans and preserves all-space or unpadded spans (proved: true, proof/valid?: true)
  */
 
 /** Returns true iff an existing mounted DOM node matches the target (tag, ns, key) identity so it can be patched in place without detaching focus or active pointer drags. */
@@ -41,3 +42,12 @@ export const shouldPatchChildren = (preserveChildren: boolean, isNew: boolean): 
 /** Returns true for HTML5 void elements that must not emit a closing tag during SSR serialization. */
 export const isVoidHtmlTag = (tag: string): boolean =>
   (tag === "br") || (tag === "hr") || (tag === "img") || (tag === "input") || (tag === "meta") || (tag === "link") || (tag === "source") || (tag === "col") || (tag === "wbr");
+
+/** Applies CommonMark 6.1 inline code span normalization: converts line endings to spaces and strips one leading and one trailing ASCII space when both are present and the span is not all spaces. */
+export const normalizeCodeSpanContent = (raw: string): string => {
+  const singleLine = ((raw).replaceAll("\r\n", " ")).replaceAll("\n", " ");
+  if (((singleLine).length >= 2) && (singleLine).startsWith(" ") && (singleLine).endsWith(" ") && ((singleLine).replaceAll(" ", "") !== "")) {
+    return (singleLine).slice(1, ((singleLine).length - 1));
+  }
+  return singleLine;
+};

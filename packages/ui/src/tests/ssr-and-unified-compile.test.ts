@@ -9,7 +9,10 @@ import { compileToHtml } from "../compile.ts";
 import { sanitizeHref } from "../render-rich.ts";
 import { buildStaticPageHtml, renderUiToHtml } from "../ssr.ts";
 import { UI_KINDS, type UiKind, type UiNode } from "../types.ts";
-import { isSafeHrefProtocol } from "../vdom-kernel.ts";
+import {
+  isSafeHrefProtocol,
+  normalizeCodeSpanContent,
+} from "../vdom-kernel.ts";
 import type { UiUxSpec } from "../verify.ts";
 
 const UI_PKG_ROOT = join(import.meta.dirname, "../..");
@@ -375,6 +378,73 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
           : '<ul class="lion-ui-prose-list">'
       );
       expect(html).toContain('class="lion-ui-kv-entries entries"');
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "ui/prose CommonMark double- and triple-backtick code spans preserve literal backticks without inverting subsequent code spans",
+    {
+      innerToken: pick(["alpha", "number/add", "proof/valid?", "a*b", "a]b"]),
+      tailToken: pick(["ui/prose", "parseInlineProse", "safeDataset", "ok"]),
+      xss: pick([
+        "<script>alert(1)</script>",
+        '"><img src=x onerror=alert(1)>',
+      ]),
+    },
+    ({ innerToken, tailToken, xss }) => {
+      const proseHtml = renderUiToHtml({
+        $ui: "prose",
+        children: [],
+        props: {
+          text: [
+            `Literal \`\` \` \`\` and \`\` \`${innerToken}\` \`\` and \`\`**\`${innerToken}\`**\`\` before \`${tailToken}\`.`,
+            `Unclosed \`\`prefix before \`${tailToken}\` stays balanced.`,
+            `Nested **\`\` \`${innerToken}\` \`\`**, [\`\`${innerToken}\`\`](#sec), and *\`\`${innerToken}\`\`* plus \`\`\` \`\`${innerToken}\`\` \`\`\` before \`${tailToken}\`.`,
+            `XSS \`\` \`${xss}\` \`\` before \`${tailToken}\`.`,
+          ],
+        },
+      });
+
+      expect(proseHtml).toContain("<code>`</code>");
+      expect(proseHtml).toContain(`<code>\`${innerToken}\`</code>`);
+      expect(proseHtml).toContain(`<code>**\`${innerToken}\`**</code>`);
+      expect(proseHtml).toContain(`<code>${tailToken}</code>`);
+      expect(proseHtml).toContain(
+        `Unclosed \`\`prefix before <code>${tailToken}</code> stays balanced.`
+      );
+      expect(proseHtml).toContain(
+        `<strong><code>\`${innerToken}\`</code></strong>`
+      );
+      expect(proseHtml).toContain(
+        `<a href="#sec"><code>${innerToken}</code></a>`
+      );
+      expect(proseHtml).toContain(`<em><code>${innerToken}</code></em>`);
+      expect(proseHtml).toContain(`<code>\`\`${innerToken}\`\`</code>`);
+      expect(proseHtml).not.toContain("<script>alert(1)</script>");
+      expect(proseHtml).not.toContain('"><img src=x');
+      expect(proseHtml).not.toContain("<code>**</code>");
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "normalizeCodeSpanContent enforces CommonMark 6.1 symmetric single-space stripping and all-space preservation",
+    {
+      core: pick(["`", "`code`", "a", "**`code`**", "x `y` z"]),
+      spaces: pick([" ", "  ", "   ", "    "]),
+    },
+    ({ core, spaces }) => {
+      expect(normalizeCodeSpanContent(` ${core} `)).toBe(core);
+      expect(normalizeCodeSpanContent(`  ${core}  `)).toBe(` ${core} `);
+      expect(normalizeCodeSpanContent(` ${core}`)).toBe(` ${core}`);
+      expect(normalizeCodeSpanContent(`${core} `)).toBe(`${core} `);
+      expect(normalizeCodeSpanContent(core)).toBe(core);
+      expect(normalizeCodeSpanContent(spaces)).toBe(spaces);
+      expect(normalizeCodeSpanContent(`\n${core}\n`)).toBe(core);
+      expect(normalizeCodeSpanContent(`${core}\r\n${core}`)).toBe(
+        `${core} ${core}`
+      );
     },
     { arbitrary: { runs: 50 } }
   );
