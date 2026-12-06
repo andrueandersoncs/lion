@@ -10,6 +10,7 @@
         "cnmModularityDelta",
         "GRAVITY_WELL_FAN_IN",
         "isGravityWell",
+        "isStaleCycleBaselineMember",
         "isSurfaceViolation",
         "isUnbaselinedCycleMember",
         "qualifiesForSplitCluster",
@@ -23,7 +24,7 @@
     "GravityWellDiagnostic": "{\n  readonly callerCount: number;\n  readonly callers: readonly string[];\n  readonly component: string;\n  readonly file: string;\n}",
     "SplitClusterGroup": "{\n  readonly members: readonly string[];\n  readonly size: number;\n}",
     "SplitClusterDiagnostic": "{\n  readonly clusters: readonly SplitClusterGroup[];\n  readonly component: string;\n  readonly edges: number;\n  readonly files: number;\n  readonly modularityQ: number;\n}",
-    "ComponentCohesionAnalysis": "{\n  readonly componentCycles: readonly (readonly string[])[];\n  readonly gravityWells: readonly GravityWellDiagnostic[];\n  readonly splitClusters: readonly SplitClusterDiagnostic[];\n  readonly surfaceViolations: readonly SurfaceViolation[];\n  readonly unbaselinedCycleComponents: readonly string[];\n}"
+    "ComponentCohesionAnalysis": "{\n  readonly componentCycles: readonly (readonly string[])[];\n  readonly gravityWells: readonly GravityWellDiagnostic[];\n  readonly splitClusters: readonly SplitClusterDiagnostic[];\n  readonly staleCycleBaselineComponents: readonly string[];\n  readonly surfaceViolations: readonly SurfaceViolation[];\n  readonly unbaselinedCycleComponents: readonly string[];\n}"
   },
   "functions": [
     {
@@ -752,6 +753,7 @@
       "body": [
         "begin",
         ["define", "componentCycles", ["detectComponentCycles", "files", "importEdges"]],
+        ["define", "inCycleSet", ["new", "Set<string>"]],
         ["define", "unbaselinedSet", ["new", "Set<string>"]],
         [
           "for-of",
@@ -761,14 +763,26 @@
             "for-of",
             "comp",
             "scc",
-            ["if", ["isUnbaselinedCycleMember", true, [".call", "cycleBaseline", "has", "comp"]], [".call", "unbaselinedSet", "add", "comp"]]
+            [
+              "block",
+              [".call", "inCycleSet", "add", "comp"],
+              ["if", ["isUnbaselinedCycleMember", true, [".call", "cycleBaseline", "has", "comp"]], [".call", "unbaselinedSet", "add", "comp"]]
+            ]
           ]
         ],
+        ["define", "staleBaselineSet", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "comp",
+          "cycleBaseline",
+          ["if", ["isStaleCycleBaselineMember", [".call", "inCycleSet", "has", "comp"], true], [".call", "staleBaselineSet", "add", "comp"]]
+        ],
         ["define", "unbaselinedCycleComponents", [".call", [".call", ["global", "Array"], "from", "unbaselinedSet"], "sort"]],
+        ["define", "staleCycleBaselineComponents", [".call", [".call", ["global", "Array"], "from", "staleBaselineSet"], "sort"]],
         ["define", "surfaceViolations", ["detectSurfaceViolations", "files", "importEdges", "exposedByComp"]],
         ["define", "gravityWells", ["detectGravityWells", "files", "importEdges", "exposedByComp", true]],
         ["define", "splitClusters", ["detectSplitClusters", "files", "importEdges"]],
-        ["return", { "componentCycles": "componentCycles", "gravityWells": "gravityWells", "splitClusters": "splitClusters", "surfaceViolations": "surfaceViolations", "unbaselinedCycleComponents": "unbaselinedCycleComponents" }]
+        ["return", { "componentCycles": "componentCycles", "gravityWells": "gravityWells", "splitClusters": "splitClusters", "staleCycleBaselineComponents": "staleCycleBaselineComponents", "surfaceViolations": "surfaceViolations", "unbaselinedCycleComponents": "unbaselinedCycleComponents" }]
       ]
     }
   ],
