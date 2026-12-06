@@ -83,7 +83,7 @@
     "BlogPost": "{\n  readonly blocks: readonly BlogBlock[];\n  readonly date: string;\n  readonly slug: string;\n  readonly summary: string;\n  readonly tags: readonly string[];\n  readonly title: string;\n}"
   },
   "types": {
-    "BlogBlock": "| { readonly kind: \"heading\"; readonly level?: 2 | 3; readonly text: string }\n  | { readonly kind: \"prose\"; readonly text: string | readonly string[] }\n  | { readonly items: readonly BlogMetricItem[]; readonly kind: \"metrics\" }\n  | {\n      readonly columns: readonly string[];\n      readonly kind: \"table\";\n      readonly rows: readonly (readonly string[])[];\n    }\n  | {\n      readonly code: string;\n      readonly kind: \"code\";\n      readonly label?: string;\n      readonly lang?: string;\n    }\n  | {\n      readonly kind: \"callout\";\n      readonly text: string;\n      readonly title?: string;\n      readonly tone?: \"amber\" | \"info\" | \"warn\";\n    }\n  | { readonly items: readonly string[]; readonly kind: \"list\"; readonly ordered?: boolean }\n  | { readonly html: string; readonly kind: \"html\" }"
+    "BlogBlock": "| { readonly kind: \"heading\"; readonly level?: 2 | 3; readonly text: string }\n  | { readonly kind: \"prose\"; readonly text: string | readonly string[] }\n  | { readonly items: readonly BlogMetricItem[]; readonly kind: \"metrics\" }\n  | {\n      readonly columns: readonly string[];\n      readonly kind: \"table\";\n      readonly rows: readonly (readonly string[])[];\n    }\n  | {\n      readonly code: string;\n      readonly kind: \"code\";\n      readonly label?: string;\n      readonly lang?: string;\n    }\n  | {\n      readonly kind: \"callout\";\n      readonly text: string;\n      readonly title?: string;\n      readonly tone?: \"amber\" | \"info\" | \"warn\";\n    }\n  | { readonly items: readonly string[]; readonly kind: \"list\"; readonly ordered?: boolean }"
   },
   "constants": [
     {
@@ -1563,9 +1563,8 @@
         [
           "return",
           [
-            ".",
-            "block",
-            "html"
+            "quote",
+            ""
           ]
         ]
       ]
