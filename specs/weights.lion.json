@@ -25,6 +25,18 @@
       ]
     },
     {
+      "from": "@/logic/asof-join",
+      "names": [
+        "tryAsofRule"
+      ]
+    },
+    {
+      "from": "@/logic/window-segment-tree",
+      "names": [
+        "tryWindowTreeRule"
+      ]
+    },
+    {
       "from": "@/logic/compile",
       "names": [
         "compilable",
@@ -177,7 +189,7 @@
     "private:Fold": "{\n  /** The head values, with null where the head combines. */\n  readonly key: Tuple;\n  /** For each level, the values its candidates give each aggregate. */\n  readonly levels: Map<number, Tally[]>;\n  readonly relation: string;\n  readonly rule: CompiledRule;\n  /** The least level whose candidates changed since the rows were worked out. */\n  since: number;\n  /** Each row it gives: the level it is from, the row, and the row's key. */\n  versions: (readonly [number, Tuple, string])[];\n}",
     "private:Answer": "{\n  readonly fold: Fold;\n  readonly values: readonly unknown[];\n}",
     "private:Chase": "{\n  /** The pairs that are held, by the key of each value they join. */\n  readonly adjacent: Map<string, Some>;\n  /** The rows that ended and gave each row a candidate, by that row. */\n  readonly formers: WeakMap<Entry, Some>;\n  /** How each unknown a class writes as another is written, by its own key. */\n  readonly history: Map<string, History>;\n  /** The rows that hold each unknown, however deep, by its own key. */\n  readonly holders: Map<string, Some>;\n  /** The candidate each row that ended gives the row it became. */\n  readonly images: Map<Entry, readonly [Entry, number]>;\n  /** The unknowns the group's rules invented, by their own keys. */\n  readonly invented: Set<string>;\n  /** The answers of rules that invent whose head no row gave, so they did. */\n  readonly inventing: Set<Entry>;\n  /**\n   * The rows with its key each row gave pairs with when it met them, as it\n   * came. Whether a key can make two values one depends on which unknowns\n   * facts hold, so what two rows gave is taken away as it was given.\n   */\n  readonly paired: WeakMap<Entry, Set<Entry>>;\n  /** Each value a pair joins, by key. */\n  readonly values: Map<string, unknown>;\n  /** The answers that invent, by what a row must hold to give their head. */\n  readonly watching: Map<string, Some>;\n}",
-    "Support": "{\n  /** What each answer that counts once gives, by its row. */\n  readonly answers: Map<Entry, Answer>;\n  readonly chase: Chase | undefined;\n  /**\n   * The rows that hold with another row's key, by relation and key, when\n   * some do: the next change checks them against their key again, as it\n   * checks the rows it gives.\n   */\n  clashing: ReadonlyMap<string, ReadonlySet<string>> | undefined;\n  /** The level a row that combines is held until, when a better one comes. */\n  readonly ends: Map<Entry, number>;\n  /**\n   * True for a group whose rules read nothing of its own: every candidate\n   * has the lowest level, so a row keeps a weight and no entry.\n   */\n  readonly flat: boolean;\n  /** The candidates of each row that combines, by relation and head values. */\n  readonly folds: Map<string, Fold>;\n  /** The rows that ended, by relation. */\n  readonly past: Map<string, TupleSet>;\n  /**\n   * Why the rows that hold break a key, when they do: a question about the\n   * group fails with it.\n   */\n  problem: string | undefined;\n  /**\n   * The entries that are in no table of rows, by relation and key: a row\n   * that waits for its level, and every row of the relations the group\n   * keeps for itself.\n   */\n  readonly waiting: Map<string, Map<string, Entry>>;\n}",
+    "Support": "{\n  /** What each answer that counts once gives, by its row. */\n  readonly answers: Map<Entry, Answer>;\n  readonly chase: Chase | undefined;\n  /**\n   * The rows that hold with another row's key, by relation and key, when\n   * some do: the next change checks them against their key again, as it\n   * checks the rows it gives.\n   */\n  clashing: ReadonlyMap<string, ReadonlySet<string>> | undefined;\n  /** The level a row that combines is held until, when a better one comes. */\n  readonly ends: Map<Entry, number>;\n  /**\n   * True for a group whose rules read nothing of its own: every candidate\n   * has the lowest level, so a row keeps a weight and no entry.\n   */\n  readonly flat: boolean;\n  /** True when a flat rule used a threshold-gated ASOF or Window Segment Tree fast path, so incremental followRows re-derives the stratum cleanly. */\n  fastAggregateUsed?: boolean;\n  /** The candidates of each row that combines, by relation and head values. */\n  readonly folds: Map<string, Fold>;\n  /** The rows that ended, by relation. */\n  readonly past: Map<string, TupleSet>;\n  /**\n   * Why the rows that hold break a key, when they do: a question about the\n   * group fails with it.\n   */\n  problem: string | undefined;\n  /**\n   * The entries that are in no table of rows, by relation and key: a row\n   * that waits for its level, and every row of the relations the group\n   * keeps for itself.\n   */\n  readonly waiting: Map<string, Map<string, Entry>>;\n}",
     "private:Inventor": "{\n  readonly call: number;\n  readonly order: number;\n  /** The places of the head that hold nothing the rule invents. */\n  readonly positions: readonly number[];\n}",
     "private:Run": "{\n  /** The entries whose time is not what their candidates say, by level. */\n  readonly dirty: Map<number, Entry[]>;\n  /** The groups of candidates whose rows are to be worked out again. */\n  readonly folding: Set<Fold>;\n  /** True while a group is derived from nothing: nothing was held before. */\n  readonly fresh: boolean;\n  /** The heads of rules that invent, by the relation they give rows of. */\n  readonly inventors: Map<string, Inventor[]>;\n  /** The values whose classes are to be worked out again. */\n  readonly links: Set<string>;\n  readonly model: Model;\n  /** How often each row joined the rows that hold, less how often it left. */\n  readonly net: Map<string, Map<string, [Tuple, number]>>;\n  /** True during the upper-bound (optimistic) pass of well-founded derivation. */\n  readonly optimistic: boolean;\n  /** The order of each rule among the group's. */\n  readonly order: Map<CompiledRule, number>;\n  /** The relations the group's rules give rows of, by name. */\n  readonly relations: Map<string, RelationInfo>;\n  /** Answers that stopped inventing, with the level they invented at. */\n  readonly retracting: (readonly [Entry, number])[];\n  /** The heads that several rules of the group share. */\n  readonly shared: Set<Atom>;\n  /** The answers that invent to ask again, by the stage they are held in. */\n  readonly steps: Map<number, Set<Entry>>;\n  readonly stratum: Stratum;\n  readonly support: Support;\n}",
     "private:KeyClash": "{\n  readonly a: Tuple;\n  readonly b: Tuple;\n  readonly info: RelationInfo;\n}",
@@ -14890,6 +14902,94 @@
       ]
     },
     {
+      "name": "tryFastRule",
+      "doc": "Attempts threshold-gated partitioned sort-merge ASOF join or fanout-16 Window Segment Tree execution for a flat rule. Returns true if handled.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["run", "Run"],
+        ["rule", "CompiledRule"]
+      ],
+      "returns": "LogicEffect<boolean>",
+      "body": [
+        "begin",
+        ["if", ["or", ["not", [".", [".", "run", "support"], "flat"]], [".", "run", "optimistic"]], ["return", [".call", "Effect", "succeed", false]]],
+        ["define", "getRows", ["lambda", [["name", "string"]], ["rowsOf", [".", "run", "model"], "name"]]],
+        ["define", "asofMatches", ["tryAsofRule", "rule", "getRows"]],
+        [
+          "if",
+          ["not", ["=", "asofMatches", ["undefined"]]],
+          [
+            "block",
+            ["set-prop!", [".", "run", "support"], "fastAggregateUsed", true],
+            ["define", "sink", ["give", "run", "rule", 1]],
+            ["return", [".call", "Effect", "as", ["sink", "asofMatches"], true]]
+          ]
+        ],
+        ["define", "winRows", ["tryWindowTreeRule", "rule", "getRows"]],
+        [
+          "if",
+          ["not", ["=", "winRows", ["undefined"]]],
+          [
+            "block",
+            ["set-prop!", [".", "run", "support"], "fastAggregateUsed", true],
+            ["define", "relName", [".", [".", [".", "rule", "head"], "relation"], "name"]],
+            [
+              "for-of",
+              "row",
+              "winRows",
+              ["define", "problem", ["rowProblem", "rule", "row"]],
+              ["if", ["not", ["=", "problem", ["undefined"]]], ["throw", "problem"]],
+              ["weigh", "run", "relName", "row", ["valueKey", "row"], 0, 1]
+            ],
+            ["return", [".call", "Effect", "succeed", true]]
+          ]
+        ],
+        ["return", [".call", "Effect", "succeed", false]]
+      ]
+    },
+    {
+      "name": "rederiveFastStratum",
+      "doc": "Re-derives a stratum that used ASOF or Window Segment Tree fast paths and computes exact gained/lost tuple deltas for incremental maintenance and `assuming`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["model", "Model"],
+        ["stratum", "Stratum"]
+      ],
+      "returns": "LogicEffect<{\n  gained: Map<string, TupleSet>;\n  lost: Map<string, TupleSet>;\n}>",
+      "body": [
+        "effect/gen",
+        ["define", "before", ["new", "Map", ["as", ["array/make"], "readonly (readonly [string, TupleSet])[]"]]],
+        [
+          "for-of",
+          "name",
+          [".", "stratum", "members"],
+          ["define", "prev", ["??", [".call", [".", "model", "relations"], "get", "name"], ["new", "TupleSet"]]],
+          [".call", "before", "set", "name", [".call", "prev", "clone"]],
+          ["define", "facts", ["startingFacts", "model", "name"]],
+          [".call", [".", "model", "relations"], "set", "name", ["cond", [["=", "facts", ["undefined"]], ["new", "TupleSet"]], ["else", [".call", "facts", "clone"]]]]
+        ],
+        ["yield*", ["deriveRows", "model", "stratum"]],
+        ["define", "outGained", ["new", "Map", ["as", ["array/make"], "readonly (readonly [string, TupleSet])[]"]]],
+        ["define", "outLost", ["new", "Map", ["as", ["array/make"], "readonly (readonly [string, TupleSet])[]"]]],
+        [
+          "for-of",
+          "name",
+          [".", "stratum", "members"],
+          ["define", "prev", ["??", [".call", "before", "get", "name"], ["new", "TupleSet"]]],
+          ["define", "next", ["??", [".call", [".", "model", "relations"], "get", "name"], ["new", "TupleSet"]]],
+          ["define", "g", ["new", "TupleSet"]],
+          ["define", "l", ["new", "TupleSet"]],
+          ["for-of", "t", [".call", "next", "values"], ["if", ["not", [".call", "prev", "has", "t"]], [".call", "g", "add", "t"]]],
+          ["for-of", "t", [".call", "prev", "values"], ["if", ["not", [".call", "next", "has", "t"]], [".call", "l", "add", "t"]]],
+          ["if", ["number/greaterThan", [".", "g", "size"], 0], [".call", "outGained", "set", "name", "g"]],
+          ["if", ["number/greaterThan", [".", "l", "size"], 0], [".call", "outLost", "set", "name", "l"]]
+        ],
+        ["return", { "gained": "outGained", "lost": "outLost" }]
+      ]
+    },
+    {
       "name": "deriveRows",
       "doc": "Derives a group from nothing, on top of its facts: every answer of every rule is a candidate, and the levels are settled lowest first. Rows that break a key are kept, with why, as following a change keeps them.",
       "runtimeOnly": true,
@@ -15066,6 +15166,20 @@
             ".",
             "stratum",
             "rules"
+          ],
+          [
+            "if",
+            [
+              "yield*",
+              [
+                "tryFastRule",
+                "run",
+                "rule"
+              ]
+            ],
+            [
+              "continue"
+            ]
           ],
           [
             "yield*",
@@ -16557,6 +16671,29 @@
               ]
             ],
             "Support"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "support",
+              "fastAggregateUsed"
+            ],
+            true
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "rederiveFastStratum",
+                "model",
+                "stratum"
+              ]
+            ]
           ]
         ],
         [

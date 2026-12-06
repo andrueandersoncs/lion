@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep quadratic nested-loop evaluation for ASOF argMax, two-inequality interval overlaps, and sliding-window range aggregates",
+      "rejected": "Leaves 3.25x-4.57x 2x-N quadratic scaling on temporal joins, interval overlaps, and sliding windows."
+    },
+    {
+      "option": "Add separate SQL-style syntax or a second vectorized engine in @lionlang/core",
+      "rejected": "Violates Lion's single-engine simplicity (Goal #2) and JSON-Lisp syntax invariants."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json)",
+      "says": {
+        "area": "logic",
+        "because": "Direct threshold-gated integration inside model.ts and weights.ts eliminates quadratic scaling on ASOF temporal joins, two-inequality interval overlaps, and associative sliding-window aggregates while preserving exact rational arithmetic, canonical slot order, why provenance, and incremental maintenance fallback.",
+        "chose": "threshold-gated-asof-iejoin-window-tree-specs",
+        "decision": "asof-and-inequality-range-joins-design",
+        "over": [
+          "quadratic-nested-loops",
+          "separate-vectorized-engine"
+        ]
+      }
+    },
+    {
+      "quote": "wire them with threshold gating and incremental fallback directly into specs/model.lion.json and specs/weights.lion.json.",
+      "says": {
+        "area": "logic",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "asof-join-spec-and-hook",
+            "is": "supported"
+          },
+          {
+            "behavior": "iejoin-spec-and-hook",
+            "is": "supported"
+          },
+          {
+            "behavior": "window-segment-tree-spec-and-hook",
+            "is": "supported"
+          }
+        ],
+        "rule": "asof-and-inequality-range-joins-invariant",
+        "statement": "All three DuckDB-inspired temporal/range join and window kernels exist as extracted Lion specs wired into model.ts and weights.ts."
+      }
+    },
+    {
+      "quote": "specs/asof-join.lion.json",
+      "says": {
+        "area": "logic",
+        "behavior": "asof-join-spec-and-hook",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/iejoin.lion.json",
+      "says": {
+        "area": "logic",
+        "behavior": "iejoin-spec-and-hook",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/window-segment-tree.lion.json",
+      "says": {
+        "area": "logic",
+        "behavior": "window-segment-tree-spec-and-hook",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates quadratic scaling for ASOF nearest-preceding temporal joins, two-inequality interval overlaps (IEJoin), and associative sliding-window aggregates while preserving exact BigInt/Rational arithmetic, canonical slot order, why provenance, and incremental maintenance.",
+  "context": "DuckDB deep research (research/runs/duckdb/report.md) measured 4.57x 2x-N quadratic scaling on Lion Datalog ASOF argMax rules and 3.25x 2x-N scaling on two-inequality interval overlaps, and identified DuckDB's fanout-16 Window Segment Tree for O(log_16 N) associative sliding-window aggregation with holistic-aggregate rejection.",
+  "decision": "Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json) with formal Lion proofs and TLA+ behavioral models, and wire them with threshold gating and incremental fallback directly into specs/model.lion.json and specs/weights.lion.json.",
+  "title": "Partitioned sort-merge ASOF join, two-inequality IEJoin, and fanout-16 Window Segment Tree"
+}
