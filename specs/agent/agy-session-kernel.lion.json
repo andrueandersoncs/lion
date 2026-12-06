@@ -64,6 +64,23 @@
         "enabled",
         ["number/greaterThan", "schemaLen", 0]
       ]
+    },
+    {
+      "name": "selectAgyFormatRepairMode",
+      "export": true,
+      "doc": "Selects how createAgyModelAdapter delivers a JSON format-correction retry so stateless or freshly spawned sessions never receive a context-less repair prompt.",
+      "params": [
+        ["persistent", "boolean"],
+        ["isAlive", "boolean"],
+        ["hasConvId", "boolean"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["and", "persistent", "isAlive"], ["quote", "continue"]],
+        [["and", "persistent", "hasConvId"], ["quote", "resume"]],
+        ["else", ["quote", "full"]]
+      ]
     }
   ],
   "theorems": [
@@ -151,6 +168,42 @@
             ["schema/fits?", "?len", "value/integer?"],
             ["shouldIncludeAgyJsonSchema", "?en", "?len"],
             ["or", ["not", "?en"], ["number/lessThanOrEqualTo", "?len", 0]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectAgyFormatRepairMode never selects continue unless persistent and child process is alive",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?pers", "?alive", "?conv"],
+          [
+            "and",
+            ["schema/fits?", "?pers", "value/boolean?"],
+            ["schema/fits?", "?alive", "value/boolean?"],
+            ["schema/fits?", "?conv", "value/boolean?"],
+            ["=", ["selectAgyFormatRepairMode", "?pers", "?alive", "?conv"], ["quote", "continue"]],
+            ["or", ["not", "?pers"], ["not", "?alive"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectAgyFormatRepairMode always selects full when one-shot or when no live or resumable session exists",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?pers", "?alive", "?conv"],
+          [
+            "and",
+            ["schema/fits?", "?pers", "value/boolean?"],
+            ["schema/fits?", "?alive", "value/boolean?"],
+            ["schema/fits?", "?conv", "value/boolean?"],
+            ["or", ["not", "?pers"], ["and", ["not", "?alive"], ["not", "?conv"]]],
+            ["not", ["=", ["selectAgyFormatRepairMode", "?pers", "?alive", "?conv"], ["quote", "full"]]]
           ]
         ]
       ]

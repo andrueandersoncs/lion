@@ -14,7 +14,7 @@ import { z } from "zod";
 import { clipAgyPrompt, estimateMessagesTokens, extractEncryptedReasoning, extractUsage, formatAgyDeltaPromptBody, formatResourceMeterLine, normalizeMaxOutputTokens, parseAgyStructuredTurn, runWithRetry, toAgentToolCall, toError, toModelPrompt } from "./model-helpers.ts";
 import { type AtifTrajectoryDiff as AtifTrajectoryDiffSpec, type RecordedModelTurn as RecordedModelTurnSpec, type RecordingModelAdapter as RecordingModelAdapterSpec, ReplayDriftError as ReplayDriftErrorImpl, type ReplayModelAdapter as ReplayModelAdapterSpec, type ReplayModelAdapterOptions as ReplayModelAdapterOptionsSpec } from "./replay.ts";
 import { type AgentAutoCompactMode, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentToolCall, estimateTokens, type ModelAdapter } from "./runtime.ts";
-import { selectAgySessionAction, shouldIncludeAgyJsonSchema } from "./agy-session-kernel.ts";
+import { selectAgyFormatRepairMode, selectAgySessionAction, shouldIncludeAgyJsonSchema } from "./agy-session-kernel.ts";
 import { createAgySubprocessRunner } from "./agy-transport.ts";
 
 export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, isRetryableSubqError, parseAgyStructuredTurn, toModelMessages, toModelPrompt } from "./model-helpers.ts";
@@ -606,7 +606,11 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   if ((turn.toolCalls === undefined) && !(envRes.result.includes("\"answer\""))) {
     {
       const repairPrompt = `FORMAT CORRECTION: Your previous reply was not valid JSON with toolCalls or answer (got: ${envRes.result.slice(0, 200)}). Reply NOW with ONLY ONE JSON object containing {"thought":"...","toolCalls":[...]} or {"answer":"..."}.`;
-      const retryRes = persistent ? (await transport.sendPersistentTurn(repairPrompt, undefined)) : (await transport.sendOneShotTurn(repairPrompt));
+      const retryAlive = transport.isAlive();
+      const retryConvId = transport.getConversationId();
+      const repairMode = selectAgyFormatRepairMode(persistent, retryAlive, (retryConvId.length > 0));
+      const fullRepairPrompt = clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}\n\n${repairPrompt}`);
+      const retryRes = repairMode === "continue" ? (await transport.sendPersistentTurn(repairPrompt, undefined)) : (repairMode === "resume" ? (await transport.sendPersistentTurn(repairPrompt, retryConvId)) : (persistent ? (await transport.sendPersistentTurn(fullRepairPrompt, undefined)) : (await transport.sendOneShotTurn(fullRepairPrompt))));
       usage = { "cachedTokens": (usage.cachedTokens + retryRes.usage.cachedTokens), "completionTokens": (usage.completionTokens + retryRes.usage.completionTokens), "promptTokens": (usage.promptTokens + retryRes.usage.promptTokens), "reasoningTokens": ((usage.reasoningTokens ?? 0) + (retryRes.usage.reasoningTokens ?? 0)) };
       turn = parseAgyStructuredTurn(retryRes.result);
     }

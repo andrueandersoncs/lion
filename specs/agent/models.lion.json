@@ -5983,11 +5983,78 @@
                           ],
                           [
                             "define",
+                            "retryAlive",
+                            [
+                              ".call",
+                              "transport",
+                              "isAlive"
+                            ]
+                          ],
+                          [
+                            "define",
+                            "retryConvId",
+                            [
+                              ".call",
+                              "transport",
+                              "getConversationId"
+                            ]
+                          ],
+                          [
+                            "define",
+                            "repairMode",
+                            [
+                              "selectAgyFormatRepairMode",
+                              "persistent",
+                              "retryAlive",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "retryConvId",
+                                  "length"
+                                ],
+                                0
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "fullRepairPrompt",
+                            [
+                              "clipAgyPrompt",
+                              [
+                                "template",
+                                "fullSys",
+                                [
+                                  "quote",
+                                  "\n\n"
+                                ],
+                                [
+                                  "formatCliModelPromptBody",
+                                  "req"
+                                ],
+                                [
+                                  "quote",
+                                  "\n\n"
+                                ],
+                                "repairPrompt"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
                             "retryRes",
                             [
                               "cond",
                               [
-                                "persistent",
+                                [
+                                  "=",
+                                  "repairMode",
+                                  [
+                                    "quote",
+                                    "continue"
+                                  ]
+                                ],
                                 [
                                   "ts/await",
                                   [
@@ -6002,6 +6069,41 @@
                                 ]
                               ],
                               [
+                                [
+                                  "=",
+                                  "repairMode",
+                                  [
+                                    "quote",
+                                    "resume"
+                                  ]
+                                ],
+                                [
+                                  "ts/await",
+                                  [
+                                    ".call",
+                                    "transport",
+                                    "sendPersistentTurn",
+                                    "repairPrompt",
+                                    "retryConvId"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "persistent",
+                                [
+                                  "ts/await",
+                                  [
+                                    ".call",
+                                    "transport",
+                                    "sendPersistentTurn",
+                                    "fullRepairPrompt",
+                                    [
+                                      "undefined"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
                                 "else",
                                 [
                                   "ts/await",
@@ -6009,7 +6111,7 @@
                                     ".call",
                                     "transport",
                                     "sendOneShotTurn",
-                                    "repairPrompt"
+                                    "fullRepairPrompt"
                                   ]
                                 ]
                               ]
@@ -6489,6 +6591,7 @@
     {
       "from": "./agy-session-kernel.ts",
       "names": [
+        "selectAgyFormatRepairMode",
         "selectAgySessionAction",
         "shouldIncludeAgyJsonSchema"
       ]
