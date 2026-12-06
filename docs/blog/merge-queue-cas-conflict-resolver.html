@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/merge-queue-cas-conflict-resolver.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Running autonomous Lion worker fleets in parallel revealed two remaining high-concurrency landing stalls: when a branch spent its single default <code>--max-conflict-resolves 1</code> attempt on its initial merge and another worker advanced <code>main</code> during the 2-3 minute validation window, CAS-race re-validation immediately rejected the branch with <code>CAS-race re-validation failed for main: git-merge-conflict</code>. Meanwhile, <code>advanceTargetRefCas</code> ran outside the bounded CAS retry loop, and already-merged or superseded <code>worker/*</code> branches (plus <code>reconcile-*</code> tasks for already-<code>done</code> work) accumulated across local git refs and Mission Control's Merge tab.</p>
-<p>This change eliminates both problem classes permanently in Lion specs with kernel-checked theorems, full TLA+ safety/liveness/refinement proofs, and live temp-git property tests — adding <strong>0 lines to <code>@lionlang/core</code></strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Running autonomous Lion worker fleets in parallel revealed two remaining high-concurrency landing stalls: when a branch spent its single default <code>--max-conflict-resolves 1</code> attempt on its initial merge and another worker advanced <code>main</code> during the 2-3 minute validation window, CAS-race re-validation immediately rejected the branch with <code>CAS-race re-validation failed for main: git-merge-conflict</code>. Meanwhile, <code>advanceTargetRefCas</code> ran outside the bounded CAS retry loop, and already-merged or superseded <code>worker/*</code> branches (plus <code>reconcile-*</code> tasks for already-<code>done</code> work) accumulated across local git refs and Mission Control's Merge tab.</p><p>This change eliminates both problem classes permanently in Lion specs with kernel-checked theorems, full TLA+ safety/liveness/refinement proofs, and live temp-git property tests — adding <strong>0 lines to `@lionlang/core`</strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All changes live in @lionlang/metrics specs &amp; ops models</div></div>
 <div class="blog-metric"><div class="blog-metric-value">15 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">worker-procedure-kernel verified via bun run extract</div></div>
@@ -153,16 +152,14 @@
 <div class="blog-metric"><div class="blog-metric-value">2 / 3 bounded</div><div class="blog-metric-label">CAS Retry &amp; Resolve Caps</div><div class="blog-metric-note">Shared &lt;= 2 conflict resolves across &lt;= 3 CAS retries</div></div>
 </div>
 <h2 id="1-shared-2-conflict-resolution-budget-across-initial-merge-and-3-cas-retries">1. Shared &lt;= 2 Conflict-Resolution Budget Across Initial Merge and &lt;= 3 CAS Retries</h2>
-<p><code>specs/metrics/worker-procedure-kernel.lion.json</code> now exports kernel-proved <code>shouldRunCasConflictResolve(hasConflict, isSingleBatch, totalAttempts, maxResolves, casTry, maxCasTries)</code> enforcing single-batch isolation, a shared <code>&lt;= 2</code> conflict-resolution budget across initial merge plus CAS retries, and <code>1 &lt;= casTry &lt;= maxCasTries &lt;= 3</code>.</p>
-<p>In <code>specs/metrics/merge-queue-cli.lion.json</code>, <code>specs/metrics/merge-queue-entry.lion.json</code>, and <code>specs/metrics/worker-cli.lion.json</code>, the default <code>--max-conflict-resolves</code> rises from <code>1</code> to <code>2</code> (the exact formal upper bound), and <code>advanceTargetRefCas</code> now runs inside the bounded <code>casTries &lt;= 3</code> loop — immediately re-validating if another merger advances <code>main</code> between <code>resolveGitSha</code> and <code>git update-ref</code>, while failing fast on non-race errors such as a dirty checked-out target worktree.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/metrics/worker-procedure-kernel.lion.json</code> now exports kernel-proved <code>shouldRunCasConflictResolve(hasConflict, isSingleBatch, totalAttempts, maxResolves, casTry, maxCasTries)</code> enforcing single-batch isolation, a shared <code>&lt;= 2</code> conflict-resolution budget across initial merge plus CAS retries, and <code>1 &lt;= casTry &lt;= maxCasTries &lt;= 3</code>.</p><p>In <code>specs/metrics/merge-queue-cli.lion.json</code>, <code>specs/metrics/merge-queue-entry.lion.json</code>, and <code>specs/metrics/worker-cli.lion.json</code>, the default <code>--max-conflict-resolves</code> rises from <code>1</code> to <code>2</code> (the exact formal upper bound), and <code>advanceTargetRefCas</code> now runs inside the bounded <code>casTries &lt;= 3</code> loop — immediately re-validating if another merger advances <code>main</code> between <code>resolveGitSha</code> and <code>git update-ref</code>, while failing fast on non-race errors such as a dirty checked-out target worktree.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Running CAS-resilient merge drains and targeted dogfooding waves</div><div class="code-block terminal"><pre><code># Default max-conflict-resolves=2 shares budget cleanly across initial merge + CAS-race retry
 bun run merge-queue --auto-resolve-conflicts --drain-all --json
 
 # Run an autonomous dogfooding wave with automatic conflict-resolving merge drains
 bun run worker --run dogfooding --concurrency 2 --watch --drain-merge-queue --strict-procedure</code></pre></div></div>
 <h2 id="2-done-task-reconcile-closure-safe-orphan-worker-branch-pruning">2. Done-Task Reconcile Closure &amp; Safe Orphan Worker-Branch Pruning</h2>
-<p><code>specs/metrics/worker-procedure-kernel.lion.json</code> adds <code>shouldPruneOrphanWorkerBranch(isWorkerBranch, hasActiveWorktree, isMergedIntoTarget, isTaskDone, isSupersededEpoch)</code> with an exhaustive theorem guaranteeing it <strong>never</strong> returns <code>true</code> for non-worker branches, branches checked out in any active git worktree, or unmerged active-task latest epochs.</p>
-<p><code>specs/metrics/merge-queue-recovery.lion.json</code> wires two fixes into <code>recoverStaleMergeQueueItems</code> and <code>reconcileMergedBranchesInDb</code>: (1) seeding <code>mergedSlugs</code> from <code>work/task</code> rows with <code>status = "done"</code> so stale <code>reconcile-&lt;slug&gt;-r*</code> tasks close automatically instead of burning worker slots, and (2) running <code>pruneSupersededWorkerBranches</code> (checking <code>git worktree list --porcelain</code> plus per-slug highest <code>-e&lt;epoch&gt;</code>) to delete safe merged, done-task, or superseded <code>worker/*</code> refs automatically.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/metrics/worker-procedure-kernel.lion.json</code> adds <code>shouldPruneOrphanWorkerBranch(isWorkerBranch, hasActiveWorktree, isMergedIntoTarget, isTaskDone, isSupersededEpoch)</code> with an exhaustive theorem guaranteeing it <strong>never</strong> returns <code>true</code> for non-worker branches, branches checked out in any active git worktree, or unmerged active-task latest epochs.</p><p><code>specs/metrics/merge-queue-recovery.lion.json</code> wires two fixes into <code>recoverStaleMergeQueueItems</code> and <code>reconcileMergedBranchesInDb</code>: (1) seeding <code>mergedSlugs</code> from <code>work/task</code> rows with <code>status = "done"</code> so stale <code>reconcile-&lt;slug&gt;-r*</code> tasks close automatically instead of burning worker slots, and (2) running <code>pruneSupersededWorkerBranches</code> (checking <code>git worktree list --porcelain</code> plus per-slug highest <code>-e&lt;epoch&gt;</code>) to delete safe merged, done-task, or superseded <code>worker/*</code> refs automatically.</p></div>
 <h2 id="3-formal-proofs-tla-models-and-caveats">3. Formal Proofs, TLA+ Models, and Caveats</h2>
 <ul class="blog-list">
 <li><strong>6 new Mission Control Proofs (<code>89 / 89</code> total)</strong>: <code>cas_race_conflict_budget_shared</code> (<code>proof/prove</code>), <code>orphan_branch_prune_safety</code> (<code>proof/prove</code>), <code>cas_race_safety</code> (<code>proof/invariant</code>), <code>unbounded_cas_conflict_bug_caught</code> (negative <code>proof/bmc</code> counterexample), <code>cas_race_liveness</code> (<code>proof/liveness</code> under weak fairness), and <code>cas_race_refinement</code> (<code>proof/refines</code> stuttering refinement).</li>
@@ -182,7 +179,7 @@ bun run worker --run dogfooding --concurrency 2 --watch --drain-merge-queue --st
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

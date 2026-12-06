@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/eliminating-four-agent-friction-classes-permanently.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When shipping Lion's Superlogical Rex integration (<code>@lionlang/rex</code>, OSC 7501/7577, Datalog conductor, and interactive 24-bit VT100 <code>xterm.js</code> tiles inside <code>&lt;lion-rex-canvas&gt;</code>) alongside a multi-package release, we ran into four bugs that looked unrelated on the surface: a <code>lambda</code> with a <code>["block", ...]</code> body emitting broken TypeScript, mocked Rex tests passing while five real Rex 1.0.1 CLI/RPC flags broke, duplicated CLI version literals drifting across files alongside premature git tags, and <code>bun run project:prime</code> failing on existing SQLite WAL stores whenever a new modular policy invariant landed.</p>
-<p>Point-patching each incident takes five minutes and guarantees the next contributor or AI agent hits the exact same failure class next week. Instead, we traced each failure to its structural root and eliminated all four problem classes permanently — with <strong>0 LOC changes to <code>@lionlang/core</code></strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>When shipping Lion's Superlogical Rex integration (<code>@lionlang/rex</code>, OSC 7501/7577, Datalog conductor, and interactive 24-bit VT100 <code>xterm.js</code> tiles inside <code>&lt;lion-rex-canvas&gt;</code>) alongside a multi-package release, we ran into four bugs that looked unrelated on the surface: a <code>lambda</code> with a <code>["block", ...]</code> body emitting broken TypeScript, mocked Rex tests passing while five real Rex 1.0.1 CLI/RPC flags broke, duplicated CLI version literals drifting across files alongside premature git tags, and <code>bun run project:prime</code> failing on existing SQLite WAL stores whenever a new modular policy invariant landed.</p><p>Point-patching each incident takes five minutes and guarantees the next contributor or AI agent hits the exact same failure class next week. Instead, we traced each failure to its structural root and eliminated all four problem classes permanently — with <strong>0 LOC changes to `@lionlang/core`</strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">Bit-for-bit</div><div class="blog-metric-label">3-Stage Compiler Bootstrap</div><div class="blog-metric-note">Stage 1 === Stage 2 === Stage 0 across 366 specs &amp; 454 proved theorems</div></div>
 <div class="blog-metric"><div class="blog-metric-value">0 errors</div><div class="blog-metric-label">Live Rex 1.0.1 Parity</div><div class="blog-metric-note">9 RPC schemas + 10 CLI subcommands + Lua config check verified live</div></div>
@@ -160,7 +159,7 @@
 <tr><td><strong>4. Shared Project DB policy-schema drift</strong></td><td><code>refreshRepoBrain</code> only checked whether <code>hist/decision</code> existed before skipping schema loading, crashing <code>bun run project:prime</code> whenever a new <code>policy/invariants/*.json</code> relation landed.</td><td><code>collectDeclaredPolicyRelations</code> + <code>hasMissingSchemaRelations</code> reconcile any missing policy relations idempotently into existing shared SQLite WAL stores without disturbing live <code>work/*</code> or <code>session_*</code> rows.</td></tr>
 </tbody></table></div>
 <h2 id="closing-the-external-cli-contract-loop">Closing the external CLI contract loop</h2>
-<p>The biggest win for real-world tool integrations is eliminating the gap between mocked unit tests and real external binaries. Every external wrapper package in Lion can now drop a verified <code>specs/&lt;pkg&gt;/cli-contract-kernel.lion.json</code> spec: <code>bun run policy</code> automatically discovers it, AST-scans all non-test <code>.ts</code> files in <code>packages/&lt;pkg&gt;/src</code> to block undeclared RPC methods, invalid params, legacy formats, or unknown flags, and <code>lion rex verify-contracts</code> audits the declared contract directly against live <code>rex api call help.all</code>, <code>rex &lt;subcmd&gt; --help</code>, and <code>rex config check --json</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>The biggest win for real-world tool integrations is eliminating the gap between mocked unit tests and real external binaries. Every external wrapper package in Lion can now drop a verified <code>specs/&lt;pkg&gt;/cli-contract-kernel.lion.json</code> spec: <code>bun run policy</code> automatically discovers it, AST-scans all non-test <code>.ts</code> files in <code>packages/&lt;pkg&gt;/src</code> to block undeclared RPC methods, invalid params, legacy formats, or unknown flags, and <code>lion rex verify-contracts</code> audits the declared contract directly against live <code>rex api call help.all</code>, <code>rex &lt;subcmd&gt; --help</code>, and <code>rex config check --json</code>.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Run live contract verification, npm-gated tag planning, and 3-stage compiler bootstrap</div><div class="code-block terminal"><pre><code># Verify all 9 Rex Server API schemas, 10 CLI subcommand flag sets, and generated Lua live
 lion rex verify-contracts
 
@@ -189,7 +188,7 @@ bun run extract --bootstrap</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

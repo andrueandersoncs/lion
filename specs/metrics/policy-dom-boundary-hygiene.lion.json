@@ -76,10 +76,12 @@
       "value": [
         "array/make",
         ["quote", "packages/ui/src/artifact.ts"],
+        ["quote", "packages/ui/src/bindings.ts"],
         ["quote", "packages/ui/src/compile.ts"],
         ["quote", "packages/ui/src/geometry-scene.ts"],
         ["quote", "packages/ui/src/oracle.ts"],
         ["quote", "packages/ui/src/skills.ts"],
+        ["quote", "packages/ui/src/ssr.ts"],
         ["quote", "packages/ui/src/types.ts"],
         ["quote", "packages/ui/src/verify.ts"]
       ]

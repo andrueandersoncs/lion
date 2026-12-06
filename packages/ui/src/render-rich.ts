@@ -609,8 +609,8 @@ export const lowerList: RichLowerer = (node, ctx) => {
 export const lowerLink: RichLowerer = (node, ctx) => {
   const key = keyOf(node);
   const href = sanitizeHref(node.props.href);
-  const hasTextChildren = (node.children.length > 0) && !(node.children.every(((c) => isUiNode(c))));
-  return h("a", { "attrs": { href, ...((node.props.external === true ? { "rel": "noopener noreferrer", "target": "_blank" } : {  })) }, "className": nodeClass(ctx, "link", "lion-ui-link", node), "dataset": { "uiKey": key, "uiKind": "link" }, key }, (hasTextChildren ? node.children.map(ctx.lowerChild) : [str(node.props.label, href)]));
+  const hasChildren = node.children.length > 0;
+  return h("a", { "attrs": { href, ...((node.props.external === true ? { "rel": "noopener noreferrer", "target": "_blank" } : {  })), ...((node.props.current === true ? { "aria-current": "page" } : {  })) }, "className": nodeClass(ctx, "link", "lion-ui-link", node), "dataset": { "uiKey": key, "uiKind": "link" }, key }, (hasChildren ? node.children.map(ctx.lowerChild) : [str(node.props.label, href)]));
 };
 
 const ARROW_MARKER_VARIANTS: readonly (readonly [string, string])[] = [["lion-graph-arrow", "lion-ui-graph-arrow-fill"], ["lion-graph-arrow-ok", "lion-ui-graph-arrow-fill is-ok"], ["lion-graph-arrow-accent", "lion-ui-graph-arrow-fill is-accent"], ["lion-graph-arrow-warn", "lion-ui-graph-arrow-fill is-warn"], ["lion-graph-arrow-error", "lion-ui-graph-arrow-fill is-error"]];
@@ -670,7 +670,7 @@ export const lowerDialog: RichLowerer = (node, ctx) => {
       dismiss();
     }
   }
-}) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface", "key": "surface" }, h("div", { "className": "lion-ui-dialog-head", "dataset": { "dialogHead": "" }, "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-dialog-title", "dataset": { "dialogTitle": "" } }, titleText), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Close dialog") }, "className": "lion-ui-dialog-close", "dataset": { "dialogClose": "" }, "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "className": "lion-ui-dialog-body", "dataset": { "dialogBody": "" }, "key": "body" }, node.children.map(ctx.lowerChild))));
+}) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface", "key": "surface" }, h("div", { "className": "lion-ui-dialog-head", "dataset": { "dialogHead": "" }, "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-dialog-title", "dataset": { "dialogTitle": "" } }, titleText), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Close dialog") }, "className": "lion-ui-dialog-close", "dataset": { "dialogClose": "", ...(((typeof closeAction) === "string" ? { "uxAction": closeAction } : {  })) }, "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "className": "lion-ui-dialog-body", "dataset": { "dialogBody": "" }, "key": "body" }, node.children.map(ctx.lowerChild))));
 };
 
 export const lowerIsland: RichLowerer = (node, ctx) => {

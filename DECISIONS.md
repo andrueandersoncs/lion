@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 610 questions have been decided, 366 records explain them, and of what the records assert, 1897 hold when Lion is run, 0 are broken, 784 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 611 questions have been decided, 367 records explain them, and of what the records assert, 1901 hold when Lion is run, 0 are broken, 785 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -616,6 +616,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-05 | [`ui-ssr-and-unified-static-site-architecture`](#ui-ssr-and-unified-static-site-architecture) | `dom-free-ui-ssr-and-unified-static-site` | [DOM-free @lionlang/ui/ssr, unified static compileToHtml, and @lionlang/ui static site migration](#df-ui-ssr-and-unified-static-site) |
 
 <a id="program-representation"></a>
 
@@ -15433,3 +15434,36 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
 - Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+
+<a id="ui-ssr-and-unified-static-site-architecture"></a>
+
+## ui-ssr-and-unified-static-site-architecture
+
+Now: `dom-free-ui-ssr-and-unified-static-site`.
+
+- 2026-12-05 `ui-ssr-and-unified-static-site-architecture`: `dom-free-ui-ssr-and-unified-static-site` over `duplicated-static-html-renderers`, `full-core-bundle-on-static-pages`: "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui" (`df-ui-ssr-and-unified-static-site.json`)
+
+<a id="df-ui-ssr-and-unified-static-site"></a>
+
+### DOM-free @lionlang/ui/ssr, unified static compileToHtml, and @lionlang/ui static site migration
+
+Recorded 2026-12-05 in `history/notes/df-ui-ssr-and-unified-static-site.json`.
+
+**Context.** Lion's dogfooding audit (df-ui-ssr-and-unified-static-site) measured that compileToHtml("static") covered only 15/45 (33.33%) UI_KINDS via a duplicate STATIC_HTML_RENDERERS map, vdom.ts DOM coupling forced relative ../../ui/src/ imports in packages/metrics/src/ops-ui.ts and ops-server.ts, and lionlang.dev static pages (index, blog, docs, playground chrome, changelog) hand-built raw HTML alongside an orphaned 535-line docs/constellation.js.
+
+**Decision.** We will export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui with formal proofs and a TLA+ behavioral model.
+
+**Consequences.** Node-only packages import @lionlang/ui/ssr and @lionlang/ui/bindings cleanly without DOM globals or relative path hacks, compileToHtml("static") covers 100% of UI_KINDS (47/47, >3x uplift from 15/45), lionlang.dev static pages render via @lionlang/ui zero-JS SSR preserving SEO/OG/Twitter cards and lightweight chrome scripts, docs/constellation.js is removed, and formal-spec + tla-model certify coverage, XSS escaping, and hydration payload bounds.
+
+**Alternatives considered.**
+
+- Maintain separate STATIC_HTML_RENDERERS and hand-concatenated HTML templates across docs, blog, index, changelog, and playground. Leaves compileToHtml("static") at 15/45 UI_KINDS (33.33%), forces relative ../../ui/src/ imports from Node-only packages, and duplicates XSS escaping and layout semantics across 5 site renderers.
+- Ship the full 775 KB @lionlang/core browser bundle on every static docs, blog, and landing page. Violates df-c-static-site-hydration-and-seo by bloating static pages and hurting SEO/TTI; zero-JS SSR with lightweight DOM-only chrome scripts preserves SEO, OpenGraph, and sub-25 KB interactive hydration.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-ssr-and-unified-static-site-architecture`: `dom-free-ui-ssr-and-unified-static-site`. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+- Holds when Lion is run: rule `ui-ssr-and-unified-static-site-invariant` holds. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+- Holds when Lion is run: `ui-ssr-and-bindings-exports` is `supported`. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml"
+- Holds when Lion is run: `ui-compile-static-unified` is `supported`. "unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS"
+- Holds when Lion is run: `ui-prose-playground-and-static-site` is `supported`. "add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"

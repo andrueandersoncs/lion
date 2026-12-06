@@ -40,6 +40,7 @@
     ["edge","@lionlang/examples","@lionlang/typesafe-ai","import","observed",""],
     ["edge","@lionlang/history","@lionlang/core","import","observed",""],
     ["edge","@lionlang/history","@lionlang/metrics","import","observed",""],
+    ["edge","@lionlang/history","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/metrics","@lionlang/agent","import","observed",""],
     ["edge","@lionlang/metrics","@lionlang/cli","import","observed",""],
     ["edge","@lionlang/metrics","@lionlang/core","import","observed",""],

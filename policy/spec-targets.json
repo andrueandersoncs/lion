@@ -2233,6 +2233,10 @@
       "target": "packages/ui/src/skills.ts"
     },
     {
+      "spec": "specs/ui/ssr.lion.json",
+      "target": "packages/ui/src/ssr.ts"
+    },
+    {
       "spec": "specs/ui/static-viewer.lion.json",
       "target": "packages/ui/src/static-viewer.ts"
     },
@@ -2820,6 +2824,7 @@
     "packages/ui/src/render-rich.ts",
     "packages/ui/src/share-contract-kernel.ts",
     "packages/ui/src/skills.ts",
+    "packages/ui/src/ssr.ts",
     "packages/ui/src/static-viewer.ts",
     "packages/ui/src/types.ts",
     "packages/ui/src/vdom-kernel.ts",

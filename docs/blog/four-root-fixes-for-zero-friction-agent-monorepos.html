@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/four-root-fixes-for-zero-friction-agent-monorepos.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When multiple autonomous coding agents share a monorepo across parallel git worktrees, small infrastructure seams compound fast. A missing schema migration bricks every worktree's shared SQLite database; adding one generated page requires editing five files in lockstep; <code>git commit --amend</code> fools naive <code>git diff --cached</code> hooks; and a <code>FULL TURBO</code> cache hit after <code>git rebase</code> restores old file timestamps that trip naive mtime freshness guards.</p>
-<p>Rather than patching individual symptoms, we eliminated all <strong>four entire problem classes</strong> structurally across Lion using compiled Lion specs, modular Datalog policy invariants, and content-addressed verification — with <strong>0 LOC</strong> changed in <code>@lionlang/core</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>When multiple autonomous coding agents share a monorepo across parallel git worktrees, small infrastructure seams compound fast. A missing schema migration bricks every worktree's shared SQLite database; adding one generated page requires editing five files in lockstep; <code>git commit --amend</code> fools naive <code>git diff --cached</code> hooks; and a <code>FULL TURBO</code> cache hit after <code>git rebase</code> restores old file timestamps that trip naive mtime freshness guards.</p><p>Rather than patching individual symptoms, we eliminated all <strong>four entire problem classes</strong> structurally across Lion using compiled Lion specs, modular Datalog policy invariants, and content-addressed verification — with <strong>0 LOC</strong> changed in <code>@lionlang/core</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">Auto-migrating</div><div class="blog-metric-label">WAL Schema Evolution</div><div class="blog-metric-note">Live shared SQLite WAL self-healed across new modular invariants with 0 lost rows</div></div>
 <div class="blog-metric"><div class="blog-metric-value">5 → 1 source</div><div class="blog-metric-label">Generated Artifact Sync</div><div class="blog-metric-note">1 manifest (<code>policy/generated-artifacts.json</code>) drives 4 config files + policy gate</div></div>
@@ -160,7 +159,7 @@
 <tr><td><strong>4. Turbo-Cache Stale-Mtime Trap</strong> (<code>FULL TURBO</code> followed immediately by <code>Built dist/ is stale</code>)</td><td>Running <code>bun run build</code> repeats the same cached archive mtime forever; <code>--force</code> defeats Turbo caching.</td><td><code>dist/.lion-src-hash</code> stamps the SHA-256 of non-test <code>src/</code> + <code>package.json</code> into <code>dist/</code> (which rides inside Turbo's <code>dist/**</code> cache archive), proving freshness across mtime jumps and catching 1-byte edits even with forged mtimes.</td></tr>
 </tbody></table></div>
 <h2 id="one-manifest-zero-drift">One manifest, zero drift</h2>
-<p>Adding a new generated page or directory to <code>lionlang.dev</code> is now a single edit to <code>policy/generated-artifacts.json</code> followed by <code>bun run regen</code>. The modular Datalog invariant <code>policy/invariants/generated-artifacts-sync.json</code> also scans <code>docs/</code> for any unregistered file bearing Lion's generated header and emits a kernel-verified <code>why</code> proof if anything drifts:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Adding a new generated page or directory to <code>lionlang.dev</code> is now a single edit to <code>policy/generated-artifacts.json</code> followed by <code>bun run regen</code>. The modular Datalog invariant <code>policy/invariants/generated-artifacts-sync.json</code> also scans <code>docs/</code> for any unregistered file bearing Lion's generated header and emits a kernel-verified <code>why</code> proof if anything drifts:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Single-command sync, policy verification, and live WAL priming</div><div class="code-block terminal"><pre><code># Synchronize .gitattributes, biome.jsonc, and .husky/pre-commit from policy/generated-artifacts.json
 bun run regen
 
@@ -189,7 +188,7 @@ bun run project:prime --files README.md</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

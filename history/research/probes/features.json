@@ -2638,7 +2638,7 @@
         [
           "string/includes",
           "idx",
-          "46 pure JSON UI primitives"
+          "pure JSON UI primitives"
         ],
         [
           "not",

@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/duodiscover-stage1-yardsticks.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Earlier today Lion's 12-gate autonomous research engine ran a full proof-backed deep dive on <em>DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck</em> (<code>arXiv:2610.17184</code>), audited Lion's own <code>1,006</code> s deterministic verification loop, and proposed a staged two-phase adoption roadmap.</p>
-<p>Now <strong>Stage 1A and Stage 1B</strong> are implemented directly in verified Lion specs (<code>specs/metrics/yardstick-fidelity-kernel.lion.json</code>, <code>specs/metrics/yardstick-fidelity.lion.json</code>, <code>specs/metrics/yardstick-codiscovery.lion.json</code>), wired into <code>harness-stats.ts</code>, <code>eval-gates.ts</code>, <code>benchmarks.ts</code>, and <code>evolution-search.ts</code>, verified by <strong>19/19</strong> kernel theorems, formal proofs, and TLA+ model checks, and delivered with <strong><code>0</code> <code>@lionlang/core</code> LOC</strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Earlier today Lion's 12-gate autonomous research engine ran a full proof-backed deep dive on <em>DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck</em> (<code>arXiv:2610.17184</code>), audited Lion's own <code>1,006</code> s deterministic verification loop, and proposed a staged two-phase adoption roadmap.</p><p>Now <strong>Stage 1A and Stage 1B</strong> are implemented directly in verified Lion specs (<code>specs/metrics/yardstick-fidelity-kernel.lion.json</code>, <code>specs/metrics/yardstick-fidelity.lion.json</code>, <code>specs/metrics/yardstick-codiscovery.lion.json</code>), wired into <code>harness-stats.ts</code>, <code>eval-gates.ts</code>, <code>benchmarks.ts</code>, and <code>evolution-search.ts</code>, verified by <strong>19/19</strong> kernel theorems, formal proofs, and TLA+ model checks, and delivered with <strong>`0` `@lionlang/core` LOC</strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">19/19</div><div class="blog-metric-label">Formal &amp; TLA+ Checks</div><div class="blog-metric-note">6 kernel theorems + 8 formal-spec proofs + 5 TLA+ model checks</div></div>
 <div class="blog-metric"><div class="blog-metric-value">4/4</div><div class="blog-metric-label">Live Stage-1 Probes</div><div class="blog-metric-note">All 4 DuoDiscover Stage-1 capability probes flipped automatically</div></div>
@@ -153,16 +152,9 @@
 <div class="blog-metric"><div class="blog-metric-value">2 tasks</div><div class="blog-metric-label">Stage-2 Unblocked</div><div class="blog-metric-note">Bottom-up fleet orchestrator &amp; multi-fidelity GEPA now claimable</div></div>
 </div>
 <h2 id="1-stage-1a-noise-resolved-kendall-tau-fidelity-student-t-lcb-benchmarks">1. Stage 1A: Noise-Resolved Kendall-tau Fidelity &amp; Student-t LCB Benchmarks</h2>
-<p>Fast proxies accelerate candidate search only while they faithfully preserve the ranking of the true evaluator — otherwise proxy Goodhart reward hacking silently degrades outcomes. Stage 1A adds four formally verified statistical primitives in <code>@lionlang/metrics</code>:</p>
-<p>- <strong>Pooled log-residual relative noise (<code>estimatePooledLogResidualNoise</code>)</strong>: Pools repeated evaluations of identical content-hashed source snapshots into a 95% chi-squared upper confidence bound <code>sigmaHat</code> with a hard <code>&gt;= 1%</code> floor (<code>MIN_RELATIVE_NOISE_FLOOR = 0.01</code>).</p>
-<p>- <strong>Noise-resolved Kendall-<code>τ</code> (<code>computeNoiseResolvedKendallTau</code> + <code>evaluateYardstickFidelity</code>)</strong>: Excludes pairs within <code>2 <em> sigmaHat </em> ((|f_i| + |f_j|) / 2)</code> and yardstick ties, then runs a deterministic seeded permutation test requiring <code>resolvedStates &gt;= 6</code>, <code>tau &gt;= 0.50</code>, and one-sided <code>p &lt;= 0.05</code>.</p>
-<p>- <strong>Continuous drift invalidation (<code>invalidateYardstickOnDrift</code> / <code>eval-gates.ts</code> <code>invalidateYardstick</code>)</strong>: Re-runs rank fidelity after every true evaluation at zero extra true-eval cost, immediately invalidating drifted yardsticks and setting <code>forceKindSwitch = true</code> on significantly negative <code>tau</code>.</p>
-<p>- <strong>Student-<code>t</code> LCB selection (<code>computeStudentTLcb</code> / <code>benchmarks.ts</code> <code>timeOfWithStats</code> &amp; <code>selectBestBenchmarkCandidate</code>)</strong>: Replaces <code>Math.min</code> over <code>RUNS = 3</code> benchmark runs (which rewarded noisy lucky outliers) with robust median reporting and one-sided 95% Student-<code>t</code> confidence bounds.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Fast proxies accelerate candidate search only while they faithfully preserve the ranking of the true evaluator — otherwise proxy Goodhart reward hacking silently degrades outcomes. Stage 1A adds four formally verified statistical primitives in <code>@lionlang/metrics</code>:</p><p>- <strong>Pooled log-residual relative noise (`estimatePooledLogResidualNoise`)</strong>: Pools repeated evaluations of identical content-hashed source snapshots into a 95% chi-squared upper confidence bound <code>sigmaHat</code> with a hard <code>&gt;= 1%</code> floor (<code>MIN_RELATIVE_NOISE_FLOOR = 0.01</code>).</p><p>- <strong>Noise-resolved Kendall-`τ` (`computeNoiseResolvedKendallTau` + `evaluateYardstickFidelity`)</strong>: Excludes pairs within <code>2 * sigmaHat * ((|f_i| + |f_j|) / 2)</code> and yardstick ties, then runs a deterministic seeded permutation test requiring <code>resolvedStates &gt;= 6</code>, <code>tau &gt;= 0.50</code>, and one-sided <code>p &lt;= 0.05</code>.</p><p>- <strong>Continuous drift invalidation (`invalidateYardstickOnDrift` / `eval-gates.ts` `invalidateYardstick`)</strong>: Re-runs rank fidelity after every true evaluation at zero extra true-eval cost, immediately invalidating drifted yardsticks and setting <code>forceKindSwitch = true</code> on significantly negative <code>tau</code>.</p><p>- <strong>Student-`t` LCB selection (`computeStudentTLcb` / `benchmarks.ts` `timeOfWithStats` &amp; `selectBestBenchmarkCandidate`)</strong>: Replaces <code>Math.min</code> over <code>RUNS = 3</code> benchmark runs (which rewarded noisy lucky outliers) with robust median reporting and one-sided 95% Student-<code>t</code> confidence bounds.</p></div>
 <h2 id="2-stage-1b-sandboxed-per-target-yardstick-co-discovery-evolution-screening">2. Stage 1B: Sandboxed Per-Target Yardstick Co-Discovery &amp; Evolution Screening</h2>
-<p>Stage 1B (<code>specs/metrics/yardstick-codiscovery.lion.json</code> + <code>specs/metrics/evolution-search.lion.json</code>) adds an immutable per-target yardstick registry and metered screening engine:</p>
-<p>- <strong>Amdahl target-share &amp; speedup tracking</strong>: Every registered target yardstick tracks its Amdahl ceiling <code>1 / (1 - w_T)</code>, measured speedup ratio <code>r = c_f / c_g</code>, and proxy kind (<code>reduced_input</code>, <code>profiling_harness</code>, <code>filtered_test</code>, <code>static_cost</code>).</p>
-<p>- <strong>Fail-closed sandbox isolation (<code>assertSandboxedYardstickPolicy</code>)</strong>: Allows only <code>safeStdlib_metered</code> (<code>safeStdlib</code> + <code>ExecutionLimits</code>) or <code>env_scrubbed_readonly</code>, rejecting writes to <code>improvement/</code>, <code>policy/</code>, <code>.git/</code>, or <code>packages/core/</code> and blocking ambient API keys/tokens.</p>
-<p>- <strong>Mandatory true-eval confirmation &amp; warmup bypass</strong>: Automatically bypasses yardstick warmup when budget <code>&lt; 8</code> true-eval equivalents, and requires full true evaluation + correctness checks (<code>canPromoteYardstickCandidate</code>) before any candidate can promote — including inside <code>runIslandEvolution</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Stage 1B (<code>specs/metrics/yardstick-codiscovery.lion.json</code> + <code>specs/metrics/evolution-search.lion.json</code>) adds an immutable per-target yardstick registry and metered screening engine:</p><p>- <strong>Amdahl target-share &amp; speedup tracking</strong>: Every registered target yardstick tracks its Amdahl ceiling <code>1 / (1 - w_T)</code>, measured speedup ratio <code>r = c_f / c_g</code>, and proxy kind (<code>reduced_input</code>, <code>profiling_harness</code>, <code>filtered_test</code>, <code>static_cost</code>).</p><p>- <strong>Fail-closed sandbox isolation (`assertSandboxedYardstickPolicy`)</strong>: Allows only <code>safeStdlib_metered</code> (<code>safeStdlib</code> + <code>ExecutionLimits</code>) or <code>env_scrubbed_readonly</code>, rejecting writes to <code>improvement/</code>, <code>policy/</code>, <code>.git/</code>, or <code>packages/core/</code> and blocking ambient API keys/tokens.</p><p>- <strong>Mandatory true-eval confirmation &amp; warmup bypass</strong>: Automatically bypasses yardstick warmup when budget <code>&lt; 8</code> true-eval equivalents, and requires full true evaluation + correctness checks (<code>canPromoteYardstickCandidate</code>) before any candidate can promote — including inside <code>runIslandEvolution</code>.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion proof: no yardstick candidate can promote without full true evaluation and correctness checks</div><div class="code-block"><pre><code data-highlight="lion">[
   "begin",
   ["define", "gate",
@@ -195,7 +187,7 @@
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

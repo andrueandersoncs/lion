@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/duodiscover-live-fleet-and-ops.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>With DuoDiscover's Stage-1 yardstick fidelity gates and Stage-2 bottom-up fleet orchestrator &amp; multi-fidelity funnels verified at <code>100%</code> roadmap completion, we have now activated them <strong>live across Lion's runtime loops</strong>: every <code>bun run worker</code> wave executes bottom-up fleet orchestration and injects live cross-worker briefings into subsequent prompts, <code>bun run proc-eval --gepa-step --yardstick-category &lt;cat&gt;</code> screens procedure candidates cheaply per failure category, and <strong>Lion Mission Control (<code>bun run ops</code>)</strong> surfaces live fleet slot allocations and briefings in pure Lion with <strong><code>36/36</code> formal proofs &amp; TLA+ checks</strong> and <strong><code>0</code> <code>@lionlang/core</code> LOC</strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>With DuoDiscover's Stage-1 yardstick fidelity gates and Stage-2 bottom-up fleet orchestrator &amp; multi-fidelity funnels verified at <code>100%</code> roadmap completion, we have now activated them <strong>live across Lion's runtime loops</strong>: every <code>bun run worker</code> wave executes bottom-up fleet orchestration and injects live cross-worker briefings into subsequent prompts, <code>bun run proc-eval --gepa-step --yardstick-category &lt;cat&gt;</code> screens procedure candidates cheaply per failure category, and <strong>Lion Mission Control (`bun run ops`)</strong> surfaces live fleet slot allocations and briefings in pure Lion with <strong>`36/36` formal proofs &amp; TLA+ checks</strong> and <strong>`0` `@lionlang/core` LOC</strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">36/36</div><div class="blog-metric-label">Mission Control Proofs</div><div class="blog-metric-note">Up from 34/34 to 36/36 with live fleet slot &amp; WAL invariants</div></div>
 <div class="blog-metric"><div class="blog-metric-value">100%</div><div class="blog-metric-label">DuoDiscover Roadmap</div><div class="blog-metric-note">All 8 capability probes live, 3 guardrails false, 0 open items</div></div>
@@ -152,12 +152,9 @@
 <div class="blog-metric"><div class="blog-metric-value">12/12</div><div class="blog-metric-label">Self-Repair &amp; Streaming</div><div class="blog-metric-note">Gate-12 ultracite repair trigger &amp; onProgress streaming verified</div></div>
 </div>
 <h2 id="1-live-worker-pool-orchestration-cross-worker-briefing-injection">1. Live Worker-Pool Orchestration &amp; Cross-Worker Briefing Injection</h2>
-<p>A new modular spec (<code>specs/metrics/worker-fleet-live.lion.json</code>, <code>125</code> LOC) bridges <code>fleet-orchestrator.ts</code> cleanly into <code>runWorkerPool</code> with only <code>+4</code> LOC added to <code>worker-cli.ts</code> (<code>958 / 1000</code> LOC):</p>
-<p>- <strong>End-of-wave fleet orchestration (<code>recordLiveFleetWaveSnapshot</code>)</strong>: After every active worker wave, <code>runWorkerPool</code> aggregates worker outcomes into <code>FleetWorkerSummary[]</code>, runs <code>planBottomUpFleetRound</code> (enforcing stall/budget caps, target deduplication, progress-weighted compute-slot allocation, transfers, and combine eligibility), and persists <code>.cache/worker-runs/fleet-state.json</code>.</p>
-<p>- <strong>Automatic cross-worker briefing injection (<code>loadLiveFleetBriefingSection</code>)</strong>: Every newly dispatched worker automatically receives a concise <code>## Live DuoDiscover Fleet Briefing</code> section naming confirmed winning targets, stalled dead-ends to avoid, and higher-gain transfer candidates.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>A new modular spec (<code>specs/metrics/worker-fleet-live.lion.json</code>, <code>125</code> LOC) bridges <code>fleet-orchestrator.ts</code> cleanly into <code>runWorkerPool</code> with only <code>+4</code> LOC added to <code>worker-cli.ts</code> (<code>958 / 1000</code> LOC):</p><p>- <strong>End-of-wave fleet orchestration (`recordLiveFleetWaveSnapshot`)</strong>: After every active worker wave, <code>runWorkerPool</code> aggregates worker outcomes into <code>FleetWorkerSummary[]</code>, runs <code>planBottomUpFleetRound</code> (enforcing stall/budget caps, target deduplication, progress-weighted compute-slot allocation, transfers, and combine eligibility), and persists <code>.cache/worker-runs/fleet-state.json</code>.</p><p>- <strong>Automatic cross-worker briefing injection (`loadLiveFleetBriefingSection`)</strong>: Every newly dispatched worker automatically receives a concise <code>## Live DuoDiscover Fleet Briefing</code> section naming confirmed winning targets, stalled dead-ends to avoid, and higher-gain transfer candidates.</p></div>
 <h2 id="2-multi-fidelity-proc-eval-pure-lion-mission-control-telemetry">2. Multi-Fidelity proc-eval &amp; Pure-Lion Mission Control Telemetry</h2>
-<p>- <strong>Per-category GEPA screening (<code>bun run proc-eval --gepa-step --yardstick-category &lt;cat&gt;</code>)</strong>: Uses <code>buildProcEvalCategoryYardstick</code> to build a validated per-category yardstick screening out weak candidates before multi-seed paired <code>harness-stats.ts</code> evaluation while keeping <code>pinnedJudgeAllowsPromotion</code> strictly fail-closed.</p>
-<p>- <strong>Mission Control <code>DuoDiscover Live Fleet &amp; Yardsticks</code> card (<code>packages/metrics/ops/app.lion.json</code>)</strong>: Reads <code>.cache/worker-runs/fleet-state.json</code> via <code>readLiveFleetSnapshot</code> with zero SQLite WAL writes (<code>fleet_ops_telemetry_safety</code> TLA+ invariant), showing active/slots, terminated, deduplicated, and combine-ready KPIs plus per-worker slot allocation tables verified by <code>@lionlang/ui/verify</code> <code>verifyUiTree</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>- <strong>Per-category GEPA screening (`bun run proc-eval --gepa-step --yardstick-category &lt;cat&gt;`)</strong>: Uses <code>buildProcEvalCategoryYardstick</code> to build a validated per-category yardstick screening out weak candidates before multi-seed paired <code>harness-stats.ts</code> evaluation while keeping <code>pinnedJudgeAllowsPromotion</code> strictly fail-closed.</p><p>- <strong>Mission Control `DuoDiscover Live Fleet &amp; Yardsticks` card (`packages/metrics/ops/app.lion.json`)</strong>: Reads <code>.cache/worker-runs/fleet-state.json</code> via <code>readLiveFleetSnapshot</code> with zero SQLite WAL writes (<code>fleet_ops_telemetry_safety</code> TLA+ invariant), showing active/slots, terminated, deduplicated, and combine-ready KPIs plus per-worker slot allocation tables verified by <code>@lionlang/ui/verify</code> <code>verifyUiTree</code>.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Running live multi-fidelity proc-eval and Mission Control fleet telemetry</div><div class="code-block terminal"><pre><code># Run GEPA procedure hill-climbing with a validated per-category DuoDiscover yardstick
 bun run proc-eval --gepa-step --yardstick-category spec-extract-bounce --json
 
@@ -182,7 +179,7 @@ bun run ops</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

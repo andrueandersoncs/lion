@@ -106,7 +106,7 @@ npx skills add andrueandersoncs/lion
 - [Prove that every command keeps a rule](https://lionlang.dev/docs.html#prove-commands): Prove for every state and every command that a step keeps a rule, see a state that breaks the proof, find the rules a proof needs, check a proof's certificate yourself, and ask whether one schema includes another.
 - [Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT](https://lionlang.dev/docs.html#verify-protocols): Prove unbounded protocol invariants with proof/invariant, catch state-machine bugs with proof/bmc, prove progress under fairness with proof/liveness and refinement with proof/refines, and verify term rewrites and SAT UNSAT proofs with proof/simp, proof/sat, and proof/valid?.
 - [Govern ontologies, prevent join fanout, and enforce workflow policies](https://lionlang.dev/docs.html#govern-ontologies): Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs.
-- [Build Graph-as-Code apps and shareable public HTML UI artifacts](https://lionlang.dev/docs.html#build-ui-artifacts): Declare schema, logic rules, counterfactual assuming branches, formal proofs, and 35 interactive ui/* elements in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.
+- [Build Graph-as-Code apps and shareable public HTML UI artifacts](https://lionlang.dev/docs.html#build-ui-artifacts): Declare schema, logic rules, counterfactual assuming branches, formal proofs, and interactive ui/* elements (including ui/prose, ui/playground, and DOM-free @lionlang/ui/ssr) in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.
 - [Check the shape of data](https://lionlang.dev/docs.html#check-data): Say what a value must be with a schema, find where data does not fit, and have a relation refuse rows that do not.
 - [Take data apart](https://lionlang.dev/docs.html#take-data-apart): Bind logic variables to the parts of records and lists with patterns, in relation calls, queries, and rules.
 - [Explain a result](https://lionlang.dev/docs.html#explain-results): Find out why a fact holds: which rule derived it, from which facts, all the way down. Or why it does not: which rules could have given it, and what stopped each one.
@@ -5307,7 +5307,7 @@ Result:
 URL: https://lionlang.dev/docs.html#build-ui-artifacts
 Section: How-to guides (How-to guide)
 
-> Declare schema, logic rules, counterfactual assuming branches, formal proofs, and 35 interactive ui/* elements in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.
+> Declare schema, logic rules, counterfactual assuming branches, formal proofs, and interactive ui/* elements (including ui/prose, ui/playground, and DOM-free @lionlang/ui/ssr) in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact.
 
 With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.
 
@@ -5337,12 +5337,12 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 s
 - [Governed Ontology](./artifacts/governed-ontology.html) — Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.
 - [Lion Capability Atlas](./artifacts/capability-atlas.html) — Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.
 
-### UI primitives (46 elements)
+### UI primitives (48 elements)
 
-`@lionlang/ui` provides 46 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
+`@lionlang/ui` provides 48 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
 
 - **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
-- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus, skip-layer arcs, barycenter crossing minimization, nested `groupRegion` boxes, identical external-node bundling, minimal unique dotted-suffix labels, rule-violation badges, and zero-movement Before/After `strokeDashoffset` diff scrubbing), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
+- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus, skip-layer arcs, barycenter crossing minimization, nested `groupRegion` boxes, identical external-node bundling, minimal unique dotted-suffix labels, rule-violation badges, and zero-movement Before/After `strokeDashoffset` diff scrubbing), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/prose` (XSS-safe structured prose with inline code, bold, and italic), `ui/playground` (static/hydratable runnable Lion example blocks), `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
 - **Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`
 - **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (live SMT counterexample models, `proof/optimize` witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), `ui/frame`
 
@@ -5390,6 +5390,14 @@ lion artifact packages/examples/graph-as-code-agent-memory.json \
 lion artifact diff-payload.json --static-graph --out architecture-diff.html
 lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.html
 ```
+
+### DOM-free @lionlang/ui/ssr and unified static compilation
+
+Zero-JS server-side and static HTML rendering for Node, Bun, and static sites.
+
+Import `@lionlang/ui/ssr` (`renderUiToHtml`, `buildStaticPageHtml`) and `@lionlang/ui/bindings` (`makeUiBindings`) from Node-only tooling with zero browser DOM globals — enforced by `dom-boundary-hygiene`.
+
+`compileToHtml("static")` delegates directly to `lowerUiToVNode` and `vnodeToHtml` across all `UI_KINDS`, while static pages on `lionlang.dev` emit zero-JS SEO/OpenGraph HTML hydrated only by lightweight DOM-only chrome scripts.
 
 Open `agent-knowledge-graph.html` directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — standalone artifacts make zero external font or CDN requests, and zero-server `#deflate-raw` links decode locally in `docs/view.html` via native `DecompressionStream("deflate-raw")` with strict allowlist validation.
 

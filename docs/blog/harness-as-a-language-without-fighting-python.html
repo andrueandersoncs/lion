@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=c948562ffa"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/harness-as-a-language-without-fighting-python.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Most coding-agent harnesses are ad-hoc orchestration loops glued together with mutable prompt strings, lossy context compaction, and ad-hoc retry scripts. The JAZ paper (<strong>arXiv:2609.26891v3</strong>, <em>Harness as a Language</em>) makes a compelling argument: treat the agent harness itself as a programmable language with reified conversation state, lossless replay logs, explicit subagent delegation, and transactional self-optimization.</p>
-<p>Lion already <em>is</em> an executable JSON Lisp with an in-memory Datalog database, exact math, and copy-on-write (<code>assuming</code>) branching. So we ran a deep structured research evaluation against JAZ, extracted every high-leverage primitive that fit Lion cleanly, and verified the full stack live against Claude Haiku and Sonnet — without touching a single line of <code>@lionlang/core</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Most coding-agent harnesses are ad-hoc orchestration loops glued together with mutable prompt strings, lossy context compaction, and ad-hoc retry scripts. The JAZ paper (<strong>arXiv:2609.26891v3</strong>, <em>Harness as a Language</em>) makes a compelling argument: treat the agent harness itself as a programmable language with reified conversation state, lossless replay logs, explicit subagent delegation, and transactional self-optimization.</p><p>Lion already <em>is</em> an executable JSON Lisp with an in-memory Datalog database, exact math, and copy-on-write (<code>assuming</code>) branching. So we ran a deep structured research evaluation against JAZ, extracted every high-leverage primitive that fit Lion cleanly, and verified the full stack live against Claude Haiku and Sonnet — without touching a single line of <code>@lionlang/core</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0% → 100%</div><div class="blog-metric-label">Live Haiku Far-Recall</div><div class="blog-metric-note">18/18 vs 0/18 episodes, paired permutation p = 0.0279</div></div>
 <div class="blog-metric"><div class="blog-metric-value">33.3% → 100%</div><div class="blog-metric-label">Live Sonnet Meta-Opt</div><div class="blog-metric-note">Synthesized &amp; persisted <code>calc_billing_net</code> on held-out tasks</div></div>
@@ -153,7 +152,7 @@
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">All primitives composed in <code>@lionlang/agent</code> and <code>@lionlang/metrics</code></div></div>
 </div>
 <h2 id="what-jaz-got-right-and-how-it-maps-to-lion">What JAZ got right — and how it maps to Lion</h2>
-<p>Rather than bolting a second scripting language or Python runtime onto Lion, every JAZ architectural primitive mapped directly onto Lion's existing Datalog, <code>assuming</code>, and spec-extraction foundation:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Rather than bolting a second scripting language or Python runtime onto Lion, every JAZ architectural primitive mapped directly onto Lion's existing Datalog, <code>assuming</code>, and spec-extraction foundation:</p></div>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Harness Capability</th><th>Lion Implementation</th><th>Verification Guarantee</th></tr></thead><tbody>
 <tr><td>Reified History &amp; Compaction</td><td>Conversation turns and compacted summaries live as queryable Datalog facts (<code>turn</code>, <code>episode_summary</code>) alongside lossless retrieval.</td><td>Agents retrieve buried facts after compaction instead of hallucinating from truncated prompts.</td></tr>
 <tr><td>Least-Privilege Subagents</td><td>Explicit <code>subagent_grant</code>, <code>subagent_spawn</code>, and <code>subagent_denied</code> Datalog facts enforce tool-scope attenuation and parallel execution.</td><td>A child subagent can never inherit capabilities outside its granted scope; denials are auditable.</td></tr>
@@ -162,7 +161,7 @@
 <tr><td>Statistical Promotion Gating</td><td>Multi-seed paired permutation tests, Holm-Bonferroni correction, worst-seed floors, and cost-vs-accuracy Pareto frontiers (<code>bun run jaz-eval</code>).</td><td>Harness changes only promote when gains clear statistical and cost-frontier checks.</td></tr>
 </tbody></table></div>
 <h2 id="live-claude-benchmark-results">Live Claude benchmark results</h2>
-<p>Both evaluation suites ran live against Anthropic Claude models using seed <code>20261204</code> with strict per-run API budget caps (<code>research/sources/jaz-live-eval-2026-12-04.json</code> and <code>research/sources/jaz-live-eval-sonnet-meta-2026-12-04.json</code>):</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Both evaluation suites ran live against Anthropic Claude models using seed <code>20261204</code> with strict per-run API budget caps (<code>research/sources/jaz-live-eval-2026-12-04.json</code> and <code>research/sources/jaz-live-eval-sonnet-meta-2026-12-04.json</code>):</p></div>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Experiment</th><th>Model</th><th>Baseline → Treatment</th><th>Cost &amp; Statistical Result</th></tr></thead><tbody>
 <tr><td><strong>Far-Recall Retrieval</strong> (6 tasks × 3 rounds = 18 episodes/arm)</td><td><code>claude-haiku-5-5</code></td><td><code>0%</code> (0/18) → <strong><code>100%</code></strong> (18/18)</td><td>$0.0213 → $0.0460 · paired permutation <strong>p = 0.0279</strong> · Holm-Bonferroni <strong>p = 0.0279</strong> · <code>promotionAllowed = true</code></td></tr>
 <tr><td><strong>ATIF v1.6 Replay Round-Trip</strong></td><td><code>claude-haiku-5-5</code></td><td><code>liveSteps = 1</code>, <code>replayedSteps = 1</code></td><td><strong><code>passed = true</code></strong> deterministic trajectory round-trip</td></tr>
@@ -179,13 +178,13 @@
 <li><strong>Universal test-determinism policy invariant</strong>: Added <code>policy/invariants/test-determinism-guards.json</code> so non-deterministic <code>Math.random()</code> or unseeded <code>Date.now()</code> leaks in tests are rejected structurally by <code>bun run policy</code>.</li>
 </ul>
 <h2 id="try-it-yourself">Try it yourself</h2>
-<p>Run the offline deterministic harness check immediately with zero API keys, or run the live paired benchmark against Claude with a hard dollar cap:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Run the offline deterministic harness check immediately with zero API keys, or run the live paired benchmark against Claude with a hard dollar cap:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Run the paired JAZ harness benchmark</div><div class="code-block terminal"><pre><code># Offline deterministic dry run (zero API calls)
 bun run jaz-eval --provider dry-run
 
 # Live paired benchmark against Claude with a $2 budget cap
 bun run jaz-eval --provider claude --budget 2 --out /tmp/jaz-eval.json</code></pre></div></div>
-<p>Because harness grants and candidate helpers are plain Lion JSON, you can inspect and verify subagent capability attenuation directly in the logic layer with <code>assuming</code> and <code>why</code>:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Because harness grants and candidate helpers are plain Lion JSON, you can inspect and verify subagent capability attenuation directly in the logic layer with <code>assuming</code> and <code>why</code>:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Least-privilege subagent grants + CoW assuming branch in Lion JSON</div><div class="code-block"><pre><code data-highlight="lion">[
   "begin",
   ["relation", "subagent_grant", ["agent", "tool"]],
@@ -218,7 +217,7 @@ bun run jaz-eval --provider claude --budget 2 --out /tmp/jaz-eval.json</code></p
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

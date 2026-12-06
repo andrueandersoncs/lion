@@ -2835,47 +2835,19 @@
           ],
           [
             "define",
-            "hasTextChildren",
+            "hasChildren",
             [
-              "and",
+              "number/greaterThan",
               [
-                "number/greaterThan",
+                ".",
                 [
                   ".",
-                  [
-                    ".",
-                    "node",
-                    "children"
-                  ],
-                  "length"
+                  "node",
+                  "children"
                 ],
-                0
+                "length"
               ],
-              [
-                "not",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "node",
-                    "children"
-                  ],
-                  "every",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "c",
-                        ""
-                      ]
-                    ],
-                    [
-                      "isUiNode",
-                      "c"
-                    ]
-                  ]
-                ]
-              ]
+              0
             ]
           ],
           [
@@ -2928,6 +2900,37 @@
                         {}
                       ]
                     ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "node",
+                              "props"
+                            ],
+                            "current"
+                          ],
+                          true
+                        ],
+                        {
+                          "aria-current": [
+                            "quote",
+                            "page"
+                          ]
+                        }
+                      ],
+                      [
+                        "else",
+                        {}
+                      ]
+                    ]
                   ]
                 ],
                 "className": [
@@ -2955,7 +2958,7 @@
               [
                 "cond",
                 [
-                  "hasTextChildren",
+                  "hasChildren",
                   [
                     ".call",
                     [
@@ -5571,12 +5574,43 @@
                             "quote",
                             "lion-ui-dialog-close"
                           ],
-                          "dataset": {
-                            "dialogClose": [
-                              "quote",
-                              ""
+                          "dataset": [
+                            "object/spread",
+                            [
+                              "prop",
+                              "dialogClose",
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ],
+                            [
+                              "...",
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    [
+                                      "typeof",
+                                      "closeAction"
+                                    ],
+                                    [
+                                      "quote",
+                                      "string"
+                                    ]
+                                  ],
+                                  {
+                                    "uxAction": "closeAction"
+                                  }
+                                ],
+                                [
+                                  "else",
+                                  {}
+                                ]
+                              ]
                             ]
-                          },
+                          ],
                           "events": {
                             "click": [
                               "lambda",

@@ -23,7 +23,7 @@ export interface DomGlobalViolation {
 
 export const NODE_ONLY_PACKAGES: readonly string[] = ["core", "cli", "history", "metrics", "rex", "typesafe-ai"];
 
-export const DOM_FREE_UI_SUBPATH_FILES: readonly string[] = ["packages/ui/src/artifact.ts", "packages/ui/src/compile.ts", "packages/ui/src/geometry-scene.ts", "packages/ui/src/oracle.ts", "packages/ui/src/skills.ts", "packages/ui/src/types.ts", "packages/ui/src/verify.ts"];
+export const DOM_FREE_UI_SUBPATH_FILES: readonly string[] = ["packages/ui/src/artifact.ts", "packages/ui/src/bindings.ts", "packages/ui/src/compile.ts", "packages/ui/src/geometry-scene.ts", "packages/ui/src/oracle.ts", "packages/ui/src/skills.ts", "packages/ui/src/ssr.ts", "packages/ui/src/types.ts", "packages/ui/src/verify.ts"];
 
 const BROWSER_DOM_PACKAGE_SPECIFIERS: ReadonlySet<string> = new Set(["@lionlang/ui", "@lionlang/ui/dom", "@lionlang/ui/browser-runtime", "@lionlang/ui/vdom", "@lionlang/ui/lower-ui", "@lionlang/ui/static-viewer.js", "@lionlang/repl"]);
 

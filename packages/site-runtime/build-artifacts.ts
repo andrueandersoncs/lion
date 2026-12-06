@@ -10,6 +10,8 @@ import {
   buildHostedFragmentViewerHtml,
   buildPublicArtifactHtml,
 } from "@lionlang/ui/artifact";
+import { lowerUiToVNode } from "@lionlang/ui/lower-ui";
+import { vnodeToHtml } from "@lionlang/ui/vdom";
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
@@ -370,14 +372,47 @@ const buildPlaygroundHtml = (
       <a class="pg-logo" href="./index.html"><span class="pg-logo-mark">[ ]</span><span>Lion</span></a>
       <span class="pg-brand-sep" aria-hidden="true"></span>
       <span class="pg-brand-sub">Artifact Gallery &amp; Live Studio</span>
-      <nav aria-label="Site navigation">
-        <a href="./docs.html">Docs</a>
-        <a href="./artifacts/capability-atlas.html">Capabilities</a>
-        <a href="./research.html">Research</a>
-        <a href="./llms.txt">llms.txt</a>
-        <a href="./changelog.html">Changelog</a>
-        <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>
-      </nav>
+      ${vnodeToHtml(
+        lowerUiToVNode(
+          {
+            $ui: "nav",
+            children: [
+              {
+                $ui: "link",
+                children: ["Docs"],
+                props: { href: "./docs.html" },
+              },
+              {
+                $ui: "link",
+                children: ["Capabilities"],
+                props: { href: "./artifacts/capability-atlas.html" },
+              },
+              {
+                $ui: "link",
+                children: ["Research"],
+                props: { href: "./research.html" },
+              },
+              {
+                $ui: "link",
+                children: ["llms.txt"],
+                props: { href: "./llms.txt" },
+              },
+              {
+                $ui: "link",
+                children: ["Changelog"],
+                props: { href: "./changelog.html" },
+              },
+              {
+                $ui: "link",
+                children: ["GitHub"],
+                props: { external: true, href: GITHUB_REPO_URL },
+              },
+            ],
+            props: { label: "Site navigation" },
+          },
+          { unstyled: true }
+        )
+      )}
     </div>
     <div class="pg-toolbar">
       <select id="pg-preset" class="pg-select pg-sr-only" aria-label="Choose example preset">

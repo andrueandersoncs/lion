@@ -573,7 +573,7 @@
               ],
               [
                 "quote",
-                "<div class=\"playground\" data-playground=\"InvalidFunctionCallError\">"
+                "data-playground=\"InvalidFunctionCallError\""
               ]
             ]
           ],
@@ -632,7 +632,7 @@
               ],
               [
                 "quote",
-                "<div class=\"playground\" data-playground=\"UnboundNameError\">"
+                "data-playground=\"UnboundNameError\""
               ]
             ]
           ],
