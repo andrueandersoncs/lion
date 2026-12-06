@@ -156,7 +156,8 @@ export const renderBlogBlockHtml = (block: BlogBlock): string => {
     const lis = (block.items.map(((item) => `<li>${formatInlineText(item)}</li>`))).join("\n");
     return `<${tag} class="blog-list">\n${lis}\n</${tag}>`;
   }
-  return "";
+  const exhaustive: never = block;
+  throw new Error(`Unsupported blog block kind: ${String(((exhaustive as { readonly kind?: unknown })).kind)}`);
 };
 
 const renderBlogFooterHtml = (basePrefix: string): string =>

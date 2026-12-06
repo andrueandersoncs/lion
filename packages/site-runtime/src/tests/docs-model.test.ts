@@ -42,14 +42,27 @@ const BUILD_DOCS_SPEC = JSON.parse(
     readonly name: string;
   }[];
 };
+const RENDER_BLOG_SPEC = JSON.parse(
+  readFileSync(
+    join(REPOSITORY, "specs/site-runtime/render-blog.lion.json"),
+    "utf8"
+  )
+) as {
+  readonly functions?: readonly {
+    readonly body: unknown;
+    readonly name: string;
+  }[];
+  readonly types?: Readonly<Record<string, string>>;
+};
+const BLOG_BLOCK_KIND_RE = /\bkind:\s*"([^"]+)"/g;
 
-const extractSchemaBlockKinds = (): readonly string[] => {
+const extractSchemaAnyOf = (schemaName: string): readonly string[] => {
   if (!Array.isArray(SCHEMA_PROGRAM)) {
     return [];
   }
   const decl = SCHEMA_PROGRAM.find(
     (stmt): stmt is unknown[] =>
-      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === "BlockKind"
+      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === schemaName
   );
   if (!(decl && Array.isArray(decl[2]) && decl[2][0] === "schema/anyOf")) {
     return [];
@@ -57,6 +70,47 @@ const extractSchemaBlockKinds = (): readonly string[] => {
   return decl[2]
     .slice(1)
     .filter((entry): entry is string => typeof entry === "string");
+};
+
+const extractSchemaBlockKinds = (): readonly string[] =>
+  extractSchemaAnyOf("BlockKind");
+
+const extractSchemaBlogBlockKinds = (): readonly string[] =>
+  extractSchemaAnyOf("BlogBlockKind");
+
+const extractRenderBlogTypeBlockKinds = (): readonly string[] => {
+  const def = RENDER_BLOG_SPEC.types?.BlogBlock ?? "";
+  return [...def.matchAll(BLOG_BLOCK_KIND_RE)].map((m) => m[1] as string);
+};
+
+const extractRenderBlogHandledKinds = (): readonly string[] => {
+  const fn = RENDER_BLOG_SPEC.functions?.find(
+    (entry) => entry.name === "renderBlogBlockHtml"
+  );
+  if (!(fn && Array.isArray(fn.body))) {
+    return [];
+  }
+  const kinds: string[] = [];
+  for (const stmt of fn.body) {
+    if (!Array.isArray(stmt) || stmt[0] !== "if") {
+      continue;
+    }
+    const cond = stmt[1];
+    if (
+      Array.isArray(cond) &&
+      cond[0] === "=" &&
+      Array.isArray(cond[1]) &&
+      cond[1][0] === "." &&
+      cond[1][1] === "block" &&
+      cond[1][2] === "kind" &&
+      Array.isArray(cond[2]) &&
+      cond[2][0] === "quote" &&
+      typeof cond[2][1] === "string"
+    ) {
+      kinds.push(cond[2][1]);
+    }
+  }
+  return kinds;
 };
 
 const extractExpandSingleBlockCases = (): readonly string[] => {
@@ -905,6 +959,82 @@ describe("docs-model render-repo.json", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "keeps BlogBlockKind schema, render-blog BlogBlock union, and renderBlogBlockHtml branches aligned without retired raw html blocks",
+    {
+      badKind: Arbitrary.map(
+        Arbitrary.all([
+          element(["html", "raw", "iframe", "invalid"] as const),
+          word,
+          int(1, 99),
+        ]),
+        ([kind, w, n]) => (kind === "invalid" ? `invalid-${w}-${n}` : kind)
+      ),
+      pick: int(0, 50),
+      slug: Arbitrary.map(
+        Arbitrary.all([word, int(1, 99)]),
+        ([w, n]) => `${w}-${n}`
+      ),
+      text: unsafeFragment,
+    },
+    ({ badKind, pick, slug, text }) =>
+      Effect.gen(function* () {
+        const schemaKinds = extractSchemaBlogBlockKinds();
+        const typeKinds = extractRenderBlogTypeBlockKinds();
+        const handledKinds = extractRenderBlogHandledKinds();
+        expect(schemaKinds.length).toBeGreaterThan(0);
+        expect([...typeKinds].sort()).toEqual([...schemaKinds].sort());
+        expect([...handledKinds].sort()).toEqual([...schemaKinds].sort());
+        expect(schemaKinds).not.toContain("html");
+        expect(typeKinds).not.toContain("html");
+        expect(handledKinds).not.toContain("html");
+
+        const validKind = schemaKinds[pick % schemaKinds.length] as string;
+        const dbAccepted = yield* newSchemaDb();
+        const accepted = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ kind: validKind, text }]],
+              ],
+            ],
+            stdlib,
+            { database: dbAccepted }
+          )
+        );
+        expect(accepted._tag).toBe("Success");
+
+        const dbRejected = yield* newSchemaDb();
+        const rejected = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ html: text, kind: badKind }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejected._tag).toBe("Failure");
+      }),
+    OPTIONS
+  );
 });
 
 const LION_PROGRAM_HEADS = new Set([
@@ -1007,8 +1137,11 @@ describe("blog code snippets verification", () => {
           [];
         let jsonProgramsEvaluated = 0;
 
+        const allowedBlogKinds = new Set(extractSchemaBlogBlockKinds());
         for (const post of posts) {
           for (const [idx, block] of post.blocks.entries()) {
+            expect(allowedBlogKinds.has(block.kind)).toBe(true);
+            expect(block.kind).not.toBe("html");
             if (block.kind !== "code") {
               continue;
             }

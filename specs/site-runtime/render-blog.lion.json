@@ -1561,10 +1561,39 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "exhaustive",
+          "block",
+          "never"
+        ],
+        [
+          "throw",
           [
-            "quote",
-            ""
+            "new",
+            "Error",
+            [
+              "template",
+              [
+                "quote",
+                "Unsupported blog block kind: "
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  ".",
+                  [
+                    "as",
+                    "exhaustive",
+                    "{ readonly kind?: unknown }"
+                  ],
+                  "kind"
+                ]
+              ]
+            ]
           ]
         ]
       ]

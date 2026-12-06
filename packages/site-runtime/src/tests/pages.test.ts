@@ -552,14 +552,16 @@ describe("blog renderer", () => {
   ) as { readonly types?: { readonly BlogBlock?: string } };
   const retiredOrUnknownKindArb = Arbitrary.map(
     Arbitrary.all([
-      Arbitrary.schema(Schema.Literals(["html", "raw", "iframe", "script"])),
-      int(0, 99),
+      Arbitrary.schema(
+        Schema.Literals(["html", "raw", "iframe", "script", "invalid"])
+      ),
+      int(1, 99),
     ]),
-    ([kind, n]) => (kind === "html" ? "html" : `${kind}-${n}`)
+    ([kind, n]) => (kind === "invalid" ? `unknown-${n}` : kind)
   );
 
   it.prop(
-    "retires the raw html BlogBlock variant from render-blog spec and never emits raw HTML for retired or unknown block kinds",
+    "retires the raw html BlogBlock variant from render-blog spec and rejects retired or unknown block kinds at runtime instead of emitting unescaped markup",
     {
       htmlPayload: unsafeArb,
       retiredKind: retiredOrUnknownKindArb,
@@ -584,22 +586,22 @@ describe("blog renderer", () => {
         html: htmlPayload,
         kind: retiredKind,
       } as unknown as BlogBlock;
-      expect(renderBlogBlockHtml(retiredBlock)).toBe("");
-
-      const postHtml = renderBlogPostHtml({
-        blocks: [
-          { kind: "prose", text: "Verified structured content" },
-          retiredBlock,
-        ],
-        date: "2026-12-06",
-        slug,
-        summary: "Structured blog summary",
-        tags: ["blog"],
-        title: "Structured blog post",
-      });
-      expect(postHtml).toContain("Verified structured content");
-      expect(postHtml).not.toContain(htmlPayload);
-      expect(postHtml).not.toMatch(INLINE_SCRIPT_RE);
+      expect(() => renderBlogBlockHtml(retiredBlock)).toThrow(
+        `Unsupported blog block kind: ${retiredKind}`
+      );
+      expect(() =>
+        renderBlogPostHtml({
+          blocks: [
+            { kind: "prose", text: "Verified structured content" },
+            retiredBlock,
+          ],
+          date: "2026-12-06",
+          slug,
+          summary: "Structured blog summary",
+          tags: ["blog"],
+          title: "Structured blog post",
+        })
+      ).toThrow(`Unsupported blog block kind: ${retiredKind}`);
     },
     { arbitrary: { runs: 60 } }
   );
