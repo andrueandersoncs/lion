@@ -13,6 +13,7 @@ import {
   deriveTaskIdForCandidate,
   inferCandidateMagnitude,
   isCandidatePromotable,
+  shouldSelectRoadmapCandidate,
 } from "../research-promote-kernel.ts";
 import { parseRunnerArgs } from "../research-runner.ts";
 import { REPOSITORY } from "../sources.ts";
@@ -126,6 +127,38 @@ describe("Research-to-Queue promotion bridge", () => {
         expect(rendered).toContain("research/runs/moldable-ux/report.md");
       }
     );
+
+    it.prop(
+      "selects roadmap candidates conjunctively: explicit allStage1 always restricts to Stage 1 even with runId or candidateIds",
+      {
+        allStage1: Schema.Boolean,
+        hasCandidateFilter: Schema.Boolean,
+        hasRunFilter: Schema.Boolean,
+        matchesCandidateFilter: Schema.Boolean,
+        stage: stageArb,
+      },
+      ({
+        allStage1,
+        hasCandidateFilter,
+        hasRunFilter,
+        matchesCandidateFilter,
+        stage,
+      }) => {
+        const candidateOk = !hasCandidateFilter || matchesCandidateFilter;
+        const restrictToStage1 =
+          allStage1 || !(hasRunFilter || hasCandidateFilter);
+        const expected = candidateOk && (!restrictToStage1 || stage === 1);
+        expect(
+          shouldSelectRoadmapCandidate(
+            stage,
+            allStage1,
+            hasRunFilter,
+            hasCandidateFilter,
+            matchesCandidateFilter
+          )
+        ).toBe(expected);
+      }
+    );
   });
 
   describe("research-runner roadmap & promote CLI parsing", () => {
@@ -175,6 +208,14 @@ describe("Research-to-Queue promotion bridge", () => {
   });
 
   describe("SQLite WAL queue automatic Stage-1 promotion & unexamined-adoption guard", () => {
+    let cachedAllRoadmap: ReturnType<typeof loadResearchRoadmap> | undefined;
+    const getAllRoadmap = () => {
+      if (!cachedAllRoadmap) {
+        cachedAllRoadmap = loadResearchRoadmap(REPOSITORY);
+      }
+      return cachedAllRoadmap;
+    };
+
     it.effect.prop(
       "auto-promotes examined Stage-1 candidates by default, preserves dry-run non-mutation, enqueues live, and stays idempotent on isolated WAL stores",
       {
@@ -295,7 +336,7 @@ describe("Research-to-Queue promotion bridge", () => {
       "refuses to promote unexamined adoption candidates lacking caveat examination",
       () =>
         Effect.promise(async () => {
-          const allRoadmap = loadResearchRoadmap(REPOSITORY);
+          const allRoadmap = getAllRoadmap();
           const unexamined = allRoadmap.items.find((item) => item.isUnexamined);
           if (!unexamined) {
             return;
@@ -317,6 +358,103 @@ describe("Research-to-Queue promotion bridge", () => {
             rmSync(tempDir, { force: true, recursive: true });
           }
         })
+    );
+
+    it.effect.prop(
+      "honors allStage1 when runId or candidateIds is set on multi-stage runs without breaking full-run DAG promotion when allStage1 is false",
+      {
+        dryRun: Schema.Boolean,
+        runIdx: smallCountArb,
+      },
+      ({ dryRun, runIdx }) =>
+        Effect.promise(async () => {
+          const allRoadmap = getAllRoadmap();
+          const stagesByRun = new Map<string, Set<number>>();
+          for (const item of allRoadmap.items) {
+            const set = stagesByRun.get(item.runId) ?? new Set<number>();
+            set.add(item.stage);
+            stagesByRun.set(item.runId, set);
+          }
+          const multiStageRuns = [...stagesByRun.entries()]
+            .filter(
+              ([, stages]) => stages.has(1) && [...stages].some((s) => s > 1)
+            )
+            .map(([runId]) => runId);
+          expect(multiStageRuns.length).toBeGreaterThan(0);
+
+          const runId = multiStageRuns[runIdx % multiStageRuns.length];
+          if (!runId) {
+            return;
+          }
+          const runItems = allRoadmap.items.filter(
+            (item) => item.runId === runId
+          );
+          const stageByCand = new Map<string, number>(
+            runItems.map((item) => [item.candidateId, item.stage])
+          );
+          const expectedStage1Ids = runItems
+            .filter((item) => item.stage === 1)
+            .map((item) => item.candidateId)
+            .sort();
+          const expectedAllIds = runItems
+            .map((item) => item.candidateId)
+            .sort();
+          const stage2Item = runItems.find((item) => item.stage > 1);
+          expect(stage2Item).toBeDefined();
+
+          const tempDir = mkdtempSync(join(tmpdir(), "lion-res-stage1-"));
+          const stage1Store = join(tempDir, "stage1.sqlite");
+          const fullStore = join(tempDir, "full.sqlite");
+          try {
+            // 1. --run <slug> --all-stage1 must strictly select only Stage-1 candidates.
+            const stage1Report = await promoteRoadmapCandidatesToQueue({
+              allStage1: true,
+              dryRun,
+              repoRoot: REPOSITORY,
+              runId,
+              storePath: stage1Store,
+            });
+            expect(
+              stage1Report.results.map((row) => row.candidateId).sort()
+            ).toEqual(expectedStage1Ids);
+            for (const row of stage1Report.results) {
+              expect(stageByCand.get(row.candidateId)).toBe(1);
+            }
+
+            // 2. --run <slug> --candidate <stage2> --all-stage1 composes conjunctively (empty).
+            if (stage2Item) {
+              const conjunctive = await promoteRoadmapCandidatesToQueue({
+                allStage1: true,
+                candidateIds: [stage2Item.candidateId],
+                dryRun: true,
+                repoRoot: REPOSITORY,
+                runId,
+                storePath: stage1Store,
+              });
+              expect(conjunctive.results).toHaveLength(0);
+            }
+
+            // 3. --run <slug> without --all-stage1 preserves full multi-stage DAG promotion.
+            const fullReport = await promoteRoadmapCandidatesToQueue({
+              allStage1: false,
+              dryRun,
+              repoRoot: REPOSITORY,
+              runId,
+              storePath: fullStore,
+            });
+            expect(
+              fullReport.results.map((row) => row.candidateId).sort()
+            ).toEqual(expectedAllIds);
+            expect(
+              fullReport.results.some(
+                (row) => (stageByCand.get(row.candidateId) ?? 1) > 1
+              )
+            ).toBe(true);
+          } finally {
+            rmSync(tempDir, { force: true, recursive: true });
+          }
+        }),
+      { arbitrary: { runs: 2 } }
     );
   });
 });

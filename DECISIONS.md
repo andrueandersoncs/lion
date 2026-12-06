@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 611 questions have been decided, 367 records explain them, and of what the records assert, 1901 hold when Lion is run, 0 are broken, 785 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 612 questions have been decided, 368 records explain them, and of what the records assert, 1903 hold when Lion is run, 0 are broken, 786 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -615,6 +615,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
+| 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
 | 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -15402,6 +15403,36 @@ Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
 - Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="research-promote-all-stage1-filter-design"></a>
+
+## research-promote-all-stage1-filter-design
+
+Now: `verified-kernel-shouldSelectRoadmapCandidate`.
+
+- 2026-12-05 `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate` over `inline-runtime-only-selection-guard`: "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate." (`research-promote-all-stage1-filter.json`)
+
+<a id="research-promote-all-stage1-filter"></a>
+
+### Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel
+
+Recorded 2026-12-05 in `history/notes/research-promote-all-stage1-filter.json`.
+
+**Context.** Running `bun run research-runner promote --run ibelick-skills --all-stage1` enqueued Stage-2 `local-session-reel-visual-recap` (as dependency-blocked) alongside the 5 Stage-1 candidates because `promoteRoadmapCandidatesToQueue` checked `options.runId === undefined && wantCandidates.length === 0` inside the `stage1Only` branch.
+
+**Decision.** Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate. Wire specs/metrics/research-promote.lion.json to it and add property-based tests in packages/metrics/src/tests/research-promote.test.ts.
+
+**Consequences.** Eliminates shadowed CLI filter predicates in roadmap promotion by proving the 5-boolean/stage selection truth table directly inside specs/metrics/research-promote-kernel.lion.json (5 kernel-checked theorems) and covering both unit and multi-stage SQLite WAL promotion with property tests.
+
+**Alternatives considered.**
+
+- Patch the imperative if-condition inline inside runtimeOnly promoteRoadmapCandidatesToQueue. Leaves selection semantics unverified outside the Lion kernel and susceptible to future shadowed-predicate regressions when combining --run, --candidate, and --all-stage1.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: rule `research-promote-all-stage1-conjunctive-filter-rule` holds. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: `research-promote-all-stage1-conjunctive-filter` is `supported`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
 
 <a id="teamwork-followups-and-guards-design"></a>
 
