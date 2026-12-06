@@ -1,10 +1,18 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
+import { SqliteObjectStore } from "../../../cli/src/storage.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "../ops-snapshot.ts";
 import {
@@ -426,5 +434,161 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
         }
       }),
     { arbitrary: { runs: 6 } }
+  );
+
+  it.effect.prop(
+    "legacy pre-Stage-1 SQLite WAL databases auto-evolve new policy/work-queue.json relations on both readOnly replicas and writable sessions, and collectOpsSnapshot reads metrics/scorecard.gates research reports",
+    {
+      cands: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 15 }))
+      ),
+      pubs: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8 }))
+      ),
+      slug: slugArb,
+    },
+    ({ cands, pubs, slug }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "lion-wal-evolve-"));
+        const storePath = join(dir, "legacy-project.sqlite");
+        try {
+          // 1. Seed a legacy SQLite WAL containing ONLY the 3 old probe relations
+          // (simulating an existing long-lived <git-common-dir>/lion-project.sqlite).
+          const sqlite = await Effect.runPromise(
+            SqliteObjectStore.open(storePath)
+          );
+          try {
+            const journal = await Effect.runPromise(
+              openObjectStoreJournal(sqlite, "project-db/")
+            );
+            const legacySession = await Effect.runPromise(
+              LionRuntimeSession.create({
+                objectStoreJournal: journal,
+                store: journal,
+              })
+            );
+            await Effect.runPromise(
+              legacySession.commit([
+                "begin",
+                ["relation", "hist/decision", ["id", "title"], { key: ["id"] }],
+                [
+                  "relation",
+                  "work/task",
+                  ["id", "title", "magnitude", "status", "created_at"],
+                  { key: ["id"] },
+                ],
+                [
+                  "relation",
+                  "work/worker_heartbeat",
+                  [
+                    "agent_id",
+                    "task_id",
+                    "epoch",
+                    "pid",
+                    "branch",
+                    "phase",
+                    "updated_at",
+                  ],
+                  { key: ["agent_id"] },
+                ],
+                [
+                  "fact",
+                  [
+                    "work/task",
+                    ["quote", `legacy-${slug}`],
+                    ["quote", `Legacy task ${slug}`],
+                    ["quote", "S"],
+                    ["quote", "open"],
+                    1000,
+                  ],
+                ],
+              ])
+            );
+          } finally {
+            sqlite.close();
+          }
+
+          // 2. Read-only replica must auto-load missing work/board_post & work/brief without throwing.
+          const roHandle = await openSharedQueueSession(REPOSITORY, storePath, {
+            readOnly: true,
+          });
+          try {
+            const initialPosts = await queryBoardPosts(roHandle.session);
+            expect(initialPosts).toEqual([]);
+          } finally {
+            roHandle.close();
+          }
+
+          // 3. Writable session (skipRefreshIfInitialized: true) must auto-migrate missing relations and persist board post.
+          const rwHandle = await openSharedQueueSession(REPOSITORY, storePath);
+          try {
+            const msg = await handleOpsTeamworkAction(
+              rwHandle.session,
+              "post-board",
+              { body: `Migrated post ${slug}`, taskId: `legacy-${slug}` },
+              createDefaultOpsUiState().drafts
+            );
+            expect(msg).toContain("Posted to board");
+            const posts = await queryBoardPosts(
+              rwHandle.session,
+              `legacy-${slug}`
+            );
+            expect(posts.length).toBe(1);
+            expect(posts[0]?.body).toBe(`Migrated post ${slug}`);
+          } finally {
+            rwHandle.close();
+          }
+
+          // 4. Verify collectOpsSnapshot parses research-executor metrics + scorecard.gates format (never 0/12).
+          const runsDir = join(dir, ".cache/research-runs");
+          mkdirSync(runsDir, { recursive: true });
+          writeFileSync(
+            join(runsDir, `20261205-${slug}.json`),
+            JSON.stringify({
+              branchName: `research/auto/20261205-${slug}`,
+              finishedAt: "2026-12-05T16:26:50.508Z",
+              id: `20261205-${slug}`,
+              metrics: {
+                candidateCount: cands,
+                closedObligations: 4,
+                distinctPublishers: pubs,
+                liveProbeCount: 23,
+              },
+              ok: true,
+              phase: "staged-for-hitl-review",
+              scorecard: {
+                gates: Array.from({ length: 12 }, (_, idx) => ({
+                  id: `g${idx + 1}`,
+                  passed: true,
+                })),
+              },
+              slug,
+              title: `Run ${slug}`,
+              turns: 10,
+            }),
+            "utf8"
+          );
+
+          const snap = await collectOpsSnapshot({
+            includeRoadmap: false,
+            processes: [],
+            repoRoot: dir,
+            storePath,
+          });
+          expect(
+            snap.boardPosts?.some((p) => p.taskId === `legacy-${slug}`)
+          ).toBe(true);
+          const runRow = snap.researchRuns.find((r) => r.slug === slug);
+          expect(runRow?.passedCount).toBe(12);
+          expect(runRow?.totalCount).toBe(12);
+          expect(runRow?.phase).toBe("staged");
+          expect(runRow?.candidatesCount).toBe(cands);
+          expect(runRow?.externalPublishersCount).toBe(pubs);
+          expect(runRow?.liveCapProbesCount).toBe(23);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });
