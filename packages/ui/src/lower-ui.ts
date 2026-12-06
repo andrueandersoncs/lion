@@ -251,7 +251,7 @@ const lowerHeading: NodeLowerer = (node, ctx) => {
   return h(`h${level}`, { "className": nodeClass(ctx, "heading", "lion-ui-heading", node, `level-${level}`), "dataset": { "uiKey": key, "uiKind": "heading" }, key }, lowerChildren(node.children, ctx));
 };
 
-const lowerCode: NodeLowerer = (node, ctx) => h("pre", { "className": nodeClass(ctx, "code", "lion-ui-code", node), "dataset": { "uiKind": "code" }, "key": keyOf(node) }, h("code", {  }, (node.children.map(((child) => str(child)))).join("")));
+const lowerCode: NodeLowerer = (node, ctx) => h("pre", { "className": nodeClass(ctx, "code", "lion-ui-code", node), "dataset": { "uiKey": keyOf(node), "uiKind": "code" }, "key": keyOf(node) }, h("code", {  }, (node.children.map(((child) => str(child)))).join("")));
 
 const lowerDivider: NodeLowerer = (node, ctx) => h("hr", { "className": nodeClass(ctx, "divider", "lion-ui-divider", node), "dataset": { "uiKind": "divider" }, "key": keyOf(node) });
 

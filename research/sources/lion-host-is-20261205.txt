@@ -1,0 +1,64 @@
+Lion host audit probe for ibelick-skills run at commit 17eeaa23 (@lionlang/core 0.27.0, @lionlang/cli 0.27.0), 2026-12-05.
+
+== 1. Lion skills/ & progressive-disclosure audit
+lion_skills_count: 3
+  skill lion-arch: 105 lines, 7168 bytes (over_500_lines=false)
+  skill lion-reasoning: 386 lines, 36901 bytes (over_500_lines=false)
+  skill lion-research: 668 lines, 76422 bytes (over_500_lines=true)
+lion_skills_over_500_lines: 1
+lion_cross_harness_manifests_present: 2 of 3
+lion_skill_policy_invariants: 0
+
+== 2. Loopback HTTP server hardening audit (ops-server, rex-bridge, cli-server)
+  packages/metrics/src/ops-server.ts: host_pin=0 sec_fetch_site=0 strict_cookie=0 csp_frame_none=0 nosniff=0 corp=0 wildcard_cors=0 query_token=0
+  packages/rex/src/bridge.ts: host_pin=0 sec_fetch_site=0 strict_cookie=0 csp_frame_none=0 nosniff=0 corp=0 wildcard_cors=1 query_token=1
+  packages/cli/src/server.ts: host_pin=0 sec_fetch_site=0 strict_cookie=0 csp_frame_none=0 nosniff=0 corp=0 wildcard_cors=1 query_token=0
+lion_loopback_servers_audited: 3
+lion_loopback_servers_with_host_pinning: 0
+lion_loopback_servers_with_sec_fetch_site: 0
+lion_loopback_servers_with_strict_cookie: 0
+lion_loopback_servers_with_csp_frame_none: 0
+lion_loopback_servers_with_nosniff: 0
+lion_loopback_servers_with_wildcard_cors: 2
+
+== 3. Diagnostic transcript redaction & review-code gate audit (@lionlang/agent)
+agent_diagnostic_secret_shape_rules: 12
+agent_diagnostic_ansi_strip: 0
+agent_diagnostic_bidi_control_strip: 0
+agent_diagnostic_sensitive_file_filter: 0
+agent_diagnostic_max_text_redos_cap: 0
+agent_diagnostic_review_hash_gate: 0
+
+== 4. @lionlang/ui formal craft/VDOM verification & DESIGN.md audit
+ui_builtin_formal_skills: 10
+ui_craft_datalog_rules: 20
+ui_vdom_datalog_rules: 5
+ui_cdp_rendered_check_gate: 0
+ui_design_md_token_sync: 0
+repo_design_md_files_count: 1
+  design_md: packages/repl/DESIGN.md
+
+== 5. <lion-rex-canvas> spatial canvas gesture & persistence audit
+rex_canvas_overscroll_guard: 0
+rex_canvas_pointer_cancel_recovery: 0
+rex_canvas_raf_batching: 0
+rex_canvas_keyboard_camera_nav: 0
+rex_canvas_local_storage_layout: 0
+
+== 6. @lionlang/site-runtime SEO & social card metadata audit
+site_index_has_canonical: 0
+site_index_has_og_image: 0
+site_index_has_summary_large_image: 1
+site_blog_has_canonical: 1
+site_blog_has_og_image: 0
+site_blog_has_twitter_image: 0
+site_blog_has_summary_large_image: 1
+
+== 7. @lionlang/core in-memory purity audit
+core_non_test_ts_files: 174
+core_forbidden_io_or_cdp_hits: 0
+
+== 8. ibelick/skills saved primary source inventory
+ibelick_saved_source_files: 42
+ibelick_saved_skill_md_files: 14
+ibelick_saved_external_corroboration_files: 4

@@ -3644,7 +3644,7 @@
       "cli",
       "All 0 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      31,
+      29,
       [
         "quote",
         [
@@ -3836,23 +3836,6 @@
               }
             ],
             "name": "UI Verification, Artifacts, Architecture, Rex, Skills & Docs (6)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion trace",
-                "searchText": "lion trace registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (2)",
-                "tag": ""
-              },
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion memory",
-                "searchText": "lion memory registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (2)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional CLI Subcommands (2)"
           }
         ]
       ]
@@ -5946,7 +5929,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "531 Specs · 585 Theorems",
+                    "label": "531 Specs · 586 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -5959,7 +5942,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 531 SPECS · 585 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 531 SPECS · 586 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6012,7 +5995,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "433"
+                "value": "431"
               }
             ]
           ],
@@ -6046,7 +6029,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "433",
+                    "badge": "431",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6779,7 +6762,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "531 declarative Lion specs (120 verified-kernel + 411 compiled-module) carrying 585 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "531 declarative Lion specs (120 verified-kernel + 411 compiled-module) carrying 586 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
