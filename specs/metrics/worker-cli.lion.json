@@ -3955,7 +3955,7 @@
                       "repairDiag",
                       [
                         "quote",
-                        "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `"
+                        "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `bun run fix && bun run extract --changed && "
                       ],
                       "DEFAULT_WORKER_VALIDATE_CMD",
                       [

@@ -33,6 +33,9 @@
  * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
  * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
  * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
+ * - [prove] computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows (proved: true, proof/valid?: true)
+ * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
+ * - [prove] detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -320,3 +323,11 @@ export const computeAutonomyRatePct = (autoDoneCount: number, totalLandedCount: 
   const clamped = autoDoneCount < 0 ? 0 : (autoDoneCount > totalLandedCount ? totalLandedCount : autoDoneCount);
   return Math.floor(((clamped * 100) / totalLandedCount));
 };
+
+/** Computes a deterministic integer half-up rounded rolling-window mean in basis points (0..10000); returns 0 when sumBps <= 0 or count <= 0. */
+export const computeRollingBaselineBps = (sumBps: number, count: number): number =>
+  (count <= 0) || (sumBps <= 0) ? 0 : Math.floor(((sumBps + Math.floor((count / 2))) / count));
+
+/** Noise-resistant proc-eval regression detector: requires a basis-point drop below rollingBaselineBps beyond toleranceBps, positive thresholds, at least one new failure (preventing stagnant repeat alarms), AND either a multi-failure burst (newFailures >= minNewFailures) or a sustained rolling-window drop (consecutiveDrops >= minConsecutiveDrops). */
+export const detectProcEvalRegression = (rollingBaselineBps: number, currPassBps: number, toleranceBps: number, newFailures: number, minNewFailures: number, consecutiveDrops: number, minConsecutiveDrops: number): boolean =>
+  detectEvalRegression(rollingBaselineBps, currPassBps, toleranceBps) && (minNewFailures > 0) && (minConsecutiveDrops > 0) && (newFailures > 0) && ((newFailures >= minNewFailures) || (consecutiveDrops >= minConsecutiveDrops));

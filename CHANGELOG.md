@@ -206,6 +206,7 @@
 - specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (`metrics-stage7-mutation-anchors` is `supported`)
 - specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (`metrics-zero-claude-runner-paths` is `supported`)
 - Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes. (`dynamic-document-formal-and-tla-models` is `supported`; `dynamic-document-kernel-safety` is `supported`; `dynamic-document-repl-wiring` is `supported`; `dynamic-document-ui-engine` is `supported`)
+- Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (`ops-eval-window-and-m-friction-ready` is `supported`)
 
 ### Documentation
 
@@ -316,6 +317,7 @@
 - replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion (`research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue` over `manual-staged-research-review`)
 - Implement Stage 7 (Option C) upgrading @lionlang/agent to persistent bidirectional Agy stream-json + --json-schema + --resume sessions, wiring jaz-eval --stage-proposals into Mission Control, retiring remaining --runner claude paths, and trimming four near-ceiling metrics modules below 850 LOC strictly outside @lionlang/core (`agent-trace-memory-stage7-design`: `stage7-persistent-agy-stream-json-and-cleanup` over `keep-stateless-per-turn-agy-spawns`, `defer-near-ceiling-loc-splits-and-claude-runner-cleanup`)
 - Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes. (`gradual-enrichment-dynamic-documents-design`: `editable-suggestion-gradual-enrichment` over `core-embedded-prose-parsing`, `silent-auto-commit-extraction`)
+- Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (`ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` over `single-run-cumulative-proc-eval-and-naive-command-substring-bounces`)
 
 ### Rules
 
@@ -443,6 +445,7 @@
 - specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (rule `metrics-stage7-mutation-anchors-rule`)
 - specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (rule `metrics-zero-claude-runner-paths-rule`)
 - Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes. (rule `gradual-enrichment-dynamic-documents-invariant`)
+- Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps). (rule `ops-eval-window-and-m-friction-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

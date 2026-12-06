@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 638 questions have been decided, 394 records explain them, and of what the records assert, 2039 hold when Lion is run, 0 are broken, 813 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 639 questions have been decided, 395 records explain them, and of what the records assert, 2041 hold when Lion is run, 0 are broken, 814 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -644,6 +644,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
+| 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
 
 <a id="program-representation"></a>
 
@@ -16418,3 +16419,34 @@ Recorded 2026-12-06 in `history/notes/gradual-enrichment-dynamic-documents.json`
 - Holds when Lion is run: `dynamic-document-ui-engine` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 - Holds when Lion is run: `dynamic-document-repl-wiring` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 - Holds when Lion is run: `dynamic-document-formal-and-tla-models` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+
+<a id="ops-eval-window-and-m-friction-design"></a>
+
+## ops-eval-window-and-m-friction-design
+
+Now: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`.
+
+- 2026-12-06 `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` over `single-run-cumulative-proc-eval-and-naive-command-substring-bounces`: "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)." (`ops-eval-window-and-m-friction.json`)
+
+<a id="ops-eval-window-and-m-friction"></a>
+
+### Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes
+
+Recorded 2026-12-06 in `history/notes/ops-eval-window-and-m-friction.json`.
+
+**Context.** Production Mission Control self-eval history (lion-self-eval-history.json) fired two false-alarm fix-eval-regression-* tasks when single failed runs at N=151 and N=153 moved cumulative pass rate by 55-58 bps above the 50 bps threshold even as Pareto health improved. Simultaneously, analyzing 23 M-task worker-bounce friction events and 64 live NDJSON bounce records in work/friction_event revealed that 40.6% (26/64) of recorded M-task bounces were compound-command misattributions in agent-runner, while unformatted Biome files (8 M / 41 S) and Spec DSL syntax/theorem mistakes were the top real bounce causes.
+
+**Decision.** Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps).
+
+**Consequences.** Single isolated proc-eval task failures and stagnant unchanged eval checks never enqueue false-alarm fix-eval-regression-* tasks, while real multi-failure bursts, sustained rolling-window proc-eval drops, and single-run Pareto quality drops still trigger immediately. Compound command failures are attributed honestly to the stage that actually failed instead of inflating lintBounces, and worker prompts run bun run fix before bun run check with targeted M-task Spec DSL guardrails.
+
+**Alternatives considered.**
+
+- Keep single-run cumulative detectEvalRegression for proc-eval pass rates and command-substring-only bounce attribution without pre-check bun run fix. A single task failure at N~150 drops cumulative proc-eval pass rate by >50 bps and enqueues false-alarm fix-eval-regression-* tasks, while compound quality-bar failures misattribute 40.6% of M-task bounces to lint and missing bun run fix causes 49 Biome formatting bounces across S+M runs.
+- Raise toleranceBps globally for both Pareto quality health and proc-eval pass rate. Blunts sensitivity to real deterministic Pareto quality health regressions where a 50 bps drop is genuine.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
+- Holds when Lion is run: rule `ops-eval-window-and-m-friction-invariant` holds. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
+- Holds when Lion is run: `ops-eval-window-and-m-friction-ready` is `supported`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."

@@ -359,6 +359,101 @@
         ],
         ["else", 2]
       ]
+    },
+    {
+      "name": "isPolicyFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output contains explicit Lion policy gate failure markers.",
+      "params": [
+        ["output", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/includes", "output", ["quote", "Lion repo policy FAILED"]],
+        ["string/includes", "output", ["quote", "error: script \"policy\" exited"]]
+      ]
+    },
+    {
+      "name": "isExtractFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output contains explicit Lion spec extraction failure markers.",
+      "params": [
+        ["output", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/includes", "output", ["quote", "error: script \"extract\" exited"]],
+        ["string/includes", "output", ["quote", "[FAILED] specs/"]],
+        ["string/includes", "output", ["quote", "DRIFT:"]],
+        ["string/includes", "output", ["quote", "Lion spec operator"]]
+      ]
+    },
+    {
+      "name": "isLintFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output contains explicit Biome/Ultracite check or fix failure markers.",
+      "params": [
+        ["output", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/includes", "output", ["quote", "error: script \"check\" exited"]],
+        ["string/includes", "output", ["quote", "error: script \"fix\" exited"]],
+        ["string/includes", "output", ["quote", "Formatter would have printed"]],
+        ["string/includes", "output", ["quote", "Some errors were emitted while running checks"]]
+      ]
+    },
+    {
+      "name": "isOtherStageFailureOutput",
+      "export": false,
+      "doc": "Returns true when command output identifies a non-lint/policy/extract stage failure (typecheck, vitest/affected, history, build, or docs) inside a compound shell command.",
+      "params": [
+        ["output", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/includes", "output", ["quote", "#typecheck"]],
+        ["string/includes", "output", ["quote", "error TS"]],
+        ["string/includes", "output", ["quote", "error: script \"history\" exited"]],
+        ["string/includes", "output", ["quote", "The model does not hold"]],
+        ["string/includes", "output", ["quote", "Test Files "]],
+        ["string/includes", "output", ["quote", "error: script \"affected\" exited"]],
+        ["string/includes", "output", ["quote", "error: script \"build\" exited"]],
+        ["string/includes", "output", ["quote", "#build"]],
+        ["string/includes", "output", ["quote", "error: script \"docs\" exited"]]
+      ]
+    },
+    {
+      "name": "classifyCommandFailureMode",
+      "doc": "Attributes a failed shell command to lint-bounce, policy-bounce, extract-bounce, or command-retry by inspecting explicit failing stage markers in output before falling back to command-line substrings so compound && pipelines never misattribute typecheck/test/history/policy/extract failures to lint.",
+      "params": [
+        ["cmdLine", "string"],
+        ["output", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["isPolicyFailureOutput", "output"], ["quote", "policy-bounce"]],
+        [["isExtractFailureOutput", "output"], ["quote", "extract-bounce"]],
+        [["isLintFailureOutput", "output"], ["quote", "lint-bounce"]],
+        [["isOtherStageFailureOutput", "output"], ["quote", "command-retry"]],
+        [
+          [
+            "or",
+            ["string/includes", "cmdLine", ["quote", "bun run check"]],
+            ["string/includes", "cmdLine", ["quote", "ultracite"]],
+            ["string/includes", "cmdLine", ["quote", "biome"]]
+          ],
+          ["quote", "lint-bounce"]
+        ],
+        [["string/includes", "cmdLine", ["quote", "bun run policy"]], ["quote", "policy-bounce"]],
+        [["string/includes", "cmdLine", ["quote", "bun run extract"]], ["quote", "extract-bounce"]],
+        ["else", ["quote", "command-retry"]]
+      ]
     }
   ],
   "theorems": [
@@ -651,6 +746,84 @@
               ["and", ["=", "?b", 2], ["number/greaterThanOrEqualTo", "?thr", 0], ["number/lessThan", "?age", "?thr"], ["not", ["=", ["effectiveSchedulePriority", "?b", "?age", "?thr"], 2]]]
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyCommandFailureMode attributes compound && pipeline failures by actual failing output stage and falls back cleanly on minimal output",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run extract --changed && bun run policy && bun run check && bun run affected --run"],
+            ["quote", "Test Files  1 failed (1)\nerror: script \"affected\" exited with code 1"]
+          ],
+          ["quote", "command-retry"]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run extract --changed && bun run typecheck && bun run policy && bun run check"],
+            ["quote", "Failed: @lionlang/core#typecheck\nerror TS2345"]
+          ],
+          ["quote", "command-retry"]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run policy && bun run check"],
+            ["quote", "Lion repo policy FAILED (1 violation)"]
+          ],
+          ["quote", "policy-bounce"]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run extract --changed && bun run check"],
+            ["quote", "[FAILED] specs/foo.lion.json\nerror: script \"extract\" exited with code 1"]
+          ],
+          ["quote", "extract-bounce"]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run extract --changed && bun run check"],
+            ["quote", "Formatter would have printed the following content\nerror: script \"check\" exited with code 1"]
+          ],
+          ["quote", "lint-bounce"]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run check"],
+            ["quote", ""]
+          ],
+          ["quote", "lint-bounce"]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run policy"],
+            ["quote", ""]
+          ],
+          ["quote", "policy-bounce"]
+        ],
+        [
+          "=",
+          [
+            "classifyCommandFailureMode",
+            ["quote", "bun run extract --changed"],
+            ["quote", ""]
+          ],
+          ["quote", "extract-bounce"]
         ]
       ]
     }
