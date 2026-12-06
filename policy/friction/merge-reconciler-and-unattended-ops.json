@@ -28,6 +28,15 @@
       "promoted",
       "specs/metrics/merge-queue-cli.lion.json",
       "policy:worker-autonomy-guard-violation"
+    ],
+    [
+      "friction_lesson",
+      "proc-ring-buffer-tail-pop-evicts-running-worker",
+      "agent",
+      "ops",
+      "promoted",
+      "specs/metrics/ops-server-helpers.lion.json",
+      "policy:worker-autonomy-guard-violation"
     ]
   ]
 ]

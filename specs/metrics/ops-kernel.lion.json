@@ -2515,6 +2515,134 @@
       ]
     },
     {
+      "name": "computeRollingBaselineBps",
+      "doc": "Computes a deterministic integer half-up rounded rolling-window mean in basis points (0..10000); returns 0 when sumBps <= 0 or count <= 0.",
+      "params": [
+        [
+          "sumBps",
+          "number"
+        ],
+        [
+          "count",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "count",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "sumBps",
+              0
+            ]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              [
+                "number/add",
+                "sumBps",
+                [
+                  "number/floor",
+                  [
+                    "number/divide",
+                    "count",
+                    2
+                  ]
+                ]
+              ],
+              "count"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "detectProcEvalRegression",
+      "doc": "Noise-resistant proc-eval regression detector: requires a basis-point drop below rollingBaselineBps beyond toleranceBps, positive thresholds, at least one new failure (preventing stagnant repeat alarms), AND either a multi-failure burst (newFailures >= minNewFailures) or a sustained rolling-window drop (consecutiveDrops >= minConsecutiveDrops).",
+      "params": [
+        [
+          "rollingBaselineBps",
+          "number"
+        ],
+        [
+          "currPassBps",
+          "number"
+        ],
+        [
+          "toleranceBps",
+          "number"
+        ],
+        [
+          "newFailures",
+          "number"
+        ],
+        [
+          "minNewFailures",
+          "number"
+        ],
+        [
+          "consecutiveDrops",
+          "number"
+        ],
+        [
+          "minConsecutiveDrops",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "detectEvalRegression",
+          "rollingBaselineBps",
+          "currPassBps",
+          "toleranceBps"
+        ],
+        [
+          "number/greaterThan",
+          "minNewFailures",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "minConsecutiveDrops",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "newFailures",
+          0
+        ],
+        [
+          "or",
+          [
+            "number/greaterThanOrEqualTo",
+            "newFailures",
+            "minNewFailures"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "consecutiveDrops",
+            "minConsecutiveDrops"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "buildQaVerificationTarget",
       "doc": "Returns a deterministic, actionable live verification target (URL or CLI command) for a landed UI, CLI, or user-facing task based on its surface, touched summary, and Mission Control port.",
       "export": true,
@@ -3014,91 +3142,20 @@
       ]
     },
     {
-      "name": "computeRollingBaselineBps",
-      "doc": "Computes a deterministic integer half-up rounded rolling-window mean in basis points (0..10000); returns 0 when sumBps <= 0 or count <= 0.",
+      "name": "shouldEvictManagedProc",
+      "doc": "Fail-closed eviction guard for Mission Control's managed subprocess ring buffer: returns true iff maxEntries > 0, totalCount > maxEntries, and oldestFinishedIdx points to a valid non-running entry inside [0, totalCount - 1] so still-running workers are never dropped.",
+      "export": true,
       "params": [
         [
-          "sumBps",
+          "totalCount",
           "number"
         ],
         [
-          "count",
-          "number"
-        ]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [
-          [
-            "or",
-            [
-              "number/lessThanOrEqualTo",
-              "count",
-              0
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              "sumBps",
-              0
-            ]
-          ],
-          0
-        ],
-        [
-          "else",
-          [
-            "number/floor",
-            [
-              "number/divide",
-              [
-                "number/add",
-                "sumBps",
-                [
-                  "number/floor",
-                  [
-                    "number/divide",
-                    "count",
-                    2
-                  ]
-                ]
-              ],
-              "count"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "detectProcEvalRegression",
-      "doc": "Noise-resistant proc-eval regression detector: requires a basis-point drop below rollingBaselineBps beyond toleranceBps, positive thresholds, at least one new failure (preventing stagnant repeat alarms), AND either a multi-failure burst (newFailures >= minNewFailures) or a sustained rolling-window drop (consecutiveDrops >= minConsecutiveDrops).",
-      "params": [
-        [
-          "rollingBaselineBps",
+          "maxEntries",
           "number"
         ],
         [
-          "currPassBps",
-          "number"
-        ],
-        [
-          "toleranceBps",
-          "number"
-        ],
-        [
-          "newFailures",
-          "number"
-        ],
-        [
-          "minNewFailures",
-          "number"
-        ],
-        [
-          "consecutiveDrops",
-          "number"
-        ],
-        [
-          "minConsecutiveDrops",
+          "oldestFinishedIdx",
           "number"
         ]
       ],
@@ -3106,38 +3163,24 @@
       "body": [
         "and",
         [
-          "detectEvalRegression",
-          "rollingBaselineBps",
-          "currPassBps",
-          "toleranceBps"
-        ],
-        [
           "number/greaterThan",
-          "minNewFailures",
+          "maxEntries",
           0
         ],
         [
           "number/greaterThan",
-          "minConsecutiveDrops",
+          "totalCount",
+          "maxEntries"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "oldestFinishedIdx",
           0
         ],
         [
-          "number/greaterThan",
-          "newFailures",
-          0
-        ],
-        [
-          "or",
-          [
-            "number/greaterThanOrEqualTo",
-            "newFailures",
-            "minNewFailures"
-          ],
-          [
-            "number/greaterThanOrEqualTo",
-            "consecutiveDrops",
-            "minConsecutiveDrops"
-          ]
+          "number/lessThan",
+          "oldestFinishedIdx",
+          "totalCount"
         ]
       ]
     }
@@ -5845,6 +5888,324 @@
       ]
     },
     {
+      "name": "computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?sum",
+              "?cnt"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?sum",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?cnt",
+                "value/integer?"
+              ],
+              [
+                "or",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?cnt",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?sum",
+                  0
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "computeRollingBaselineBps",
+                    "?sum",
+                    "?cnt"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "computeRollingBaselineBps",
+            28303,
+            3
+          ],
+          9434
+        ],
+        [
+          "=",
+          [
+            "computeRollingBaselineBps",
+            28300,
+            3
+          ],
+          9433
+        ],
+        [
+          "=",
+          [
+            "computeRollingBaselineBps",
+            9500,
+            1
+          ],
+          9500
+        ]
+      ]
+    },
+    {
+      "name": "detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?base",
+            "?curr",
+            "?tol",
+            "?nf",
+            "?minNf",
+            "?cd",
+            "?minCd"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?base",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?curr",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?tol",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?nf",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?minNf",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cd",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?minCd",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "detectProcEvalRegression",
+                "?base",
+                "?curr",
+                "?tol",
+                "?nf",
+                "?minNf",
+                "?cd",
+                "?minCd"
+              ],
+              true
+            ],
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "?base",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?tol",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  "?curr",
+                  "?tol"
+                ],
+                "?base"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?nf",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?minNf",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?minCd",
+                0
+              ],
+              [
+                "and",
+                [
+                  "number/lessThan",
+                  "?nf",
+                  "?minNf"
+                ],
+                [
+                  "number/lessThan",
+                  "?cd",
+                  "?minCd"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?base",
+            "?curr",
+            "?tol",
+            "?nf",
+            "?minNf",
+            "?cd",
+            "?minCd"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?base",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?curr",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?tol",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?nf",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?minNf",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cd",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?minCd",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThan",
+              "?base",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?tol",
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                "number/add",
+                "?curr",
+                "?tol"
+              ],
+              "?base"
+            ],
+            [
+              "number/greaterThan",
+              "?nf",
+              0
+            ],
+            [
+              "number/greaterThan",
+              "?minNf",
+              0
+            ],
+            [
+              "number/greaterThan",
+              "?minCd",
+              0
+            ],
+            [
+              "or",
+              [
+                "number/greaterThanOrEqualTo",
+                "?nf",
+                "?minNf"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?cd",
+                "?minCd"
+              ]
+            ],
+            [
+              "=",
+              [
+                "detectProcEvalRegression",
+                "?base",
+                "?curr",
+                "?tol",
+                "?nf",
+                "?minNf",
+                "?cd",
+                "?minCd"
+              ],
+              false
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "buildQaVerificationTarget produces actionable targets for UI/CLI/user-facing surfaces and clamps ports",
       "goal": [
         "and",
@@ -6299,318 +6660,99 @@
       ]
     },
     {
-      "name": "computeRollingBaselineBps returns 0 for non-positive inputs and exact half-up rounded averages for positive windows",
-      "goal": [
-        "and",
-        [
-          "not",
-          [
-            "exists",
-            [
-              "?sum",
-              "?cnt"
-            ],
-            [
-              "and",
-              [
-                "schema/fits?",
-                "?sum",
-                "value/integer?"
-              ],
-              [
-                "schema/fits?",
-                "?cnt",
-                "value/integer?"
-              ],
-              [
-                "or",
-                [
-                  "number/lessThanOrEqualTo",
-                  "?cnt",
-                  0
-                ],
-                [
-                  "number/lessThanOrEqualTo",
-                  "?sum",
-                  0
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    "computeRollingBaselineBps",
-                    "?sum",
-                    "?cnt"
-                  ],
-                  0
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "=",
-          [
-            "computeRollingBaselineBps",
-            28303,
-            3
-          ],
-          9434
-        ],
-        [
-          "=",
-          [
-            "computeRollingBaselineBps",
-            28300,
-            3
-          ],
-          9433
-        ],
-        [
-          "=",
-          [
-            "computeRollingBaselineBps",
-            9500,
-            1
-          ],
-          9500
-        ]
-      ]
-    },
-    {
-      "name": "detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers",
+      "name": "shouldEvictManagedProc never evicts within capacity or without a valid finished process index, and always evicts otherwise",
       "goal": [
         "not",
         [
           "exists",
           [
-            "?base",
-            "?curr",
-            "?tol",
-            "?nf",
-            "?minNf",
-            "?cd",
-            "?minCd"
+            "?total",
+            "?max",
+            "?idx"
           ],
           [
             "and",
             [
               "schema/fits?",
-              "?base",
+              "?total",
               "value/integer?"
             ],
             [
               "schema/fits?",
-              "?curr",
+              "?max",
               "value/integer?"
             ],
             [
               "schema/fits?",
-              "?tol",
+              "?idx",
               "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?nf",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?minNf",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?cd",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?minCd",
-              "value/integer?"
-            ],
-            [
-              "=",
-              [
-                "detectProcEvalRegression",
-                "?base",
-                "?curr",
-                "?tol",
-                "?nf",
-                "?minNf",
-                "?cd",
-                "?minCd"
-              ],
-              true
             ],
             [
               "or",
               [
-                "number/lessThanOrEqualTo",
-                "?base",
-                0
-              ],
-              [
-                "number/lessThan",
-                "?tol",
-                0
-              ],
-              [
-                "number/greaterThanOrEqualTo",
+                "and",
                 [
-                  "number/add",
-                  "?curr",
-                  "?tol"
+                  "shouldEvictManagedProc",
+                  "?total",
+                  "?max",
+                  "?idx"
                 ],
-                "?base"
-              ],
-              [
-                "number/lessThanOrEqualTo",
-                "?nf",
-                0
-              ],
-              [
-                "number/lessThanOrEqualTo",
-                "?minNf",
-                0
-              ],
-              [
-                "number/lessThanOrEqualTo",
-                "?minCd",
-                0
+                [
+                  "or",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?max",
+                    0
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?total",
+                    "?max"
+                  ],
+                  [
+                    "number/lessThan",
+                    "?idx",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?idx",
+                    "?total"
+                  ]
+                ]
               ],
               [
                 "and",
                 [
-                  "number/lessThan",
-                  "?nf",
-                  "?minNf"
+                  "not",
+                  [
+                    "shouldEvictManagedProc",
+                    "?total",
+                    "?max",
+                    "?idx"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  "?max",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "?total",
+                  "?max"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?idx",
+                  0
                 ],
                 [
                   "number/lessThan",
-                  "?cd",
-                  "?minCd"
+                  "?idx",
+                  "?total"
                 ]
               ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?base",
-            "?curr",
-            "?tol",
-            "?nf",
-            "?minNf",
-            "?cd",
-            "?minCd"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?base",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?curr",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?tol",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?nf",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?minNf",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?cd",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?minCd",
-              "value/integer?"
-            ],
-            [
-              "number/greaterThan",
-              "?base",
-              0
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?tol",
-              0
-            ],
-            [
-              "number/lessThan",
-              [
-                "number/add",
-                "?curr",
-                "?tol"
-              ],
-              "?base"
-            ],
-            [
-              "number/greaterThan",
-              "?nf",
-              0
-            ],
-            [
-              "number/greaterThan",
-              "?minNf",
-              0
-            ],
-            [
-              "number/greaterThan",
-              "?minCd",
-              0
-            ],
-            [
-              "or",
-              [
-                "number/greaterThanOrEqualTo",
-                "?nf",
-                "?minNf"
-              ],
-              [
-                "number/greaterThanOrEqualTo",
-                "?cd",
-                "?minCd"
-              ]
-            ],
-            [
-              "=",
-              [
-                "detectProcEvalRegression",
-                "?base",
-                "?curr",
-                "?tol",
-                "?nf",
-                "?minNf",
-                "?cd",
-                "?minCd"
-              ],
-              false
             ]
           ]
         ]

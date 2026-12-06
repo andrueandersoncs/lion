@@ -8,8 +8,14 @@ import {
   computeAutoDrainSlots,
   isAllowedOpsAction,
   shouldAutoDrainWorkers,
+  shouldEvictManagedProc,
 } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
+import {
+  type ManagedProcRecord,
+  selectManagedProcEvictionIndex,
+  trimManagedProcs,
+} from "../ops-server-helpers.ts";
 import {
   buildOpsAutoDrainCmdArgs,
   createDefaultOpsUiState,
@@ -131,12 +137,92 @@ describe("Mission Control auto-drain workers & offline docs serving", () => {
       "auto_drain_workers_safety",
       "auto_drain_overlap_storm_caught",
       "auto_drain_workers_liveness",
+      "proc_ring_buffer_safety",
+      "naive_pop_evicts_running_bug_caught",
+      "proc_ring_buffer_liveness",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
       );
     }
   });
+
+  it.prop(
+    "trimManagedProcs and selectManagedProcEvictionIndex never evict running processes, evict oldest finished entries first, and drain bursts back to maxEntries on exit",
+    {
+      maxEntries: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 }))
+      ),
+      statuses: Arbitrary.schema(
+        Schema.Array(Schema.Literals(["running", "exited", "stopped"])).check(
+          Schema.isMaxLength(28)
+        )
+      ),
+    },
+    ({ maxEntries, statuses }) => {
+      const procs: ManagedProcRecord[] = statuses.map((status, idx) => ({
+        child: null,
+        command: `bun run worker-${idx}`,
+        exitCode: status === "running" ? null : 0,
+        id: `proc-${idx}`,
+        kind: status === "running" ? "worker" : "merge-queue",
+        logLines: [],
+        pid: 1000 + idx,
+        startedAt: "2026-12-06T00:00:00.000Z",
+        status,
+      }));
+      const runningIdsBefore = procs
+        .filter((p) => p.status === "running")
+        .map((p) => p.id);
+      const finishedIdsBefore = procs
+        .filter((p) => p.status !== "running")
+        .map((p) => p.id);
+
+      const evictIdx = selectManagedProcEvictionIndex(statuses, maxEntries);
+      if (statuses.length <= maxEntries) {
+        expect(evictIdx).toBe(-1);
+        expect(shouldEvictManagedProc(statuses.length, maxEntries, 0)).toBe(
+          false
+        );
+      } else if (finishedIdsBefore.length === 0) {
+        expect(evictIdx).toBe(-1);
+      } else {
+        expect(evictIdx).toBeGreaterThanOrEqual(0);
+        expect(statuses[evictIdx]).not.toBe("running");
+        expect(
+          shouldEvictManagedProc(statuses.length, maxEntries, evictIdx)
+        ).toBe(true);
+      }
+
+      const removed = trimManagedProcs(procs, maxEntries);
+      const runningIdsAfter = procs
+        .filter((p) => p.status === "running")
+        .map((p) => p.id);
+      const finishedIdsAfter = procs
+        .filter((p) => p.status !== "running")
+        .map((p) => p.id);
+
+      // 1. Zero running processes may ever be evicted.
+      expect(runningIdsAfter).toEqual(runningIdsBefore);
+      // 2. If any finished entry remains, total length never exceeds maxEntries.
+      if (finishedIdsAfter.length > 0) {
+        expect(procs.length).toBeLessThanOrEqual(maxEntries);
+      }
+      // 3. Newest finished entries (lowest indices) are retained in exact order.
+      expect(finishedIdsAfter).toEqual(
+        finishedIdsBefore.slice(0, finishedIdsAfter.length)
+      );
+      expect(removed).toBe(statuses.length - procs.length);
+
+      // 4. Once a burst of >maxEntries running processes exits, trimManagedProcs shrinks back to <= maxEntries.
+      for (const p of procs) {
+        p.status = "exited";
+      }
+      trimManagedProcs(procs, maxEntries);
+      expect(procs.length).toBeLessThanOrEqual(maxEntries);
+    },
+    { arbitrary: { runs: 40 } }
+  );
 
   it.effect(
     "startOpsServer toggles set-auto-drain live and serves allowlisted /docs/docs.html while blocking traversal",

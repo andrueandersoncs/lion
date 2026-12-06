@@ -12,7 +12,7 @@ import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
-import { classifyRejectedMergeItem, validateInboxUrl } from "./ops-kernel.ts";
+import { classifyRejectedMergeItem, shouldEvictManagedProc, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -77,9 +77,7 @@ export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: Manage
   const child = spawn("bun", [...(args)], { "cwd": ctx.repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const rec = { child, "command": cmdText, "exitCode": null, id, kind, "logLines": [`[started] ${cmdText}`], "pid": child.pid, "startedAt": (new Date()).toISOString(), "status": "running" } as ManagedProcRecord;
   ctx.procs.unshift(rec);
-  if (ctx.procs.length > 20) {
-    ctx.procs.pop();
-  }
+  trimManagedProcs(ctx.procs, 20);
   ctx.reportSubagent(id, "inferring", cmdText);
   let chunkTimer: ReturnType<typeof setTimeout> | null = null;
   const scheduleLogBroadcast = () => {
@@ -124,6 +122,7 @@ export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: Manage
   if (rec.status === "running") {
     rec.status = "exited";
   }
+  trimManagedProcs(ctx.procs, 20);
   rec.logLines.push(`[exited code=${code ?? -1}]`);
   ctx.reportSubagent(id, (code === 0 ? "completed" : "error"), cmdText);
   return (ctx.buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
@@ -571,4 +570,38 @@ export const handleOpsAlignmentAction = async (repoRoot: string, storePath: stri
     }
   }
   return undefined;
+};
+
+/** Selects the oldest non-running process index (scanning newest-first array from tail) to evict from Mission Control's managed subprocess ring buffer, returning -1 when within maxEntries or when every entry is still running. */
+export const selectManagedProcEvictionIndex = (statuses: readonly string[], maxEntries: number): number => {
+  const total = statuses.length;
+  if ((maxEntries <= 0) || (total <= maxEntries)) {
+    return -1;
+  }
+  let i: number = total - 1;
+  while (i >= 0) {
+    {
+      if (statuses[i] !== "running") {
+        return shouldEvictManagedProc(total, maxEntries, i) ? i : -1;
+      }
+      i -= 1;
+    }
+  }
+  return -1;
+};
+
+/** Trims finished (exited/stopped) entries oldest-first from Mission Control's newest-first managed subprocess buffer without ever evicting a still-running worker or merge process. */
+export const trimManagedProcs = (procs: ManagedProcRecord[], maxEntries = 20): number => {
+  let removed: number = 0;
+  while (procs.length > maxEntries) {
+    {
+      const idx = selectManagedProcEvictionIndex(procs.map(((p: ManagedProcRecord) => p.status)), maxEntries);
+      if (idx < 0) {
+        break;
+      }
+      procs.splice(idx, 1);
+      removed += 1;
+    }
+  }
+  return removed;
 };

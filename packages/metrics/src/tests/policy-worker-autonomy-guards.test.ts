@@ -30,6 +30,7 @@ const targetFileArb = Arbitrary.schema(
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/ops-server.ts",
+    "packages/metrics/src/ops-server-helpers.ts",
     "policy/generated-artifacts.json",
   ])
 );
