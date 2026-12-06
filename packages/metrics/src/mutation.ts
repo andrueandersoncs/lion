@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type ArrayLiteralExpression, type CallExpression, createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isCallExpression, isIdentifier, isObjectLiteralExpression, isPropertyAssignment, isStringLiteralLike, type Node, type ObjectLiteralExpression, ScriptTarget, type SourceFile, SyntaxKind } from "typescript";
+import { type ArrayLiteralExpression, type CallExpression, createSourceFile, type Diagnostic, type Expression, flattenDiagnosticMessageText, forEachChild, isArrayLiteralExpression, isCallExpression, isIdentifier, isObjectLiteralExpression, isPropertyAssignment, isStringLiteralLike, type Node, type ObjectLiteralExpression, ScriptTarget, type SourceFile, SyntaxKind } from "typescript";
 
 export interface Mutation {
   /** The file to break, from the repository root. */
@@ -28,6 +28,12 @@ export interface Mutation {
 export interface StaleMutationAnchor {
   readonly file: string;
   readonly matches: number;
+  readonly name: string;
+}
+
+export interface MutatedSourceParseError {
+  readonly diagnostics: readonly string[];
+  readonly file: string;
   readonly name: string;
 }
 
@@ -96,6 +102,8 @@ const LIMIT_MS = (10 * 60) * 1000;
 
 const SUGGEST_IDENT_RE = /[A-Za-z_$][A-Za-z0-9_$]{2,}/g;
 
+const TS_PARSEABLE_FILE_RE = /\.(?:[cm]?ts|[cm]?js|tsx|jsx)$/;
+
 export const mutated = (text: string, __p1: Pick<Mutation, "find" | "replace">): string | undefined => {
   const find = __p1.find;
   const replace = __p1.replace;
@@ -146,6 +154,64 @@ export const findStaleMutations = (mutations: readonly Mutation[], root: string,
     }
   }
   return stale;
+};
+
+export const collectMutatedParseDiagnostics = (source: string, fileName = "mutated.ts"): string[] => {
+  const sf = createSourceFile(fileName, source, ScriptTarget.Latest, false);
+  const diags = (((sf as unknown) as { readonly parseDiagnostics?: readonly Diagnostic[] })).parseDiagnostics ?? [];
+  const out = [] as string[];
+  for (const diag of diags) {
+    {
+      const pos = diag.start === undefined ? "" : `:${(sf.getLineAndCharacterOfPosition(diag.start)).line + 1}`;
+      const msg = flattenDiagnosticMessageText(diag.messageText, " ");
+      out.push(`${fileName}${pos}: ${msg}`);
+    }
+  }
+  return out;
+};
+
+export const findMutatedSourceParseErrors = (mutations: readonly Mutation[], root: string, targetFiles?: ReadonlySet<string>, readText: (file: string) => string | undefined = defaultReadRepoFile(root)): MutatedSourceParseError[] => {
+  const cache = new Map<string, string | undefined>();
+  const errors = [] as MutatedSourceParseError[];
+  for (const mutation of mutations) {
+    {
+      if ((targetFiles !== undefined) && !(targetFiles.has(mutation.file))) {
+        {
+          continue;
+        }
+      }
+      if (!(TS_PARSEABLE_FILE_RE.test(mutation.file))) {
+        {
+          continue;
+        }
+      }
+      let text = cache.get(mutation.file);
+      if (!(cache.has(mutation.file))) {
+        {
+          text = readText(mutation.file);
+          cache.set(mutation.file, text);
+        }
+      }
+      if (text === undefined) {
+        {
+          continue;
+        }
+      }
+      const broken = mutated(text, mutation);
+      if (broken === undefined) {
+        {
+          continue;
+        }
+      }
+      const diagnostics = collectMutatedParseDiagnostics(broken, mutation.file);
+      if (diagnostics.length > 0) {
+        {
+          errors.push({ diagnostics, "file": mutation.file, "name": mutation.name });
+        }
+      }
+    }
+  }
+  return errors;
 };
 
 const tokenizeAst = (src: string): ReanchorToken[] => {
@@ -282,11 +348,8 @@ const adjustBalancedParens = (text: string, start: number, end: number, original
   return [left, right];
 };
 
-const hasSyntaxErrors = (source: string): boolean => {
-  const sf = createSourceFile("reanchor.ts", source, ScriptTarget.Latest, true);
-  const diags = (((sf as unknown) as { readonly parseDiagnostics?: readonly unknown[] })).parseDiagnostics ?? [];
-  return diags.length > 0;
-};
+const hasSyntaxErrors = (source: string, fileName = "reanchor.ts"): boolean =>
+  (collectMutatedParseDiagnostics(source, fileName)).length > 0;
 
 const findUniqueTokenSpan = (sourceTokens: readonly ReanchorToken[], needleTokens: readonly ReanchorToken[]): readonly [number, number] | undefined => {
   if ((needleTokens.length === 0) || (needleTokens.length > sourceTokens.length)) {

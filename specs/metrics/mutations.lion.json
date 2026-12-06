@@ -927,7 +927,7 @@
             "replace",
             [
               "quote",
-              "const made = yield* evaluate(lion, task.check, {\n      database,\n      environment: task.inputs,"
+              "const made = yield* evaluate(lion, task.check, { database, \"environment\": task.inputs });"
             ]
           ],
           [
@@ -22858,6 +22858,35 @@
             [
               "quote",
               "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-mutation: findMutatedSourceParseErrors skips parse diagnostic reporting"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/mutation.ts"
+          ],
+          "find": [
+            "quote",
+            "if (diagnostics.length > 0) {"
+          ],
+          "replace": [
+            "quote",
+            "if (false && diagnostics.length > 0) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/mutation.test.ts"
             ]
           ]
         }

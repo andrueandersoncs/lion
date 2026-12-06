@@ -13,6 +13,8 @@ import {
   applyReanchorsToMutationsSpec,
   applyReanchorsToSource,
   checkAll,
+  collectMutatedParseDiagnostics,
+  findMutatedSourceParseErrors,
   findStaleMutations,
   mutated,
   planMutationReanchors,
@@ -829,5 +831,137 @@ describe("full catalog zero-stale mutation anchors", () => {
       );
       expect(findStaleMutations(subset, REPOSITORY)).toEqual([]);
     }
+  );
+});
+
+describe("mutated source TypeScript parse-diagnostic checks", () => {
+  const synthCase = Arbitrary.all({
+    ext: element([".ts", ".tsx", ".mjs", ".js", ".json"] as const),
+    kind: element([
+      "valid",
+      "unclosed-brace",
+      "unclosed-paren",
+      "stale",
+    ] as const),
+    name: ident,
+    val: between(1, 50),
+  });
+
+  it.prop(
+    "findMutatedSourceParseErrors flags exactly targeted non-stale TS/JS mutations with parse diagnostics",
+    {
+      cases: Arbitrary.array(synthCase, { maxLength: 8, minLength: 1 }),
+      filterFirstOnly: element([false, true]),
+    },
+    ({ cases, filterFirstOnly }) => {
+      const files = new Map<string, string>();
+      const mutations = cases.map((entry, idx) => {
+        const file = `src/mod_${idx}${entry.ext}`;
+        if (entry.ext === ".json") {
+          files.set(file, `{"v": ${entry.val}}`);
+          return {
+            file,
+            find: `${entry.val}`,
+            name: `json-${idx}`,
+            replace: "{",
+          };
+        }
+        const anchor = `({ value: arg + ${entry.val} })`;
+        files.set(file, `export const ${entry.name} = (arg) => ${anchor};\n`);
+        let replacement: string;
+        switch (entry.kind) {
+          case "valid":
+            replacement = `({ value: arg - ${entry.val} })`;
+            break;
+          case "unclosed-brace":
+            replacement = `({ value: arg + ${entry.val},`;
+            break;
+          case "unclosed-paren":
+            replacement = `({ value: arg + ${entry.val} }`;
+            break;
+          default:
+            replacement = "({ broken";
+            break;
+        }
+        return {
+          file,
+          find:
+            entry.kind === "stale" ? "missing_anchor_never_present" : anchor,
+          name: `case-${idx}-${entry.kind}`,
+          replace: replacement,
+        };
+      });
+      const targetFiles = filterFirstOnly
+        ? new Set([mutations[0]?.file ?? ""])
+        : undefined;
+      const errors = findMutatedSourceParseErrors(
+        mutations,
+        ".",
+        targetFiles,
+        (file) => files.get(file)
+      );
+      const expected = cases
+        .map((entry, idx) => ({
+          entry,
+          file: `src/mod_${idx}${entry.ext}`,
+          name:
+            entry.ext === ".json" ? `json-${idx}` : `case-${idx}-${entry.kind}`,
+        }))
+        .filter(
+          ({ entry, file }) =>
+            (targetFiles === undefined || targetFiles.has(file)) &&
+            entry.ext !== ".json" &&
+            (entry.kind === "unclosed-brace" || entry.kind === "unclosed-paren")
+        );
+      expect(errors.map(({ file, name }) => ({ file, name }))).toEqual(
+        expected.map(({ file, name }) => ({ file, name }))
+      );
+      for (const err of errors) {
+        expect(err.diagnostics.length).toBeGreaterThan(0);
+        for (const diag of err.diagnostics) {
+          expect(diag.startsWith(`${err.file}:`)).toBe(true);
+        }
+      }
+    }
+  );
+
+  const capabilityFile = "packages/metrics/src/capability.ts";
+  const capabilitySource = readFileSync(
+    join(REPOSITORY, capabilityFile),
+    "utf8"
+  );
+  const capabilityMutations = MUTATIONS.filter(
+    (m) => m.file === capabilityFile
+  );
+
+  it.prop(
+    "every packages/metrics/src/capability.ts mutation matches uniquely and parses cleanly as TypeScript",
+    {
+      mutation: element(capabilityMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const broken = mutated(capabilitySource, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(capabilitySource);
+      expect(
+        collectMutatedParseDiagnostics(broken as string, mutation.file)
+      ).toEqual([]);
+    }
+  );
+
+  it.prop(
+    "every mutated TS/JS source across all MUTATIONS parses with zero TypeScript parse diagnostics regardless of order",
+    {
+      offset: between(0, MUTATIONS.length - 1),
+    },
+    ({ offset }) => {
+      const rotated = [
+        ...MUTATIONS.slice(offset),
+        ...MUTATIONS.slice(0, offset),
+      ];
+      expect(findMutatedSourceParseErrors(rotated, REPOSITORY)).toEqual([]);
+    },
+    { arbitrary: { runs: 2 } }
   );
 });
