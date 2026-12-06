@@ -3642,9 +3642,9 @@
     [
       "ref_section",
       "cli",
-      "All 0 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
+      "All 34 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      29,
+      34,
       [
         "quote",
         [
@@ -3836,6 +3836,41 @@
               }
             ],
             "name": "UI Verification, Artifacts, Architecture, Rex, Skills & Docs (6)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion contract-diff",
+                "searchText": "lion contract-diff registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion trace",
+                "searchText": "lion trace registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion memory",
+                "searchText": "lion memory registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion hook",
+                "searchText": "lion hook registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion hooks",
+                "searchText": "lion hooks registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional CLI Subcommands (5)"
           }
         ]
       ]
@@ -5959,7 +5994,7 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "207 Stdlib · 0 CLI · 45 UI",
+                    "label": "207 Stdlib · 34 CLI · 45 UI",
                     "tone": "muted"
                   }
                 ]
@@ -6017,7 +6052,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "433"
+                "value": "438"
               }
             ]
           ],
@@ -6051,7 +6086,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "433",
+                    "badge": "438",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },

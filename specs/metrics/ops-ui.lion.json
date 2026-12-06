@@ -141,6 +141,7 @@
       "from": "./work-queue.ts",
       "names": [
         "approveWorkBrief",
+        "decideWorkChildApproval",
         "dismissMergeItem",
         "postBoardMessage",
         "requeueMergeItem"
@@ -3313,7 +3314,7 @@
       "name": "handleOpsTeamworkAction",
       "export": true,
       "async": true,
-      "doc": "Handles Mission Control HITL approve-brief and post-board mutations against the shared SQLite Project DB session.",
+      "doc": "Handles Mission Control operator approve-brief, approve-child, deny-child, and post-board mutations against the shared SQLite Project DB session.",
       "params": [
         [
           "session",
@@ -3336,6 +3337,19 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          ["or", ["=", "type", ["quote", "approve-child"]], ["=", "type", ["quote", "deny-child"]]],
+          [
+            "block",
+            ["define", "reqId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "requestId"]], ["quote", ""]]], "trim"]],
+            ["if", ["=", [".", "reqId", "length"], 0], ["throw", ["new", "Error", ["template", ["quote", "Missing requestId for "], "type", ["quote", "."]]]]],
+            ["define", "dec", ["cond", [["=", "type", ["quote", "deny-child"]], ["quote", "deny"]], ["else", ["quote", "approve"]]]],
+            ["define", "note", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "note"]], ["quote", ""]]], "trim"]],
+            ["ts/await", ["decideWorkChildApproval", "session", "reqId", "dec", ["quote", "human-ops"], "note"]],
+            ["return", ["template", ["quote", "Child approval "], "reqId", ["quote", " -> "], "dec"]]
+          ]
+        ],
         [
           "if",
           [

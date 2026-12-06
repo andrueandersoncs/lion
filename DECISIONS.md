@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 613 questions have been decided, 369 records explain them, and of what the records assert, 1915 hold when Lion is run, 0 are broken, 788 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 614 questions have been decided, 370 records explain them, and of what the records assert, 1919 hold when Lion is run, 0 are broken, 789 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -617,6 +617,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
 | 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
 | 2026-12-05 | [`eventcatalog-cli-viewer-polish-design`](#eventcatalog-cli-viewer-polish-design) | `eventcatalog-cli-viewer-polish` | [EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests](#eventcatalog-cli-viewer-polish) |
+| 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
 | 2026-12-05 | [`agent-trace-memory-stage6-design`](#agent-trace-memory-stage6-design) | `stage6-root-hardening-and-agy-streaming-dogfood` | [Stage 6: Root-cause policy/compiler hardening, zero-Claude cleanup, Agy stream-json + multi-edit, and live Lion vs Agy dogfooding](#agent-trace-memory-stage6) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -15468,6 +15469,38 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-cli-viewer-polish.json`.
 - Holds when Lion is run: `cli-contract-ingest-diff-and-scope-domain-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
 - Holds when Lion is run: `static-viewer-zoom-and-swimlanes-toolbar-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
 - Holds when Lion is run: `history-probes-fingerprint-test-isolated` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+
+<a id="teamwork-followups-and-guards-design"></a>
+
+## teamwork-followups-and-guards-design
+
+Now: `ops-child-approval-and-modular-guards`.
+
+- 2026-12-05 `teamwork-followups-and-guards-design`: `ops-child-approval-and-modular-guards` over `in-process-only-approvals-and-manual-checks`: "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants" (`teamwork-followups-and-guards.json`)
+
+<a id="teamwork-followups-and-guards"></a>
+
+### Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards
+
+Recorded 2026-12-05 in `history/notes/teamwork-followups-and-guards.json`.
+
+**Context.** After landing Stage-1 Antigravity Teamwork adoptions and live browser QA fixes onto main, three concrete follow-ups remain: (1) wiring interactive child approval bubbling into Mission Control plus empirical verifier/proc-eval calibration, (2) fixing Capability Atlas showing All 0 CLI Subcommands because CLI_REG_RE misses quoted keys emitted by Lion spec extraction, and (3) promoting the caught Turbo shared-worktree cache poisoning and hardcoded WAL schema probe friction classes into modular policy invariants.
+
+**Decision.** We will wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants while keeping @lionlang/core at zero non-test LOC changes.
+
+**Consequences.** The change will surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs, parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0, and enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants.
+
+**Alternatives considered.**
+
+- Leave child approval bubbling only inside in-process @lionlang/agent without Mission Control Queue UI, keep capability-atlas.json at 0 CLI subcommands, and rely on manual checks for Turbo inputs and WAL schema probes. Leaves operators without a live Mission Control approval path for bubbled child requests, renders stale 0 CLI subcommands on lionlang.dev, and allows cross-worktree cache poisoning and hardcoded WAL schema probes to regress.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `teamwork-followups-and-guards-design`: `ops-child-approval-and-modular-guards`. "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants"
+- Holds when Lion is run: rule `teamwork-followups-and-guards-invariant` holds. "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants"
+- Holds when Lion is run: `ops-child-approval-bubbling-live` is `supported`. "surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs"
+- Holds when Lion is run: `capability-atlas-cli-subcommands-synced` is `supported`. "parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0"
+- Holds when Lion is run: `policy-turbo-and-wal-guards-enforced` is `supported`. "enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants"
 
 <a id="agent-trace-memory-stage6-design"></a>
 

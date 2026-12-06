@@ -1,0 +1,80 @@
+[
+  {
+    "area": "record",
+    "case": "ops-child-approval-bubbling-live",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", ["quote", "policy/work-queue.json"]]],
+      ["define", "wqts", ["repo/read", ["quote", "packages/metrics/src/work-queue.ts"]]],
+      ["define", "kernel", ["repo/read", ["quote", "packages/metrics/src/ops-kernel.ts"]]],
+      ["define", "ui", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]],
+      ["define", "snap", ["repo/read", ["quote", "packages/metrics/src/ops-snapshot.ts"]]],
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
+      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "wq", ["quote", ["work/child_approval_request", "work/child_approval_decision", "work/child_approval_pending"]]],
+            ["repo/includes-tokens?", "wqts", ["quote", ["recordChildApprovalRequest", "decideWorkChildApproval", "queryPendingChildApprovals"]]],
+            ["repo/includes-tokens?", "kernel", ["quote", ["approve-child", "deny-child"]]],
+            ["repo/includes-tokens?", "ui", ["quote", ["approve-child", "deny-child"]]],
+            ["repo/includes-tokens?", "snap", ["quote", ["pendingChildApprovals", "queryPendingChildApprovals"]]],
+            ["repo/includes-tokens?", "app", ["quote", ["pendingChildApprovals", "approve-child", "deny-child"]]],
+            ["string/includes", "formal", ["quote", "child_approval_human_only_smt"]],
+            ["string/includes", "tla", ["quote", "child_approval_bubbling_safety"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "capability-atlas-cli-subcommands-synced",
+    "program": [
+      "begin",
+      ["define", "sync", ["repo/read", ["quote", "packages/site-runtime/src/capability-atlas-sync.ts"]]],
+      ["define", "atlas", ["repo/read", ["quote", "packages/examples/capability-atlas.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "sync", ["quote", "\"?name\"?"]],
+            ["boolean/not", ["string/includes", "atlas", ["quote", "All 0 CLI Subcommands"]]],
+            ["string/includes", "atlas", ["quote", "CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "policy-turbo-and-wal-guards-enforced",
+    "program": [
+      "begin",
+      ["define", "turbo_inv", ["repo/read", ["quote", "policy/invariants/turbo-docs-cache.json"]]],
+      ["define", "turbo_ts", ["repo/read", ["quote", "packages/metrics/src/policy/turbo-docs-cache.ts"]]],
+      ["define", "wal_ts", ["repo/read", ["quote", "packages/metrics/src/policy/worker-autonomy-guards.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "turbo_inv", ["quote", ["turbo-artifact-cache-missing-input", "packages/examples"]]],
+            ["repo/includes-tokens?", "turbo_ts", ["quote", ["cachesArtifactsOutput", "packages/examples", "policy/invariants", "specs"]]],
+            ["repo/includes-tokens?", "wal_ts", ["quote", ["hasMissingSchemaRelations", "filterNewSchemaForms", "hasInitializedProjectSchema"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
