@@ -103,7 +103,7 @@ const PORCELAIN_PREFIX_RE = /^[ MADRCU?!]{1,2}\s+/;
 
 const UNCLAIMED_LINE_RE = /^([0-9a-f]{7,40})\s+/;
 
-const SPEC_EXTRACT_COMPILER_FILES = new Set(["packages/metrics/src/code.ts", "packages/metrics/src/extract-batch.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts", "packages/metrics/src/spec-unused-symbols-kernel.ts", "packages/metrics/src/spec-unused-symbols.ts", "policy/spec-targets.json"]);
+const SPEC_EXTRACT_COMPILER_FILES = new Set(["packages/metrics/src/code.ts", "packages/metrics/src/extract-batch.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-expr-refs.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts", "packages/metrics/src/spec-unused-symbols-kernel.ts", "packages/metrics/src/spec-unused-symbols.ts", "policy/spec-targets.json"]);
 
 export const CAPABILITY_ATLAS_PATH = "packages/examples/capability-atlas.json";
 

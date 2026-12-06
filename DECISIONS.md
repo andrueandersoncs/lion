@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 636 questions have been decided, 392 records explain them, and of what the records assert, 2029 hold when Lion is run, 0 are broken, 811 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 637 questions have been decided, 393 records explain them, and of what the records assert, 2031 hold when Lion is run, 0 are broken, 812 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -642,6 +642,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
 | 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
+| 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
 
 <a id="program-representation"></a>
 
@@ -16349,3 +16350,33 @@ Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage7.json`.
 - Holds when Lion is run: `metrics-zero-claude-runner-paths` is `supported`. "specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches."
 - Holds when Lion is run: rule `metrics-four-near-ceiling-files-under-850-rule` holds. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
 - Holds when Lion is run: `metrics-four-near-ceiling-files-trimmed-below-850` is `supported`. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
+
+<a id="unify-spec-expr-ref-walker-design"></a>
+
+## unify-spec-expr-ref-walker-design
+
+Now: `single-shared-spec-expr-refs-walker`.
+
+- 2026-12-06 `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker` over `three-way-walker-patches`: "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json." (`unify-spec-expr-ref-walker.json`)
+
+<a id="unify-spec-expr-ref-walker"></a>
+
+### Unify spec expression reference walker across unused-symbol analyzers
+
+Recorded 2026-12-06 in `history/notes/unify-spec-expr-ref-walker.json`.
+
+**Context.** Three specs (spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types) each maintained a copy-pasted ~220-line AST reference walker, causing recurring drift on generic .call/ts/opt-mcall method slicing, generic call-head slicing before typeOut, and ts/raw/type/expr/stmt tokenization.
+
+**Decision.** We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json. spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization.
+
+**Consequences.** Eliminates three-way AST-walker drift permanently, cuts 520 net lines of generated TypeScript across the spec-unused modules with 0 @lionlang/core LOC, closes five open follow-up tasks in one unified change, and certifies generic `<` slicing with kernel theorems, TLA+ checks, and property-based tests.
+
+**Alternatives considered.**
+
+- Patch generic slicing and ts/raw tokenization independently in each of the three copy-pasted AST walkers. Leaves ~520 lines of duplicated expression-walker logic across three specs so every new Lion Spec DSL form drifts again.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker`. "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json."
+- Holds when Lion is run: rule `unify-spec-expr-ref-walker-invariant` holds. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
+- Holds when Lion is run: `unify-spec-expr-ref-walker-ready` is `supported`. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
