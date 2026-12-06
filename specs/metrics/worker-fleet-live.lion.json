@@ -19,7 +19,7 @@
     },
     {
       "from": "./project-db-collectors.ts",
-      "names": ["resolveSharedProjectDbPath"]
+      "names": ["assertSafeProjectDbWritePath", "resolveSharedProjectDbPath"]
     },
     {
       "from": "./yardstick-codiscovery.ts",
@@ -134,6 +134,7 @@
             "workers": "workers"
           }
         ],
+        ["assertSafeProjectDbWritePath", ["resolveSharedProjectDbPath", "repoRoot", "storePath"], false, "repoRoot"],
         [
           "try",
           [

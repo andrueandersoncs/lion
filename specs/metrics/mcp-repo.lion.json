@@ -4504,6 +4504,12 @@
                           [
                             "effect/gen",
                             [
+                              "assertSafeProjectDbWritePath",
+                              "storePath",
+                              false,
+                              "REPOSITORY"
+                            ],
+                            [
                               "mkdirSync",
                               [
                                 "dirname",
@@ -5361,6 +5367,7 @@
     {
       "from": "./project-db-collectors.ts",
       "names": [
+        "assertSafeProjectDbWritePath",
         "collectMissingAtomRelations",
         "collectReachedTestsForPaths",
         "collectUnifiedCodeAtoms",

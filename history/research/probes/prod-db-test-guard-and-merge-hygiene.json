@@ -1,0 +1,46 @@
+[
+  {
+    "area": "record",
+    "case": "prod-db-test-guard-and-merge-hygiene-ready",
+    "program": [
+      "begin",
+      ["define", "kernelSrc", ["repo/read", "packages/metrics/src/merge-queue-lock-kernel.ts"]],
+      ["define", "collectorsSrc", ["repo/read", "packages/metrics/src/project-db-collectors.ts"]],
+      ["define", "queueCliSrc", ["repo/read", "packages/metrics/src/queue-cli.ts"]],
+      ["define", "mcpRepoSrc", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
+      ["define", "procEvalSrc", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
+      ["define", "fleetLiveSrc", ["repo/read", "packages/metrics/src/worker-fleet-live.ts"]],
+      ["define", "workQueueSrc", ["repo/read", "packages/metrics/src/work-queue.ts"]],
+      ["define", "recoverySrc", ["repo/read", "packages/metrics/src/merge-queue-recovery.ts"]],
+      ["define", "formalSrc", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      ["define", "tlaSrc", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      ["define", "testSrc", ["repo/read", "packages/metrics/src/tests/prod-db-test-guard.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "kernelSrc", "isProdProjectDbWriteBlocked"],
+            ["string/includes", "collectorsSrc", "assertSafeProjectDbWritePath"],
+            ["string/includes", "collectorsSrc", "isTestRunnerEnvironment"],
+            ["string/includes", "queueCliSrc", "assertSafeProjectDbWritePath"],
+            ["string/includes", "mcpRepoSrc", "assertSafeProjectDbWritePath"],
+            ["string/includes", "procEvalSrc", "assertSafeProjectDbWritePath"],
+            ["string/includes", "fleetLiveSrc", "assertSafeProjectDbWritePath"],
+            ["string/includes", "workQueueSrc", "pruneOrphanMergeRejections"],
+            ["string/includes", "recoverySrc", "pruneOrphanMergeRejections"],
+            ["string/includes", "formalSrc", "prod_db_test_write_guard"],
+            ["string/includes", "formalSrc", "orphan_merge_rejection_pruned"],
+            ["string/includes", "tlaSrc", "prod_db_test_isolation_safety"],
+            ["string/includes", "tlaSrc", "prod_db_unguarded_test_leak_bug_caught"],
+            ["string/includes", "tlaSrc", "orphan_rejection_cleanup_safety"],
+            ["string/includes", "testSrc", "isProdProjectDbWriteBlocked"],
+            ["string/includes", "testSrc", "pruneOrphanMergeRejections"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

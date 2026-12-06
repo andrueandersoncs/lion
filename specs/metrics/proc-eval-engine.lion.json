@@ -136,6 +136,7 @@
     {
       "from": "./project-db-collectors.ts",
       "names": [
+        "assertSafeProjectDbWritePath",
         "resolveSharedProjectDbPath"
       ]
     },
@@ -7928,6 +7929,12 @@
           ],
           [
             "block",
+            [
+              "assertSafeProjectDbWritePath",
+              "dbTarget",
+              false,
+              "REPOSITORY"
+            ],
             [
               "mkdirSync",
               [
