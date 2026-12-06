@@ -3800,16 +3800,16 @@
             "core",
             [
               "quote",
-              "logic/query-options.ts"
+              "logic/query-options-kernel.ts"
             ]
           ],
           "find": [
             "quote",
-            "names.find((name, at) => names.indexOf(name) !== at)"
+            "if (((names as unknown as readonly unknown[])).indexOf(name) !== idx) {"
           ],
           "replace": [
             "quote",
-            "names.find((name, at) => names.lastIndexOf(name) !== at)"
+            "if (((names as unknown as readonly unknown[])).lastIndexOf(name) !== idx) {"
           ],
           "tests": [
             "array/make",
@@ -6142,11 +6142,11 @@
           ],
           "find": [
             "quote",
-            "        : shownName(variable),"
+            ": shownName(variable)"
           ],
           "replace": [
             "quote",
-            "        : \"?_\","
+            ": \"?_\""
           ]
         },
         {
@@ -6205,11 +6205,11 @@
           ],
           "find": [
             "quote",
-            "              against(answered, environment)"
+            "against(a, environment)"
           ],
           "replace": [
             "quote",
-            "              against(true, environment)"
+            "against(true, environment)"
           ]
         },
         {
@@ -8781,11 +8781,11 @@
           ],
           "find": [
             "quote",
-            "      forms.push(...schemaForms(database, goal));"
+            ", ...((parts.schemas).map(((s) => s.form)))"
           ],
           "replace": [
             "quote",
-            "      forms.push();"
+            ""
           ],
           "tests": [
             "array/make",
@@ -9836,11 +9836,11 @@
           ],
           "find": [
             "quote",
-            "      setLocalBinding(environment, id, made);"
+            "  setLocalBinding(environment, id, made);\n  nameLambda(made, id);\n  return made;"
           ],
           "replace": [
             "quote",
-            "      let top = environment;\n      while (top.parent !== undefined) top = top.parent;\n      top.bindings.set(id, made);"
+            "  let top = environment;\n  while (top.parent !== undefined) top = top.parent;\n  top.bindings.set(id, made);\n  nameLambda(made, id);\n  return made;"
           ],
           "tests": [
             "array/make",
@@ -9988,7 +9988,7 @@
             "core",
             [
               "quote",
-              "evaluation/base-forms/primitive.ts"
+              "evaluation/edit-distance-kernel.ts"
             ]
           ],
           "find": [
@@ -14014,11 +14014,11 @@
           ],
           "find": [
             "quote",
-            "\"u\").exec(text);"
+            "\"u\")).exec(text);"
           ],
           "replace": [
             "quote",
-            "\"u\").exec(text.trim());"
+            "\"u\")).exec(text.trim());"
           ],
           "tests": [
             "array/make",
@@ -18707,11 +18707,11 @@
           ],
           "find": [
             "quote",
-            "times(top.unit, bottom.unit, -1)"
+            "multiplyUnits(top.unit, bottom.unit, -1)"
           ],
           "replace": [
             "quote",
-            "times(top.unit, bottom.unit, 1)"
+            "multiplyUnits(top.unit, bottom.unit, 1)"
           ],
           "tests": [
             "array/make",
@@ -19528,11 +19528,11 @@
           ],
           "find": [
             "quote",
-            "if (satisfiable(decCheck, sortsFor(decCheck, localSorts))) {"
+            "if (isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, \">=\", pLinear)])) {"
           ],
           "replace": [
             "quote",
-            "if (false && satisfiable(decCheck, sortsFor(decCheck, localSorts))) {"
+            "if (false && isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, \">=\", pLinear)])) {"
           ],
           "tests": [
             "array/make",
@@ -20284,11 +20284,11 @@
           ],
           "find": [
             "quote",
-            "    if (better || (order === 0 && compareValues(pair[1], best[1]) < 0)) {"
+            "if (prefersByKey(descending, order, (order === 0 ? compareValues(pair[1], best[1]) : 0))) {"
           ],
           "replace": [
             "quote",
-            "    if (better) {"
+            "if (prefersByKey(descending, order, 0)) {"
           ],
           "tests": [
             "array/make",
