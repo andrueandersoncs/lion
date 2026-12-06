@@ -1126,8 +1126,13 @@
                   ],
                   [
                     "prop",
+                    "maxToolOutputChars",
+                    24000
+                  ],
+                  [
+                    "prop",
                     "maxToolSteps",
-                    "maxTurns"
+                    "reconcileMaxSteps"
                   ],
                   [
                     "prop",
@@ -1605,6 +1610,54 @@
                     "\n"
                   ]
                 ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "modelAdapter"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "resolved",
+                    "model"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "resolved",
+                  "model"
+                ],
+                "close"
+              ],
+              "call",
+              [
+                "undefined"
               ]
             ]
           ]

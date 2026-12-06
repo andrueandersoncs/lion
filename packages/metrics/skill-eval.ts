@@ -179,7 +179,7 @@ const limits = caseLimits(readFileSync(join(caseFolder, "case.yaml"), "utf8"));
 
 /** One session: an agent works the prompt in the run's folder via the unified agent-runner. */
 const session = async (work: string, prompt: string): Promise<string> => {
-  const runner = resolveRunnerKind(args.option("runner") ?? "claude");
+  const runner = resolveRunnerKind(args.option("runner") ?? "agy");
   const budgetOpt = args.option("budget");
   const modelOpt = args.option("model");
   const res = await runAgentPromptAsync({

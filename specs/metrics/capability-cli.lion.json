@@ -1664,7 +1664,7 @@
               ],
               [
                 "quote",
-                "sonnet"
+                "gemini-4-neon-medium"
               ]
             ],
             "runner": [
@@ -1680,7 +1680,7 @@
                 ],
                 [
                   "quote",
-                  "claude"
+                  "agy"
                 ]
               ]
             ],

@@ -196,7 +196,7 @@
           "actions": [
             "array/make",
             "run_agy",
-            "run_claude",
+            "run_lion_stream",
             "run_cmd",
             "run_lion_agent",
             "run_quarantined",
@@ -209,7 +209,7 @@
             [
               "cond",
               [["and", ["=", "s", "idle"], ["=", "act", "run_agy"]], "busy_agy"],
-              [["and", ["=", "s", "idle"], ["=", "act", "run_claude"]], "busy_claude"],
+              [["and", ["=", "s", "idle"], ["=", "act", "run_lion_stream"]], "busy_lion_stream"],
               [["and", ["=", "s", "idle"], ["=", "act", "run_cmd"]], "busy_cmd"],
               [["and", ["=", "s", "idle"], ["=", "act", "run_lion_agent"]], "busy_lion_agent"],
               [["and", ["=", "s", "idle"], ["=", "act", "run_quarantined"]], "busy_quarantined"],
@@ -219,7 +219,7 @@
                   [
                     "or",
                     ["=", "s", "busy_agy"],
-                    ["=", "s", "busy_claude"],
+                    ["=", "s", "busy_lion_stream"],
                     ["=", "s", "busy_cmd"],
                     ["=", "s", "busy_lion_agent"],
                     ["=", "s", "busy_quarantined"]
@@ -273,7 +273,7 @@
       "valid": ["proof/valid?", "headless_settlement_liveness"]
     },
     {
-      "detail": ["quote", "Concrete 5-mode unified runner (agy, claude, cmd, lion-agent, quarantined) refines abstract idle->busy->settled"],
+      "detail": ["quote", "Concrete 5-mode unified runner (agy, lion-stream, cmd, lion-agent, quarantined) refines abstract idle->busy->settled"],
       "holds": ["=", ["object/get", "unified_runner_refinement", "refines"], true],
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "unified-runner-refinement"],

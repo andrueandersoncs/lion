@@ -2,7 +2,7 @@
   "module": "metrics-agent-runner",
   "target": "packages/metrics/src/agent-runner.ts",
   "tier": "compiled-module",
-  "description": "Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|claude|cmd|lion (dogfooding @lionlang/agent with native ATIF-v1.6 export), NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.",
+  "description": "Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|cmd|lion|lion-agent (dogfooding @lionlang/agent with native ATIF-v1.6 export), NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.",
   "imports": [
     {
       "from": "node:child_process",
@@ -73,7 +73,7 @@
     }
   ],
   "types": {
-    "AgentRunnerKind": "\"agy\" | \"claude\" | \"cmd\" | \"lion\" | \"lion-agent\""
+    "AgentRunnerKind": "\"agy\" | \"cmd\" | \"lion\" | \"lion-agent\""
   },
   "interfaces": {
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
@@ -1439,7 +1439,7 @@
     },
     {
       "name": "resolveRunnerKind",
-      "doc": "Normalizes a CLI --runner string to agy (default), claude, cmd, lion, or lion-agent.",
+      "doc": "Normalizes a CLI --runner string to agy (default), cmd, lion, or lion-agent (legacy claude values normalize cleanly to agy).",
       "export": true,
       "params": [
         [
@@ -1451,24 +1451,6 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "if",
-          [
-            "=",
-            "raw",
-            [
-              "quote",
-              "claude"
-            ]
-          ],
-          [
-            "return",
-            [
-              "quote",
-              "claude"
-            ]
-          ]
-        ],
         [
           "if",
           [
@@ -1534,7 +1516,7 @@
     },
     {
       "name": "resolveAgentBinary",
-      "doc": "Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), claude, cmd, or @lionlang/agent.",
+      "doc": "Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), cmd, or @lionlang/agent.",
       "export": true,
       "params": [
         [
@@ -1594,13 +1576,10 @@
           [
             "and",
             [
-              "not",
+              "!=",
+              "explicitBin",
               [
-                "=",
-                "explicitBin",
-                [
-                  "undefined"
-                ]
+                "undefined"
               ]
             ],
             [
@@ -1627,172 +1606,58 @@
           ]
         ],
         [
+          "define",
+          "envBin",
+          [
+            ".",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "env"
+            ],
+            "LION_AGENT_BIN"
+          ]
+        ],
+        [
           "if",
           [
-            "=",
-            "runner",
+            "and",
             [
-              "quote",
-              "agy"
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
+              "!=",
               "envBin",
               [
-                ".",
-                [
-                  ".",
-                  [
-                    "global",
-                    "process"
-                  ],
-                  "env"
-                ],
-                "LION_AGENT_BIN"
+                "undefined"
               ]
             ],
             [
-              "if",
+              "number/greaterThan",
               [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "envBin",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    [
-                      ".call",
-                      "envBin",
-                      "trim"
-                    ],
-                    "length"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "return",
+                ".",
                 [
                   ".call",
                   "envBin",
                   "trim"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "found",
-              [
-                "spawnSync",
-                [
-                  "quote",
-                  "which"
                 ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "agy"
-                  ]
-                ],
-                {
-                  "encoding": [
-                    "quote",
-                    "utf8"
-                  ]
-                }
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "=",
-                  [
-                    ".",
-                    "found",
-                    "status"
-                  ],
-                  0
-                ],
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    [
-                      ".call",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "found",
-                          "stdout"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ],
-                      "trim"
-                    ],
-                    "length"
-                  ],
-                  0
-                ]
+                "length"
               ],
-              [
-                "return",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "found",
-                    "stdout"
-                  ],
-                  "trim"
-                ]
-              ]
-            ],
+              0
+            ]
+          ],
+          [
+            "return",
             [
-              "if",
-              [
-                "existsSync",
-                "DEFAULT_AGY_APP_PATH"
-              ],
-              [
-                "return",
-                "DEFAULT_AGY_APP_PATH"
-              ]
-            ],
-            [
-              "throw",
-              [
-                "new",
-                "Error",
-                [
-                  "quote",
-                  "Antigravity CLI (`agy`) not found on PATH, in LION_AGENT_BIN, or at /Applications/Gemini.app/Contents/Helpers/agy."
-                ]
-              ]
+              ".call",
+              "envBin",
+              "trim"
             ]
           ]
         ],
         [
           "define",
-          "foundClaude",
+          "found",
           [
             "spawnSync",
             [
@@ -1803,7 +1668,7 @@
               "array/make",
               [
                 "quote",
-                "claude"
+                "agy"
               ]
             ],
             {
@@ -1822,7 +1687,7 @@
               "=",
               [
                 ".",
-                "foundClaude",
+                "found",
                 "status"
               ],
               0
@@ -1837,7 +1702,7 @@
                     "??",
                     [
                       ".",
-                      "foundClaude",
+                      "found",
                       "stdout"
                     ],
                     [
@@ -1858,11 +1723,22 @@
               ".call",
               [
                 ".",
-                "foundClaude",
+                "found",
                 "stdout"
               ],
               "trim"
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "existsSync",
+            "DEFAULT_AGY_APP_PATH"
+          ],
+          [
+            "return",
+            "DEFAULT_AGY_APP_PATH"
           ]
         ],
         [
@@ -1872,7 +1748,7 @@
             "Error",
             [
               "quote",
-              "Claude CLI (`claude`) not found on PATH."
+              "Antigravity CLI (`agy`) not found on PATH, in LION_AGENT_BIN, or at /Applications/Gemini.app/Contents/Helpers/agy."
             ]
           ]
         ]
@@ -2063,6 +1939,14 @@
           [
             "quote",
             "MultiEdit"
+          ]
+        ],
+        [
+          "=",
+          "name",
+          [
+            "quote",
+            "multi-edit"
           ]
         ]
       ]
@@ -4424,376 +4308,84 @@
             ]
           ],
           [
-            "if",
+            "block",
             [
-              "=",
-              "runner",
+              "define",
+              "cmd",
               [
-                "quote",
-                "claude"
+                ".",
+                "req",
+                "customCmd"
               ]
             ],
             [
-              "block",
+              "if",
               [
-                "set!",
-                "bin",
+                "or",
                 [
-                  "resolveAgentBinary",
-                  [
-                    "quote",
-                    "claude"
-                  ],
-                  [
-                    ".",
-                    "req",
-                    "runnerBin"
-                  ]
-                ]
-              ],
-              [
-                "set!",
-                "argv",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "-p"
-                  ],
-                  [
-                    ".",
-                    "req",
-                    "prompt"
-                  ],
-                  [
-                    "quote",
-                    "--output-format"
-                  ],
-                  [
-                    "quote",
-                    "json"
-                  ],
-                  [
-                    "quote",
-                    "--model"
-                  ],
-                  [
-                    "??",
-                    [
-                      ".",
-                      "req",
-                      "model"
-                    ],
-                    [
-                      "quote",
-                      "sonnet"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "--max-turns"
-                  ],
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "req",
-                        "maxTurns"
-                      ],
-                      30
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "req",
-                      "maxBudgetUsd"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "argv",
-                  "push",
-                  [
-                    "quote",
-                    "--max-budget-usd"
-                  ],
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      ".",
-                      "req",
-                      "maxBudgetUsd"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  [
-                    ".",
-                    "req",
-                    "settingSources"
-                  ],
+                  "=",
+                  "cmd",
                   [
                     "undefined"
                   ]
                 ],
                 [
-                  ".call",
-                  "argv",
-                  "push",
-                  [
-                    "quote",
-                    "--setting-sources"
-                  ],
-                  [
-                    ".",
-                    "req",
-                    "settingSources"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
                   "=",
                   [
                     ".",
-                    "req",
-                    "disableSlashCommands"
+                    [
+                      ".call",
+                      "cmd",
+                      "trim"
+                    ],
+                    "length"
                   ],
-                  true
-                ],
-                [
-                  ".call",
-                  "argv",
-                  "push",
-                  [
-                    "quote",
-                    "--disable-slash-commands"
-                  ]
+                  0
                 ]
               ],
               [
-                "if",
+                "throw",
                 [
-                  "=",
-                  [
-                    ".",
-                    "req",
-                    "noSessionPersistence"
-                  ],
-                  true
-                ],
-                [
-                  ".call",
-                  "argv",
-                  "push",
+                  "new",
+                  "Error",
                   [
                     "quote",
-                    "--no-session-persistence"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "and",
-                  [
-                    "!=",
-                    [
-                      ".",
-                      "req",
-                      "allowedTools"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "req",
-                        "allowedTools"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  ".call",
-                  "argv",
-                  "push",
-                  [
-                    "quote",
-                    "--allowedTools"
-                  ],
-                  [
-                    "spread",
-                    [
-                      ".",
-                      "req",
-                      "allowedTools"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "and",
-                  [
-                    "!=",
-                    [
-                      ".",
-                      "req",
-                      "disallowedTools"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "req",
-                        "disallowedTools"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  ".call",
-                  "argv",
-                  "push",
-                  [
-                    "quote",
-                    "--disallowedTools"
-                  ],
-                  [
-                    "spread",
-                    [
-                      ".",
-                      "req",
-                      "disallowedTools"
-                    ]
+                    "Runner `cmd` requires --cmd <shell-command>."
                   ]
                 ]
               ]
             ],
             [
-              "block",
+              "set-index!",
+              "env",
               [
-                "define",
-                "cmd",
-                [
-                  ".",
-                  "req",
-                  "customCmd"
-                ]
+                "quote",
+                "LION_TASK_PROMPT"
               ],
               [
-                "if",
-                [
-                  "or",
-                  [
-                    "=",
-                    "cmd",
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "=",
-                    [
-                      ".",
-                      [
-                        ".call",
-                        "cmd",
-                        "trim"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "throw",
-                  [
-                    "new",
-                    "Error",
-                    [
-                      "quote",
-                      "Runner `cmd` requires --cmd <shell-command>."
-                    ]
-                  ]
-                ]
-              ],
+                ".",
+                "req",
+                "prompt"
+              ]
+            ],
+            [
+              "set!",
+              "bin",
               [
-                "set-index!",
-                "env",
+                "quote",
+                "sh"
+              ]
+            ],
+            [
+              "set!",
+              "argv",
+              [
+                "array/make",
                 [
                   "quote",
-                  "LION_TASK_PROMPT"
+                  "-c"
                 ],
-                [
-                  ".",
-                  "req",
-                  "prompt"
-                ]
-              ],
-              [
-                "set!",
-                "bin",
-                [
-                  "quote",
-                  "sh"
-                ]
-              ],
-              [
-                "set!",
-                "argv",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "-c"
-                  ],
-                  "cmd"
-                ]
+                "cmd"
               ]
             ]
           ]
@@ -4811,7 +4403,7 @@
     },
     {
       "name": "runAgentPrompt",
-      "doc": "Executes one headless agent prompt synchronously using agy (default), claude, or custom shell command and returns structured ParsedAgentTranscript telemetry.",
+      "doc": "Executes one headless agent prompt synchronously using agy (default) or custom shell command and returns structured ParsedAgentTranscript telemetry.",
       "export": true,
       "params": [
         [
@@ -4979,7 +4571,7 @@
     },
     {
       "name": "runAgentPromptAsync",
-      "doc": "Executes one headless agent prompt asynchronously via @lionlang/agent (--runner lion) or non-blocking child_process.spawn (agy/claude/cmd) so parallel worker pools and proc-eval worktrees run concurrently.",
+      "doc": "Executes one headless agent prompt asynchronously via @lionlang/agent (--runner lion) or non-blocking child_process.spawn (agy/cmd) so parallel worker pools and proc-eval worktrees run concurrently.",
       "export": true,
       "async": true,
       "params": [

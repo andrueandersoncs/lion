@@ -266,4 +266,61 @@ describe("@lionlang/agent CLI context preservation and dogfood step bounds", () 
       }),
     { arbitrary: { runs: 4 } }
   );
+
+  it.effect.prop(
+    "runLionAgentWorktreeTask allows parallel tool waves exceeding raw maxTurns tool count via computeDogfoodReconcileMaxSteps",
+    [tagSchema],
+    ([tag]) =>
+      Effect.promise(async () => {
+        const ws = createMemoryWorkspace({
+          "a.txt": `alpha-${tag}`,
+          "b.txt": `beta-${tag}`,
+        });
+        let turn = 0;
+        const model: ModelAdapter = {
+          generate: () =>
+            Effect.sync(() => {
+              turn += 1;
+              if (turn <= 3) {
+                return {
+                  text: `parallel wave ${turn}`,
+                  toolCalls: [
+                    {
+                      args: { path: "a.txt" },
+                      id: `a-${turn}`,
+                      tool: "read-file",
+                    },
+                    {
+                      args: { path: "b.txt" },
+                      id: `b-${turn}`,
+                      tool: "read-file",
+                    },
+                  ],
+                  usage: { completionTokens: 12, promptTokens: 80 },
+                };
+              }
+              return {
+                text: `PAR_DONE_${tag}`,
+                usage: { completionTokens: 10, promptTokens: 90 },
+              };
+            }),
+          summarize: (msgs) =>
+            Effect.succeed(buildFallbackCompactionSummary(msgs)),
+        };
+
+        const res = await runLionAgentWorktreeTask({
+          cwd: process.cwd(),
+          enableShellExec: false,
+          maxTurns: 4,
+          modelAdapter: model,
+          prompt: `Run 3 parallel 2-tool waves (6 tool calls > maxTurns=4) for ${tag}`,
+          workspace: ws,
+        });
+
+        expect(res.ok).toBe(true);
+        expect(res.finalText).toBe(`PAR_DONE_${tag}`);
+        expect(res.toolCalls.length).toBe(6);
+      }),
+    { arbitrary: { runs: 3 } }
+  );
 });

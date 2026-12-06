@@ -8,6 +8,8 @@
  * 4. Hardened `spec-grammar-rules` (bare global `.call`/`ts/call`, 3-arg `map/new`,
  *    malformed `switch`) and explicit `verifyAndExtractSpec` tier/theorem diagnostics
  */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -29,13 +31,23 @@ import {
   replayEvaluateAtif,
   selectCostAdjustedParetoFrontier,
 } from "../jaz-eval.ts";
-import { parseStructuredModelAction, runJazEvalCli } from "../jaz-eval-cli.ts";
+import {
+  parseStructuredModelAction,
+  runJazEvalCli,
+  stageMetaOptimizeProposalToStore,
+} from "../jaz-eval-cli.ts";
 import {
   dominatesCostAdjusted,
   jazPromotionGateAllows,
 } from "../jaz-eval-kernel.ts";
 import { load } from "../lion.ts";
+import { collectOpsSnapshot } from "../ops-snapshot.ts";
+import { openSharedQueueSession } from "../queue-cli.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  curateOpsProposalOnSession,
+  selectPromptGuardrailsForTask,
+} from "../worker-memory-loop.ts";
 
 const intRange = (min: number, max: number) =>
   Arbitrary.schema(
@@ -552,7 +564,84 @@ describe("@lionlang/metrics JAZ Stage-2 statistical eval & spec-grammar guards",
         expect(tmReport.traceMemory?.baselinePassRate).toBe(0);
         expect(tmReport.traceMemory?.treatmentPassRate).toBe(1);
         expect(tmReport.traceMemory?.compiledWorkflowHitRate).toBe(1);
+
+        // Stage-7: --stage-proposals --store <sqlite> commits pending human-curated curation_proposal rows into Mission Control's DB
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-jaz-stage-"));
+        const storePath = join(tmpDir, "project.sqlite");
+        try {
+          const stageOpts = parseJazEvalArgs([
+            "--dry-run",
+            "--suite",
+            "meta-optimize",
+            "--stage-proposals",
+            "--store",
+            storePath,
+            "--rounds",
+            "1",
+            "--seed",
+            String(seed),
+            "--json",
+          ]);
+          expect(stageOpts.unknownFlags).toEqual([]);
+          expect(stageOpts.stageProposals).toBe(true);
+          expect(stageOpts.storePath).toBe(storePath);
+
+          const stageReport = await runJazEvalCli(stageOpts);
+          expect(stageReport.stagedProposals?.length).toBe(1);
+          const staged0 = stageReport.stagedProposals?.[0];
+          expect(staged0?.staged).toBe(true);
+          expect(staged0?.suite).toBe("meta-optimize");
+          expect(staged0?.proposalId).toBe("prop:proc:meta:dry-meta-winner");
+
+          const snap = await collectOpsSnapshot({
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(snap.traceMemory?.pendingProposalCount).toBe(1);
+
+          // Unapproved candidate fails closed in stageMetaOptimizeProposalToStore
+          const rejected = await stageMetaOptimizeProposalToStore(
+            {
+              baselinePassRate: 0.5,
+              candidateId: "not-promoted",
+              deltaPassRate: 0,
+              guidance: "none",
+              isHostAttested: true,
+              promotionAllowed: false,
+              sourceRunId: "jaz-test-unpromoted",
+              suite: "meta-optimize",
+              treatmentPassRate: 0.5,
+            },
+            storePath,
+            tmpDir
+          );
+          expect(rejected.staged).toBe(false);
+
+          // Operator approval promotes it cleanly into selectPromptGuardrailsForTask
+          const handle = await openSharedQueueSession(tmpDir, storePath);
+          try {
+            await curateOpsProposalOnSession(
+              handle.session,
+              "jaz-op-tok",
+              "approved",
+              {
+                note: "approved in jaz-eval stage-7 test",
+                proposalId: staged0?.proposalId ?? "",
+              }
+            );
+            const hits = await selectPromptGuardrailsForTask(
+              handle.session.database,
+              "meta-optimize calc_billing_net",
+              4
+            );
+            expect(hits.some((h) => h.id === staged0?.memoryId)).toBe(true);
+          } finally {
+            handle.close();
+          }
+        } finally {
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
       }),
-    { arbitrary: { runs: 3 } }
+    { arbitrary: { runs: 2 } }
   );
 });

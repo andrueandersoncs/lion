@@ -114,7 +114,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const shell = options.quarantined === true ? undefined : (options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd })));
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : undefined);
-  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolSteps": maxTurns, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
+  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolOutputChars": 24_000, "maxToolSteps": reconcileMaxSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
   if (resolvedBoard !== undefined) {
     try {
       {
@@ -156,6 +156,10 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
       if (emitLog !== undefined) {
         emitLog("stderr", `lion-agent error: ${errMsg}\n`);
       }
+    }
+  } finally {
+    if ((options.modelAdapter === undefined) && (resolved.model.close !== undefined)) {
+      resolved.model.close.call(undefined);
     }
   }
   const atif = host.exportAtif();
