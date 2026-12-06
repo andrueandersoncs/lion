@@ -135,6 +135,91 @@ describe("statement-position begin unification & whole-class spec grammar guards
   );
 
   it.prop(
+    "expression-position begin IIFE inside void, dynamicTypes, and bigint functions emits returns without leaking outer returnType or returnAsNumber across Stage-0 and Stage-1",
+    {
+      elseLabel: identArb,
+      fnName: identArb,
+      outerKind: Schema.Literals(["void", "dynamic-number", "bigint-number"]),
+      tailKind: Schema.Literals(["cond", "expr"]),
+      thenLabel: identArb,
+    },
+    ({ elseLabel, fnName, outerKind, tailKind, thenLabel }) => {
+      const iifeTail =
+        tailKind === "cond"
+          ? [
+              "cond",
+              [
+                ["=", "tmp", 1],
+                ["quote", thenLabel],
+              ],
+              ["else", ["quote", elseLabel]],
+            ]
+          : ["quote", thenLabel];
+      const beginIife = ["begin", ["define", "tmp", 1], iifeTail];
+      let fnSpec: LionModuleSpec["functions"][number];
+      if (outerKind === "void") {
+        fnSpec = {
+          body: [
+            "begin",
+            ["define", "v", beginIife],
+            [".call", "out", "push", "v"],
+          ],
+          name: fnName,
+          params: [["out", "string[]"]],
+          returns: "void",
+        };
+      } else if (outerKind === "dynamic-number") {
+        fnSpec = {
+          body: ["begin", ["define", "v", beginIife], [".", "v", "length"]],
+          name: fnName,
+          params: [["out", "unknown"]],
+          returns: "number",
+        };
+      } else {
+        fnSpec = {
+          body: ["begin", ["define", "v", beginIife], [".", "v", "length"]],
+          name: fnName,
+          numericMode: "bigint",
+          params: [["out", "number"]],
+          returns: "number",
+        };
+      }
+      const spec: LionModuleSpec = {
+        description: "expression-position begin IIFE return emission test",
+        ...(outerKind === "dynamic-number" ? { dynamicTypes: true } : {}),
+        functions: [fnSpec],
+        module: "begin-iife-return-prop",
+        target: "packages/metrics/src/begin-iife-return-prop.ts",
+        theorems: [],
+      };
+      expect(validateSpecExpressions(spec)).toEqual([]);
+      const stage0 = emitStage0Raw(spec, "specs/test.lion.json", []);
+      const stage1 = emitStage1Raw(
+        spec as unknown as Record<string, unknown>,
+        "specs/test.lion.json",
+        []
+      );
+      expect(stage1).toBe(stage0);
+      expect(stage0).toContain("(() => {");
+      expect(stage0).toContain(`return "${thenLabel}";`);
+      if (tailKind === "cond") {
+        expect(stage0).toContain(`return "${elseLabel}";`);
+      }
+      if (outerKind === "bigint-number") {
+        expect(stage0).not.toContain(`return Number("${thenLabel}")`);
+      }
+      if (outerKind === "dynamic-number") {
+        const iifeSlice = stage0.slice(
+          stage0.indexOf("(() => {"),
+          stage0.indexOf("})();") + 5
+        );
+        expect(iifeSlice).not.toContain("as unknown as number");
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
     "global/* prefixes, unknown hyphenated heads, ts/* aliases, and unquoted constant arrays fail fast",
     {
       fnName: identArb,

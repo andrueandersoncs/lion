@@ -464,7 +464,8 @@ const compileBeginExpr = (
   if (args.length === 1) {
     return compileExpr(args[0], env);
   }
-  return `(() => {\n${emitBlockBody(args, env, "  ")}\n})()`;
+  const { returnType: _dropRet, returnAsNumber: _dropNum, ...beginEnv } = env;
+  return `(() => {\n${emitBlockBody(args, beginEnv, "  ")}\n})()`;
 };
 
 const compileArrayAt = (args: readonly unknown[], env: CompileEnv): string => {

@@ -715,7 +715,7 @@ const compileBeginExpr = (args: unknown, env: unknown): string => {
   if (((args as unknown as readonly unknown[])).length === 1) {
     return compileExpr(((args as unknown as readonly unknown[])).at(0), env);
   }
-  return `${"(() => {\n"}${emitBlockBody(args, env, "  ", null)}${"\n})()"}`;
+  return `${"(() => {\n"}${emitBlockBody(args, Object.fromEntries(Object.entries((Object.fromEntries(Object.entries((env as unknown as Record<string, unknown>)).filter(([__k]) => __k !== "returnType")) as unknown as Record<string, unknown>)).filter(([__k]) => __k !== "returnAsNumber")), "  ", null)}${"\n})()"}`;
 };
 
 /** Compiles core language special forms and variadic math calls. */
