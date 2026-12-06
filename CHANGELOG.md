@@ -213,6 +213,7 @@
 - enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback (`ops-qa-verify-cards-and-principle-loop` is `supported`)
 - wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop (`ops-self-eval-alignment-integration` is `supported`)
 - prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene (`ops-temp-worktree-and-branch-hygiene` is `supported`)
+- All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests. (`fix-dogfood-eval-regression-ready` is `supported`)
 
 ### Documentation
 
@@ -330,6 +331,7 @@
 - enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback (`ops-qa-verify-and-alignment-loop-design`: `ops-qa-verify-cards-and-principle-loop` over `manual-diff-hunting-and-unclosed-alignment`)
 - wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop (`ops-self-eval-alignment-design`: `ops-self-eval-alignment-integration` over `quality-only-self-eval`)
 - prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene (`ops-temp-worktree-hygiene-design`: `ops-temp-worktree-and-branch-hygiene` over `manual-worktree-cleanup`)
+- Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations. (`dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready` over `mask-eval-regression-only`, `disable-tool-step-bounds`)
 
 ### Rules
 
@@ -461,6 +463,7 @@
 - spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization. (rule `unify-spec-expr-ref-walker-invariant`)
 - All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling. (rule `ops-control-plane-ceiling-split-invariant`)
 - verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post (rule `ops-qa-verify-hygiene-and-ceiling-headroom-invariant`)
+- createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts. (rule `dogfood-agent-resilience-and-handoff-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

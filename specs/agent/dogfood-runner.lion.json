@@ -165,6 +165,95 @@
       ]
     },
     {
+      "name": "computeDogfoodMaxToolSteps",
+      "export": true,
+      "doc": "Computes per-turn individual tool-call step budget from maxTurns (8x maxTurns, floor 64, ceiling 800) so parallel 5-8 tool waves never starve mid-task.",
+      "params": [
+        [
+          "maxTurns",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "clamped",
+          [
+            "clampDogfoodMaxTurns",
+            "maxTurns"
+          ]
+        ],
+        [
+          "define",
+          "scaled",
+          [
+            "number/multiply",
+            "clamped",
+            8
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/lessThan",
+              "scaled",
+              64
+            ],
+            64
+          ],
+          [
+            "else",
+            "scaled"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldWarnDogfoodToolStepBudget",
+      "export": true,
+      "doc": "Returns true once individual tool-call usage reaches 75% of maxSteps (4*usedSteps >= 3*maxSteps) so the agent receives a proactive harness warning before hitting max_tool_steps.",
+      "params": [
+        [
+          "usedSteps",
+          "number"
+        ],
+        [
+          "maxSteps",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "maxSteps",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "usedSteps",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          [
+            "number/multiply",
+            "usedSteps",
+            4
+          ],
+          [
+            "number/multiply",
+            "maxSteps",
+            3
+          ]
+        ]
+      ]
+    },
+    {
       "name": "resolveDogfoodModelAdapter",
       "export": false,
       "params": [
@@ -615,7 +704,7 @@
                   "options",
                   "maxTurns"
                 ],
-                20
+                30
               ]
             ]
           ]
@@ -657,6 +746,14 @@
           "reconcileMaxSteps",
           [
             "computeDogfoodReconcileMaxSteps",
+            "maxTurns"
+          ]
+        ],
+        [
+          "define",
+          "maxToolSteps",
+          [
+            "computeDogfoodMaxToolSteps",
             "maxTurns"
           ]
         ],
@@ -846,6 +943,85 @@
                             ]
                           ]
                         ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "ctx",
+                            "stage"
+                          ],
+                          [
+                            "quote",
+                            "LLMQueryEnter"
+                          ]
+                        ],
+                        [
+                          "shouldWarnDogfoodToolStepBudget",
+                          [
+                            ".",
+                            "toolCalls",
+                            "length"
+                          ],
+                          "maxToolSteps"
+                        ]
+                      ],
+                      [
+                        "return",
+                        {
+                          "content": [
+                            "template",
+                            [
+                              "quote",
+                              "[harness warning] Tool step budget: "
+                            ],
+                            [
+                              ".",
+                              "toolCalls",
+                              "length"
+                            ],
+                            [
+                              "quote",
+                              "/"
+                            ],
+                            "maxToolSteps",
+                            [
+                              "quote",
+                              " tool calls used ("
+                            ],
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "max",
+                              0,
+                              [
+                                "number/subtract",
+                                "maxToolSteps",
+                                [
+                                  ".",
+                                  "toolCalls",
+                                  "length"
+                                ]
+                              ]
+                            ],
+                            [
+                              "quote",
+                              " remaining). Stop broad exploration and immediately apply the required spec/code edits and run verification now."
+                            ]
+                          ],
+                          "kind": [
+                            "quote",
+                            "add-tail-message"
+                          ]
+                        }
                       ]
                     ],
                     [
@@ -1132,7 +1308,7 @@
                   [
                     "prop",
                     "maxToolSteps",
-                    "reconcileMaxSteps"
+                    "maxToolSteps"
                   ],
                   [
                     "prop",
@@ -2063,6 +2239,184 @@
                     "number/multiply",
                     "?n",
                     4
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeDogfoodMaxToolSteps always stays in [64, 800] and covers >= 8x maxTurns and >= 2x reconcile steps for all valid turns",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?n"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "computeDogfoodMaxToolSteps",
+                  "?n"
+                ],
+                64
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeDogfoodMaxToolSteps",
+                  "?n"
+                ],
+                800
+              ],
+              [
+                "number/lessThan",
+                [
+                  "computeDogfoodMaxToolSteps",
+                  "?n"
+                ],
+                [
+                  "number/multiply",
+                  [
+                    "computeDogfoodReconcileMaxSteps",
+                    "?n"
+                  ],
+                  2
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?n",
+                  1
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?n",
+                  100
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    "computeDogfoodMaxToolSteps",
+                    "?n"
+                  ],
+                  [
+                    "number/multiply",
+                    "?n",
+                    8
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldWarnDogfoodToolStepBudget never fires for non-positive maxSteps or below 75% and always fires at >= 75%",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?u",
+            "?m"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?u",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "shouldWarnDogfoodToolStepBudget",
+                  "?u",
+                  "?m"
+                ],
+                [
+                  "or",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?m",
+                    0
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?u",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    [
+                      "number/multiply",
+                      "?u",
+                      4
+                    ],
+                    [
+                      "number/multiply",
+                      "?m",
+                      3
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "?u",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/multiply",
+                    "?u",
+                    4
+                  ],
+                  [
+                    "number/multiply",
+                    "?m",
+                    3
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "shouldWarnDogfoodToolStepBudget",
+                    "?u",
+                    "?m"
                   ]
                 ]
               ]
