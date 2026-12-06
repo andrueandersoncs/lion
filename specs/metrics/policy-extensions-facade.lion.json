@@ -1,0 +1,59 @@
+{
+  "module": "metrics-policy-extensions-facade",
+  "target": "packages/metrics/src/policy/extensions.ts",
+  "tier": "compiled-module",
+  "description": "Backward-compatible downward-delegating facade for modular policy extension auto-discovery hosted in ../policy-extensions.ts (metrics/(root)).",
+  "imports": [
+    {
+      "from": "../policy-extensions.ts",
+      "names": [
+        "discoverPolicyExtensionFiles as discoverPolicyExtensionFilesImpl",
+        "discoverPolicyExtensions as discoverPolicyExtensionsImpl",
+        "isPolicyExtensionSpec as isPolicyExtensionSpecImpl",
+        "loadPolicyExtensions as loadPolicyExtensionsImpl",
+        "loadPolicyExtensionsFromDir as loadPolicyExtensionsFromDirImpl",
+        "POLICY_EXTENSIONS as POLICY_EXTENSIONS_IMPL"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "discoverPolicyExtensionFiles",
+      "export": true,
+      "runtimeOnly": true,
+      "value": "discoverPolicyExtensionFilesImpl"
+    },
+    {
+      "name": "isPolicyExtensionSpec",
+      "export": true,
+      "runtimeOnly": true,
+      "value": "isPolicyExtensionSpecImpl"
+    },
+    {
+      "name": "loadPolicyExtensions",
+      "export": true,
+      "runtimeOnly": true,
+      "value": "loadPolicyExtensionsImpl"
+    },
+    {
+      "name": "loadPolicyExtensionsFromDir",
+      "export": true,
+      "runtimeOnly": true,
+      "value": "loadPolicyExtensionsFromDirImpl"
+    },
+    {
+      "name": "discoverPolicyExtensions",
+      "export": true,
+      "runtimeOnly": true,
+      "value": "discoverPolicyExtensionsImpl"
+    },
+    {
+      "name": "POLICY_EXTENSIONS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": "POLICY_EXTENSIONS_IMPL"
+    }
+  ],
+  "functions": [],
+  "theorems": []
+}
