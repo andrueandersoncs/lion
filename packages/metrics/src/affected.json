@@ -141,6 +141,26 @@
     [
       "reads_scope",
       ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "packages/cli/src/index.ts"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "specs"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "policy/spec-targets.json"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "policy/invariants"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
       ["quote", "docs/artifacts"]
     ],
     [
