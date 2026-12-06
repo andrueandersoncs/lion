@@ -31,6 +31,9 @@ describe("modular policy extension: spec-default-call", () => {
     {
       callee: identArb,
       inLambda: Schema.Boolean,
+      lambdaHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/async-lambda", "ts/fn", "ts/gen"])
+      ),
       mode: Arbitrary.schema(
         Schema.Literals([
           "bare-call-str",
@@ -41,7 +44,7 @@ describe("modular policy extension: spec-default-call", () => {
       ),
       paramName: identArb,
     },
-    ({ callee, inLambda, mode, paramName }) =>
+    ({ callee, inLambda, lambdaHead, mode, paramName }) =>
       Effect.gen(function* () {
         const defaultExprByMode: Record<typeof mode, unknown> = {
           "bare-call-str": `${callee}()`,
@@ -55,7 +58,7 @@ describe("modular policy extension: spec-default-call", () => {
           ? {
               functions: [
                 {
-                  body: ["lambda", [paramTuple], paramName],
+                  body: [lambdaHead, [paramTuple], paramName],
                   name: "wrapper",
                   params: [],
                 },
@@ -104,6 +107,163 @@ describe("modular policy extension: spec-default-call", () => {
         }
       }),
     { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "skips destr parameter tuples (entry[0] === 'destr') without false positives while still flagging sibling bare call defaults across functions, methods, and all lambda heads",
+    {
+      callee: identArb,
+      container: Arbitrary.schema(
+        Schema.Literals(["constant", "function", "method"])
+      ),
+      hasSiblingCallDefault: Schema.Boolean,
+      lambdaHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/async-lambda", "ts/fn", "ts/gen"])
+      ),
+      paramName: identArb,
+      useLambda: Schema.Boolean,
+    },
+    ({
+      callee,
+      container,
+      hasSiblingCallDefault,
+      lambdaHead,
+      paramName,
+      useLambda,
+    }) => {
+      const safeParam = paramName === "destr" ? `${paramName}_p` : paramName;
+      const destrWithCallLikeSlot = [
+        "destr",
+        `{ ${safeParam} }`,
+        `${callee}()`,
+      ];
+      const destrWithNamesArray = ["destr", `{ ${safeParam} }`, [safeParam]];
+      const params: unknown[] = [destrWithCallLikeSlot, destrWithNamesArray];
+      if (hasSiblingCallDefault) {
+        params.push([safeParam, "string", `${callee}()`]);
+      }
+
+      const lambdaExpr = [lambdaHead, params, safeParam];
+      let spec: Record<string, unknown>;
+      if (container === "constant") {
+        spec = {
+          constants: [{ name: "genConst", value: lambdaExpr }],
+        };
+      } else if (container === "method") {
+        spec = {
+          classes: [
+            {
+              methods: [
+                useLambda
+                  ? { body: lambdaExpr, name: "run", params: [] }
+                  : { body: safeParam, name: "run", params },
+              ],
+              name: "Runner",
+            },
+          ],
+        };
+      } else {
+        spec = {
+          functions: [
+            useLambda
+              ? { body: lambdaExpr, name: "wrapper", params: [] }
+              : { body: safeParam, name: "direct", params },
+          ],
+        };
+      }
+
+      const findings = findSpecStringifiedDefaultCalls(spec);
+      if (hasSiblingCallDefault) {
+        expect(findings).toHaveLength(1);
+        expect(findings[0]?.paramName).toBe(safeParam);
+        expect(findings[0]?.defaultExpr).toBe(`${callee}()`);
+        expect(findings[0]?.at.endsWith("/2")).toBe(true);
+      } else {
+        expect(findings).toEqual([]);
+      }
+    },
+    { arbitrary: { runs: 24 } }
+  );
+
+  it.prop(
+    "scans ts/gen lambdas alongside lambda, ts/async-lambda, and ts/fn across function bodies, class methods, constants, and nested lambdas while ignoring quoted forms",
+    {
+      callee: identArb,
+      container: Arbitrary.schema(
+        Schema.Literals(["constant", "function", "method", "nested-in-ts-gen"])
+      ),
+      lambdaHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/async-lambda", "ts/fn", "ts/gen"])
+      ),
+      mode: Arbitrary.schema(
+        Schema.Literals([
+          "bare-call-str",
+          "call-array",
+          "plain-str",
+          "quoted-form",
+          "quoted-str",
+        ])
+      ),
+      paramName: identArb,
+    },
+    ({ callee, container, lambdaHead, mode, paramName }) => {
+      const safeParam = paramName === "destr" ? `${paramName}_p` : paramName;
+      const defaultExprByMode: Record<typeof mode, unknown> = {
+        "bare-call-str": `${callee}()`,
+        "call-array": [callee],
+        "plain-str": callee,
+        "quoted-form": `${callee}()`,
+        "quoted-str": ["quote", `${callee}()`],
+      };
+      const defaultExpr = defaultExprByMode[mode];
+      const innerLambda = [
+        lambdaHead,
+        [[safeParam, "string", defaultExpr]],
+        safeParam,
+      ];
+      const expr =
+        mode === "quoted-form" ? ["quote", innerLambda] : innerLambda;
+
+      let spec: Record<string, unknown>;
+      if (container === "constant") {
+        spec = {
+          constants: [{ name: "c", value: expr }],
+        };
+      } else if (container === "method") {
+        spec = {
+          classes: [
+            {
+              methods: [{ body: expr, name: "m", params: [] }],
+              name: "C",
+            },
+          ],
+        };
+      } else if (container === "nested-in-ts-gen") {
+        spec = {
+          functions: [
+            {
+              body: ["ts/gen", [["destr", "{ x }", `${callee}()`]], expr],
+              name: "outer",
+              params: [],
+            },
+          ],
+        };
+      } else {
+        spec = {
+          functions: [{ body: expr, name: "f", params: [] }],
+        };
+      }
+
+      const findings = findSpecStringifiedDefaultCalls(spec);
+      const expectedFlag = mode === "bare-call-str";
+      expect(findings.length > 0).toBe(expectedFlag);
+      if (expectedFlag) {
+        expect(findings).toHaveLength(1);
+        expect(findings[0]?.paramName).toBe(safeParam);
+        expect(findings[0]?.defaultExpr).toBe(`${callee}()`);
+      }
+    },
+    { arbitrary: { runs: 24 } }
   );
 
   it.prop(

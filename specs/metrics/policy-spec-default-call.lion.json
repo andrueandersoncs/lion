@@ -111,6 +111,7 @@
                 ["value/array?", "entry"],
                 ["value/equals?", [".", "entry", "length"], 3],
                 ["value/string?", ["index", "entry", 0]],
+                ["!=", ["index", "entry", 0], ["quote", "destr"]],
                 ["value/string?", ["index", "entry", 2]],
                 [".call", "CALL_LIKE_DEFAULT_RE", "test", ["as", ["index", "entry", 2], "string"]]
               ],
@@ -153,7 +154,8 @@
                 "or",
                 ["value/equals?", "head", ["quote", "lambda"]],
                 ["value/equals?", "head", ["quote", "ts/async-lambda"]],
-                ["value/equals?", "head", ["quote", "ts/fn"]]
+                ["value/equals?", "head", ["quote", "ts/fn"]],
+                ["value/equals?", "head", ["quote", "ts/gen"]]
               ],
               ["number/greaterThanOrEqualTo", [".", "node", "length"], 3]
             ],
