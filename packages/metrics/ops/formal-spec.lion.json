@@ -838,6 +838,90 @@
     ]
   ],
   [
+    "define",
+    "board_proof_non_forgeable_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?is_host_attested", "?touches_proof_rel"],
+          [
+            "and",
+            ["schema/fits?", "?is_host_attested", "value/integer?"],
+            ["schema/fits?", "?touches_proof_rel", "value/integer?"],
+            ["=", "?is_host_attested", 0],
+            ["=", "?touches_proof_rel", 1],
+            [
+              "=",
+              [
+                "cond",
+                [["or", ["=", "?touches_proof_rel", 0], ["=", "?is_host_attested", 1]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_require_proof_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?require_proof", "?has_proof", "?holds", "?valid"],
+          [
+            "and",
+            ["schema/fits?", "?require_proof", "value/integer?"],
+            ["schema/fits?", "?has_proof", "value/integer?"],
+            ["schema/fits?", "?holds", "value/integer?"],
+            ["schema/fits?", "?valid", "value/integer?"],
+            ["=", "?require_proof", 1],
+            ["or", ["not", ["=", "?has_proof", 1]], ["not", ["=", "?holds", 1]], ["not", ["=", "?valid", 1]]],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?require_proof", 0], 1],
+                [["and", ["=", "?has_proof", 1], ["=", "?holds", 1], ["=", "?valid", 1]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "board_inbox_unread_conservation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "mentioned", 0],
+            ["number/greaterThanOrEqualTo", "acked", 0],
+            ["number/lessThanOrEqualTo", "acked", "mentioned"],
+            ["=", "unread", ["number/subtract", "mentioned", "acked"]],
+            ["or", ["number/lessThan", "unread", 0], ["number/greaterThan", "unread", "mentioned"]]
+          ]
+        ],
+        "sorts": ["quote", { "acked": "int", "mentioned": "int", "unread": "int" }]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -999,6 +1083,27 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "fleet_snapshot_slot_conservation"],
       "valid": ["proof/valid?", "fleet_snapshot_slot_conservation_proof"]
+    },
+    {
+      "detail": ["quote", "Untrusted board-commit can never write host-only board/proof attestations (non-forgeability)"],
+      "holds": ["=", ["object/get", "board_proof_non_forgeable_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_proof_non_forgeable"],
+      "valid": ["proof/valid?", "board_proof_non_forgeable_proof"]
+    },
+    {
+      "detail": ["quote", "Messaging board requireValidProof=true fails closed unless host-attested proof holds and passes proof/valid?"],
+      "holds": ["=", ["object/get", "board_require_proof_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "board_require_proof_fail_closed"],
+      "valid": ["proof/valid?", "board_require_proof_fail_closed_proof"]
+    },
+    {
+      "detail": ["quote", "SMT proves 0 <= acked <= mentioned keeps unread = mentioned - acked within [0, mentioned] (UNSAT violation)"],
+      "holds": ["=", ["object/get", "board_inbox_unread_conservation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "board_inbox_unread_conservation_smt"],
+      "valid": ["proof/valid?", ["object/get", "board_inbox_unread_conservation_smt", "proof"]]
     }
   ]
 ]

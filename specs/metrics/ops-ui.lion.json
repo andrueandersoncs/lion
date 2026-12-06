@@ -41,6 +41,10 @@
       "typeNames": ["UiNode"]
     },
     {
+      "from": "./ops-board.ts",
+      "typeNames": ["OpsBoardEvalResult"]
+    },
+    {
       "from": "./ops-snapshot.ts",
       "names": ["readResearchExplorerHtml"],
       "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot", "OpsTaskItem"]
@@ -52,9 +56,9 @@
   ],
   "interfaces": {
     "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsDraftState": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
-    "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
+    "OpsUiState": "{\n  readonly activeTab: \"board\" | \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
   "constants": [
     {
@@ -136,7 +140,21 @@
           "mergeSweepIntervalMin": 0,
           "researchIntervalMin": 0
         },
+        "boardEvalResult": ["undefined"],
         "drafts": {
+          "boardAuthor": ["quote", "operator"],
+          "boardBody": ["quote", ""],
+          "boardChannel": ["quote", "general"],
+          "boardChannelFilter": ["quote", "all"],
+          "boardClaimTopic": ["quote", ""],
+          "boardEvalQuery": ["quote", "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]"],
+          "boardKind": ["quote", "note"],
+          "boardMentions": ["quote", ""],
+          "boardPath": ["quote", ""],
+          "boardProofProgram": ["quote", ""],
+          "boardReplyTo": ["quote", ""],
+          "boardRequireProof": false,
+          "boardTaskId": ["quote", ""],
           "inboxDomain": ["quote", "ai_agents_neurosymbolic"],
           "inboxLevel": ["quote", "system"],
           "inboxNotes": ["quote", ""],
@@ -326,6 +344,50 @@
             ]
           ]
         ],
+        [
+          "for-of",
+          "bm",
+          ["??", ["?.", [".", "snap", "board"], "messages"], ["array/make"]],
+          [
+            ".call",
+            "factStmts",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "ops/board_message"],
+                ["array/make", ["quote", "quote"], [".", "bm", "id"]],
+                ["array/make", ["quote", "quote"], [".", "bm", "channel"]],
+                ["array/make", ["quote", "quote"], [".", "bm", "kind"]],
+                [".", "bm", "resolved"],
+                ["and", ["!=", [".", "bm", "proof"], ["undefined"]], [".", [".", "bm", "proof"], "holds"], [".", [".", "bm", "proof"], "valid"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "bc",
+          ["??", ["?.", [".", "snap", "board"], "contradictions"], ["array/make"]],
+          [
+            ".call",
+            "factStmts",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "ops/board_contradiction"],
+                ["array/make", ["quote", "quote"], [".", "bc", "idA"]],
+                ["array/make", ["quote", "quote"], [".", "bc", "idB"]],
+                [".", "bc", "unresolved"]
+              ]
+            ]
+          ]
+        ],
         ["define", "head", [".call", "appProg", "slice", 0, -1]],
         ["define", "tail", ["index", "appProg", ["number/subtract", [".", "appProg", "length"], 1]]],
         ["define", "fullProg", [".call", [".call", "head", "concat", "factStmts"], "concat", ["array/make", "tail"]]],
@@ -404,7 +466,7 @@
           ["define", "rawTab", [".call", ["new", "URLSearchParams", [".call", "rawUrl", "slice", ["number/add", "qIdx", 1]]], "get", ["quote", "tab"]]],
           ["if", ["=", "rawTab", ["null"]], ["return", ["undefined"]]],
           ["define", "s", [".call", [".call", "rawTab", "trim"], "toLowerCase"]],
-          ["if", ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]], ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]],
+          ["if", ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "board"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]], ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]],
           ["return", ["undefined"]]
         ],
         "qErr",
@@ -705,7 +767,7 @@
         "begin",
         ["if", ["!=", ["typeof", "raw"], ["quote", "string"]], ["return", ["undefined"]]],
         ["define", "s", [".call", [".call", "raw", "trim"], "toLowerCase"]],
-        ["if", ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]], ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]],
+        ["if", ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "board"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]], ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]],
         ["return", ["undefined"]]
       ]
     },
@@ -795,7 +857,8 @@
         "begin",
         ["define", "showToast", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-research-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "select-live-worker"]], ["!=", "actType", ["quote", "clear-toast"]]]],
         ["define", "jumpsToWorkers", ["or", ["=", "actType", ["quote", "select-run"]], ["=", "actType", ["quote", "select-process"]], ["=", "actType", ["quote", "select-live-worker"]], ["=", "actType", ["quote", "start-worker"]], ["=", "actType", ["quote", "retry-run"]], ["=", "actType", ["quote", "run-research-cycle"]], ["=", "actType", ["quote", "run-inbox-research"]], ["=", "actType", ["quote", "auto-resolve-branch"]]]],
-        ["define", "responseTab", ["if", ["=", "actType", ["quote", "set-tab"]], "currentTab", ["if", "jumpsToWorkers", ["quote", "workers"], ["if", ["=", "actType", ["quote", "select-research-run"]], ["quote", "researchers"], ["??", "queryTab", "currentTab"]]]]],
+        ["define", "jumpsToBoard", [".call", "actType", "startsWith", ["quote", "board-"]]],
+        ["define", "responseTab", ["if", ["=", "actType", ["quote", "set-tab"]], "currentTab", ["if", "jumpsToWorkers", ["quote", "workers"], ["if", "jumpsToBoard", ["quote", "board"], ["if", ["=", "actType", ["quote", "select-research-run"]], ["quote", "researchers"], ["??", "queryTab", "currentTab"]]]]]],
         ["return", { "responseTab": "responseTab", "showToast": "showToast" }]
       ]
     },

@@ -46,6 +46,8 @@ export interface ParsedAgentTranscript {
 }
 
 export interface AgentRunRequest {
+  readonly agentId?: string | undefined;
+  readonly boardStorePath?: string | undefined;
   readonly customCmd?: string | undefined;
   readonly cwd: string;
   readonly effort?: string | undefined;
@@ -394,7 +396,7 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
   if (resolveRunnerKind(req.runner) === "lion") {
     {
       const startedAt = Date.now();
-      const lionRes = await runLionAgentWorktreeTask({ "claudeBin": req.runnerBin, "cwd": req.cwd, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms });
+      const lionRes = await runLionAgentWorktreeTask({ "agentId": req.agentId, "boardStorePath": req.boardStorePath, "claudeBin": req.runnerBin, "cwd": req.cwd, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms });
       const durationSeconds = (Date.now() - startedAt) / 1000;
       const toolCalls = [] as AgentToolCall[];
       let stepIdx: number = 0;

@@ -48,6 +48,10 @@
       "names": ["gitExec", "resolveGitSha"]
     },
     {
+      "from": "./ops-board.ts",
+      "names": ["handleOpsBoardAction"]
+    },
+    {
       "from": "./ops-kernel.ts",
       "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
@@ -973,6 +977,18 @@
                   ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["curateOpsProposalOnSession", [".", "h", "session"], "opsOperatorToken", "dec", "action"]]]]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", "msg"]
+                ]
+              ],
+              [
+                "if",
+                [".call", "type", "startsWith", ["quote", "board-"]],
+                [
+                  "block",
+                  ["define", "boardOut", ["ts/await", ["handleOpsBoardAction", { "action": "action", "drafts": [".", "uiState", "drafts"], "replicaHandle": "replicaHandle", "repoRoot": "repoRoot", "storePath": "storePath" }]]],
+                  ["if", ["!=", [".", "boardOut", "draftPatch"], ["undefined"]], ["set!", "uiState", ["object/spread", ["...", "uiState"], ["prop", "drafts", ["object/spread", ["...", [".", "uiState", "drafts"]], ["...", [".", "boardOut", "draftPatch"]]]]]]],
+                  ["if", ["!=", [".", "boardOut", "boardEvalResult"], ["undefined"]], ["set!", "uiState", ["object/spread", ["...", "uiState"], ["prop", "boardEvalResult", [".", "boardOut", "boardEvalResult"]]]]],
+                  ["if", [".", "boardOut", "refreshSnapshot"], ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]],
+                  ["return", [".", "boardOut", "message"]]
                 ]
               ],
               ["return", ["quote", "OK"]]

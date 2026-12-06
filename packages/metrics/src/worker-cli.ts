@@ -26,6 +26,7 @@ import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-fo
 import { buildAutoDistilledWorkerMemoryProgram, buildSeedMemoryFormsForLionAgent, formatPromptGuardrailsSection, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, isFeatureMagnitude, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
+import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
 
 export interface WorkerTraceRunInput {
@@ -630,7 +631,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
             errMsg = `rex-pane-exit-${rexRes.exitCode}:${rexRes.output.slice(0, 180)}`;
           }
         } else {
-          const runRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "lionModelAdapter": options.lionModelAdapter, liveLogPath, "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onLogChunk": ((stream: "stderr" | "stdout", chunk: string) => {
+          const runRes = await runAgentPromptAsync({ agentId, "boardStorePath": storePath, "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "lionModelAdapter": options.lionModelAdapter, liveLogPath, "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onLogChunk": ((stream: "stderr" | "stdout", chunk: string) => {
   for (const ln of formatAgentStreamLogLines(stream, chunk)) {
     appendWorkerLogLine(workerLogPath, ln);
   }
@@ -638,7 +639,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const formatted = `[${agentId}] ${line}`;
   process.stderr.write(`${formatted}\n`);
   appendWorkerLogLine(workerLogPath, formatted);
-}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails)}${loadLiveFleetBriefingSection(repoRoot, agentId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin, seedMemoryForms });
+}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails)}${loadLiveFleetBriefingSection(repoRoot, agentId)}${await loadBoardBriefingForWorker(repoRoot, storePath, agentId, receipt.taskId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin, seedMemoryForms });
           if (runRes.atifTrajectory !== undefined) {
             atifTrajectory = runRes.atifTrajectory;
           }

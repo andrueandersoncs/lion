@@ -14,6 +14,8 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
+import type { BoardSnapshot } from "../../agent/src/board.ts";
+import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -236,6 +238,7 @@ export interface OpsTraceMemorySummary {
 }
 
 export interface OpsSnapshot {
+  readonly board?: BoardSnapshot | undefined;
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
   readonly claimableCount: number;
@@ -564,6 +567,7 @@ export const collectOpsSnapshot = async (options: {
   const telemetry = [] as OpsTelemetryItem[];
   const frictionEvents = [] as OpsFrictionItem[];
   const hbRows = [] as Record<string, unknown>[];
+  let boardSnapshot: BoardSnapshot | undefined = undefined as BoardSnapshot | undefined;
   let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
@@ -599,6 +603,7 @@ export const collectOpsSnapshot = async (options: {
             }
           }
           traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)) };
+          boardSnapshot = collectOpsBoardFromSession(handle.session, handle.storePath);
         }
       } catch (tmErr) {
         undefined;
@@ -728,5 +733,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
+  return { "board": boardSnapshot, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

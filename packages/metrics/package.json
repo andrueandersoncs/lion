@@ -27,6 +27,7 @@
     "mcp-repo": "bun run mcp-repo.ts",
     "project-prime": "bun run project-prime.ts",
     "queue": "bun run queue.ts",
+    "board": "bun run board.ts",
     "worker": "bun run worker.ts",
     "ops": "bun run ops.ts",
     "merge-queue": "bun run merge-queue.ts",

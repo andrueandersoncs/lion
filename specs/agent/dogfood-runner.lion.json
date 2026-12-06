@@ -9,6 +9,14 @@
       "names": ["Effect"]
     },
     {
+      "from": "./board.ts",
+      "typeNames": ["AgentBoardAdapter"]
+    },
+    {
+      "from": "./board-sqlite.ts",
+      "names": ["createSqliteSharedBoard"]
+    },
+    {
       "from": "./governance.ts",
       "names": ["createBudgetPool"],
       "typeNames": ["AgentHook", "AtifTrajectoryExport", "BudgetPoolSnapshot", "HookContext"]
@@ -41,7 +49,7 @@
     }
   ],
   "interfaces": {
-    "LionAgentWorktreeTaskOptions": "{\n  readonly claudeBin?: string | undefined;\n  readonly cwd: string;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"claude\" | \"fireworks\" | \"subq\" | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly claudeBin?: string | undefined;\n  readonly cwd: string;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"claude\" | \"fireworks\" | \"subq\" | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
     "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
   },
   "functions": [
@@ -185,6 +193,7 @@
         ["define", "workspace", ["??", [".", "options", "workspace"], ["createNodeWorkspace", [".", "options", "cwd"]]]],
         ["define", "shell", ["cond", [["!=", [".", "options", "shell"], ["undefined"]], [".", "options", "shell"]], [["=", [".", "options", "enableShellExec"], false], ["undefined"]], ["else", ["createNodeShellAdapter", { "cwd": [".", "options", "cwd"] }]]]],
         ["define", "sysPrompt", ["??", [".", "options", "systemPrompt"], "DEFAULT_AGENT_SYSTEM_PROMPT"]],
+        ["define", "resolvedBoard", ["cond", [["!=", [".", "options", "board"], ["undefined"]], [".", "options", "board"]], [["!=", [".", "options", "boardStorePath"], ["undefined"]], ["createSqliteSharedBoard", { "storePath": [".", "options", "boardStorePath"] }]], ["else", ["undefined"]]]],
         [
           "define",
           "host",
@@ -198,6 +207,8 @@
                 "createAgentHost",
                 [
                   "object/spread",
+                  ["when", ["!=", [".", "options", "agentId"], ["undefined"]], "agentId", [".", "options", "agentId"]],
+                  ["when", ["!=", "resolvedBoard", ["undefined"]], "board", "resolvedBoard"],
                   ["prop", "budgetPool", "budgetPool"],
                   ["prop", "hooks", "hooks"],
                   ["prop", "maxToolSteps", "maxTurns"],
@@ -209,6 +220,19 @@
                 ]
               ]
             ]
+          ]
+        ],
+        [
+          "if",
+          ["!=", "resolvedBoard", ["undefined"]],
+          [
+            "try",
+            [
+              "block",
+              ["stmt", ["ts/await", [".call", "resolvedBoard", "setPresence", { "agentId": ["??", [".", "options", "agentId"], ["quote", "lion-worker"]], "channel": ["quote", "coordination"], "role": ["quote", "worker"], "status": ["quote", "active"] }]]]
+            ],
+            "presErr",
+            ["undefined"]
           ]
         ],
         [

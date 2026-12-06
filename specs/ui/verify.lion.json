@@ -4273,6 +4273,55 @@
     },
     {
       "body": [
+        ".call",
+        "atoms",
+        "map",
+        [
+          "lambda",
+          [["atom", "unknown"]],
+          [
+            "cond",
+            [
+              [
+                "and",
+                [".call", ["global", "Array"], "isArray", "atom"],
+                ["number/greaterThan", [".", "atom", "length"], 0]
+              ],
+              [
+                "array/make",
+                ["index", "atom", 0],
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [".call", "atom", "slice", 1],
+                    "map",
+                    [
+                      "lambda",
+                      [["v", "unknown"]],
+                      [
+                        "cond",
+                        [["=", ["typeof", "v"], ["quote", "string"]], ["array/make", ["quote", "quote"], "v"]],
+                        ["else", "v"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["else", "atom"]
+          ]
+        ]
+      ],
+      "doc": "Quotes all string arguments inside Datalog fact atoms so arbitrary UI labels (such as proof/smt, number/add, or stdlib identifiers) remain inert data instead of resolving as Lion functions.",
+      "export": false,
+      "name": "quoteFactAtoms",
+      "params": [["atoms", "readonly unknown[]"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
         "array/make",
         [
           "quote",
@@ -4988,7 +5037,10 @@
                   ],
                   [
                     "spread",
-                    "facts"
+                    [
+                      "quoteFactAtoms",
+                      "facts"
+                    ]
                   ]
                 ]
               ]
@@ -10560,7 +10612,10 @@
                         ],
                         [
                           "spread",
-                          "facts"
+                          [
+                            "quoteFactAtoms",
+                            "facts"
+                          ]
                         ]
                       ]
                     ]

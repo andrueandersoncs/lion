@@ -211,6 +211,12 @@
       ]
     },
     {
+      "from": "./board-cli.ts",
+      "names": [
+        "loadBoardBriefingForWorker"
+      ]
+    },
+    {
       "from": "./worker-fleet-live.ts",
       "names": [
         "loadLiveFleetBriefingSection",
@@ -1795,6 +1801,8 @@
                         [
                           "runAgentPromptAsync",
                           {
+                            "agentId": "agentId",
+                            "boardStorePath": "storePath",
                             "customCmd": [".", "options", "customCmd"],
                             "cwd": "wtDir",
                             "effort": ["??", [".", "options", "effort"], ["quote", "high"]],
@@ -1880,6 +1888,16 @@
                                 "loadLiveFleetBriefingSection",
                                 "repoRoot",
                                 "agentId"
+                              ],
+                              [
+                                "ts/await",
+                                [
+                                  "loadBoardBriefingForWorker",
+                                  "repoRoot",
+                                  "storePath",
+                                  "agentId",
+                                  [".", "receipt", "taskId"]
+                                ]
                               ]
                             ],
                             "rolloutId": [

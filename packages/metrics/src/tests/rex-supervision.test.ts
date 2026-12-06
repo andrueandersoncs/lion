@@ -8,6 +8,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
 import { parseProcEvalArgs } from "../../proc-eval.ts";
 import { parseWorkerArgs } from "../../worker.ts";
+import { cleanGitEnv } from "../git-env.ts";
 import { startOpsServer } from "../ops-server.ts";
 import { runLiveAgentProcedureSuite } from "../proc-eval.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
@@ -26,7 +27,7 @@ const initTempRepo = (prefix: string): string => {
     execFileSync("git", args, {
       cwd: dir,
       env: {
-        ...process.env,
+        ...cleanGitEnv(),
         GIT_AUTHOR_EMAIL: "test@lionlang.dev",
         GIT_AUTHOR_NAME: "Lion Test",
         GIT_COMMITTER_EMAIL: "test@lionlang.dev",

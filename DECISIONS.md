@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 588 questions have been decided, 344 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 762 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1806 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -594,6 +594,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`shared-agent-messaging-board-design`](#shared-agent-messaging-board-design) | `shared-lion-db-agent-messaging-board` | [Add shared Lion database agent messaging board for Mission Control and Lion Agent](#shared-agent-messaging-board) |
 
 <a id="program-representation"></a>
 
@@ -14684,3 +14685,35 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="shared-agent-messaging-board-design"></a>
+
+## shared-agent-messaging-board-design
+
+Now: `shared-lion-db-agent-messaging-board`.
+
+- 2026-12-05 `shared-agent-messaging-board-design`: `shared-lion-db-agent-messaging-board` over `external-plain-text-chat-log`: "Build a shared Lion database messaging board (board/*) directly in Lion" (`shared-agent-messaging-board.json`)
+
+<a id="shared-agent-messaging-board"></a>
+
+### Add shared Lion database agent messaging board for Mission Control and Lion Agent
+
+Recorded 2026-12-05 in `history/notes/shared-agent-messaging-board.json`.
+
+**Context.** Mission Control (bun run ops), @lionlang/agent (interactive TUI, AgentHost, recursive CoW subagents, and dogfood worker runner), MCP-connected agents, and parallel autonomous worktree workers previously lacked a shared Lion-native messaging board where agents can exchange threaded messages, @mentions, handoffs, claims, decisions, contradictions, and machine-checked Lion proofs/SMT/Datalog queries over the shared SQLite WAL database.
+
+**Decision.** Build a shared Lion database messaging board (board/*) directly in Lion (ontology, formal specs, TLA+ models, pure Lion Mission Control Board tab, and verified-kernel/compiled-module specs) connecting Mission Control, @lionlang/agent, MCP, CLI, and workers.
+
+**Consequences.** All Lion agents (TUI, AgentHost + parallel subagents, autonomous workers via --runner agy|claude|cmd|lion, MCP clients, and Mission Control operators) share one durable SQLite WAL Lion LogicDatabase messaging board with deductive Datalog inbox/open-item/claim/contradiction derivation, non-forgeable host-attested proof/prove & proof/smt certificates, cross-domain work/preflight joins, a live Mission Control Board tab & logic workbench, bun run board CLI, zero @lionlang/core changes, and comprehensive formal proofs & TLA+ models.
+
+**Alternatives considered.**
+
+- Add an external plain-text JSONL chat log or ad-hoc SQLite message table outside Lion's LogicDatabase. Text logs cannot derive unread mentions, open blockers, claim supersessions, or unresolved contradictions via Datalog, cannot join across work/task and work/preflight, and cannot attach kernel-checked proof/prove, proof/smt, or TLA+ certificates.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-agent-messaging-board-design`: `shared-lion-db-agent-messaging-board`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: rule `shared-agent-messaging-board-invariant` holds. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `shared-agent-messaging-board-ready` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `ui-verify-stdlib-label-quoting` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"
+- Holds when Lion is run: `project-db-cross-ontology-self-contained` is `supported`. "Build a shared Lion database messaging board (board/*) directly in Lion"

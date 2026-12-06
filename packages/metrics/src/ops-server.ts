@@ -15,6 +15,7 @@ import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { handleOpsBoardAction } from "./ops-board.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -620,6 +621,21 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
       latestSnap = await buildCurrentSnapshot();
       return msg;
+    }
+  }
+  if (type.startsWith("board-")) {
+    {
+      const boardOut = await handleOpsBoardAction({ action, "drafts": uiState.drafts, replicaHandle, repoRoot, storePath });
+      if (boardOut.draftPatch !== undefined) {
+        uiState = { ...(uiState), "drafts": { ...(uiState.drafts), ...(boardOut.draftPatch) } };
+      }
+      if (boardOut.boardEvalResult !== undefined) {
+        uiState = { ...(uiState), "boardEvalResult": boardOut.boardEvalResult };
+      }
+      if (boardOut.refreshSnapshot) {
+        latestSnap = await buildCurrentSnapshot();
+      }
+      return boardOut.message;
     }
   }
   return "OK";

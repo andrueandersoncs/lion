@@ -609,7 +609,7 @@
         ],
         [
           "define",
-          "projectDbOntology",
+          "boardOntology",
           [
             "??",
             [
@@ -619,7 +619,7 @@
                 "repoRoot",
                 [
                   "quote",
-                  "policy/project-db.json"
+                  "packages/agent/src/board-ontology.json"
                 ]
               ]
             ],
@@ -630,7 +630,7 @@
                 "REPOSITORY",
                 [
                   "quote",
-                  "policy/project-db.json"
+                  "packages/agent/src/board-ontology.json"
                 ]
               ]
             ]
@@ -642,7 +642,7 @@
             "not",
             [
               "=",
-              "projectDbOntology",
+              "boardOntology",
               [
                 "undefined"
               ]
@@ -654,7 +654,7 @@
               ".call",
               "forms",
               "push",
-              "projectDbOntology"
+              "boardOntology"
             ]
           ]
         ],
@@ -706,6 +706,57 @@
               "forms",
               "push",
               "workQueueOntology"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "projectDbOntology",
+          [
+            "??",
+            [
+              "loadJsonIfPresent",
+              [
+                "join",
+                "repoRoot",
+                [
+                  "quote",
+                  "policy/project-db.json"
+                ]
+              ]
+            ],
+            [
+              "loadJsonIfPresent",
+              [
+                "join",
+                "REPOSITORY",
+                [
+                  "quote",
+                  "policy/project-db.json"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "projectDbOntology",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "forms",
+              "push",
+              "projectDbOntology"
             ]
           ]
         ],
@@ -2256,6 +2307,40 @@
           [
             "quote",
             "work/worker_heartbeat"
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            [
+              ".",
+              "session",
+              "database"
+            ],
+            "relations"
+          ],
+          "has",
+          [
+            "quote",
+            "board/message"
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            [
+              ".",
+              "session",
+              "database"
+            ],
+            "relations"
+          ],
+          "has",
+          [
+            "quote",
+            "board/task_blocker"
           ]
         ]
       ],
@@ -5609,6 +5694,42 @@
         [
           "quote",
           "work/merge_item"
+        ],
+        [
+          "quote",
+          "board/channel"
+        ],
+        [
+          "quote",
+          "board/presence"
+        ],
+        [
+          "quote",
+          "board/message"
+        ],
+        [
+          "quote",
+          "board/mention"
+        ],
+        [
+          "quote",
+          "board/ack"
+        ],
+        [
+          "quote",
+          "board/resolved"
+        ],
+        [
+          "quote",
+          "board/claim"
+        ],
+        [
+          "quote",
+          "board/supersedes"
+        ],
+        [
+          "quote",
+          "board/contradicts"
         ]
       ]
     },

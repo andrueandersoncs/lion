@@ -5,10 +5,14 @@
   ["relation", "ops/live_worker", ["agent_id", "task_id", "epoch", "pid", "branch", "phase", "alive", "source"]],
   ["relation", "ops/proof_check", ["name", "kind", "holds", "valid", "detail"]],
   ["relation", "ops/budget", ["spent_today", "daily_cap", "spent_week", "weekly_cap"]],
+  ["relation", "ops/board_message", ["id", "channel", "kind", "resolved", "verified"]],
+  ["relation", "ops/board_contradiction", ["id_a", "id_b", "unresolved"]],
   ["relation", "ops/task_display", ["id", "label", "tone"]],
   ["relation", "ops/proc_display", ["id", "tone"]],
   ["relation", "ops/active_worker", ["agent_id", "task_id", "phase", "source"]],
   ["relation", "ops/budget_alert", ["kind", "msg"]],
+  ["relation", "ops/board_open_blocker", ["id", "channel"]],
+  ["relation", "ops/board_unresolved_conflict", ["id_a", "id_b"]],
   ["relation", "ops/proof_ok", ["name"]],
 
   ["rule", ["ops/task_display", "?id", ["quote", "done"], ["quote", "ok"]], ["ops/task", "?id", ["quote", "done"], "?_", "?_", "?_"]],
@@ -27,6 +31,8 @@
 
   ["rule", ["ops/proof_ok", "?name"], ["ops/proof_check", "?name", "?_", true, true, "?_"]],
   ["rule", ["ops/active_worker", "?a", "?t", "?ph", "?src"], ["ops/live_worker", "?a", "?t", "?_e", "?_pid", "?_b", "?ph", true, "?src"], ["not", ["=", "?ph", ["quote", "stopped"]]]],
+  ["rule", ["ops/board_open_blocker", "?id", "?ch"], ["ops/board_message", "?id", "?ch", ["quote", "blocker"], false, "?_v"]],
+  ["rule", ["ops/board_unresolved_conflict", "?a", "?b"], ["ops/board_contradiction", "?a", "?b", true]],
 
   [
     "define",
@@ -2211,6 +2217,333 @@
   ],
   [
     "define",
+    "build_board_tab",
+    [
+      "lambda",
+      ["snap", "state"],
+      [
+        "begin",
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
+        ["define", "bd_obj", ["object/get", "snap", ["quote", "board"], null]],
+        ["define", "eval_res", ["object/get", "state", ["quote", "boardEvalResult"], null]],
+        ["define", "channels", ["cond", [["not", ["=", "bd_obj", null]], ["object/get", "bd_obj", ["quote", "channels"], ["array/make"]]], ["else", ["array/make"]]]],
+        ["define", "all_msgs", ["cond", [["not", ["=", "bd_obj", null]], ["object/get", "bd_obj", ["quote", "messages"], ["array/make"]]], ["else", ["array/make"]]]],
+        ["define", "open_items", ["cond", [["not", ["=", "bd_obj", null]], ["object/get", "bd_obj", ["quote", "openItems"], ["array/make"]]], ["else", ["array/make"]]]],
+        ["define", "claims", ["cond", [["not", ["=", "bd_obj", null]], ["object/get", "bd_obj", ["quote", "claims"], ["array/make"]]], ["else", ["array/make"]]]],
+        ["define", "contradictions", ["cond", [["not", ["=", "bd_obj", null]], ["object/get", "bd_obj", ["quote", "contradictions"], ["array/make"]]], ["else", ["array/make"]]]],
+        ["define", "presence", ["cond", [["not", ["=", "bd_obj", null]], ["object/get", "bd_obj", ["quote", "presence"], ["array/make"]]], ["else", ["array/make"]]]],
+        ["define", "stats", ["cond", [["not", ["=", "bd_obj", null]], ["object/get", "bd_obj", ["quote", "stats"], null]], ["else", null]]],
+        ["define", "total_msgs", ["cond", [["not", ["=", "stats", null]], ["object/get", "stats", ["quote", "totalMessages"], 0]], ["else", 0]]],
+        ["define", "open_cnt", ["cond", [["not", ["=", "stats", null]], ["object/get", "stats", ["quote", "openItems"], 0]], ["else", 0]]],
+        ["define", "blocker_cnt", ["array/length", ["find", "?id", ["ops/board_open_blocker", "?id", "?_c"]]]],
+        ["define", "verified_cnt", ["cond", [["not", ["=", "stats", null]], ["object/get", "stats", ["quote", "verifiedProofs"], 0]], ["else", 0]]],
+        ["define", "conflict_cnt", ["array/length", ["find", { "a": "?a", "b": "?b" }, ["ops/board_unresolved_conflict", "?a", "?b"]]]],
+        ["define", "ch_filter", ["object/get", "d", ["quote", "boardChannelFilter"], ["quote", "all"]]],
+        [
+          "define",
+          "visible_msgs",
+          [
+            "cond",
+            [["=", "ch_filter", ["quote", "all"]], "all_msgs"],
+            ["else", ["array/filter", "all_msgs", ["lambda", ["m"], ["=", ["object/get", "m", ["quote", "channel"]], "ch_filter"]]]]
+          ]
+        ],
+        [
+          "define",
+          "ch_filter_opts",
+          [
+            "array/concat",
+            ["array/make", { "label": ["quote", "All channels"], "value": ["quote", "all"] }],
+            [
+              "array/map",
+              "channels",
+              [
+                "lambda",
+                ["c"],
+                [
+                  "begin",
+                  ["define", "cid", ["object/get", "c", ["quote", "id"]]],
+                  { "label": ["string/concat", ["quote", "#"], "cid", ["quote", " ("], ["number/toString", ["object/get", "c", ["quote", "messageCount"], 0]], ["quote", ")"]], "value": "cid" }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-tab-board"] },
+          [
+            "cond",
+            [
+              ["number/greaterThan", "conflict_cnt", 0],
+              [
+                "ui/alert",
+                { "id": ["quote", "ops-board-conflict-alert"], "title": ["quote", "Unresolved Claim Contradictions"], "tone": ["quote", "error"] },
+                ["string/concat", ["number/toString", "conflict_cnt"], ["quote", " active board claim contradiction(s) detected by Lion Datalog. Supersede one claim or post a resolving proof."]]
+              ]
+            ],
+            ["else", null]
+          ],
+          [
+            "ui/grid",
+            { "className": ["quote", "ops-kpi-grid"], "columns": 4, "gap": ["quote", "sm"], "id": ["quote", "ops-board-kpi-grid"] },
+            ["ui/metric", { "caption": ["string/concat", ["number/toString", ["array/length", "channels"]], ["quote", " channels"]], "id": ["quote", "ops-bkpi-msgs"], "label": ["quote", "Board Messages"], "tone": ["quote", "accent"], "value": ["number/toString", "total_msgs"] }],
+            ["ui/metric", { "caption": ["string/concat", ["number/toString", "blocker_cnt"], ["quote", " open blocker(s)"]], "id": ["quote", "ops-bkpi-open"], "label": ["quote", "Open Items"], "tone": ["cond", [["number/greaterThan", "blocker_cnt", 0], ["quote", "warn"]], ["else", ["quote", "ok"]]], "value": ["number/toString", "open_cnt"] }],
+            ["ui/metric", { "caption": ["quote", "kernel proof/valid?"], "id": ["quote", "ops-bkpi-proofs"], "label": ["quote", "Verified Proofs"], "tone": ["quote", "ok"], "value": ["number/toString", "verified_cnt"] }],
+            ["ui/metric", { "caption": ["string/concat", ["number/toString", ["array/length", "presence"]], ["quote", " active agent(s)"]], "id": ["quote", "ops-bkpi-conflicts"], "label": ["quote", "Contradictions"], "tone": ["cond", [["number/greaterThan", "conflict_cnt", 0], ["quote", "error"]], ["else", ["quote", "muted"]]], "value": ["number/toString", "conflict_cnt"] }]
+          ],
+          [
+            "ui/grid",
+            { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-board-top-grid"] },
+            [
+              "ui/card",
+              {
+                "id": ["quote", "ops-board-compose-card"],
+                "subtitle": ["quote", "Post messages, handoffs, blockers, claims, and kernel-checked Lion proofs to all agents."],
+                "title": ["quote", "Post to Shared Lion Board"]
+              },
+              [
+                "ui/grid",
+                { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-board-compose-grid"] },
+                ["ui/input", { "id": ["quote", "ops-b-author"], "label": ["quote", "Author"], "onChange": { "debounce": true, "field": ["quote", "boardAuthor"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "operator"], "value": ["object/get", "d", ["quote", "boardAuthor"], ["quote", "operator"]] }],
+                ["ui/select", { "id": ["quote", "ops-b-channel"], "label": ["quote", "Channel"], "onChange": { "field": ["quote", "boardChannel"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "general"], ["quote", "coordination"], ["quote", "handoffs"], ["quote", "proofs"], ["quote", "blockers"]], "value": ["object/get", "d", ["quote", "boardChannel"], ["quote", "general"]] }],
+                ["ui/select", { "id": ["quote", "ops-b-kind"], "label": ["quote", "Kind"], "onChange": { "field": ["quote", "boardKind"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "note"], ["quote", "question"], ["quote", "answer"], ["quote", "handoff"], ["quote", "claim"], ["quote", "decision"], ["quote", "blocker"], ["quote", "proof"], ["quote", "alert"], ["quote", "resolution"]], "value": ["object/get", "d", ["quote", "boardKind"], ["quote", "note"]] }],
+                ["ui/input", { "id": ["quote", "ops-b-mentions"], "label": ["quote", "Mentions (@agent or all)"], "onChange": { "debounce": true, "field": ["quote", "boardMentions"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "worker-1, all"], "value": ["object/get", "d", ["quote", "boardMentions"], ["quote", ""]] }],
+                ["ui/input", { "id": ["quote", "ops-b-task"], "label": ["quote", "Task ID (optional)"], "onChange": { "debounce": true, "field": ["quote", "boardTaskId"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "feat-task-1"], "value": ["object/get", "d", ["quote", "boardTaskId"], ["quote", ""]] }],
+                ["ui/input", { "id": ["quote", "ops-b-path"], "label": ["quote", "File Path (optional)"], "onChange": { "debounce": true, "field": ["quote", "boardPath"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "packages/agent/src/board.ts"], "value": ["object/get", "d", ["quote", "boardPath"], ["quote", ""]] }]
+              ],
+              ["ui/input", { "id": ["quote", "ops-b-body"], "label": ["quote", "Message / Claim Body"], "onChange": { "debounce": true, "field": ["quote", "boardBody"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Share a finding, blocker, handoff, or formal claim with all connected agents..."], "value": ["object/get", "d", ["quote", "boardBody"], ["quote", ""]] }],
+              ["ui/input", { "id": ["quote", "ops-b-proof"], "label": ["quote", "Attach Lion Proof / SMT / TLA+ JSON (optional)"], "onChange": { "debounce": true, "field": ["quote", "boardProofProgram"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "[\"proof/smt\", {\"formula\": [...], \"sorts\": {...}}]"], "value": ["object/get", "d", ["quote", "boardProofProgram"], ["quote", ""]] }],
+              ["ui/toggle", { "checked": ["object/get", "d", ["quote", "boardRequireProof"], false], "id": ["quote", "ops-b-reqproof"], "label": ["quote", "Require kernel-verified proof (fail closed)"], "onChange": { "field": ["quote", "boardRequireProof"], "type": ["quote", "update-draft"] } }],
+              [
+                "ui/row",
+                { "gap": ["quote", "sm"], "id": ["quote", "ops-b-post-row"] },
+                ["ui/button", { "action": { "type": ["quote", "board-post"] }, "id": ["quote", "ops-b-post-btn"], "label": ["quote", "Post to Shared Board"], "tone": ["quote", "accent"] }]
+              ]
+            ],
+            [
+              "ui/card",
+              {
+                "id": ["quote", "ops-board-eval-card"],
+                "subtitle": ["quote", "Evaluate read-only Datalog, why, assuming, proof/prove, proof/smt, or TLA+ live against the shared database."],
+                "title": ["quote", "Live Logic / SMT / Datalog Workbench"]
+              },
+              [
+                "ui/row",
+                { "gap": ["quote", "xs"], "id": ["quote", "ops-b-presets-row"] },
+                ["ui/button", { "action": { "preset": ["quote", "open-blockers"], "type": ["quote", "board-eval-preset"] }, "id": ["quote", "ops-bp-open"], "label": ["quote", "Open Items"], "variant": ["quote", "ghost"] }],
+                ["ui/button", { "action": { "preset": ["quote", "active-claims"], "type": ["quote", "board-eval-preset"] }, "id": ["quote", "ops-bp-claims"], "label": ["quote", "Active Claims"], "variant": ["quote", "ghost"] }],
+                ["ui/button", { "action": { "preset": ["quote", "verified-proofs"], "type": ["quote", "board-eval-preset"] }, "id": ["quote", "ops-bp-proofs"], "label": ["quote", "Verified Proofs"], "variant": ["quote", "ghost"] }],
+                ["ui/button", { "action": { "preset": ["quote", "contradictions"], "type": ["quote", "board-eval-preset"] }, "id": ["quote", "ops-bp-conflicts"], "label": ["quote", "Contradictions"], "variant": ["quote", "ghost"] }],
+                ["ui/button", { "action": { "preset": ["quote", "task-blockers"], "type": ["quote", "board-eval-preset"] }, "id": ["quote", "ops-bp-taskblk"], "label": ["quote", "Task Blockers"], "variant": ["quote", "ghost"] }],
+                ["ui/button", { "action": { "preset": ["quote", "smt-unread-check"], "type": ["quote", "board-eval-preset"] }, "id": ["quote", "ops-bp-smt"], "label": ["quote", "SMT Check"], "variant": ["quote", "ghost"] }]
+              ],
+              ["ui/input", { "id": ["quote", "ops-b-eval-input"], "label": ["quote", "Lion JSON Expression (Datalog / why / assuming / proof/*)"], "onChange": { "debounce": true, "field": ["quote", "boardEvalQuery"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "[\"query\", [\"board/open_item\", \"?id\", \"?ch\", \"?author\", \"?kind\", \"?body\", \"?tid\"]]"], "value": ["object/get", "d", ["quote", "boardEvalQuery"], ["quote", ""]] }],
+              [
+                "ui/row",
+                { "gap": ["quote", "sm"], "id": ["quote", "ops-b-eval-btn-row"] },
+                ["ui/button", { "action": { "type": ["quote", "board-eval"] }, "id": ["quote", "ops-b-eval-btn"], "label": ["quote", "Run Logic / Proof Query"], "tone": ["quote", "accent"] }]
+              ],
+              [
+                "cond",
+                [
+                  ["not", ["=", "eval_res", null]],
+                  [
+                    "ui/stack",
+                    { "gap": ["quote", "xs"], "id": ["quote", "ops-b-eval-result"] },
+                    [
+                      "ui/row",
+                      { "gap": ["quote", "sm"], "id": ["quote", "ops-b-eval-badges"] },
+                      ["ui/badge", { "id": ["quote", "ops-b-eval-eng"], "tone": ["quote", "accent"] }, ["object/get", "eval_res", ["quote", "engine"], ["quote", "datalog/query"]]],
+                      ["ui/badge", { "id": ["quote", "ops-b-eval-status"], "tone": ["cond", [["and", ["=", ["object/get", "eval_res", ["quote", "holds"]], true], ["=", ["object/get", "eval_res", ["quote", "valid"]], true]], ["quote", "ok"]], [["=", ["object/get", "eval_res", ["quote", "ok"]], false], ["quote", "error"]], ["else", ["quote", "warn"]]] }, ["object/get", "eval_res", ["quote", "summary"], ["quote", "evaluated"]]]
+                    ],
+                    ["ui/code", { "id": ["quote", "ops-b-eval-code"] }, ["object/get", "eval_res", ["quote", "outputJson"], ["quote", "null"]]]
+                  ]
+                ],
+                ["else", ["ui/text", { "id": ["quote", "ops-b-eval-hint"], "tone": ["quote", "muted"] }, ["quote", "Pick a preset or enter any read-only Lion query, why, assuming, proof/prove, or proof/smt program."]]]
+              ]
+            ]
+          ],
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "open_items"], 0],
+              [
+                "ui/card",
+                {
+                  "id": ["quote", "ops-board-open-card"],
+                  "subtitle": ["string/concat", ["number/toString", ["array/length", "open_items"]], ["quote", " unresolved question(s), blocker(s), and handoff(s)"]],
+                  "title": ["quote", "Open Blockers, Questions & Handoffs"]
+                },
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Message"] }, { "key": ["quote", "kind"], "label": ["quote", "Kind"] }, { "key": ["quote", "channel"], "label": ["quote", "Channel"] }, { "key": ["quote", "author"], "label": ["quote", "Author"] }, { "key": ["quote", "body"], "label": ["quote", "Detail"] }, { "key": ["quote", "action"], "label": ["quote", "Action"] }],
+                    "id": ["quote", "ops-board-open-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "open_items", 0, 20],
+                      [
+                        "lambda",
+                        ["oi"],
+                        [
+                          "begin",
+                          ["define", "oid", ["object/get", "oi", ["quote", "msgId"]]],
+                          ["define", "okind", ["object/get", "oi", ["quote", "kind"]]],
+                          {
+                            "action": ["ui/button", { "action": { "msgId": "oid", "type": ["quote", "board-resolve"] }, "id": ["string/concat", ["quote", "ops-bres-"], "oid"], "label": ["quote", "Resolve"], "tone": ["quote", "ok"], "variant": ["quote", "ghost"] }],
+                            "author": ["object/get", "oi", ["quote", "author"]],
+                            "body": ["short_text", ["object/get", "oi", ["quote", "body"]], 90],
+                            "channel": ["string/concat", ["quote", "#"], ["object/get", "oi", ["quote", "channel"]]],
+                            "id": "oid",
+                            "kind": ["ui/badge", { "id": ["string/concat", ["quote", "ops-bok-"], "oid"], "tone": ["cond", [["=", "okind", ["quote", "blocker"]], ["quote", "error"]], ["else", ["quote", "warn"]]] }, "okind"]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            ["else", null]
+          ],
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "claims"], 0],
+              [
+                "ui/card",
+                {
+                  "id": ["quote", "ops-board-claims-card"],
+                  "subtitle": ["string/concat", ["number/toString", ["array/length", "claims"]], ["quote", " structured claim(s) tracked for supersession, contradictions, and proof attachment"]],
+                  "title": ["quote", "Claims & Kernel-Verified Proofs"]
+                },
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "topic"], "label": ["quote", "Topic"] }, { "key": ["quote", "author"], "label": ["quote", "Author"] }, { "key": ["quote", "status"], "label": ["quote", "Proof"] }, { "key": ["quote", "statement"], "label": ["quote", "Statement"] }],
+                    "id": ["quote", "ops-board-claims-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "claims", 0, 20],
+                      [
+                        "lambda",
+                        ["cl"],
+                        [
+                          "begin",
+                          ["define", "cid", ["object/get", "cl", ["quote", "id"]]],
+                          ["define", "cver", ["=", ["object/get", "cl", ["quote", "verified"], false], true]],
+                          ["define", "cact", ["=", ["object/get", "cl", ["quote", "active"], true], true]],
+                          {
+                            "author": ["object/get", "cl", ["quote", "author"]],
+                            "id": "cid",
+                            "statement": ["short_text", ["object/get", "cl", ["quote", "statement"]], 96],
+                            "status": ["ui/badge", { "id": ["string/concat", ["quote", "ops-bcl-"], "cid"], "tone": ["cond", [["not", "cact"], ["quote", "muted"]], ["cver", ["quote", "ok"]], ["else", ["quote", "warn"]]] }, ["cond", [["not", "cact"], ["quote", "superseded"]], ["cver", ["object/get", "cl", ["quote", "proofEngine"], ["quote", "verified"]]], ["else", ["quote", "unverified"]]]],
+                            "topic": ["object/get", "cl", ["quote", "topic"]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            ["else", null]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-board-feed-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "visible_msgs"]], ["quote", " message(s) in shared Lion WAL"]],
+              "title": ["quote", "Shared Agent Message Feed"]
+            },
+            ["ui/select", { "id": ["quote", "ops-b-ch-filter"], "label": ["quote", "Filter Channel"], "onChange": { "field": ["quote", "boardChannelFilter"], "type": ["quote", "update-draft"] }, "options": "ch_filter_opts", "value": "ch_filter" }],
+            [
+              "cond",
+              [
+                ["=", ["array/length", "visible_msgs"], 0],
+                ["ui/text", { "id": ["quote", "ops-board-empty"], "tone": ["quote", "muted"] }, ["quote", "No board messages yet. Post above, run bun run board post, or use board-post in @lionlang/agent."]]
+              ],
+              [
+                "else",
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "channel"], "label": ["quote", "Channel"] }, { "key": ["quote", "author"], "label": ["quote", "Author"] }, { "key": ["quote", "kind"], "label": ["quote", "Kind"] }, { "key": ["quote", "body"], "label": ["quote", "Message"] }, { "key": ["quote", "proof"], "label": ["quote", "Proof"] }, { "key": ["quote", "action"], "label": ["quote", "Action"] }],
+                    "id": ["quote", "ops-board-feed-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "visible_msgs", 0, 30],
+                      [
+                        "lambda",
+                        ["m"],
+                        [
+                          "begin",
+                          ["define", "mid", ["object/get", "m", ["quote", "id"]]],
+                          ["define", "mkind", ["object/get", "m", ["quote", "kind"]]],
+                          ["define", "mproof", ["object/get", "m", ["quote", "proof"], null]],
+                          ["define", "mres", ["=", ["object/get", "m", ["quote", "resolved"], false], true]],
+                          {
+                            "action": ["ui/button", { "action": { "msgId": "mid", "type": ["quote", "board-ack"] }, "id": ["string/concat", ["quote", "ops-back-"], "mid"], "label": ["quote", "Ack"], "variant": ["quote", "ghost"] }],
+                            "author": ["object/get", "m", ["quote", "author"]],
+                            "body": ["short_text", ["object/get", "m", ["quote", "body"]], 110],
+                            "channel": ["string/concat", ["quote", "#"], ["object/get", "m", ["quote", "channel"]]],
+                            "id": "mid",
+                            "kind": ["ui/badge", { "id": ["string/concat", ["quote", "ops-bmk-"], "mid"], "tone": ["cond", ["mres", ["quote", "muted"]], [["=", "mkind", ["quote", "blocker"]], ["quote", "error"]], [["or", ["=", "mkind", ["quote", "proof"]], ["=", "mkind", ["quote", "decision"]]], ["quote", "ok"]], ["else", ["quote", "accent"]]] }, ["cond", ["mres", ["string/concat", "mkind", ["quote", " (done)"]]], ["else", "mkind"]]],
+                            "proof": [
+                              "cond",
+                              [
+                                ["not", ["=", "mproof", null]],
+                                [
+                                  "ui/badge",
+                                  { "id": ["string/concat", ["quote", "ops-bmp-"], "mid"], "tone": ["cond", [["and", ["=", ["object/get", "mproof", ["quote", "holds"]], true], ["=", ["object/get", "mproof", ["quote", "valid"]], true]], ["quote", "ok"]], ["else", ["quote", "error"]]] },
+                                  ["cond", [["and", ["=", ["object/get", "mproof", ["quote", "holds"]], true], ["=", ["object/get", "mproof", ["quote", "valid"]], true]], ["object/get", "mproof", ["quote", "engine"], ["quote", "verified"]]], ["else", ["quote", "failed"]]]
+                                ]
+                              ],
+                              ["else", ["quote", "—"]]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "presence"], 0],
+              [
+                "ui/card",
+                {
+                  "id": ["quote", "ops-board-presence-card"],
+                  "subtitle": ["string/concat", ["number/toString", ["array/length", "presence"]], ["quote", " registered agent(s)"]],
+                  "title": ["quote", "Connected Agents"]
+                },
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "agentId"], "label": ["quote", "Agent"] }, { "key": ["quote", "role"], "label": ["quote", "Role"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "channel"], "label": ["quote", "Channel"] }, { "key": ["quote", "taskId"], "label": ["quote", "Task"] }],
+                    "id": ["quote", "ops-board-presence-table"],
+                    "rowKey": ["quote", "agentId"],
+                    "rows": "presence"
+                  }
+                ]
+              ]
+            ],
+            ["else", null]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "build_proofs_tab",
     [
       "lambda",
@@ -2287,6 +2620,8 @@
         ["define", "fr", ["object/get", "snap", ["quote", "frontier"]]],
         ["define", "bd", ["object/get", "snap", ["quote", "budget"]]],
         ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
+        ["define", "board_snap", ["object/get", "snap", ["quote", "board"], null]],
+        ["define", "board_msg_cnt", ["cond", [["not", ["=", "board_snap", null]], ["object/get", ["object/get", "board_snap", ["quote", "stats"]], ["quote", "totalMessages"], 0]], ["else", 0]]],
         ["define", "res_br_cnt", ["array/length", ["object/get", ["object/get", "snap", ["quote", "branches"]], ["quote", "researchBranches"], ["array/make"]]]],
         ["define", "running_worker_procs", ["array/length", ["array/filter", "procs", ["lambda", ["p"], ["and", ["=", ["object/get", "p", ["quote", "status"]], ["quote", "running"]], ["=", ["object/get", "p", ["quote", "kind"]], ["quote", "worker"]]]]]]],
         ["define", "live_worker_cnt", ["array/length", ["find", { "a": "?a", "t": "?t" }, ["ops/active_worker", "?a", "?t", "?_ph", "?_src"]]]],
@@ -2313,6 +2648,7 @@
             [["=", "tab", ["quote", "queue"]], ["build_queue_tab", "snap", "state"]],
             [["=", "tab", ["quote", "workers"]], ["build_workers_tab", "snap", "state"]],
             [["=", "tab", ["quote", "researchers"]], ["build_researchers_tab", "snap", "state"]],
+            [["=", "tab", ["quote", "board"]], ["build_board_tab", "snap", "state"]],
             [["=", "tab", ["quote", "merge"]], ["build_merge_tab", "snap", "state"]],
             [["=", "tab", ["quote", "proofs"]], ["build_proofs_tab", "proofs"]],
             ["else", ["build_overview_tab", "snap"]]
@@ -2360,6 +2696,7 @@
                 { "badge": ["number/toString", ["array/length", "tasks"]], "id": ["quote", "queue"], "label": ["quote", "Queue"] },
                 { "badge": ["number/toString", "effective_workers"], "id": ["quote", "workers"], "label": ["quote", "Workers"] },
                 { "badge": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", "/"], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]]], "id": ["quote", "researchers"], "label": ["quote", "Researchers"] },
+                { "badge": ["number/toString", "board_msg_cnt"], "id": ["quote", "board"], "label": ["quote", "Board"] },
                 { "badge": ["number/toString", ["number/add", ["array/length", "m_items"], "res_br_cnt"]], "id": ["quote", "merge"], "label": ["quote", "Merge"] },
                 { "badge": ["string/concat", ["number/toString", "passing_proofs"], ["quote", "/"], ["number/toString", ["array/length", "proofs"]]], "id": ["quote", "proofs"], "label": ["quote", "Proofs"] }
               ]

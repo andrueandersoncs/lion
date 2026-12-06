@@ -1,0 +1,255 @@
+{
+  "module": "agent-board-kernel",
+  "target": "packages/agent/src/board-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified messaging-board kind/status allowlists, host-only proof attestation guards, channel normalization, limit clamping, proof-verification gating, and engine classification for @lionlang/agent and Mission Control.",
+  "types": {
+    "BoardMessageKind": "\"note\" | \"question\" | \"answer\" | \"handoff\" | \"claim\" | \"decision\" | \"blocker\" | \"proof\" | \"alert\" | \"resolution\"",
+    "BoardPresenceStatus": "\"active\" | \"idle\" | \"blocked\" | \"offline\""
+  },
+  "constants": [
+    {
+      "name": "ALLOWED_BOARD_KINDS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "note"],
+        ["quote", "question"],
+        ["quote", "answer"],
+        ["quote", "handoff"],
+        ["quote", "claim"],
+        ["quote", "decision"],
+        ["quote", "blocker"],
+        ["quote", "proof"],
+        ["quote", "alert"],
+        ["quote", "resolution"]
+      ]
+    },
+    {
+      "name": "ALLOWED_BOARD_PRESENCE_STATUSES",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "active"],
+        ["quote", "idle"],
+        ["quote", "blocked"],
+        ["quote", "offline"]
+      ]
+    },
+    {
+      "name": "HOST_ONLY_BOARD_RELATIONS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "board/proof"]
+      ]
+    },
+    {
+      "name": "BOARD_WRITABLE_RELATIONS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "board/channel"],
+        ["quote", "board/presence"],
+        ["quote", "board/message"],
+        ["quote", "board/mention"],
+        ["quote", "board/ack"],
+        ["quote", "board/resolved"],
+        ["quote", "board/claim"],
+        ["quote", "board/supersedes"],
+        ["quote", "board/contradicts"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isAllowedBoardKind",
+      "doc": "Returns true iff kind is one of the canonical board/message kinds.",
+      "params": [["kind", "string"]],
+      "returns": "boolean",
+      "body": ["array/includes?", "ALLOWED_BOARD_KINDS", "kind"]
+    },
+    {
+      "name": "isAllowedBoardPresenceStatus",
+      "doc": "Returns true iff status is a valid board/presence status.",
+      "params": [["status", "string"]],
+      "returns": "boolean",
+      "body": ["array/includes?", "ALLOWED_BOARD_PRESENCE_STATUSES", "status"]
+    },
+    {
+      "name": "isHostOnlyBoardRelation",
+      "doc": "Returns true iff relation is host-attested only (such as board/proof) and forbidden from untrusted board-commit writes.",
+      "params": [["relation", "string"]],
+      "returns": "boolean",
+      "body": ["array/includes?", "HOST_ONLY_BOARD_RELATIONS", "relation"]
+    },
+    {
+      "name": "canCommitBoardRelation",
+      "doc": "Fail-closed guard: permits committing relation iff isHostAttested is true or relation is not host-only.",
+      "params": [
+        ["relation", "string"],
+        ["isHostAttested", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["or", "isHostAttested", ["not", ["isHostOnlyBoardRelation", "relation"]]]
+    },
+    {
+      "name": "clampBoardLimit",
+      "doc": "Clamps a requested board query/snapshot row limit strictly into [1, 200].",
+      "params": [["limit", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "limit", 1], 1],
+        [["number/greaterThan", "limit", 200], 200],
+        ["else", ["number/floor", "limit"]]
+      ]
+    },
+    {
+      "name": "normalizeBoardChannel",
+      "doc": "Normalizes a channel identifier by trimming and lowercasing, falling back to general when empty.",
+      "params": [["rawChannel", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "rawChannel"]]],
+        [
+          "cond",
+          [["=", ["string/length", "norm"], 0], ["quote", "general"]],
+          ["else", "norm"]
+        ]
+      ]
+    },
+    {
+      "name": "isBoardProofVerified",
+      "doc": "Returns true iff a board/proof certificate both holds and passes Lion's kernel proof/valid? check.",
+      "params": [
+        ["holds", "boolean"],
+        ["valid", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "holds", "valid"]
+    },
+    {
+      "name": "canPostWithProofPolicy",
+      "doc": "Fail-closed policy gate for requireValidProof posts: permits posting iff requireValidProof is false or a host-verified proof holds and passes proof/valid?.",
+      "params": [
+        ["requireValidProof", "boolean"],
+        ["hasProof", "boolean"],
+        ["holds", "boolean"],
+        ["valid", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["not", "requireValidProof"],
+        ["and", "hasProof", ["isBoardProofVerified", "holds", "valid"]]
+      ]
+    },
+    {
+      "name": "detectBoardProofEngine",
+      "doc": "Classifies the top-level Lion proof/logic form head into its canonical board/proof engine identifier.",
+      "params": [["head", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", "head", ["quote", "proof/prove"]], ["quote", "proof/prove"]],
+        [["=", "head", ["quote", "proof/smt"]], ["quote", "proof/smt"]],
+        [["=", "head", ["quote", "proof/bounds"]], ["quote", "proof/bounds"]],
+        [["=", "head", ["quote", "proof/invariant"]], ["quote", "proof/invariant"]],
+        [["=", "head", ["quote", "proof/bmc"]], ["quote", "proof/bmc"]],
+        [["=", "head", ["quote", "proof/liveness"]], ["quote", "proof/liveness"]],
+        [["=", "head", ["quote", "proof/refines"]], ["quote", "proof/refines"]],
+        [["=", "head", ["quote", "why"]], ["quote", "datalog/why"]],
+        [["=", "head", ["quote", "assuming"]], ["quote", "datalog/assuming"]],
+        ["else", ["quote", "datalog/query"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampBoardLimit always returns an integer in [1, 200] and is idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampBoardLimit", "?n"], 1],
+              ["number/greaterThan", ["clampBoardLimit", "?n"], 200],
+              [
+                "not",
+                [
+                  "=",
+                  ["clampBoardLimit", ["clampBoardLimit", "?n"]],
+                  ["clampBoardLimit", "?n"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canCommitBoardRelation blocks board/proof when unattested and allows regular board relations",
+      "goal": [
+        "and",
+        ["=", ["canCommitBoardRelation", ["quote", "board/proof"], false], false],
+        ["=", ["canCommitBoardRelation", ["quote", "board/proof"], true], true],
+        ["=", ["canCommitBoardRelation", ["quote", "board/message"], false], true],
+        ["=", ["canCommitBoardRelation", ["quote", "board/ack"], false], true]
+      ]
+    },
+    {
+      "name": "isAllowedBoardKind accepts canonical kinds and rejects arbitrary strings",
+      "goal": [
+        "and",
+        ["=", ["isAllowedBoardKind", ["quote", "note"]], true],
+        ["=", ["isAllowedBoardKind", ["quote", "blocker"]], true],
+        ["=", ["isAllowedBoardKind", ["quote", "proof"]], true],
+        ["=", ["isAllowedBoardKind", ["quote", "handoff"]], true],
+        ["=", ["isAllowedBoardKind", ["quote", "eval-shell"]], false]
+      ]
+    },
+    {
+      "name": "canPostWithProofPolicy fails closed whenever requireValidProof is true without holds && valid",
+      "goal": [
+        "and",
+        ["=", ["canPostWithProofPolicy", false, false, false, false], true],
+        ["=", ["canPostWithProofPolicy", true, false, true, true], false],
+        ["=", ["canPostWithProofPolicy", true, true, false, true], false],
+        ["=", ["canPostWithProofPolicy", true, true, true, false], false],
+        ["=", ["canPostWithProofPolicy", true, true, true, true], true]
+      ]
+    },
+    {
+      "name": "normalizeBoardChannel defaults blank input to general and trims/lowercases non-empty input",
+      "goal": [
+        "and",
+        ["=", ["normalizeBoardChannel", ["quote", ""]], ["quote", "general"]],
+        ["=", ["normalizeBoardChannel", ["quote", "   "]], ["quote", "general"]],
+        ["=", ["normalizeBoardChannel", ["quote", "  Blockers "]], ["quote", "blockers"]]
+      ]
+    },
+    {
+      "name": "detectBoardProofEngine classifies all Lion proof, SMT, TLA+, and Datalog heads",
+      "goal": [
+        "and",
+        ["=", ["detectBoardProofEngine", ["quote", "proof/prove"]], ["quote", "proof/prove"]],
+        ["=", ["detectBoardProofEngine", ["quote", "proof/smt"]], ["quote", "proof/smt"]],
+        ["=", ["detectBoardProofEngine", ["quote", "proof/invariant"]], ["quote", "proof/invariant"]],
+        ["=", ["detectBoardProofEngine", ["quote", "proof/bmc"]], ["quote", "proof/bmc"]],
+        ["=", ["detectBoardProofEngine", ["quote", "why"]], ["quote", "datalog/why"]],
+        ["=", ["detectBoardProofEngine", ["quote", "query"]], ["quote", "datalog/query"]]
+      ]
+    }
+  ]
+}

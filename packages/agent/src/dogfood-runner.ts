@@ -6,11 +6,16 @@
  */
 
 import { Effect } from "effect";
+import type { AgentBoardAdapter } from "./board.ts";
+import { createSqliteSharedBoard } from "./board-sqlite.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
 import { CLAUDE_CLI_DEFAULT_MODEL_ID, CLAUDE_CLI_DEFAULT_PRICING, createClaudeCliModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
 import { type AgentModelPricing, createAgentHost, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 
 export interface LionAgentWorktreeTaskOptions {
+  readonly agentId?: string | undefined;
+  readonly board?: AgentBoardAdapter | undefined;
+  readonly boardStorePath?: string | undefined;
   readonly claudeBin?: string | undefined;
   readonly cwd: string;
   readonly enableShellExec?: boolean | undefined;
@@ -80,7 +85,17 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const workspace = options.workspace ?? createNodeWorkspace(options.cwd);
   const shell = options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd }));
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
-  const host = await Effect.runPromise(createAgentHost({ budgetPool, hooks, "maxToolSteps": maxTurns, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
+  const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : undefined);
+  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, hooks, "maxToolSteps": maxTurns, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
+  if (resolvedBoard !== undefined) {
+    try {
+      {
+        await resolvedBoard.setPresence({ "agentId": (options.agentId ?? "lion-worker"), "channel": "coordination", "role": "worker", "status": "active" });
+      }
+    } catch (presErr) {
+      undefined;
+    }
+  }
   if ((options.seedMemoryForms !== undefined) && (options.seedMemoryForms.length > 0)) {
     try {
       {
