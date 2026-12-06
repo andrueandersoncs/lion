@@ -1,0 +1,56 @@
+Lion build-area host audit built at commit f8730bf4 on 2026-12-06
+
+=== 1. FRICTION REGISTRY (AREA: build) ===
+total_friction_files: 111
+total_friction_lessons: 304
+high_friction_areas_ge4: 15
+total_policy_invariants: 44
+total_invariant_targets: 23
+build_lessons_count: 7
+build_invariant_targets: 0
+build_policy_guards: 3
+build_probe_guards: 4
+build_lesson_1: build-docs-parallel-cpu-spike-flake | actor=agent | target=packages/site-runtime/build-docs.ts | guard=probe:contended-doc-example-speed-budget
+build_lesson_2: turbo-docs-cache-missing-docs-model-inputs | actor=agent | target=turbo.json | guard=policy:turbo-docs-cache-missing-input
+build_lesson_3: precommit-literal-git-add-probe-brittleness | actor=agent | target=history/research/probes/build.json | guard=probe:precommit-probe-uses-token-matching
+build_lesson_4: workspace-manifest-duplicate-json-keys | actor=agent | target=packages/metrics/src/policy.ts | guard=policy:manifest-duplicate-key
+build_lesson_5: docs-model-guidelines-concurrent-merge-conflict | actor=agent | target=packages/metrics/src/merge-driver.ts | guard=probe:docs-model-repo-semantic-merge-registered
+build_lesson_6: extract-cli-static-generated-import-bootstrap-deadlock | actor=agent | target=packages/metrics/extract.ts | guard=policy:extract-cli-bootstrap-hazard
+build_lesson_7: stale-in-memory-bootstrap-spec-during-changed-extract | actor=agent | target=packages/metrics/extract.ts | guard=probe:extract-stage0-presyncs-drifted-bootstrap-specs
+
+=== 2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST ===
+canonical_site_outputs_total: 18
+covered_site_outputs_count: 9
+missing_site_outputs_count: 9
+missing_site_outputs: AGENTS.md, CLAUDE.md, README.md, packages/core/README.md, guidelines, docs/playground.html, docs/research.html, docs/view.html, packages/examples/capability-atlas.json
+missing_critical_inputs_count: 3
+missing_critical_inputs: policy/spec-targets.json, packages/ui/src/**, packages/core/src/**
+site_build_reads_spec_targets_json: true
+site_build_bundles_ui_browser_runtime: true
+docs_task_cache_enabled: false
+turbo_docs_policy_checked_inputs_count: 2
+turbo_docs_policy_checks_outputs: false
+generated_artifacts_sync_covers_turbo_json: false
+
+=== 3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY ===
+dist_packages_with_build: 5
+dist_packages_stamping_inside_build: 0
+root_build_stamps_outside_turbo: true
+precommit_turbo_build_invocations: 3
+precommit_stamp_invocations: 0
+dist_hash_includes_tsconfig: false
+dist_hash_includes_upstream_workspace_hashes: false
+
+=== 4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX ===
+total_lion_specs: 565
+bootstrap_specs_scanned_every_extract: 386
+compiler_files_full_rebuild_triggers: 11
+extract_has_content_addressed_cache: false
+extract_uses_stage0_presync: true
+example_speed_load_scaled_present: true
+manifest_dup_scanner_package_json_count: 12
+manifest_dup_scanner_scans_turbo_json: false
+unscanned_build_config_json_count: 58
+demand_pull_slug_ai: high-friction-area
+demand_pull_slug_build: high-friction-area
+demand_pull_ai_and_build_slugs_collide: true

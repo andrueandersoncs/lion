@@ -1,0 +1,437 @@
+[
+  "begin",
+  [
+    "retract",
+    [
+      "comprehensiveness_proof",
+      "high-friction-area",
+      24,
+      24,
+      "research/probes/hfa-comprehensiveness-proof.json"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "comprehensiveness_proof",
+      "high-friction-area",
+      44,
+      44,
+      "research/probes/hfa-build-comprehensiveness-proof.json"
+    ],
+
+    [
+      "candidate",
+      "hfa-build-manifest-driven-turbo-cache-sync",
+      "Manifest-driven Turbo cache synchronization deriving @lionlang/site-runtime#build outputs (18/18) and critical inputs directly from policy/generated-artifacts.json and enforcing parity in bun run policy"
+    ],
+    [
+      "candidate",
+      "hfa-build-in-task-dist-hash-stamping",
+      "In-task dist/.lion-src-hash stamping inside each package build script (with tsconfig and upstream workspace hashes) so Turbo caches stamps atomically and pre-commit never restores unstamped dist/"
+    ],
+    [
+      "candidate",
+      "hfa-build-content-addressed-spec-extractor-cache",
+      "Salsa/Buck2-style content-addressed verifying-trace cache with durability tiers and early cutoff for bun run extract avoiding 386-spec Stage-0 rescans and 565-spec compiler-file full rebuilds"
+    ],
+    [
+      "candidate",
+      "hfa-build-config-duplicate-key-and-slug-injectivity-guard",
+      "Universal build-config duplicate-JSON-key scanning across all 58 turbo/tsconfig/policy JSON files plus injective demand-pull slug derivation preventing high-friction-area collisions"
+    ],
+    [
+      "candidate",
+      "hfa-build-null-rebuild-and-cache-replay-audit-gate",
+      "Automated null-sequential-build idempotency and Turborepo --dry=json/--summarize cache-replay audit gate verifying zero unexpected invalidations across worktrees"
+    ],
+    [
+      "candidate",
+      "hfa-build-existing-load-scaled-docs-and-bootstrap-guards",
+      "Existing Lion load-scaled example-speed budget (3 retries), extract-bootstrap-safety static import guard, turbo-test-deps race guard, docs-model semantic merge driver, and probe-brittle-patterns"
+    ],
+    [
+      "candidate",
+      "hfa-build-vcs-diff-and-mtime-only-invalidation",
+      "VCS git-diff and filesystem mtime-only invalidation without content-addressed verifying traces across extract and dist freshness checks"
+    ],
+    [
+      "candidate",
+      "hfa-build-unconditional-global-turbo-caching-all-scripts",
+      "Unconditional Turborepo caching across every repository script including tasks with internal caches, giant outputs, or worktree-absolute paths"
+    ],
+    [
+      "candidate",
+      "hfa-build-filesystem-watcher-and-cache-daemon-in-core",
+      "Embed build-graph filesystem watchers, persistent cache daemons, and disk action stores directly inside @lionlang/core"
+    ],
+
+    ["weighed_in", "hfa-build-manifest-driven-turbo-cache-sync", "high-friction-area"],
+    ["weighed_in", "hfa-build-in-task-dist-hash-stamping", "high-friction-area"],
+    ["weighed_in", "hfa-build-content-addressed-spec-extractor-cache", "high-friction-area"],
+    ["weighed_in", "hfa-build-config-duplicate-key-and-slug-injectivity-guard", "high-friction-area"],
+    ["weighed_in", "hfa-build-null-rebuild-and-cache-replay-audit-gate", "high-friction-area"],
+    ["weighed_in", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards", "high-friction-area"],
+    ["weighed_in", "hfa-build-vcs-diff-and-mtime-only-invalidation", "high-friction-area"],
+    ["weighed_in", "hfa-build-unconditional-global-turbo-caching-all-scripts", "high-friction-area"],
+    ["weighed_in", "hfa-build-filesystem-watcher-and-cache-daemon-in-core", "high-friction-area"],
+
+    [
+      "uses",
+      "hfa-build-manifest-driven-turbo-cache-sync",
+      "complete manifest-derived task output and input declaration audited by policy so cached builds never silently omit generated artifacts"
+    ],
+    [
+      "uses",
+      "hfa-build-in-task-dist-hash-stamping",
+      "hermetic in-action content-hash stamping inside each package build task so cache archives and worktree restores remain self-verifying"
+    ],
+    [
+      "uses",
+      "hfa-build-content-addressed-spec-extractor-cache",
+      "red-green incremental memoization with backdating early cutoff, durability tiers, and content-addressed verifying traces"
+    ],
+    [
+      "uses",
+      "hfa-build-config-duplicate-key-and-slug-injectivity-guard",
+      "universal declarative build-config JSON duplicate-key linting paired with injective demand-pull slug generation"
+    ],
+    [
+      "uses",
+      "hfa-build-null-rebuild-and-cache-replay-audit-gate",
+      "null sequential build verification and structured cache-summary inspection across local and linked worktree builds"
+    ],
+    [
+      "uses",
+      "hfa-build-existing-load-scaled-docs-and-bootstrap-guards",
+      "existing load-scaled example-speed retries, extract-bootstrap-safety static import guard, turbo-test-deps, and docs-model semantic merge driver"
+    ],
+    [
+      "uses",
+      "hfa-build-vcs-diff-and-mtime-only-invalidation",
+      "VCS diff and mtime-only dirty detection without content-addressed verifying traces or early cutoff"
+    ],
+    [
+      "uses",
+      "hfa-build-unconditional-global-turbo-caching-all-scripts",
+      "blanket Turborepo caching enabled on fast scripts, double-cached tasks, and tasks emitting worktree-absolute paths"
+    ],
+    [
+      "uses",
+      "hfa-build-filesystem-watcher-and-cache-daemon-in-core",
+      "embedding filesystem build watchers and on-disk build cache daemons inside @lionlang/core"
+    ],
+
+    [
+      "offers",
+      "hfa-build-manifest-driven-turbo-cache-sync",
+      "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy"
+    ],
+    [
+      "offers",
+      "hfa-build-in-task-dist-hash-stamping",
+      "in-task dist/.lion-src-hash stamping inside every dist-producing package build script with tsconfig and upstream workspace digest coverage"
+    ],
+    [
+      "offers",
+      "hfa-build-content-addressed-spec-extractor-cache",
+      "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts"
+    ],
+    [
+      "offers",
+      "hfa-build-config-duplicate-key-and-slug-injectivity-guard",
+      "build-config duplicate-JSON-key policy scanning turbo.json, tsconfig.json, and policy JSON files plus injective demand-pull slug derivation"
+    ],
+    [
+      "offers",
+      "hfa-build-null-rebuild-and-cache-replay-audit-gate",
+      "automated null-sequential-build idempotency check and turbo --dry=json/--summarize worktree cache audit gate"
+    ],
+    [
+      "offers",
+      "hfa-build-existing-load-scaled-docs-and-bootstrap-guards",
+      "load-scaled build-docs example-speed budget with 3 retries plus extract-bootstrap-safety static import cycle guard"
+    ],
+    [
+      "offers",
+      "hfa-build-vcs-diff-and-mtime-only-invalidation",
+      "VCS git-diff and mtime-only invalidation across spec extraction and dist freshness checks"
+    ],
+    [
+      "offers",
+      "hfa-build-unconditional-global-turbo-caching-all-scripts",
+      "unconditional Turborepo caching on every repo task regardless of internal caching or worktree-absolute outputs"
+    ],
+    [
+      "offers",
+      "hfa-build-filesystem-watcher-and-cache-daemon-in-core",
+      "in-core filesystem build watcher and persistent disk cache daemon inside @lionlang/core"
+    ],
+
+    [
+      "on",
+      "hfa-build-null-rebuild-and-cache-replay-audit-gate",
+      "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy"
+    ],
+    [
+      "on",
+      "hfa-build-null-rebuild-and-cache-replay-audit-gate",
+      "in-task dist/.lion-src-hash stamping inside every dist-producing package build script with tsconfig and upstream workspace digest coverage"
+    ],
+
+    ["concern", "hfa-build-c-broader-turbo-inputs-cache-churn"],
+    ["concern", "hfa-build-c-worktree-absolute-path-cache-leakage"],
+    ["concern", "hfa-build-c-extractor-cache-key-unsoundness"],
+    ["concern", "hfa-build-c-config-scanner-and-slug-migration-churn"],
+    ["concern", "hfa-build-c-null-rebuild-ci-wall-time-overhead"],
+    ["concern", "hfa-build-c-vcs-mtime-invalidation-breaks-hermeticity"],
+    ["concern", "hfa-build-c-double-caching-slowdown-and-complexity"],
+    ["concern", "hfa-build-c-in-core-watcher-violates-in-memory-core"],
+
+    ["concern_meta", "hfa-build-c-broader-turbo-inputs-cache-churn", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "hfa-build-c-worktree-absolute-path-cache-leakage", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "hfa-build-c-extractor-cache-key-unsoundness", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "hfa-build-c-config-scanner-and-slug-migration-churn", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "hfa-build-c-null-rebuild-ci-wall-time-overhead", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "hfa-build-c-vcs-mtime-invalidation-breaks-hermeticity", "composability_break", "always_on"],
+    ["concern_meta", "hfa-build-c-double-caching-slowdown-and-complexity", "complexity_cost", "always_on"],
+    ["concern_meta", "hfa-build-c-in-core-watcher-violates-in-memory-core", "inherent_limit", "always_on"],
+
+    [
+      "mitigation",
+      "hfa-build-c-broader-turbo-inputs-cache-churn",
+      "Exclude test files (!**/*.test.ts, !**/tests/**) from site-runtime inputs and generate turbo.json site-runtime outputs directly from policy/generated-artifacts.json via bun run regen"
+    ],
+    [
+      "mitigation",
+      "hfa-build-c-worktree-absolute-path-cache-leakage",
+      "Store strictly repo-relative paths and content SHA-256 digests inside dist/.lion-src-hash (zero absolute worktree paths) and verify via relative-path normalization"
+    ],
+    [
+      "mitigation",
+      "hfa-build-c-extractor-cache-key-unsoundness",
+      "Hash canonical spec bytes, transitive imported spec digests, compiler Stage-1 digest, and @lionlang/core dist digest together, and keep bun run extract --bootstrap + --no-cache as a full uncached CI oracle"
+    ],
+    [
+      "mitigation",
+      "hfa-build-c-config-scanner-and-slug-migration-churn",
+      "Scope duplicate-key scanning strictly to deterministic JSON build/policy configs (excluding comments-only jsonc) and preserve existing committed research run slugs while applying injective area-qualified slugs to all new demand-pull runs"
+    ],
+    [
+      "mitigation",
+      "hfa-build-c-null-rebuild-ci-wall-time-overhead",
+      "Run null-rebuild and --dry=json cache replay checks as a fast CI/merge-queue verification job using warm local/worktree Turbo cache rather than inside every local pre-commit hook"
+    ],
+
+    [
+      "alternative_in_lion",
+      "hfa-build-vcs-diff-and-mtime-only-invalidation",
+      "Content-addressed SHA-256 verifying traces with early cutoff in extract-batch.ts and in-task dist/.lion-src-hash stamping"
+    ],
+    [
+      "alternative_in_lion",
+      "hfa-build-unconditional-global-turbo-caching-all-scripts",
+      "Selective Turborepo caching only for deterministic file-producing tasks with manifest-verified inputs/outputs while keeping double-cached or ultra-fast scripts uncached"
+    ],
+    [
+      "alternative_in_lion",
+      "hfa-build-filesystem-watcher-and-cache-daemon-in-core",
+      "Keep @lionlang/core 100% pure in-memory (0 core LOC); implement all build caching, manifest sync, and extractor traces strictly in @lionlang/metrics and @lionlang/site-runtime"
+    ],
+
+    [
+      "assumption",
+      "hfa-build-a-turbo-site-runtime-declares-all-canonical-outputs",
+      "turbo.json @lionlang/site-runtime#build already declares all 18 canonical site/docs outputs from policy/generated-artifacts.json so 0 outputs are silently dropped on cache hit"
+    ],
+    [
+      "assumption",
+      "hfa-build-a-dist-stamping-runs-inside-turbo-build-tasks",
+      "All 5 dist-exporting workspace packages stamp dist/.lion-src-hash inside their package build script so Turbo caches the stamp and pre-commit never restores unstamped dist/"
+    ],
+    [
+      "assumption",
+      "hfa-build-a-extract-has-content-addressed-cache",
+      "bun run extract already maintains a content-addressed SHA-256 verifying-trace cache so unchanged bootstrap specs are not linearly rescanned on every invocation"
+    ],
+    [
+      "assumption",
+      "hfa-build-a-demand-pull-slugs-are-injective",
+      "deriveResearchSlug produces distinct run slugs for High-friction area: ai (11 lessons) and High-friction area: build (7 lessons)"
+    ],
+    [
+      "assumption",
+      "hfa-build-a-all-build-formal-proofs-kernel-valid",
+      "All 9 formal proofs in hfa-build-formal-proofs.json pass Lion's zero-solver proof/valid? kernel"
+    ],
+
+    [
+      "expects",
+      "hfa-build-a-turbo-site-runtime-declares-all-canonical-outputs",
+      { "counted": "hfa-build missing site outputs" },
+      0
+    ],
+    [
+      "expects",
+      "hfa-build-a-dist-stamping-runs-inside-turbo-build-tasks",
+      { "counted": "hfa-build dist packages stamping inside build" },
+      5
+    ],
+    [
+      "expects",
+      "hfa-build-a-extract-has-content-addressed-cache",
+      { "lion has": "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts" },
+      true
+    ],
+    [
+      "expects",
+      "hfa-build-a-demand-pull-slugs-are-injective",
+      { "lion has": "build-config duplicate-JSON-key policy scanning turbo.json, tsconfig.json, and policy JSON files plus injective demand-pull slug derivation" },
+      true
+    ],
+    [
+      "expects",
+      "hfa-build-a-all-build-formal-proofs-kernel-valid",
+      { "counted": "hfa-build kernel valid formal proofs" },
+      9
+    ],
+
+    [
+      "obligation",
+      "hfa-build-ob-turbo-cache-output-and-input-soundness",
+      "Audit turbo.json @lionlang/site-runtime#build against policy/generated-artifacts.json and build-docs/build-artifacts reads, and prove via proof/prove and proof/bounds (proof/valid? = true) that 9/18 (50%) canonical outputs are currently omitted on cache hit while manifest-derived parity eliminates silent drops"
+    ],
+    [
+      "obligation",
+      "hfa-build-ob-dist-stamping-and-precommit-hermeticity",
+      "Audit root package.json, all 5 dist-exporting packages, dist-hash.ts, and .husky/pre-commit, and prove via proof/invariant, negative proof/bmc, and proof/refines (proof/valid? = true) that stamping outside Turbo allows unstamped cache restores at depth 2 whereas in-task stamping preserves cache freshness invariantly"
+    ],
+    [
+      "obligation",
+      "hfa-build-ob-extractor-verifying-trace-and-config-hygiene",
+      "Audit extract.ts, extract-batch.ts (565 specs, 386 bootstrap specs, 11 COMPILER_FILES), collectManifestDuplicateKeys (12 package.json vs 58 unscanned build configs), and deriveResearchSlug collision, proving exact speedup bounds (113x-565x work reduction, 98.96%-100% Stage-0 scan reduction) and slug injectivity"
+    ],
+    [
+      "obligation",
+      "hfa-build-ob-outer-boundary-and-unified-comprehensiveness",
+      "Verify all 5 recommended build adoptions stay strictly outside @lionlang/core (0 core LOC), all 3 build anti-patterns are mechanically deferred/rejected with unexamined_adoption = 0, and 44/44 unified grounded scope items (24 ai + 20 build) are kernel-certified comprehensive"
+    ],
+
+    ["lead", "hfa-build-lead-hermetic-build-and-cache-soundness", "Survey Bazel hermeticity and Turborepo caching specifications on undeclared outputs, worktree cache sharing, and null rebuilds", 4],
+    ["lead", "hfa-build-lead-incremental-query-and-early-cutoff", "Survey Salsa red-green backdating/durability and Buck2 single-graph dynamic incremental computation", 4],
+    ["lead", "hfa-build-lead-lion-build-surface-audit", "Audit all 7 Lion build friction lessons, turbo.json, dist-hash, extract.ts, policy scanners, and demand-pull slugging live at HEAD", 4],
+
+    ["pursues", "hfa-build-lead-hermetic-build-and-cache-soundness", { "covers": "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy", "by": "complete manifest-derived task output and input declaration audited by policy so cached builds never silently omit generated artifacts" }],
+    ["pursues", "hfa-build-lead-incremental-query-and-early-cutoff", { "covers": "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts", "by": "red-green incremental memoization with backdating early cutoff, durability tiers, and content-addressed verifying traces" }],
+    ["pursues", "hfa-build-lead-lion-build-surface-audit", { "counted": "hfa-build missing site outputs" }]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", ["quote", "high-friction-area"]],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-build-ob-turbo-cache-output-and-input-soundness", "proved", "?detail"],
+    ["stated", { "counted": "hfa-build canonical site outputs" }, "?tot"],
+    ["stated", { "counted": "hfa-build missing site outputs" }, "?miss"],
+    ["stated", { "counted": "hfa-build missing critical inputs" }, "?missIn"],
+    ["stated", { "counted": "hfa-build missing output pct min" }, "?pctMin"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live host audit proves turbo.json @lionlang/site-runtime#build omits ",
+        ["number/toString", "?miss"],
+        "/",
+        ["number/toString", "?tot"],
+        " canonical policy/generated-artifacts.json outputs (>= ",
+        ["number/toString", "?pctMin"],
+        "% silent restore exposure) and ",
+        ["number/toString", "?missIn"],
+        " critical inputs (policy/spec-targets.json, packages/ui/src/**, packages/core/src/**); proof/prove + proof/bounds (proof/valid? = true) certify manifest-derived parity eliminates silent cache drops"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-build-ob-dist-stamping-and-precommit-hermeticity", "proved", "?detail"],
+    ["stated", { "counted": "hfa-build dist packages with build" }, "?pkgs"],
+    ["stated", { "counted": "hfa-build dist packages stamping inside build" }, "?inTask"],
+    ["stated", { "counted": "hfa-build precommit turbo builds" }, "?pcBuilds"],
+    ["stated", { "counted": "hfa-build precommit stamp invocations" }, "?pcStamps"],
+    ["stated", { "counted": "hfa-build bmc unstamped depth" }, "?depth"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live audit shows ",
+        ["number/toString", "?inTask"],
+        "/",
+        ["number/toString", "?pkgs"],
+        " dist-exporting packages stamp dist/.lion-src-hash inside their build task and .husky/pre-commit runs ",
+        ["number/toString", "?pcBuilds"],
+        " bunx turbo build calls with ",
+        ["number/toString", "?pcStamps"],
+        " stamp-dist invocations; proof/bmc catches unstamped cache restore at depth ",
+        ["number/toString", "?depth"],
+        " while proof/invariant and proof/refines (proof/valid? = true) prove in-task stamping preserves freshness"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-build-ob-extractor-verifying-trace-and-config-hygiene", "proved", "?detail"],
+    ["stated", { "counted": "hfa-build total lion specs" }, "?specs"],
+    ["stated", { "counted": "hfa-build bootstrap specs scanned" }, "?boot"],
+    ["stated", { "counted": "hfa-build early cutoff min speedup x" }, "?minX"],
+    ["stated", { "counted": "hfa-build early cutoff max speedup x" }, "?maxX"],
+    ["stated", { "counted": "hfa-build unscanned build config jsons" }, "?unscanned"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live audit covers ",
+        ["number/toString", "?specs"],
+        " specs (",
+        ["number/toString", "?boot"],
+        " bootstrap specs rescanned on every extract with 0 content-addressed cache), ",
+        ["number/toString", "?unscanned"],
+        " unscanned build-config JSON files, and live ai/build slug collision in deriveResearchSlug; proof/bounds + proof/prove (proof/valid? = true) certify ",
+        ["number/toString", "?minX"],
+        "x-",
+        ["number/toString", "?maxX"],
+        "x verification work reduction under early cutoff and injective area-qualified slugging"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-build-ob-outer-boundary-and-unified-comprehensiveness", "proved", "?detail"],
+    ["verdict", "hfa-build-vcs-diff-and-mtime-only-invalidation", "defer (breaks composability)"],
+    ["verdict", "hfa-build-unconditional-global-turbo-caching-all-scripts", "defer (high complexity)"],
+    ["verdict", "hfa-build-filesystem-watcher-and-cache-daemon-in-core", "conflicts with what Lion guarantees"],
+    ["verdict", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards", "Lion does this already"],
+    ["comprehensiveness_proof", "high-friction-area", "?u", "?c", "?_"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "All 5 Stage-1/Stage-2 build adoptions live strictly outside @lionlang/core (0 core LOC); VCS/mtime-only invalidation is deferred (breaks composability), blanket global caching is deferred (high complexity), in-core watchers are rejected (conflicts with in-memory guarantee), unexamined_adoption = 0, and ",
+        ["number/toString", "?c"],
+        "/",
+        ["number/toString", "?u"],
+        " unified grounded scope items (24 ai + 20 build) are kernel-certified comprehensive"
+      ]
+    ]
+  ],
+  "hfa-build-framed"
+]
