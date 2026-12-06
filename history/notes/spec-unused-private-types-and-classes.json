@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Check non-exported classes and private: types/interfaces in a separate second pass while leaving them as live roots in collectRootRefs",
+      "rejected": "Treating dead non-exported classes or private: types/interfaces as live roots would hide dead imports, private constants, private helper functions, and other private types referenced exclusively by unreachable classes or private types."
+    },
+    {
+      "option": "Use naive key-token scanning on private: interface/type keys without stripping private: or declared identifier headers",
+      "rejected": "Scanning the full raw key string adds both the 'private' prefix token and the declared type name itself to liveRefs, masking dead private types and failing to distinguish generic type-parameter constraints and extends clauses from the declared identifier."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant",
+      "says": {
+        "area": "metrics",
+        "because": "Previously collectRootRefs seeded liveness from every class in spec.classes and every entry in spec.interfaces and spec.types regardless of visibility, allowing dead non-exported classes and dead private: types/interfaces (and any private symbols or imports used exclusively by them) to survive both bun run extract and bun run policy.",
+        "chose": "unified-private-const-function-class-type-liveness-fixpoint",
+        "decision": "spec-unused-private-types-and-classes-design",
+        "over": [
+          "separate-class-and-type-dead-code-pass",
+          "naive-raw-key-token-scanning"
+        ]
+      }
+    },
+    {
+      "quote": "Dead non-exported classes and dead private: interfaces/types — including generic/extends headers, self-recursive or mutually recursive dead cycles across classes, types, functions, constants, and imports — fail closed in both bun run extract and bun run policy",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "spec-unused-private-types-and-classes-kernel-verified",
+            "is": "supported"
+          },
+          {
+            "behavior": "spec-unused-private-types-and-classes-unified-fixpoint",
+            "is": "supported"
+          },
+          {
+            "behavior": "spec-unused-private-types-and-classes-policy-and-tests",
+            "is": "supported"
+          }
+        ],
+        "rule": "spec-unused-private-types-and-classes-invariant-rule",
+        "statement": "Every non-exported class and every private: interface or type alias in specs/**/*.lion.json participates in the shared Lion-verified private liveness fixpoint alongside imports, non-exported constants, and non-exported helper functions, failing closed in both validateSpecAst (bun run extract) and the modular spec-unused-symbols policy invariant."
+      }
+    },
+    {
+      "quote": "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-unused-private-types-and-classes-kernel-verified",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "unify non-exported classes and private: interfaces/types into propagatePrivateLiveness in specs/metrics/spec-unused-symbols.lion.json",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-unused-private-types-and-classes-unified-fixpoint",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "update policy/invariants/spec-unused-symbols.json and specs/metrics/policy-spec-unused-symbols.lion.json, and verify with property-based tests and TLA+/proof models",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-unused-private-types-and-classes-policy-and-tests",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Dead non-exported classes and dead private: interfaces/types — including generic/extends headers, self-recursive or mutually recursive dead cycles across classes, types, functions, constants, and imports — fail closed in both bun run extract and bun run policy while preserving all live declarations referenced from exports, statements, theorems, exportNames, public types, or live private chains.",
+  "context": "The spec-unused-symbols analyzer previously treated all classes in spec.classes and all entries in spec.interfaces and spec.types (including private: entries) as live roots. As a result, unreferenced non-exported classes and unreferenced private: types/interfaces survived both bun run extract and bun run policy and could keep otherwise-dead imports, constants, and helper functions alive.",
+  "decision": "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant, unify non-exported classes and private: interfaces/types into propagatePrivateLiveness in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json and specs/metrics/policy-spec-unused-symbols.lion.json, and verify with property-based tests and TLA+/proof models.",
+  "title": "Enforce no unused non-exported classes or private: types/interfaces across Lion specs"
+}

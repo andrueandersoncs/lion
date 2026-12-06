@@ -2,7 +2,7 @@
   "module": "metrics-policy-spec-unused-symbols",
   "target": "packages/metrics/src/policy/spec-unused-symbols.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension flagging unused value/type/default imports, non-exported constants, and non-exported helper functions across all specs/**/*.lion.json via the shared Lion-verified spec-unused-symbols analyzer.",
+  "description": "Modular policy extension flagging unused value/type/default imports, non-exported constants, non-exported helper functions, non-exported classes, and private: types/interfaces across all specs/**/*.lion.json via the shared Lion-verified spec-unused-symbols analyzer.",
   "imports": [
     {
       "from": "node:fs",
@@ -113,7 +113,7 @@
     },
     {
       "name": "collectSpecUnusedSymbols",
-      "doc": "Walks all specs/**/*.lion.json under repoRoot and returns records for every unused import, unused non-exported constant, or unused non-exported helper function found.",
+      "doc": "Walks all specs/**/*.lion.json under repoRoot and returns records for every unused import, unused non-exported constant, unused non-exported helper function, unused non-exported class, or unused private: interface/type found.",
       "export": true,
       "params": [["repoRoot", "string"]],
       "returns": "readonly SpecUnusedSymbolRecord[]",

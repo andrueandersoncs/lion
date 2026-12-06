@@ -1,0 +1,87 @@
+[
+  {
+    "area": "metrics",
+    "case": "spec-unused-private-types-and-classes-kernel-verified",
+    "program": [
+      "begin",
+      ["define", "kernelExports", ["repo/exports", "packages/metrics/src/spec-unused-symbols-kernel.ts"]],
+      ["define", "kernelText", ["repo/read", "packages/metrics/src/spec-unused-symbols-kernel.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "kernelExports", ["quote", "isPrivateTypeDecl"]],
+            ["array/includes?", "kernelExports", ["quote", "typeDeclLocalName"]],
+            ["array/includes?", "kernelExports", ["quote", "typeDeclHeaderTail"]],
+            ["array/includes?", "kernelExports", ["quote", "shouldFlagUnusedClass"]],
+            ["array/includes?", "kernelExports", ["quote", "shouldFlagUnusedPrivateType"]],
+            ["string/includes", "kernelText", ["quote", "proved: true, proof/valid?: true"]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "spec-unused-private-types-and-classes-unified-fixpoint",
+    "program": [
+      "begin",
+      ["define", "analyzerText", ["repo/read", "packages/metrics/src/spec-unused-symbols.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "analyzerText", ["quote", "shouldFlagUnusedClass"]],
+            ["string/includes", "analyzerText", ["quote", "shouldFlagUnusedPrivateType"]],
+            ["string/includes", "analyzerText", ["quote", "unused-class"]],
+            ["string/includes", "analyzerText", ["quote", "unused-interface"]],
+            ["string/includes", "analyzerText", ["quote", "unused-type"]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "spec-unused-private-types-and-classes-policy-and-tests",
+    "program": [
+      "begin",
+      ["define", "invariantText", ["repo/read", "policy/invariants/spec-unused-symbols.json"]],
+      ["define", "policyExtText", ["repo/read", "packages/metrics/src/policy/spec-unused-symbols.ts"]],
+      ["define", "testText", ["repo/read", "packages/metrics/src/tests/policy-spec-unused-private-types-and-classes.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "invariantText", ["quote", "non-exported class"]],
+            ["string/includes", "invariantText", ["quote", "private:"]],
+            ["string/includes", "policyExtText", ["quote", "non-exported class"]],
+            ["string/includes", "testText", ["quote", "unused-class"]],
+            ["string/includes", "testText", ["quote", "unused-interface"]],
+            ["string/includes", "testText", ["quote", "unused-type"]],
+            ["string/includes", "testText", ["quote", "proof/liveness"]],
+            ["string/includes", "testText", ["quote", "proof/refines"]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  }
+]
