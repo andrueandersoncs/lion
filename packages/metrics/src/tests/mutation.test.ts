@@ -669,7 +669,7 @@ describe("re-anchored compile, strata, begin, asking, and logic mutation anchors
   );
 });
 
-describe("re-anchored final singleton mutation anchors", () => {
+describe("re-anchored final 10 singleton mutations and zero-stale full catalog", () => {
   const targetFiles = [
     "packages/core/src/logic/query-options.ts",
     "packages/core/src/logic/query-options-kernel.ts",
@@ -720,6 +720,22 @@ describe("re-anchored final singleton mutation anchors", () => {
         (idx) => targetMutations[idx] as (typeof targetMutations)[number]
       );
       expect(findStaleMutations(subset, REPOSITORY, targetFileSet)).toEqual([]);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across the entire MUTATIONS catalog",
+    {
+      indices: Arbitrary.array(between(0, MUTATIONS.length - 1), {
+        maxLength: 32,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => MUTATIONS[idx] as (typeof MUTATIONS)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY)).toEqual([]);
     }
   );
 });
