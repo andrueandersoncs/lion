@@ -192,6 +192,14 @@ describe("turbo-docs-cache modular policy invariant", () => {
           );
           const extraAtoms = collectTurboDocsCacheAtoms(root);
           expect(extraAtoms.length).toBe(3);
+          const taskAtom = extraAtoms.find(
+            (a) => Array.isArray(a) && a[0] === "turbo_artifact_cache_task"
+          ) as readonly unknown[] | undefined;
+          const ioAtom = extraAtoms.find(
+            (a) => Array.isArray(a) && a[0] === "turbo_artifact_cache_io"
+          ) as readonly unknown[] | undefined;
+          expect(taskAtom?.length).toBe(8);
+          expect(ioAtom?.length).toBe(9);
           const report = yield* evaluateRepoPolicy(lion, policyProgram, {
             ...emptyFacts(),
             extraAtoms,
@@ -271,6 +279,14 @@ describe("turbo-docs-cache modular policy invariant", () => {
           );
           const extraAtoms = collectTurboDocsCacheAtoms(root);
           expect(extraAtoms.length).toBe(3);
+          const taskAtom = extraAtoms.find(
+            (a) => Array.isArray(a) && a[0] === "turbo_artifact_cache_task"
+          ) as readonly unknown[] | undefined;
+          const ioAtom = extraAtoms.find(
+            (a) => Array.isArray(a) && a[0] === "turbo_artifact_cache_io"
+          ) as readonly unknown[] | undefined;
+          expect(taskAtom?.length).toBe(8);
+          expect(ioAtom?.length).toBe(9);
           const report = yield* evaluateRepoPolicy(lion, policyProgram, {
             ...emptyFacts(),
             extraAtoms,

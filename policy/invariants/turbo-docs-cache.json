@@ -54,8 +54,7 @@
       "has_examples_input",
       "has_invariants_input",
       "has_research_input",
-      "has_specs_input",
-      "has_spec_targets_input"
+      "has_specs_input"
     ],
     {
       "certified": true,
@@ -79,17 +78,7 @@
       "?task",
       "turbo task caches docs/artifacts/** without declaring ../../packages/examples/** in inputs"
     ],
-    [
-      "turbo_artifact_cache_task",
-      "?task",
-      true,
-      true,
-      false,
-      "?_",
-      "?_",
-      "?_",
-      "?_"
-    ]
+    ["turbo_artifact_cache_task", "?task", true, true, false, "?_", "?_", "?_"]
   ],
   [
     "rule",
@@ -99,17 +88,7 @@
       "?task",
       "turbo task caches docs/artifacts/** without declaring ../../policy/invariants/** in inputs"
     ],
-    [
-      "turbo_artifact_cache_task",
-      "?task",
-      true,
-      true,
-      "?_",
-      false,
-      "?_",
-      "?_",
-      "?_"
-    ]
+    ["turbo_artifact_cache_task", "?task", true, true, "?_", false, "?_", "?_"]
   ],
   [
     "rule",
@@ -119,17 +98,7 @@
       "?task",
       "turbo task caches docs/artifacts/** without declaring ../../research/** in inputs"
     ],
-    [
-      "turbo_artifact_cache_task",
-      "?task",
-      true,
-      true,
-      "?_",
-      "?_",
-      false,
-      "?_",
-      "?_"
-    ]
+    ["turbo_artifact_cache_task", "?task", true, true, "?_", "?_", false, "?_"]
   ],
   [
     "rule",
@@ -139,45 +108,16 @@
       "?task",
       "turbo task caches docs/artifacts/** without declaring ../../specs/** in inputs"
     ],
-    [
-      "turbo_artifact_cache_task",
-      "?task",
-      true,
-      true,
-      "?_",
-      "?_",
-      "?_",
-      false,
-      "?_"
-    ]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "turbo-artifact-cache-missing-input",
-      "?task",
-      "turbo task caches docs/artifacts/** without declaring ../../policy/spec-targets.json in inputs"
-    ],
-    [
-      "turbo_artifact_cache_task",
-      "?task",
-      true,
-      true,
-      "?_",
-      "?_",
-      "?_",
-      "?_",
-      false
-    ]
+    ["turbo_artifact_cache_task", "?task", true, true, "?_", "?_", "?_", false]
   ],
   [
     "relation",
-    "turbo_artifact_cache_outputs",
+    "turbo_artifact_cache_io",
     [
       "task",
       "caches_artifacts_output",
       "cache_enabled",
+      "has_spec_targets_input",
       "has_playground_output",
       "has_research_output",
       "has_view_output",
@@ -185,7 +125,7 @@
     ],
     {
       "certified": true,
-      "description": "Audit record of generated artifact outputs declared by every turbo.json task that caches docs/artifacts/",
+      "description": "Audit record of spec-targets input and generated artifact outputs declared by every turbo.json task that caches docs/artifacts/",
       "key": ["task"]
     }
   ],
@@ -201,15 +141,36 @@
     "rule",
     [
       "policy_violation",
+      "turbo-artifact-cache-missing-input",
+      "?task",
+      "turbo task caches docs/artifacts/** without declaring ../../policy/spec-targets.json in inputs"
+    ],
+    [
+      "turbo_artifact_cache_io",
+      "?task",
+      true,
+      true,
+      false,
+      "?_",
+      "?_",
+      "?_",
+      "?_"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
       "turbo-artifact-cache-missing-output",
       "?task",
       "turbo task caches docs/artifacts/** without declaring ../../docs/playground.html in outputs"
     ],
     [
-      "turbo_artifact_cache_outputs",
+      "turbo_artifact_cache_io",
       "?task",
       true,
       true,
+      "?_",
       false,
       "?_",
       "?_",
@@ -225,10 +186,11 @@
       "turbo task caches docs/artifacts/** without declaring ../../docs/research.html in outputs"
     ],
     [
-      "turbo_artifact_cache_outputs",
+      "turbo_artifact_cache_io",
       "?task",
       true,
       true,
+      "?_",
       "?_",
       false,
       "?_",
@@ -244,10 +206,11 @@
       "turbo task caches docs/artifacts/** without declaring ../../docs/view.html in outputs"
     ],
     [
-      "turbo_artifact_cache_outputs",
+      "turbo_artifact_cache_io",
       "?task",
       true,
       true,
+      "?_",
       "?_",
       "?_",
       false,
@@ -263,10 +226,11 @@
       "turbo task caches docs/artifacts/** without declaring ../../packages/examples/capability-atlas.json in outputs"
     ],
     [
-      "turbo_artifact_cache_outputs",
+      "turbo_artifact_cache_io",
       "?task",
       true,
       true,
+      "?_",
       "?_",
       "?_",
       "?_",

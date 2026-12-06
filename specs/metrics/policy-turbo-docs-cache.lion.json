@@ -332,8 +332,7 @@
                     [".", "rec", "hasExamplesInput"],
                     [".", "rec", "hasInvariantsInput"],
                     [".", "rec", "hasResearchInput"],
-                    [".", "rec", "hasSpecsInput"],
-                    [".", "rec", "hasSpecTargetsInput"]
+                    [".", "rec", "hasSpecsInput"]
                   ]
                 ],
                 [
@@ -342,10 +341,11 @@
                   "push",
                   [
                     "array/make",
-                    ["quote", "turbo_artifact_cache_outputs"],
+                    ["quote", "turbo_artifact_cache_io"],
                     ["array/make", ["quote", "quote"], [".", "rec", "task"]],
                     [".", "rec", "cachesArtifactsOutput"],
                     [".", "rec", "cacheEnabled"],
+                    [".", "rec", "hasSpecTargetsInput"],
                     [".", "rec", "hasPlaygroundOutput"],
                     [".", "rec", "hasResearchOutput"],
                     [".", "rec", "hasViewOutput"],
