@@ -545,4 +545,164 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
       }),
     { arbitrary: { runs: 2 } }
   );
+
+  it.prop(
+    "parseWorkerArgs clears taskFilter and taskId for comma-separated, repeated, and empty --task flags while preserving single --task",
+    {
+      a: segArb,
+      b: segArb,
+      c: segArb,
+    },
+    ({ a, b, c }) => {
+      const id1 = `t1-${a}`;
+      const id2 = `t2-${b}`;
+      const id3 = `t3-${c}`;
+
+      const single = parseWorkerArgs(["--task", id1]);
+      expect(single.taskFilter).toBe(id1);
+      expect(single.taskId).toBe(id1);
+      expect(single.taskIds).toEqual([id1]);
+
+      const commaTwo = parseWorkerArgs(["--task", `${id1},${id2}`]);
+      expect(commaTwo.taskFilter).toBeUndefined();
+      expect(commaTwo.taskId).toBeUndefined();
+      expect(commaTwo.taskIds).toEqual([id1, id2]);
+
+      const commaSpaced = parseWorkerArgs([
+        "--task",
+        ` ${id1} , ${id2} , ${id3} `,
+      ]);
+      expect(commaSpaced.taskFilter).toBeUndefined();
+      expect(commaSpaced.taskId).toBeUndefined();
+      expect(commaSpaced.taskIds).toEqual([id1, id2, id3]);
+
+      const repeated = parseWorkerArgs(["--task", id1, "--task", id2]);
+      expect(repeated.taskFilter).toBeUndefined();
+      expect(repeated.taskId).toBeUndefined();
+      expect(repeated.taskIds).toEqual([id1, id2]);
+
+      const trailingComma = parseWorkerArgs(["--task", `${id1},`]);
+      expect(trailingComma.taskFilter).toBeUndefined();
+      expect(trailingComma.taskId).toBeUndefined();
+      expect(trailingComma.taskIds).toEqual([id1]);
+
+      const empty = parseWorkerArgs(["--task", ""]);
+      expect(empty.taskFilter).toBeUndefined();
+      expect(empty.taskId).toBeUndefined();
+      expect(empty.taskIds).toEqual([]);
+
+      const commaOnly = parseWorkerArgs(["--task", ","]);
+      expect(commaOnly.taskFilter).toBeUndefined();
+      expect(commaOnly.taskId).toBeUndefined();
+      expect(commaOnly.taskIds).toEqual([]);
+
+      const absent = parseWorkerArgs([]);
+      expect(absent.taskFilter).toBeUndefined();
+      expect(absent.taskId).toBeUndefined();
+      expect(absent.taskIds).toEqual([]);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "comma-separated --task a,b parsed by parseWorkerArgs claims all taskIds across concurrency > 1 slots without touching unrelated tasks",
+    {
+      seed: segArb,
+      taskCount: intBetween(2, 3),
+    },
+    ({ seed, taskCount }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-worker-comma-"));
+        const repoRoot = join(tmp, "repo");
+        const storePath = join(tmp, "shared.sqlite");
+        try {
+          git(tmp, ["init", "-b", "main", repoRoot]);
+          git(repoRoot, ["config", "user.email", "worker@lion.dev"]);
+          git(repoRoot, ["config", "user.name", "Lion Worker"]);
+          writeFileSync(join(repoRoot, "README.md"), "base\n", "utf8");
+          git(repoRoot, ["add", "README.md"]);
+          git(repoRoot, ["commit", "-m", "init"]);
+
+          const targetIds = Array.from(
+            { length: taskCount },
+            (_, idx) => `comma-${seed}-${idx + 1}`
+          );
+          const unrelatedId = `other-${seed}`;
+
+          const setup = await openSharedQueueSession(repoRoot, storePath);
+          try {
+            await enqueueWorkTask(setup.session, {
+              createdAtMs: 900,
+              id: unrelatedId,
+              magnitude: "S",
+              title: "Unrelated open task [scope:write:other.txt]",
+            });
+            for (let i = 0; i < targetIds.length; i += 1) {
+              const id = targetIds[i] as string;
+              await enqueueWorkTask(setup.session, {
+                createdAtMs: 1000 + i,
+                id,
+                magnitude: "S",
+                title: `Comma task ${i + 1} [scope:write:${id}.txt]`,
+              });
+            }
+          } finally {
+            setup.close();
+          }
+
+          const parsed = parseWorkerArgs([
+            "--task",
+            targetIds.join(","),
+            "--concurrency",
+            String(taskCount),
+            "--once",
+            "--no-drain-merge-queue",
+          ]);
+          expect(parsed.taskFilter).toBeUndefined();
+          expect(parsed.taskId).toBeUndefined();
+          expect(parsed.taskIds).toEqual(targetIds);
+          expect(parsed.concurrency).toBe(taskCount);
+
+          const report = await runWorkerPool({
+            ...parsed,
+            clockNowMs: 5000,
+            executeTask: ({ taskId, worktreeDir }) => {
+              writeFileSync(
+                join(worktreeDir, `${taskId}.txt`),
+                `done:${taskId}\n`,
+                "utf8"
+              );
+              return Promise.resolve({ ok: true, turns: 1 });
+            },
+            repoRoot,
+            storePath,
+            targetBranch: "main",
+            ttlMs: 30_000,
+            workerPrefix: `comma-${seed}`,
+          });
+
+          expect(report.completed).toBe(taskCount);
+          expect(report.failed).toBe(0);
+          expect(report.outcomes.map((o) => o.taskId).sort()).toEqual(
+            [...targetIds].sort()
+          );
+          expect(new Set(report.outcomes.map((o) => o.agentId)).size).toBe(
+            taskCount
+          );
+
+          const verify = await openSharedQueueSession(repoRoot, storePath, {
+            readOnly: true,
+          });
+          try {
+            const snap = await queryQueueStatus(verify.session, storePath);
+            expect(snap.claimable.map((c) => c.taskId)).toEqual([unrelatedId]);
+          } finally {
+            verify.close();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
+  );
 });
