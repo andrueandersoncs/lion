@@ -19,10 +19,24 @@
       ]
     },
     {
+      "from": "../repo-helpers.ts",
+      "names": [
+        "readTextOrEmpty"
+      ]
+    },
+    {
       "from": "./types.ts",
       "typeNames": [
         "PolicyExtensionSpec",
         "PolicyViolationHintInput"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "../repo-helpers.ts",
+      "names": [
+        "readTextOrEmpty"
       ]
     }
   ],
@@ -511,42 +525,6 @@
         [
           "return",
           "out"
-        ]
-      ]
-    },
-    {
-      "name": "readTextOrEmpty",
-      "export": true,
-      "params": [
-        [
-          "absPath",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "existsSync",
-            "absPath"
-          ],
-          [
-            "readFileSync",
-            "absPath",
-            [
-              "quote",
-              "utf8"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "quote",
-            ""
-          ]
         ]
       ]
     },

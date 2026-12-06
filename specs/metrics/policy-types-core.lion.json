@@ -1,0 +1,13 @@
+{
+  "module": "metrics-policy-types-core",
+  "target": "packages/metrics/src/policy-types.ts",
+  "tier": "compiled-module",
+  "description": "Leaf type definitions for modular PolicyExtension collectors hosted in metrics/(root) so both policy-extensions.ts and metrics/policy/* share them without upward imports.",
+  "interfaces": {
+    "PolicyViolationHintInput": "{\n  readonly detail: string;\n  readonly kind: string;\n  readonly subject: string;\n}",
+    "WorkspacePackageLike": "{\n  readonly dir: string;\n  readonly isPublic: boolean;\n  readonly name: string;\n  readonly version: string;\n}",
+    "PolicyExtensionSpec": "{\n  readonly collectAtoms: (\n    repoRoot: string,\n    workspacePkgs: readonly WorkspacePackageLike[]\n  ) => readonly unknown[];\n  readonly formatHint?: (\n    violation: PolicyViolationHintInput\n  ) => string | undefined;\n  readonly name: string;\n}"
+  },
+  "functions": [],
+  "theorems": []
+}

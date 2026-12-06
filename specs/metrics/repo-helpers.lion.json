@@ -7,7 +7,8 @@
     {
       "from": "node:fs",
       "names": [
-        "existsSync"
+        "existsSync",
+        "readFileSync"
       ]
     },
     {
@@ -326,6 +327,43 @@
                 "import"
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readTextOrEmpty",
+      "doc": "Reads a UTF-8 text file if it exists on disk, returning an empty string otherwise.",
+      "export": true,
+      "params": [
+        [
+          "absPath",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "existsSync",
+            "absPath"
+          ],
+          [
+            "readFileSync",
+            "absPath",
+            [
+              "quote",
+              "utf8"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            ""
           ]
         ]
       ]
