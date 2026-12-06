@@ -35,6 +35,12 @@
       ]
     },
     {
+      "from": "@lionlang/ui/types",
+      "typeNames": [
+        "UiNode"
+      ]
+    },
+    {
       "from": "../../cli/src/admission.ts",
       "names": [
         "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
@@ -83,10 +89,14 @@
     {
       "from": "./ops-conductor.ts",
       "names": [
+        "decideOpsScheduledResearchSpawn",
+        "formatOpsCompactDbMessage",
         "formatOpsSelfEvalToast",
         "readOpsConductorStatus",
         "releaseOpsConductorLease",
+        "runOpsScheduledCompaction",
         "runOpsSelfEvalCycle",
+        "shouldLaunchOpsAutoCompaction",
         "shouldLaunchOpsScheduledSelfEval",
         "tryAcquireOrRenewOpsConductor"
       ],
@@ -127,8 +137,11 @@
         "buildOpsAutoDrainCmdArgs",
         "buildOpsDashboardUi",
         "buildOpsMergeQueueArgs",
+        "buildOpsResearchSpawnSpec",
         "buildOpsRetryCmdArgs",
         "buildOpsWorkerCmdArgs",
+        "computeDirtyOpsSseTabs",
+        "computeOpsTabFingerprint",
         "createDefaultOpsUiState",
         "evaluateOpsRequestAdmission",
         "handleOpsMergeItemAction",
@@ -537,6 +550,18 @@
           "selfEvalInFlight",
           false,
           "boolean"
+        ],
+        [
+          "let",
+          "compactInFlight",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "lastReconcileAtMs",
+          0,
+          "number"
         ],
         [
           "let",
@@ -977,6 +1002,30 @@
         ],
         [
           "define",
+          "cachedTabUi",
+          [
+            "as",
+            [
+              "new",
+              "Map"
+            ],
+            "Map<OpsUiState[\"activeTab\"], { readonly key: string; readonly node: UiNode }>"
+          ]
+        ],
+        [
+          "define",
+          "lastTabKeys",
+          [
+            "as",
+            [
+              "new",
+              "Map"
+            ],
+            "Map<OpsUiState[\"activeTab\"], string>"
+          ]
+        ],
+        [
+          "define",
           "renderForTab",
           [
             "lambda",
@@ -987,17 +1036,92 @@
               ]
             ],
             [
-              "buildOpsDashboardUi",
-              "latestSnap",
+              "begin",
               [
-                "object/spread",
-                "uiState",
+                "define",
+                "tabKey",
+                [
+                  "computeOpsTabFingerprint",
+                  "latestSnap",
+                  "uiState",
+                  "proofChecks",
+                  "tab"
+                ]
+              ],
+              [
+                "define",
+                "hit",
+                [
+                  ".call",
+                  "cachedTabUi",
+                  "get",
+                  "tab"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "hit",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "hit",
+                      "key"
+                    ],
+                    "tabKey"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".",
+                    "hit",
+                    "node"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "built",
+                [
+                  "buildOpsDashboardUi",
+                  "latestSnap",
+                  [
+                    "object/spread",
+                    "uiState",
+                    {
+                      "activeTab": "tab"
+                    }
+                  ],
+                  "proofChecks",
+                  "repoRoot"
+                ]
+              ],
+              [
+                ".call",
+                "cachedTabUi",
+                "set",
+                "tab",
                 {
-                  "activeTab": "tab"
+                  "key": "tabKey",
+                  "node": "built"
                 }
               ],
-              "proofChecks",
-              "repoRoot"
+              [
+                "return",
+                "built"
+              ]
             ]
           ]
         ],
@@ -1018,75 +1142,6 @@
           "toastSetAtMs",
           0,
           "number"
-        ],
-        [
-          "define",
-          "snapFingerprint",
-          [
-            "lambda",
-            [
-              [
-                "s",
-                "OpsSnapshot"
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              [
-                "object/spread",
-                "s",
-                {
-                  "conductor": [
-                    "if",
-                    [
-                      "=",
-                      [
-                        ".",
-                        "s",
-                        "conductor"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      "undefined"
-                    ],
-                    [
-                      "object/spread",
-                      [
-                        ".",
-                        "s",
-                        "conductor"
-                      ],
-                      {
-                        "expiresAtMs": 0
-                      }
-                    ]
-                  ],
-                  "updatedAt": [
-                    "quote",
-                    ""
-                  ]
-                }
-              ]
-            ]
-          ]
-        ],
-        [
-          "let",
-          "lastSnapKey",
-          [
-            "ts/call",
-            "snapFingerprint",
-            "latestSnap"
-          ],
-          "string"
         ],
         [
           "define",
@@ -1188,29 +1243,19 @@
             [
               [
                 "responseTab",
-                "OpsUiState[\"activeTab\"] | undefined = undefined"
+                "OpsUiState[\"activeTab\"] | undefined",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "forceAll",
+                "boolean",
+                false
               ]
             ],
             [
               "begin",
-              [
-                "set!",
-                "rev",
-                [
-                  "number/add",
-                  "rev",
-                  1
-                ]
-              ],
-              [
-                "set!",
-                "lastSnapKey",
-                [
-                  "ts/call",
-                  "snapFingerprint",
-                  "latestSnap"
-                ]
-              ],
               [
                 "if",
                 [
@@ -1241,6 +1286,56 @@
               ],
               [
                 "define",
+                "dirtyTabs",
+                [
+                  "computeDirtyOpsSseTabs",
+                  "sseClients",
+                  "lastTabKeys",
+                  "latestSnap",
+                  "uiState",
+                  "proofChecks",
+                  "forceAll"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    "responseTab",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "dirtyTabs",
+                      "size"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "rev",
+                [
+                  "number/add",
+                  "rev",
+                  1
+                ]
+              ],
+              [
+                "define",
                 "targetTab",
                 [
                   "??",
@@ -1253,13 +1348,53 @@
                 ]
               ],
               [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "responseTab",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "lastTabKeys",
+                  "set",
+                  "targetTab",
+                  [
+                    "computeOpsTabFingerprint",
+                    "latestSnap",
+                    "uiState",
+                    "proofChecks",
+                    "targetTab"
+                  ]
+                ]
+              ],
+              [
                 "return",
                 [
                   "broadcastOpsSseClients",
                   "sseClients",
                   "rev",
                   "targetTab",
-                  "renderForTab"
+                  "renderForTab",
+                  [
+                    "if",
+                    [
+                      "=",
+                      "responseTab",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    "dirtyTabs",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1677,6 +1812,89 @@
                     [
                       "quote",
                       "Started self-improvement evaluation cycle (quality + proc-eval)"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "compact-db"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "if",
+                    "compactInFlight",
+                    [
+                      "return",
+                      [
+                        "quote",
+                        "Shared DB compaction is already running"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "compactInFlight",
+                    true
+                  ],
+                  [
+                    "try",
+                    [
+                      "block",
+                      [
+                        "define",
+                        "cRes",
+                        [
+                          "ts/await",
+                          [
+                            "runOpsScheduledCompaction",
+                            "repoRoot",
+                            "storePath"
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "latestSnap",
+                        [
+                          "ts/await",
+                          [
+                            "buildCurrentSnapshot"
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "compactInFlight",
+                        false
+                      ],
+                      [
+                        "return",
+                        [
+                          "formatOpsCompactDbMessage",
+                          "cRes"
+                        ]
+                      ]
+                    ],
+                    "cErr",
+                    [
+                      "block",
+                      [
+                        "set!",
+                        "compactInFlight",
+                        false
+                      ],
+                      [
+                        "throw",
+                        "cErr"
+                      ]
                     ]
                   ]
                 ]
@@ -3369,317 +3587,87 @@
                 ]
               ],
               [
-                "if",
+                "define",
+                "resSpec",
                 [
-                  "=",
+                  "buildOpsResearchSpawnSpec",
                   "type",
                   [
-                    "quote",
-                    "run-research-cycle"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "d",
-                    [
-                      ".",
-                      "uiState",
-                      "drafts"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rcArgs",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "run"
-                      ],
-                      [
-                        "quote",
-                        "research-runner"
-                      ],
-                      [
-                        "quote",
-                        "execute"
-                      ],
-                      [
-                        "quote",
-                        "--runner"
-                      ],
-                      [
-                        ".",
-                        "d",
-                        "researchRunner"
-                      ],
-                      [
-                        "quote",
-                        "--model"
-                      ],
-                      [
-                        ".",
-                        "d",
-                        "researchModel"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "!=",
-                      "storePath",
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "rcArgs",
-                      "push",
-                      [
-                        "quote",
-                        "--store"
-                      ],
-                      "storePath"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "proc",
-                    [
-                      "ts/call",
-                      "spawnManaged",
-                      [
-                        "quote",
-                        "research"
-                      ],
-                      "rcArgs"
-                    ]
-                  ],
-                  [
-                    "set!",
+                    ".",
                     "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedProcessId": [
-                          ".",
-                          "proc",
-                          "id"
-                        ]
-                      }
-                    ]
+                    "drafts"
                   ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Started autonomous deep research ("
-                      ],
-                      [
-                        ".",
-                        "proc",
-                        "id"
-                      ],
-                      [
-                        "quote",
-                        ") with "
-                      ],
-                      [
-                        ".",
-                        "d",
-                        "researchRunner"
-                      ],
-                      [
-                        "quote",
-                        " / "
-                      ],
-                      [
-                        ".",
-                        "d",
-                        "researchModel"
-                      ]
-                    ]
-                  ]
+                  "action",
+                  "storePath"
                 ]
               ],
               [
                 "if",
                 [
-                  "=",
-                  "type",
+                  "not",
                   [
-                    "quote",
-                    "run-inbox-research"
+                    "=",
+                    "resSpec",
+                    [
+                      "undefined"
+                    ]
                   ]
                 ],
                 [
-                  "block",
-                  [
-                    "define",
-                    "d",
-                    [
-                      ".",
-                      "uiState",
-                      "drafts"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "lid",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "leadId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "execArgs",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "run"
-                      ],
-                      [
-                        "quote",
-                        "research-runner"
-                      ],
-                      [
-                        "quote",
-                        "execute"
-                      ],
-                      [
-                        "quote",
-                        "--runner"
-                      ],
-                      [
-                        ".",
-                        "d",
-                        "researchRunner"
-                      ],
-                      [
-                        "quote",
-                        "--model"
-                      ],
-                      [
-                        ".",
-                        "d",
-                        "researchModel"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "lid",
-                        "length"
-                      ],
-                      0
-                    ],
-                    [
-                      ".call",
-                      "execArgs",
-                      "push",
-                      [
-                        "quote",
-                        "--lead-id"
-                      ],
-                      "lid"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "!=",
-                      "storePath",
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "execArgs",
-                      "push",
-                      [
-                        "quote",
-                        "--store"
-                      ],
-                      "storePath"
-                    ]
-                  ],
+                  "begin",
                   [
                     "define",
                     "proc",
                     [
-                      "ts/call",
                       "spawnManaged",
                       [
-                        "quote",
-                        "research"
+                        ".",
+                        "resSpec",
+                        "kind"
                       ],
-                      "execArgs"
+                      [
+                        ".",
+                        "resSpec",
+                        "args"
+                      ]
                     ]
                   ],
                   [
                     "set!",
                     "uiState",
                     [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedProcessId": [
-                          ".",
-                          "proc",
-                          "id"
-                        ]
-                      }
+                      "if",
+                      [
+                        ".",
+                        "resSpec",
+                        "openWorkersTab"
+                      ],
+                      [
+                        "object/spread",
+                        "uiState",
+                        {
+                          "activeTab": [
+                            "quote",
+                            "workers"
+                          ],
+                          "selectedProcessId": [
+                            ".",
+                            "proc",
+                            "id"
+                          ]
+                        }
+                      ],
+                      [
+                        "object/spread",
+                        "uiState",
+                        {
+                          "selectedProcessId": [
+                            ".",
+                            "proc",
+                            "id"
+                          ]
+                        }
+                      ]
                     ]
                   ],
                   [
@@ -3688,7 +3676,6 @@
                     [
                       "ts/await",
                       [
-                        "ts/call",
                         "buildCurrentSnapshot"
                       ]
                     ]
@@ -3699,200 +3686,16 @@
                       "template",
                       [
                         "quote",
-                        "Started autonomous deep research for "
+                        "Started "
                       ],
-                      "lid",
+                      [
+                        ".",
+                        "resSpec",
+                        "label"
+                      ],
                       [
                         "quote",
                         " ("
-                      ],
-                      [
-                        ".",
-                        "proc",
-                        "id"
-                      ],
-                      [
-                        "quote",
-                        ")"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "run-scout-harvest"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "proc",
-                    [
-                      "ts/call",
-                      "spawnManaged",
-                      [
-                        "quote",
-                        "scout"
-                      ],
-                      [
-                        "array/make",
-                        [
-                          "quote",
-                          "run"
-                        ],
-                        [
-                          "quote",
-                          "research-scout"
-                        ],
-                        [
-                          "quote",
-                          "harvest"
-                        ],
-                        [
-                          "quote",
-                          "--limit"
-                        ],
-                        [
-                          "quote",
-                          "5"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "selectedProcessId": [
-                          ".",
-                          "proc",
-                          "id"
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Started research scout harvest ("
-                      ],
-                      [
-                        ".",
-                        "proc",
-                        "id"
-                      ],
-                      [
-                        "quote",
-                        ")"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "run-research-digest"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "proc",
-                    [
-                      "ts/call",
-                      "spawnManaged",
-                      [
-                        "quote",
-                        "digest"
-                      ],
-                      [
-                        "array/make",
-                        [
-                          "quote",
-                          "run"
-                        ],
-                        [
-                          "quote",
-                          "research-runner"
-                        ],
-                        [
-                          "quote",
-                          "digest"
-                        ],
-                        [
-                          "quote",
-                          "--cadence"
-                        ],
-                        [
-                          "quote",
-                          "daily"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "selectedProcessId": [
-                          ".",
-                          "proc",
-                          "id"
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Started daily research digest ("
                       ],
                       [
                         ".",
@@ -5320,8 +5123,95 @@
                 ]
               ],
               [
-                "return",
-                true
+                "define",
+                "plan",
+                [
+                  "decideOpsScheduledResearchSpawn",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "latestSnap",
+                        "inboxItems"
+                      ],
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          "i"
+                        ],
+                        [
+                          "=",
+                          [
+                            ".",
+                            "i",
+                            "status"
+                          ],
+                          [
+                            "quote",
+                            "queued"
+                          ]
+                        ]
+                      ]
+                    ],
+                    "length"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "latestSnap",
+                      "frontier"
+                    ],
+                    "uncoveredNiches"
+                  ],
+                  "runningResearch",
+                  [
+                    ".",
+                    "bd",
+                    "spentTodayCents"
+                  ],
+                  [
+                    ".",
+                    "bd",
+                    "dailyCapCents"
+                  ],
+                  [
+                    ".",
+                    "bd",
+                    "spentWeekCents"
+                  ],
+                  [
+                    ".",
+                    "bd",
+                    "weeklyCapCents"
+                  ],
+                  [
+                    ".",
+                    "d",
+                    "researchRunner"
+                  ],
+                  [
+                    ".",
+                    "d",
+                    "researchModel"
+                  ]
+                ]
+              ],
+              [
+                "spawnManaged",
+                [
+                  ".",
+                  "plan",
+                  "kind"
+                ],
+                [
+                  ".",
+                  "plan",
+                  "args"
+                ]
               ]
             ]
           ]
@@ -6463,43 +6353,55 @@
                   [
                     "if",
                     [
-                      "not",
+                      "and",
                       [
-                        ".call",
-                        "procs",
-                        "some",
+                        "number/greaterThanOrEqualTo",
                         [
-                          "lambda",
+                          "number/subtract",
+                          "tickNowMs",
+                          "lastReconcileAtMs"
+                        ],
+                        30000
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "procs",
+                          "some",
                           [
+                            "lambda",
                             [
-                              "p",
-                              "ManagedProcRecord"
-                            ]
-                          ],
-                          [
-                            "and",
-                            [
-                              "=",
                               [
-                                ".",
                                 "p",
-                                "status"
-                              ],
-                              [
-                                "quote",
-                                "running"
+                                "ManagedProcRecord"
                               ]
                             ],
                             [
-                              "=",
+                              "and",
                               [
-                                ".",
-                                "p",
-                                "kind"
+                                "=",
+                                [
+                                  ".",
+                                  "p",
+                                  "status"
+                                ],
+                                [
+                                  "quote",
+                                  "running"
+                                ]
                               ],
                               [
-                                "quote",
-                                "merge-queue"
+                                "=",
+                                [
+                                  ".",
+                                  "p",
+                                  "kind"
+                                ],
+                                [
+                                  "quote",
+                                  "merge-queue"
+                                ]
                               ]
                             ]
                           ]
@@ -6507,22 +6409,30 @@
                       ]
                     ],
                     [
-                      "try",
+                      "begin",
                       [
-                        "ts/await",
-                        [
-                          "reconcileMergeQueueInRepo",
-                          "repoRoot",
-                          "storePath",
-                          [
-                            "quote",
-                            "main"
-                          ]
-                        ]
+                        "set!",
+                        "lastReconcileAtMs",
+                        "tickNowMs"
                       ],
-                      "recErr",
                       [
-                        "undefined"
+                        "try",
+                        [
+                          "ts/await",
+                          [
+                            "reconcileMergeQueueInRepo",
+                            "repoRoot",
+                            "storePath",
+                            [
+                              "quote",
+                              "main"
+                            ]
+                          ]
+                        ],
+                        "recErr",
+                        [
+                          "undefined"
+                        ]
                       ]
                     ]
                   ],
@@ -6601,6 +6511,151 @@
                       "ts/call",
                       "startSelfEval",
                       false
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "shouldLaunchOpsAutoCompaction",
+                      "repoRoot",
+                      "storePath",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "replicaHandle",
+                          "session"
+                        ],
+                        "revision"
+                      ],
+                      [
+                        "number/add",
+                        [
+                          ".",
+                          [
+                            ".call",
+                            "procs",
+                            "filter",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "p",
+                                  "ManagedProcRecord"
+                                ]
+                              ],
+                              [
+                                "and",
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "p",
+                                    "status"
+                                  ],
+                                  [
+                                    "quote",
+                                    "running"
+                                  ]
+                                ],
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "p",
+                                    "kind"
+                                  ],
+                                  [
+                                    "quote",
+                                    "merge-queue"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "length"
+                        ],
+                        [
+                          "if",
+                          [
+                            "isExternalMergeQueueLockActive",
+                            "repoRoot",
+                            "storePath"
+                          ],
+                          1,
+                          0
+                        ]
+                      ],
+                      "tickNowMs",
+                      "compactInFlight"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "set!",
+                        "compactInFlight",
+                        true
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            [
+                              "runOpsScheduledCompaction",
+                              "repoRoot",
+                              "storePath"
+                            ],
+                            "then",
+                            [
+                              "ts/async-lambda",
+                              [],
+                              [
+                                "if",
+                                [
+                                  "not",
+                                  "closed"
+                                ],
+                                [
+                                  "begin",
+                                  [
+                                    "set!",
+                                    "latestSnap",
+                                    [
+                                      "ts/await",
+                                      [
+                                        "buildCurrentSnapshot"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "broadcastUi"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "catch",
+                          [
+                            "lambda",
+                            [],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        "finally",
+                        [
+                          "lambda",
+                          [],
+                          [
+                            "set!",
+                            "compactInFlight",
+                            false
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -6821,29 +6876,11 @@
                 "s"
               ],
               [
-                "define",
-                "nextKey",
+                "broadcastUi",
                 [
-                  "ts/call",
-                  "snapFingerprint",
-                  "s"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "or",
-                  "uiDirty",
-                  [
-                    "!=",
-                    "nextKey",
-                    "lastSnapKey"
-                  ]
+                  "undefined"
                 ],
-                [
-                  "ts/call",
-                  "broadcastUi"
-                ]
+                "uiDirty"
               ]
             ]
           ]

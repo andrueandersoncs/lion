@@ -144,6 +144,12 @@
         "postBoardMessage",
         "requeueMergeItem"
       ]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "shouldBroadcastTabUpdate"
+      ]
     }
   ],
   "interfaces": {
@@ -7286,6 +7292,998 @@
       ]
     },
     {
+      "name": "computeOpsTabFingerprint",
+      "export": true,
+      "doc": "Computes a deterministic tab-scoped fingerprint covering only the header counters and snapshot slices rendered by the given tab so unrelated worker log churn never re-evaluates app.lion.json on unchanged tabs.",
+      "params": [
+        [
+          "snap",
+          "OpsSnapshot"
+        ],
+        [
+          "state",
+          "OpsUiState"
+        ],
+        [
+          "proofChecks",
+          "readonly OpsProofCheckResult[]"
+        ],
+        [
+          "tab",
+          "OpsUiState[\"activeTab\"]"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "cond",
+          [
+            ".",
+            "snap",
+            "conductor"
+          ]
+        ],
+        [
+          "define",
+          "dbH",
+          [
+            ".",
+            "snap",
+            "dbHealth"
+          ]
+        ],
+        [
+          "define",
+          "header",
+          {
+            "activeTab": "tab",
+            "autonomy": {
+              "autoDrainWorkers": [
+                ".",
+                [
+                  ".",
+                  "state",
+                  "autonomy"
+                ],
+                "autoDrainWorkers"
+              ],
+              "autoLandBranches": [
+                ".",
+                [
+                  ".",
+                  "state",
+                  "autonomy"
+                ],
+                "autoLandBranches"
+              ],
+              "autoPushMain": [
+                ".",
+                [
+                  ".",
+                  "state",
+                  "autonomy"
+                ],
+                "autoPushMain"
+              ],
+              "autoUpgradeOnCodeChange": [
+                ".",
+                [
+                  ".",
+                  "state",
+                  "autonomy"
+                ],
+                "autoUpgradeOnCodeChange"
+              ],
+              "researchIntervalMin": [
+                ".",
+                [
+                  ".",
+                  "state",
+                  "autonomy"
+                ],
+                "researchIntervalMin"
+              ]
+            },
+            "claimable": [
+              ".",
+              "snap",
+              "claimableCount"
+            ],
+            "conductor": [
+              "if",
+              [
+                "=",
+                "cond",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ],
+              {
+                "isConductor": [
+                  ".",
+                  "cond",
+                  "isConductor"
+                ],
+                "ownerAlive": [
+                  ".",
+                  "cond",
+                  "ownerAlive"
+                ],
+                "ownerPid": [
+                  ".",
+                  "cond",
+                  "ownerPid"
+                ],
+                "ownerPort": [
+                  ".",
+                  "cond",
+                  "ownerPort"
+                ]
+              }
+            ],
+            "dailyCap": [
+              ".",
+              [
+                ".",
+                "snap",
+                "budget"
+              ],
+              "dailyCapCents"
+            ],
+            "inboxQueued": [
+              ".",
+              [
+                ".call",
+                [
+                  ".",
+                  "snap",
+                  "inboxItems"
+                ],
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "i"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "i",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "queued"
+                    ]
+                  ]
+                ]
+              ],
+              "length"
+            ],
+            "liveAlive": [
+              ".",
+              [
+                ".call",
+                [
+                  "??",
+                  [
+                    ".",
+                    "snap",
+                    "liveWorkers"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "w"
+                  ],
+                  [
+                    ".",
+                    "w",
+                    "alive"
+                  ]
+                ]
+              ],
+              "length"
+            ],
+            "mergeOpen": [
+              ".",
+              [
+                ".call",
+                [
+                  ".",
+                  "snap",
+                  "mergeItems"
+                ],
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "m"
+                  ],
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "m",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          "merged"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "m",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          "dismissed"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "length"
+            ],
+            "proofPass": [
+              ".",
+              [
+                ".call",
+                "proofChecks",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "p"
+                  ],
+                  [
+                    "and",
+                    [
+                      ".",
+                      "p",
+                      "holds"
+                    ],
+                    [
+                      ".",
+                      "p",
+                      "valid"
+                    ]
+                  ]
+                ]
+              ],
+              "length"
+            ],
+            "proofTotal": [
+              ".",
+              "proofChecks",
+              "length"
+            ],
+            "runningProcs": [
+              ".",
+              [
+                ".call",
+                [
+                  ".",
+                  "snap",
+                  "processes"
+                ],
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "p"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "p",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "running"
+                    ]
+                  ]
+                ]
+              ],
+              "length"
+            ],
+            "spentToday": [
+              ".",
+              [
+                ".",
+                "snap",
+                "budget"
+              ],
+              "spentTodayCents"
+            ],
+            "toast": [
+              ".",
+              "state",
+              "toast"
+            ],
+            "totalTasks": [
+              ".",
+              [
+                ".",
+                "snap",
+                "tasks"
+              ],
+              "length"
+            ]
+          }
+        ],
+        [
+          "if",
+          [
+            "=",
+            "tab",
+            [
+              "quote",
+              "proofs"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              {
+                "dbHealth": [
+                  "if",
+                  [
+                    "=",
+                    "dbH",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ],
+                  {
+                    "dbBytes": [
+                      ".",
+                      "dbH",
+                      "dbBytes"
+                    ],
+                    "lastCompactedAt": [
+                      ".",
+                      "dbH",
+                      "lastCompactedAt"
+                    ],
+                    "lastSavedBytes": [
+                      ".",
+                      "dbH",
+                      "lastSavedBytes"
+                    ],
+                    "needsCompact": [
+                      ".",
+                      "dbH",
+                      "needsCompact"
+                    ],
+                    "uncompactedRevisions": [
+                      ".",
+                      "dbH",
+                      "uncompactedRevisions"
+                    ],
+                    "walBytes": [
+                      ".",
+                      "dbH",
+                      "walBytes"
+                    ]
+                  }
+                ],
+                "header": "header",
+                "proofSig": [
+                  ".call",
+                  [
+                    ".call",
+                    "proofChecks",
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "template",
+                        [
+                          ".",
+                          "p",
+                          "name"
+                        ],
+                        [
+                          "quote",
+                          ":"
+                        ],
+                        [
+                          ".",
+                          "p",
+                          "holds"
+                        ],
+                        [
+                          "quote",
+                          ":"
+                        ],
+                        [
+                          ".",
+                          "p",
+                          "valid"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "join",
+                  [
+                    "quote",
+                    "|"
+                  ]
+                ],
+                "selfEval": [
+                  ".",
+                  "snap",
+                  "selfEval"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "tab",
+            [
+              "quote",
+              "merge"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              {
+                "branches": [
+                  ".",
+                  "snap",
+                  "branches"
+                ],
+                "header": "header",
+                "mergeItems": [
+                  ".",
+                  "snap",
+                  "mergeItems"
+                ],
+                "verificationGates": [
+                  ".",
+                  "snap",
+                  "verificationGates"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "tab",
+            [
+              "quote",
+              "overview"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              {
+                "alignment": [
+                  ".",
+                  "snap",
+                  "alignment"
+                ],
+                "budget": [
+                  ".",
+                  "snap",
+                  "budget"
+                ],
+                "drafts": [
+                  ".",
+                  "state",
+                  "drafts"
+                ],
+                "dbHealth": "dbH",
+                "frontier": {
+                  "covered": [
+                    ".",
+                    [
+                      ".",
+                      "snap",
+                      "frontier"
+                    ],
+                    "coveredNiches"
+                  ],
+                  "total": [
+                    ".",
+                    [
+                      ".",
+                      "snap",
+                      "frontier"
+                    ],
+                    "totalNiches"
+                  ]
+                },
+                "header": "header",
+                "liveSummary": [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "snap",
+                      "liveWorkers"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "w"
+                    ],
+                    [
+                      "template",
+                      [
+                        ".",
+                        "w",
+                        "taskId"
+                      ],
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      [
+                        ".",
+                        "w",
+                        "phase"
+                      ],
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      [
+                        ".",
+                        "w",
+                        "alive"
+                      ]
+                    ]
+                  ]
+                ],
+                "pendingApprovals": [
+                  ".",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "snap",
+                      "pendingChildApprovals"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  "length"
+                ],
+                "procsSummary": [
+                  ".call",
+                  [
+                    ".",
+                    "snap",
+                    "processes"
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "p"
+                    ],
+                    [
+                      "template",
+                      [
+                        ".",
+                        "p",
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      [
+                        ".",
+                        "p",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "p",
+                          "exitCode"
+                        ],
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                "selfEval": [
+                  ".",
+                  "snap",
+                  "selfEval"
+                ],
+                "tasksSummary": [
+                  ".call",
+                  [
+                    ".",
+                    "snap",
+                    "tasks"
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "t"
+                    ],
+                    [
+                      "template",
+                      [
+                        ".",
+                        "t",
+                        "id"
+                      ],
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      [
+                        ".",
+                        "t",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      [
+                        ".",
+                        "t",
+                        "hasExpiredLease"
+                      ]
+                    ]
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "tab",
+            [
+              "quote",
+              "queue"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              {
+                "alignment": [
+                  ".",
+                  "snap",
+                  "alignment"
+                ],
+                "branches": [
+                  ".",
+                  "snap",
+                  "branches"
+                ],
+                "drafts": [
+                  ".",
+                  "state",
+                  "drafts"
+                ],
+                "header": "header",
+                "mergeItems": [
+                  ".",
+                  "snap",
+                  "mergeItems"
+                ],
+                "scopeLocks": [
+                  ".",
+                  "snap",
+                  "scopeLocks"
+                ],
+                "stalledTasks": [
+                  ".",
+                  "snap",
+                  "stalledTasks"
+                ],
+                "tasks": [
+                  ".",
+                  "snap",
+                  "tasks"
+                ],
+                "verificationGates": [
+                  ".",
+                  "snap",
+                  "verificationGates"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "tab",
+            [
+              "quote",
+              "researchers"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              {
+                "budget": [
+                  ".",
+                  "snap",
+                  "budget"
+                ],
+                "drafts": [
+                  ".",
+                  "state",
+                  "drafts"
+                ],
+                "frontier": [
+                  ".",
+                  "snap",
+                  "frontier"
+                ],
+                "header": "header",
+                "inboxItems": [
+                  ".",
+                  "snap",
+                  "inboxItems"
+                ],
+                "researchRuns": [
+                  ".",
+                  "snap",
+                  "researchRuns"
+                ],
+                "roadmap": [
+                  ".",
+                  "snap",
+                  "roadmap"
+                ],
+                "roadmapLoaded": [
+                  ".",
+                  "snap",
+                  "roadmapLoaded"
+                ],
+                "roadmapLoading": [
+                  ".",
+                  "state",
+                  "roadmapLoading"
+                ],
+                "scoutLeads": [
+                  ".",
+                  "snap",
+                  "scoutLeads"
+                ],
+                "selectedResearchRunId": [
+                  ".",
+                  "state",
+                  "selectedResearchRunId"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "tab",
+            [
+              "quote",
+              "board"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              {
+                "board": [
+                  ".",
+                  "snap",
+                  "board"
+                ],
+                "boardPosts": [
+                  ".",
+                  "snap",
+                  "boardPosts"
+                ],
+                "childApprovalDecisions": [
+                  ".",
+                  "snap",
+                  "childApprovalDecisions"
+                ],
+                "drafts": [
+                  ".",
+                  "state",
+                  "drafts"
+                ],
+                "header": "header",
+                "milestones": [
+                  ".",
+                  "snap",
+                  "milestones"
+                ],
+                "pendingChildApprovals": [
+                  ".",
+                  "snap",
+                  "pendingChildApprovals"
+                ],
+                "workBriefs": [
+                  ".",
+                  "snap",
+                  "workBriefs"
+                ],
+                "boardEvalResult": [
+                  ".",
+                  "state",
+                  "boardEvalResult"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            {
+              "drafts": [
+                ".",
+                "state",
+                "drafts"
+              ],
+              "frictionEvents": [
+                ".",
+                "snap",
+                "frictionEvents"
+              ],
+              "header": "header",
+              "liveWorkers": [
+                ".",
+                "snap",
+                "liveWorkers"
+              ],
+              "processes": [
+                ".",
+                "snap",
+                "processes"
+              ],
+              "selectedLiveWorkerId": [
+                ".",
+                "state",
+                "selectedLiveWorkerId"
+              ],
+              "selectedProcessId": [
+                ".",
+                "state",
+                "selectedProcessId"
+              ],
+              "selectedRunId": [
+                ".",
+                "state",
+                "selectedRunId"
+              ],
+              "telemetry": [
+                ".",
+                "snap",
+                "telemetry"
+              ],
+              "traceMemory": [
+                ".",
+                "snap",
+                "traceMemory"
+              ],
+              "workerRuns": [
+                ".",
+                "snap",
+                "workerRuns"
+              ]
+            }
+          ]
+        ]
+      ]
+    },
+    {
       "name": "broadcastOpsSseClients",
       "export": true,
       "doc": "Renders deduplicated per-tab UI frames for connected SSE clients, writes each frame while pruning disconnected sockets, and returns the rendered UiNode for targetTab.",
@@ -7305,6 +8303,13 @@
         [
           "renderForTab",
           "(tab: OpsUiState[\"activeTab\"]) => UiNode"
+        ],
+        [
+          "tabFilter",
+          "ReadonlySet<OpsUiState[\"activeTab\"]> | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "UiNode",
@@ -7315,7 +8320,11 @@
           "define",
           "treesByTab",
           [
-            "new",
+            "as",
+            [
+              "new",
+              "Map"
+            ],
             "Map<OpsUiState[\"activeTab\"], UiNode>"
           ]
         ],
@@ -7323,7 +8332,11 @@
           "define",
           "framesByTab",
           [
-            "new",
+            "as",
+            [
+              "new",
+              "Map"
+            ],
             "Map<OpsUiState[\"activeTab\"], string>"
           ]
         ],
@@ -7353,10 +8366,13 @@
               [
                 "if",
                 [
-                  "!=",
-                  "existing",
+                  "not",
                   [
-                    "undefined"
+                    "=",
+                    "existing",
+                    [
+                      "undefined"
+                    ]
                   ]
                 ],
                 [
@@ -7368,7 +8384,6 @@
                 "define",
                 "built",
                 [
-                  "ts/call",
                   "renderForTab",
                   "tab"
                 ]
@@ -7426,7 +8441,7 @@
             "entries"
           ],
           [
-            "block",
+            "begin",
             [
               "define",
               "client",
@@ -7446,7 +8461,34 @@
               ]
             ],
             [
-              "ts/call",
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "tabFilter",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "tabFilter",
+                    "has",
+                    "clientTab"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
               "getTreeForTab",
               "clientTab"
             ],
@@ -7488,9 +8530,561 @@
         [
           "return",
           [
-            "ts/call",
             "getTreeForTab",
             "targetTab"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeDirtyOpsSseTabs",
+      "export": true,
+      "doc": "Computes the subset of connected SSE client tabs whose tab-scoped fingerprint changed (or all connected tabs when forceAll is true), updating lastTabKeys in place.",
+      "params": [
+        [
+          "sseClients",
+          "Map<ServerResponse, OpsUiState[\"activeTab\"]>"
+        ],
+        [
+          "lastTabKeys",
+          "Map<OpsUiState[\"activeTab\"], string>"
+        ],
+        [
+          "snap",
+          "OpsSnapshot"
+        ],
+        [
+          "state",
+          "OpsUiState"
+        ],
+        [
+          "proofChecks",
+          "readonly OpsProofCheckResult[]"
+        ],
+        [
+          "forceAll",
+          "boolean"
+        ]
+      ],
+      "returns": "Set<OpsUiState[\"activeTab\"]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "dirtyTabs",
+          [
+            "as",
+            [
+              "new",
+              "Set"
+            ],
+            "Set<OpsUiState[\"activeTab\"]>"
+          ]
+        ],
+        [
+          "define",
+          "countsByTab",
+          [
+            "as",
+            [
+              "new",
+              "Map"
+            ],
+            "Map<OpsUiState[\"activeTab\"], number>"
+          ]
+        ],
+        [
+          "for-of",
+          "t",
+          [
+            ".call",
+            "sseClients",
+            "values"
+          ],
+          [
+            ".call",
+            "countsByTab",
+            "set",
+            "t",
+            [
+              "number/add",
+              [
+                "??",
+                [
+                  ".call",
+                  "countsByTab",
+                  "get",
+                  "t"
+                ],
+                0
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "pair",
+          [
+            ".call",
+            "countsByTab",
+            "entries"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "ctab",
+              [
+                "index",
+                "pair",
+                0
+              ]
+            ],
+            [
+              "define",
+              "cnt",
+              [
+                "index",
+                "pair",
+                1
+              ]
+            ],
+            [
+              "define",
+              "nextK",
+              [
+                "computeOpsTabFingerprint",
+                "snap",
+                "state",
+                "proofChecks",
+                "ctab"
+              ]
+            ],
+            [
+              "define",
+              "changed",
+              [
+                "not",
+                [
+                  "=",
+                  "nextK",
+                  [
+                    ".call",
+                    "lastTabKeys",
+                    "get",
+                    "ctab"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "shouldBroadcastTabUpdate",
+                "changed",
+                "forceAll",
+                "cnt"
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "lastTabKeys",
+                  "set",
+                  "ctab",
+                  "nextK"
+                ],
+                [
+                  ".call",
+                  "dirtyTabs",
+                  "add",
+                  "ctab"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "dirtyTabs"
+        ]
+      ]
+    },
+    {
+      "name": "buildOpsResearchSpawnSpec",
+      "export": true,
+      "doc": "Builds managed subprocess spawn arguments and operator message for Mission Control research/scout/digest actions.",
+      "params": [
+        [
+          "type",
+          "string"
+        ],
+        [
+          "drafts",
+          "OpsUiState[\"drafts\"]"
+        ],
+        [
+          "action",
+          "Record<string, unknown>"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ]
+      ],
+      "returns": "{ readonly args: readonly string[]; readonly kind: \"digest\" | \"research\" | \"scout\"; readonly label: string; readonly openWorkersTab: boolean } | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "run-research-cycle"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "rcArgs",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "run"
+                ],
+                [
+                  "quote",
+                  "research-runner"
+                ],
+                [
+                  "quote",
+                  "execute"
+                ],
+                [
+                  "quote",
+                  "--runner"
+                ],
+                [
+                  ".",
+                  "drafts",
+                  "researchRunner"
+                ],
+                [
+                  "quote",
+                  "--model"
+                ],
+                [
+                  ".",
+                  "drafts",
+                  "researchModel"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "storePath",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "rcArgs",
+                "push",
+                [
+                  "quote",
+                  "--store"
+                ],
+                "storePath"
+              ]
+            ],
+            [
+              "return",
+              {
+                "args": "rcArgs",
+                "kind": [
+                  "quote",
+                  "research"
+                ],
+                "label": [
+                  "template",
+                  [
+                    "quote",
+                    "autonomous deep research with "
+                  ],
+                  [
+                    ".",
+                    "drafts",
+                    "researchRunner"
+                  ],
+                  [
+                    "quote",
+                    " / "
+                  ],
+                  [
+                    ".",
+                    "drafts",
+                    "researchModel"
+                  ]
+                ],
+                "openWorkersTab": true
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "run-inbox-research"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "lid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "action",
+                    [
+                      "quote",
+                      "leadId"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "execArgs",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "run"
+                ],
+                [
+                  "quote",
+                  "research-runner"
+                ],
+                [
+                  "quote",
+                  "execute"
+                ],
+                [
+                  "quote",
+                  "--runner"
+                ],
+                [
+                  ".",
+                  "drafts",
+                  "researchRunner"
+                ],
+                [
+                  "quote",
+                  "--model"
+                ],
+                [
+                  ".",
+                  "drafts",
+                  "researchModel"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "lid",
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".call",
+                "execArgs",
+                "push",
+                [
+                  "quote",
+                  "--lead-id"
+                ],
+                "lid"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "storePath",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "execArgs",
+                "push",
+                [
+                  "quote",
+                  "--store"
+                ],
+                "storePath"
+              ]
+            ],
+            [
+              "return",
+              {
+                "args": "execArgs",
+                "kind": [
+                  "quote",
+                  "research"
+                ],
+                "label": [
+                  "template",
+                  [
+                    "quote",
+                    "autonomous deep research for "
+                  ],
+                  "lid"
+                ],
+                "openWorkersTab": true
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "run-scout-harvest"
+            ]
+          ],
+          [
+            "return",
+            {
+              "args": [
+                "array/make",
+                [
+                  "quote",
+                  "run"
+                ],
+                [
+                  "quote",
+                  "research-scout"
+                ],
+                [
+                  "quote",
+                  "harvest"
+                ],
+                [
+                  "quote",
+                  "--limit"
+                ],
+                [
+                  "quote",
+                  "5"
+                ]
+              ],
+              "kind": [
+                "quote",
+                "scout"
+              ],
+              "label": [
+                "quote",
+                "research scout harvest"
+              ],
+              "openWorkersTab": false
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "run-research-digest"
+            ]
+          ],
+          [
+            "return",
+            {
+              "args": [
+                "array/make",
+                [
+                  "quote",
+                  "run"
+                ],
+                [
+                  "quote",
+                  "research-runner"
+                ],
+                [
+                  "quote",
+                  "digest"
+                ],
+                [
+                  "quote",
+                  "--cadence"
+                ],
+                [
+                  "quote",
+                  "daily"
+                ]
+              ],
+              "kind": [
+                "quote",
+                "digest"
+              ],
+              "label": [
+                "quote",
+                "daily research digest"
+              ],
+              "openWorkersTab": false
+            }
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
           ]
         ]
       ]
