@@ -356,7 +356,7 @@ describe("declarative Lion repo policy gate", () => {
           (v) => v.kind === "stale-mutation-ratchet"
         );
         const { mutationStaleCeiling } = readPolicyThresholds(policyProgram);
-        expect(mutationStaleCeiling).toBeGreaterThan(0);
+        expect(mutationStaleCeiling).toBe(0);
         if (stale > mutationStaleCeiling) {
           expect(report.ok).toBe(false);
           expect(hit).toBeDefined();

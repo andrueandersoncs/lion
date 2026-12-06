@@ -723,3 +723,50 @@ describe("re-anchored final singleton mutation anchors", () => {
     }
   );
 });
+
+describe("zero-stale full mutation catalog", () => {
+  const sourceCache = new Map<string, string>();
+  const readCached = (file: string): string => {
+    const cached = sourceCache.get(file);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const content = readFileSync(join(REPOSITORY, file), "utf8");
+    sourceCache.set(file, content);
+    return content;
+  };
+
+  it.prop(
+    "every mutation across the entire catalog matches its target source uniquely and mutates it",
+    {
+      mutation: element(MUTATIONS),
+    },
+    ({ mutation }) => {
+      expect(
+        findStaleMutations([mutation], REPOSITORY, undefined, readCached)
+      ).toEqual([]);
+      const source = readCached(mutation.file);
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset of the full catalog",
+    {
+      indices: Arbitrary.array(between(0, MUTATIONS.length - 1), {
+        maxLength: 32,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => MUTATIONS[idx] as (typeof MUTATIONS)[number]
+      );
+      expect(
+        findStaleMutations(subset, REPOSITORY, undefined, readCached)
+      ).toEqual([]);
+    }
+  );
+});
