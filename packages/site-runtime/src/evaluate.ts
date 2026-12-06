@@ -10,7 +10,8 @@ import { readJson } from "@lionlang/core/evaluation/reading";
 import { stdlib } from "@lionlang/core/modules";
 import { NotJson } from "@lionlang/core/numbers/exact";
 import { Cause, Console, Effect, Exit, Scheduler } from "effect";
-import { overflowCharCount, shouldRenderInline, shouldTruncateOutput } from "./evaluate-kernel.ts";
+import { overflowCharCount, shouldTruncateOutput } from "./evaluate-kernel.ts";
+import { formatLionValue } from "@lionlang/ui/worker-rpc";
 
 export interface EvaluateRequest {
   readonly id: number;
@@ -43,11 +44,6 @@ const INLINE_WIDTH = 64;
 
 const FUNCTION_MARKER = "\u0000function\u0000";
 
-const raw = JSON as {
-  readonly isRawJSON?: (value: unknown) => boolean;
-  readonly rawJSON?: (text: string) => unknown;
-};
-
 const truncate = (text: string) =>
   shouldTruncateOutput(text.length, MAX_OUTPUT_LENGTH) ? `${text.slice(0, MAX_OUTPUT_LENGTH)}\n… (${overflowCharCount(text.length, MAX_OUTPUT_LENGTH)} more characters)` : text;
 
@@ -68,55 +64,15 @@ const stringify = (value: unknown) => {
   return json === undefined ? undefined : showFunctions(json);
 };
 
-const digits = (_key: string, value: unknown, context?: { source?: string }) =>
-  (((typeof value) === "number") && (context?.source !== undefined)) && (raw.rawJSON !== undefined) ? raw.rawJSON(context.source) : value;
-
-const pretty = (value: unknown, indent: string = "\"\""): string => {
-  const compact = JSON.stringify(value);
-  if ((((value === null) || ((typeof value) !== "object")) || ((raw.isRawJSON !== undefined) && (raw.isRawJSON(value) === true))) || shouldRenderInline(indent.length, compact.length, INLINE_WIDTH)) {
-    {
-      return compact;
-    }
-  }
-  const inner = `${indent}  `;
-  const lines = Array.isArray(value) ? value.map(((item) => inner + pretty(item, inner))) : (Object.entries(value)).map(((__p0) => {
-  const key = __p0[0];
-  const item = __p0[1];
-  return `${inner}${JSON.stringify(key)}: ${pretty(item, inner)}`;
-}));
-  const __d0 = Array.isArray(value) ? ["[", "]"] : ["{", "}"];
-  const open = __d0[0];
-  const close = __d0[1];
-  return `${open}\n${lines.join(",\n")}\n${indent}${close}`;
-};
-
 export const formatValue = (value: unknown): string => {
-  if ((typeof value) === "function") {
-    {
-      return "<function>";
-    }
-  }
-  if (value === undefined) {
-    {
-      return "undefined";
-    }
-  }
   try {
     {
-      const json = JSON.stringify(value, replacer);
-      if (json === undefined) {
-        {
-          return String(value);
-        }
-      }
-      return truncate(showFunctions((json.length <= COMPACT_LENGTH ? json : pretty(JSON.parse(json, (digits as Parameters<typeof JSON.parse>[1]))))));
+      return formatLionValue(value, { "compactLength": COMPACT_LENGTH, "inlineWidth": INLINE_WIDTH, "maxLength": MAX_OUTPUT_LENGTH });
     }
   } catch (error) {
     {
       if (error instanceof NotJson) {
-        {
-          throw error;
-        }
+        throw error;
       }
       return truncate(String(value));
     }

@@ -570,6 +570,87 @@
     ["work/milestone", "?mid", "?tid", "?ep", "?sha", "?sum", "?ob", "?ts"]
   ],
   [
+    "relation",
+    "work/child_approval_request",
+    [
+      "request_id",
+      "task_id",
+      "child_run_id",
+      "call_id",
+      "tool_name",
+      "args_json",
+      "requested_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Bubbled subagent tool approval request awaiting a non-delegable human operator decision in Mission Control",
+      "key": ["request_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/child_approval_decision",
+    [
+      "request_id",
+      "decision",
+      "decided_by",
+      "note",
+      "decided_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Human-only (non-delegable) approval or denial decision for a bubbled work/child_approval_request",
+      "key": ["request_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/child_approval_pending",
+    [
+      "request_id",
+      "task_id",
+      "child_run_id",
+      "call_id",
+      "tool_name",
+      "args_json",
+      "requested_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Derived bubbled child approval requests with no matching human decision yet"
+    }
+  ],
+  [
+    "rule",
+    ["work/child_approval_pending", "?req", "?tid", "?child", "?cid", "?tool", "?args", "?ts"],
+    ["work/child_approval_request", "?req", "?tid", "?child", "?cid", "?tool", "?args", "?ts"],
+    ["not", ["work/child_approval_decision", "?req", "?_dec", "?_by", "?_note", "?_dts"]]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/child_approval_request", "?req", "?_tid", "?child", "?_cid", "?_tool", "?_args", "?_rts"],
+      ["work/child_approval_decision", "?req", "?_dec", "?child", "?_note", "?_dts"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    ["work/child_approval_decision", "?_req", "?_dec", ["quote", ""], "?_note", "?_dts"],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/child_approval_decision", "?_req", "?dec", "?_by", "?_note", "?_dts"],
+      ["not", ["=", "?dec", ["quote", "approve"]]],
+      ["not", ["=", "?dec", ["quote", "deny"]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
     "invariant",
     ["work/scope_conflict", "?t1", "?t2", "?p1", "?p2"],
     { "assert": "none" }

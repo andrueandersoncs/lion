@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/autonomous-github-research-and-live-ops-dogfooding.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>We dogfooded Lion's autonomous research system end-to-end through the <strong>Lion Mission Control</strong> web app (<code>bun run ops</code>) on a non-arXiv target: [<code>https://github.com/ibelick/skills</code>](https://github.com/ibelick/skills) (<code>40</code> blobs across <code>14</code> agent skills, <code>3</code> manifests, and <code>20</code> executable scripts/assets). Driving the browser as a real user — and benchmarking the first autonomous run against an independent manual audit — exposed concrete structural gaps in both the research executor and Mission Control's runtime.</p>
+<p>We dogfooded Lion&#39;s autonomous research system end-to-end through the <strong>Lion Mission Control</strong> web app (<code>bun run ops</code>) on a non-arXiv target: [<code>https://github.com/ibelick/skills</code>](https://github.com/ibelick/skills) (<code>40</code> blobs across <code>14</code> agent skills, <code>3</code> manifests, and <code>20</code> executable scripts/assets). Driving the browser as a real user — and benchmarking the first autonomous run against an independent manual audit — exposed concrete structural gaps in both the research executor and Mission Control&#39;s runtime.</p>
 <p>Every issue was fixed at its root in Lion specs (<code>specs/metrics/*.lion.json</code>, <code>specs/ui/*.lion.json</code>) and pure-Lion Mission Control models (<code>packages/metrics/ops/{app,formal-spec}.lion.json</code>) with <strong><code>0</code> <code>@lionlang/core</code> LOC</strong>. Re-dogfooding <code>ibelick/skills</code> through the upgraded web app passed <strong>12/12 quality gates on Pass 1</strong> (<code>repairAttempted = false</code>), archiving all <code>40/40</code> repo blobs verbatim and surfacing real Lion security &amp; canvas gaps missed by our manual baseline.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">12/12</div><div class="blog-metric-label">Pass-1 Gate Score</div><div class="blog-metric-note">Up from 11/12 (repair required) in Run #1 to 12/12 zero-repair in Run #2</div></div>
@@ -155,29 +155,29 @@
 <h2 id="1-root-cause-fixes-caught-by-live-browser-dogfooding">1. Root-Cause Fixes Caught by Live Browser Dogfooding</h2>
 <p>Two live browser QA passes on <code>http://127.0.0.1:3044</code> uncovered three distinct classes of failure — each eliminated across the entire codebase rather than patched per symptom:</p>
 <p>- <strong>GitHub-aware hydration, slugging &amp; full-tree prefetch (<code>research-quality-kernel.ts</code>, <code>research-execute.ts</code>)</strong>: Replaced arXiv-centric HTML <code>&lt;title&gt;</code> scraping (<code>GitHub - ibelick/skills: ... · GitHub</code>, slug <code>github-ibelick-skills</code>, misnamed <code>gis-paper-abs.txt</code>) with kernel-verified <code>extractGitHubRepoFromUrl</code>, <code>cleanSourceTitle</code>, GitHub API hydration (<code>ibelick/skills: Making things with agents.</code>, clean slug <code>ibelick-skills</code>), and automatic prefetch of <code>is-repo-readme.txt</code> + full recursive <code>is-repo-tree.txt</code> so the research agent verifies every skill, script, and manifest verbatim.</p>
-<p>- <strong>Non-blocking formal verification &amp; 120ms live SSE log streaming (<code>ops-ui.ts</code>, <code>ops-server.ts</code>, <code>live-shell.ts</code>, <code>lower-ui.ts</code>)</strong>: Moved ~99s TLA+ verification into an mtime-cached background child process (<code>runOpsFormalVerificationAsync</code>), removed <code>await</code> on proof verification inside <code>runBackgroundTick</code> (which previously held <code>pollInFlight = true</code> for 99s), refreshed <code>latestSnap.processes = snapshotProcs()</code> inside debounced <code>scheduleLogBroadcast</code>, deferred initial <code>EventSource</code> until post-<code>load</code>, auto-bootstrapped fresh-worktree Adoption Roadmaps (<code>63</code> candidates loaded automatically), and fixed <code>lowerCode</code> in <code>specs/ui/lower-ui.lion.json</code> to emit <code>data-ui-key</code> so <code>&lt;pre data-ui-key="ops-proc-log-code"&gt;</code> clamps cleanly to <code>420px</code> and auto-tails live logs.</p>
+<p>- <strong>Non-blocking formal verification &amp; 120ms live SSE log streaming (<code>ops-ui.ts</code>, <code>ops-server.ts</code>, <code>live-shell.ts</code>, <code>lower-ui.ts</code>)</strong>: Moved ~99s TLA+ verification into an mtime-cached background child process (<code>runOpsFormalVerificationAsync</code>), removed <code>await</code> on proof verification inside <code>runBackgroundTick</code> (which previously held <code>pollInFlight = true</code> for 99s), refreshed <code>latestSnap.processes = snapshotProcs()</code> inside debounced <code>scheduleLogBroadcast</code>, deferred initial <code>EventSource</code> until post-<code>load</code>, auto-bootstrapped fresh-worktree Adoption Roadmaps (<code>63</code> candidates loaded automatically), and fixed <code>lowerCode</code> in <code>specs/ui/lower-ui.lion.json</code> to emit <code>data-ui-key</code> so <code>&lt;pre data-ui-key=&quot;ops-proc-log-code&quot;&gt;</code> clamps cleanly to <code>420px</code> and auto-tails live logs.</p>
 <p>- <strong>Full untruncated Report Inspector &amp; formally proved HITL merge gate (<code>ops/app.lion.json</code>, <code>ops/formal-spec.lion.json</code>)</strong>: Raised <code>render_report_blocks</code> from <code>14 KB / 90 lines</code> to <code>64 KB / 400 lines</code> with an explicit overflow alert (rendering all <code>34.9 KB</code> of <code>ibelick-skills</code> including <code>####</code> headings and tables down to <code>## Sources</code>), switched GitHub URLs to <code>Open GitHub Repo</code>, tail-sliced long <code>read_file</code> progress paths in <code>agent-runner.ts</code>, and proved <code>hitl_merge_requires_audited_pass_proof</code> (<code>42/42</code> proofs passing) gating <code>#merge</code> <code>Enqueue Merge</code> behind audited <code>12/12</code> runs while marking <code>digest only</code> branches <code>Audit required</code>.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Kernel-verified GitHub repository normalization and slug derivation in @lionlang/metrics</div><div class="code-block"><pre><code>import {
   cleanSourceTitle,
   deriveResearchSlug,
   extractGitHubRepoFromUrl,
-} from "@lionlang/metrics/research-quality-kernel";
+} from &quot;@lionlang/metrics/research-quality-kernel&quot;;
 
-const repo = extractGitHubRepoFromUrl("https://github.com/ibelick/skills/tree/main");
+const repo = extractGitHubRepoFromUrl(&quot;https://github.com/ibelick/skills/tree/main&quot;);
 const title = cleanSourceTitle(
-  "GitHub - ibelick/skills: Making things with agents. · GitHub",
+  &quot;GitHub - ibelick/skills: Making things with agents. · GitHub&quot;,
   repo
 );
-const slug = deriveResearchSlug(title, "https://github.com/ibelick/skills", "inbox-1");
-// repo === "ibelick/skills"
-// title === "ibelick/skills: Making things with agents."
-// slug === "ibelick-skills" (never "github-ibelick-skills")</code></pre></div></div>
+const slug = deriveResearchSlug(title, &quot;https://github.com/ibelick/skills&quot;, &quot;inbox-1&quot;);
+// repo === &quot;ibelick/skills&quot;
+// title === &quot;ibelick/skills: Making things with agents.&quot;
+// slug === &quot;ibelick-skills&quot; (never &quot;github-ibelick-skills&quot;)</code></pre></div></div>
 <h2 id="2-why-run-2-outperformed-our-manual-benchmark-on-ibelick-skills">2. Why Run #2 Outperformed Our Manual Benchmark on ibelick/skills</h2>
-<p>Run #2 (<code>research/runs/ibelick-skills/report.md</code>, <code>34.9 KB</code>, <code>59</code> committed files) didn't just match our manual benchmark — it discovered and proved live codebase gaps our manual pass hadn't quantified:</p>
-<p>- <strong>Loopback HTTP defense-in-depth audit (<code>lion-host-is-20261205.txt</code>)</strong>: Auditing <code>ops-server.ts</code>, <code>packages/rex/src/bridge.ts</code>, and <code>packages/cli/src/server.ts</code> measured <strong><code>0</code> of <code>3</code></strong> Lion loopback servers enforcing <code>Host</code> pinning, W3C <code>Sec-Fetch-Site: same-origin</code>, <code>HttpOnly; SameSite=Strict</code> cookies, CSP <code>frame-ancestors 'none'</code>, or <code>nosniff</code>, while <strong><code>2</code> of <code>3</code></strong> (<code>rex/bridge.ts</code>, <code>cli/server.ts</code>) emit wildcard CORS (<code>*</code>) and <code>rex/bridge.ts</code> accepts query-string tokens.</p>
+<p>Run #2 (<code>research/runs/ibelick-skills/report.md</code>, <code>34.9 KB</code>, <code>59</code> committed files) didn&#39;t just match our manual benchmark — it discovered and proved live codebase gaps our manual pass hadn&#39;t quantified:</p>
+<p>- <strong>Loopback HTTP defense-in-depth audit (<code>lion-host-is-20261205.txt</code>)</strong>: Auditing <code>ops-server.ts</code>, <code>packages/rex/src/bridge.ts</code>, and <code>packages/cli/src/server.ts</code> measured <strong><code>0</code> of <code>3</code></strong> Lion loopback servers enforcing <code>Host</code> pinning, W3C <code>Sec-Fetch-Site: same-origin</code>, <code>HttpOnly; SameSite=Strict</code> cookies, CSP <code>frame-ancestors &#39;none&#39;</code>, or <code>nosniff</code>, while <strong><code>2</code> of <code>3</code></strong> (<code>rex/bridge.ts</code>, <code>cli/server.ts</code>) emit wildcard CORS (<code>*</code>) and <code>rex/bridge.ts</code> accepts query-string tokens.</p>
 <p>- <strong>Spatial canvas &amp; diagnostic redaction gaps</strong>: Audited <code>&lt;lion-rex-canvas&gt;</code> (<code>packages/rex/src/canvas-element.ts</code>: <code>0</code> overscroll guard, <code>0</code> pointer-cancel recovery, <code>0</code> rAF batching, <code>0</code> keyboard camera nav) and <code>@lionlang/agent</code> <code>diagnostics.ts</code> (<code>12</code> secret regexes, <code>0</code> ANSI/BiDi stripping, <code>0</code> ReDoS length cap, <code>0</code> SHA-256 review-code gate).</p>
-<p>- <strong>Skills governance &amp; already-covered formal UI verification</strong>: Measured <code>skills/lion-research/SKILL.md</code> at <code>668</code> lines (<code>+168</code> above the Agent Skills <code>&lt;= 500</code>-line progressive-disclosure budget), verified <code>@lionlang/ui</code> already surpasses <code>ibelick</code>'s prose <code>fixing-accessibility</code> / <code>fixing-motion-performance</code> rules via <code>10</code> formal skills + <code>20</code> Datalog craft rules + <code>5</code> VDOM rules + <code>proof/smt</code> consistency checks, and mechanically deferred <code>baseline-ui</code> (React/Tailwind dual stack) and the 3D WebGL media skills (<code>device-frames</code>, <code>photographing-software</code>, <code>filming-software</code>) while still archiving all <code>14/14</code> skills verbatim.</p>
-<aside class="blog-callout"><div class="blog-callout-title">Zero Core Bloat, Verbatim Grounding, Explicit Caveats</div><p>Every adopted Stage-1 and Stage-2 candidate from ibelick/skills targets outer packages exclusively (<code>0</code> <code>@lionlang/core</code> LOC) and keeps Lion's in-memory purity, deterministic proof semantics, and HITL branch governance (<code>allowAutoMergeToMain = false</code>) intact.</p></aside>
+<p>- <strong>Skills governance &amp; already-covered formal UI verification</strong>: Measured <code>skills/lion-research/SKILL.md</code> at <code>668</code> lines (<code>+168</code> above the Agent Skills <code>&lt;= 500</code>-line progressive-disclosure budget), verified <code>@lionlang/ui</code> already surpasses <code>ibelick</code>&#39;s prose <code>fixing-accessibility</code> / <code>fixing-motion-performance</code> rules via <code>10</code> formal skills + <code>20</code> Datalog craft rules + <code>5</code> VDOM rules + <code>proof/smt</code> consistency checks, and mechanically deferred <code>baseline-ui</code> (React/Tailwind dual stack) and the 3D WebGL media skills (<code>device-frames</code>, <code>photographing-software</code>, <code>filming-software</code>) while still archiving all <code>14/14</code> skills verbatim.</p>
+<aside class="blog-callout"><div class="blog-callout-title">Zero Core Bloat, Verbatim Grounding, Explicit Caveats</div><p>Every adopted Stage-1 and Stage-2 candidate from ibelick/skills targets outer packages exclusively (<code>0</code> <code>@lionlang/core</code> LOC) and keeps Lion&#39;s in-memory purity, deterministic proof semantics, and HITL branch governance (<code>allowAutoMergeToMain = false</code>) intact.</p></aside>
 <h2 id="3-caveats-operational-tradeoffs">3. Caveats &amp; Operational Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Per-run LLM cost &amp; duration</strong>: Full 40-blob GitHub repository deep dives take ~18–22 minutes (<code>49</code> turns, <code>560K</code> tokens, <code>~$10.59</code> reported / tracked against <code>research/charter.json</code> daily and weekly spend caps).</li>

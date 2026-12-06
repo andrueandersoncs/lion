@@ -1719,7 +1719,7 @@
       "pkg_row",
       "@lionlang/ui",
       2,
-      29,
+      35,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -3642,9 +3642,9 @@
     [
       "ref_section",
       "cli",
-      "All 0 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
+      "All 34 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      29,
+      34,
       [
         "quote",
         [
@@ -3836,6 +3836,41 @@
               }
             ],
             "name": "UI Verification, Artifacts, Architecture, Rex, Skills & Docs (6)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion contract-diff",
+                "searchText": "lion contract-diff registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion trace",
+                "searchText": "lion trace registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion memory",
+                "searchText": "lion memory registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion hook",
+                "searchText": "lion hook registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
+                "name": "lion hooks",
+                "searchText": "lion hooks registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (5)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional CLI Subcommands (5)"
           }
         ]
       ]
@@ -5077,10 +5112,10 @@
           "=",
           [
             "number/add",
-            130,
-            436
+            131,
+            441
           ],
-          566
+          572
         ],
         [
           "=",
@@ -5951,7 +5986,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "566 Specs · 664 Theorems",
+                    "label": "572 Specs · 673 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -5959,12 +5994,12 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "207 Stdlib · 0 CLI · 45 UI",
+                    "label": "207 Stdlib · 34 CLI · 45 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 566 SPECS · 664 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 572 SPECS · 673 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -5994,7 +6029,7 @@
             [
               "ui/metric",
               {
-                "caption": "130 verified-kernel · 436 compiled-module",
+                "caption": "131 verified-kernel · 441 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6017,7 +6052,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "433"
+                "value": "438"
               }
             ]
           ],
@@ -6051,7 +6086,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "433",
+                    "badge": "438",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6784,7 +6819,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "566 declarative Lion specs (130 verified-kernel + 436 compiled-module) carrying 664 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "572 declarative Lion specs (131 verified-kernel + 441 compiled-module) carrying 673 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7690,7 +7725,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (130 + 436 = 566 specs, 154 + 10 = 164 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (131 + 441 = 572 specs, 154 + 10 = 164 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 613 questions have been decided, 369 records explain them, and of what the records assert, 1914 hold when Lion is run, 0 are broken, 787 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 615 questions have been decided, 371 records explain them, and of what the records assert, 1923 hold when Lion is run, 0 are broken, 789 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -613,10 +613,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
+| 2026-12-05 | [`dom-free-ui-html-viewport-and-site-chrome-consolidation`](#dom-free-ui-html-viewport-and-site-chrome-consolidation) | `dom-free-ui-html-viewport-and-site-chrome` | [Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace](#dom-free-ui-html-viewport-and-site-chrome) |
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
 | 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
 | 2026-12-05 | [`eventcatalog-cli-viewer-polish-design`](#eventcatalog-cli-viewer-polish-design) | `eventcatalog-cli-viewer-polish` | [EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests](#eventcatalog-cli-viewer-polish) |
+| 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
 | 2026-12-05 | [`autonomous-conductor-and-eval-loop-design`](#autonomous-conductor-and-eval-loop-design) | `single-conductor-lease-git-ref-auto-ff-worker-autopush-and-eval-loop` | [Single-conductor Mission Control lease, git-ref auto-FF hot-reload, worker auto-push hygiene, and self-eval regression loop](#autonomous-conductor-and-eval-loop) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -15343,6 +15345,40 @@ Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-
 - Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 
+<a id="dom-free-ui-html-viewport-and-site-chrome-consolidation"></a>
+
+## dom-free-ui-html-viewport-and-site-chrome-consolidation
+
+Now: `dom-free-ui-html-viewport-and-site-chrome`.
+
+- 2026-12-05 `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome` over `duplicated-ui-html-viewport-and-chrome`, `node-imports-browser-vdom`: "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock" (`dom-free-ui-html-viewport-and-site-chrome.json`)
+
+<a id="dom-free-ui-html-viewport-and-site-chrome"></a>
+
+### Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace
+
+Recorded 2026-12-05 in `history/notes/dom-free-ui-html-viewport-and-site-chrome.json`.
+
+**Context.** Pillar 9 of the code-redundancy architectural audit (research/runs/code-redundancy/report.md) identified Type-3/Type-4 duplication across @lionlang/ui, @lionlang/repl, @lionlang/rex, @lionlang/site-runtime, and @lionlang/cli: multiple HTML and script-JSON escapers, 3 independent pan/zoom Custom Elements and geometry kernels, separate graph layout pipelines in render-rich.ts and geometry-scene.ts, imperative DOM assembly in static-viewer.ts, partial 15-kind static HTML rendering in compile.ts, duplicated proof certificate inspection, #deflate-raw share codecs, Worker RPC formatting, site chrome, globToRegExp/decodeEntities/slugifyHeading/moldable-inspector helpers, and a tracked 106,756-byte orphan packages/repl/bun.lock.
+
+**Decision.** Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock.
+
+**Consequences.** Collapses HTML/script-JSON escapers onto DOM-free @lionlang/ui/html, unifies all 3 pan/zoom Custom Elements on @lionlang/ui/viewport-kernel + viewport-controller with formal proofs and TLA+ protocol verification, backs static-viewer.ts (zero @lionlang/core or effect imports) and compile.ts (all 45 UI_KINDS) with VDOM IR and unified layoutGraph, shares inspectProofCertificate, share-codec, worker-rpc (preserving CLI load/run aliases), and site chrome, and deletes orphan packages/repl/bun.lock.
+
+**Alternatives considered.**
+
+- Keep per-package HTML escapers, separate Custom Element pan/zoom controllers, and hand-rolled static-viewer/compile HTML strings. Leaves 7 HTML escapers, 5 script-JSON escapers, 3 diverging pan/zoom Custom Elements, 30 unsupported UI_KINDS in compile.ts, duplicated proof/share/worker/chrome code, and the tracked 106 KiB orphan packages/repl/bun.lock.
+- Import @lionlang/ui/vdom directly from Node-only packages. Violates dom-boundary-hygiene.ts because vdom.ts includes browser patchDom; extracting pure DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths preserves strict browser/Node separation.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: rule `dom-free-ui-html-viewport-and-site-chrome-invariant` holds. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `dom-free-ui-html-single-source` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-viewport-kernel-and-controller` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-layout-graph-and-vdom-viewer-compile` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `shared-proof-share-worker-and-site-chrome` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+
 <a id="stale-comp-cycle-baseline-shrink-design"></a>
 
 ## stale-comp-cycle-baseline-shrink-design
@@ -15468,6 +15504,38 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-cli-viewer-polish.json`.
 - Holds when Lion is run: `cli-contract-ingest-diff-and-scope-domain-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
 - Holds when Lion is run: `static-viewer-zoom-and-swimlanes-toolbar-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
 - Holds when Lion is run: `history-probes-fingerprint-test-isolated` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+
+<a id="teamwork-followups-and-guards-design"></a>
+
+## teamwork-followups-and-guards-design
+
+Now: `ops-child-approval-and-modular-guards`.
+
+- 2026-12-05 `teamwork-followups-and-guards-design`: `ops-child-approval-and-modular-guards` over `in-process-only-approvals-and-manual-checks`: "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants" (`teamwork-followups-and-guards.json`)
+
+<a id="teamwork-followups-and-guards"></a>
+
+### Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards
+
+Recorded 2026-12-05 in `history/notes/teamwork-followups-and-guards.json`.
+
+**Context.** After landing Stage-1 Antigravity Teamwork adoptions and live browser QA fixes onto main, three concrete follow-ups remain: (1) wiring interactive child approval bubbling into Mission Control plus empirical verifier/proc-eval calibration, (2) fixing Capability Atlas showing All 0 CLI Subcommands because CLI_REG_RE misses quoted keys emitted by Lion spec extraction, and (3) promoting the caught Turbo shared-worktree cache poisoning and hardcoded WAL schema probe friction classes into modular policy invariants.
+
+**Decision.** We will wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants while keeping @lionlang/core at zero non-test LOC changes.
+
+**Consequences.** The change will surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs, parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0, and enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants.
+
+**Alternatives considered.**
+
+- Leave child approval bubbling only inside in-process @lionlang/agent without Mission Control Queue UI, keep capability-atlas.json at 0 CLI subcommands, and rely on manual checks for Turbo inputs and WAL schema probes. Leaves operators without a live Mission Control approval path for bubbled child requests, renders stale 0 CLI subcommands on lionlang.dev, and allows cross-worktree cache poisoning and hardcoded WAL schema probes to regress.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `teamwork-followups-and-guards-design`: `ops-child-approval-and-modular-guards`. "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants"
+- Holds when Lion is run: rule `teamwork-followups-and-guards-invariant` holds. "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants"
+- Holds when Lion is run: `ops-child-approval-bubbling-live` is `supported`. "surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs"
+- Holds when Lion is run: `capability-atlas-cli-subcommands-synced` is `supported`. "parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0"
+- Holds when Lion is run: `policy-turbo-and-wal-guards-enforced` is `supported`. "enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants"
 
 <a id="autonomous-conductor-and-eval-loop-design"></a>
 

@@ -1,0 +1,307 @@
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "scope_item", ["id", "category"], { "key": ["id"] }],
+  ["relation", "run_candidate", ["id", "kind"], { "key": ["id"] }],
+  ["relation", "scope_audit", ["item", "status", "ref"]],
+
+  ["relation", "unaccounted_item", ["id"]],
+  ["rule", ["unaccounted_item", "?id"], ["scope_item", "?id", "?_"], ["not", ["scope_audit", "?id", "?_", "?_"]]],
+
+  ["relation", "double_counted_item", ["id"]],
+  [
+    "rule",
+    ["double_counted_item", "?id"],
+    ["scope_audit", "?id", "?s1", "?r1"],
+    ["scope_audit", "?id", "?s2", "?r2"],
+    ["or", ["not", ["=", "?s1", "?s2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_gap_item", ["id"]],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "gap_candidate", "?ref"],
+    ["not", ["run_candidate", "?ref", "adopt"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "guardrail_excluded", "?ref"],
+    ["not", ["run_candidate", "?ref", "guardrail"]]
+  ],
+  [
+    "rule",
+    ["unmapped_gap_item", "?id"],
+    ["scope_audit", "?id", "already_covered_in_lion", "?ref"],
+    ["not", ["run_candidate", "?ref", "baseline"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?c"],
+    ["run_candidate", "?c", "?_"],
+    ["not", ["scope_audit", "?_", "?_", "?c"]]
+  ],
+
+  [
+    "fact",
+    ["run_candidate", "hfa-variadic-nullish-and-interop-arity-guard", "adopt"],
+    ["run_candidate", "hfa-boundary-universal-redaction-and-fail-closed-telemetry", "adopt"],
+    ["run_candidate", "hfa-unified-ai-cli-contract-kernel", "adopt"],
+    ["run_candidate", "hfa-typed-friction-closure-and-domain-routing-gate", "adopt"],
+    ["run_candidate", "hfa-boundary-contract-fuzzing-and-mutation-suite", "adopt"],
+    ["run_candidate", "hfa-existing-spec-grammar-and-agent-host-id-disambiguation", "baseline"],
+    ["run_candidate", "hfa-permissive-silent-truncation-spec-compiler", "guardrail"],
+    ["run_candidate", "hfa-per-adapter-duplicated-cli-and-redaction-shims", "guardrail"],
+    ["run_candidate", "hfa-external-cli-and-redaction-in-core", "guardrail"],
+
+    ["run_candidate", "hfa-build-manifest-driven-turbo-cache-sync", "adopt"],
+    ["run_candidate", "hfa-build-in-task-dist-hash-stamping", "adopt"],
+    ["run_candidate", "hfa-build-content-addressed-spec-extractor-cache", "adopt"],
+    ["run_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard", "adopt"],
+    ["run_candidate", "hfa-build-null-rebuild-and-cache-replay-audit-gate", "adopt"],
+    ["run_candidate", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards", "baseline"],
+    ["run_candidate", "hfa-build-vcs-diff-and-mtime-only-invalidation", "guardrail"],
+    ["run_candidate", "hfa-build-unconditional-global-turbo-caching-all-scripts", "guardrail"],
+    ["run_candidate", "hfa-build-filesystem-watcher-and-cache-daemon-in-core", "guardrail"],
+
+    ["scope_item", "ai:lossy-atif-export-and-unattested-memory-skip-risk", "ai_friction_lesson"],
+    ["scope_item", "ai:poem-tail-hmac-reopen-recovery", "ai_friction_lesson"],
+    ["scope_item", "ai:stage2-thin-host-wiring-under-ratchets", "ai_friction_lesson"],
+    ["scope_item", "ai:decoupled-structural-shadow-proxy-adapter", "ai_friction_lesson"],
+    ["scope_item", "ai:lion-agent-lacked-confined-write-file-and-local-claude-adapter", "ai_friction_lesson"],
+    ["scope_item", "ai:agent-reused-tool-call-ids-collided-silently-with-prior-act-done", "ai_friction_lesson"],
+    ["scope_item", "ai:claude-cli-adapter-needed-strict-mcp-config-for-hermetic-isolation", "ai_friction_lesson"],
+    ["scope_item", "ai:dogfood-defaulted-to-claude-instead-of-agy-gemini-4-neon", "ai_friction_lesson"],
+    ["scope_item", "ai:spec-compiler-binary-nullish-coalescing-silently-drops-third-arg", "ai_friction_lesson"],
+    ["scope_item", "ai:numeric-hex-session-nonce-dropped-by-only-digits-redaction-filter", "ai_friction_lesson"],
+    ["scope_item", "ai:agy-model-effort-suffix-conflict-and-silent-failed-act-ok-in-dogfood-runner", "ai_friction_lesson"],
+
+    ["scope_item", "lion:spec-grammar-rules-and-compiler", "lion_host_surface"],
+    ["scope_item", "lion:all-533-specs-interop-arity", "lion_host_surface"],
+    ["scope_item", "lion:agent-host-tool-call-id-boundary", "lion_host_surface"],
+    ["scope_item", "lion:agent-diagnostics-redaction", "lion_host_surface"],
+    ["scope_item", "lion:agent-models-cli-adapters", "lion_host_surface"],
+    ["scope_item", "lion:agent-dogfood-runner-telemetry", "lion_host_surface"],
+    ["scope_item", "lion:metrics-agent-runner-and-external-cli-policy", "lion_host_surface"],
+    ["scope_item", "lion:metrics-research-pull-and-friction-registry", "lion_host_surface"],
+
+    ["scope_item", "ext:rust-compiler-diagnostics-guide", "external_publisher"],
+    ["scope_item", "ext:anthropic-building-effective-agents", "external_publisher"],
+    ["scope_item", "ext:google-sre-postmortem-culture", "external_publisher"],
+    ["scope_item", "ext:owasp-llm02-and-llm06-2025", "external_publisher"],
+    ["scope_item", "ext:mcp-2025-server-tools-spec", "external_publisher"],
+
+    ["scope_item", "build:build-docs-parallel-cpu-spike-flake", "build_friction_lesson"],
+    ["scope_item", "build:turbo-docs-cache-missing-docs-model-inputs", "build_friction_lesson"],
+    ["scope_item", "build:precommit-literal-git-add-probe-brittleness", "build_friction_lesson"],
+    ["scope_item", "build:workspace-manifest-duplicate-json-keys", "build_friction_lesson"],
+    ["scope_item", "build:docs-model-guidelines-concurrent-merge-conflict", "build_friction_lesson"],
+    ["scope_item", "build:extract-cli-static-generated-import-bootstrap-deadlock", "build_friction_lesson"],
+    ["scope_item", "build:stale-in-memory-bootstrap-spec-during-changed-extract", "build_friction_lesson"],
+
+    ["scope_item", "lion-build:turbo-json-site-runtime-outputs-and-inputs", "build_host_surface"],
+    ["scope_item", "lion-build:policy-generated-artifacts-manifest-sync", "build_host_surface"],
+    ["scope_item", "lion-build:root-package-and-precommit-dist-stamping", "build_host_surface"],
+    ["scope_item", "lion-build:dist-hash-content-digest-inputs", "build_host_surface"],
+    ["scope_item", "lion-build:extract-cli-and-extract-batch-incrementalism", "build_host_surface"],
+    ["scope_item", "lion-build:site-runtime-example-speed-and-docs-cache", "build_host_surface"],
+    ["scope_item", "lion-build:policy-manifest-duplicate-key-scanner", "build_host_surface"],
+    ["scope_item", "lion-build:research-quality-kernel-slug-derivation", "build_host_surface"],
+    ["scope_item", "lion-build:core-in-memory-boundary-guard", "build_host_surface"],
+
+    ["scope_item", "ext-build:bazel-hermeticity-guide", "build_external_publisher"],
+    ["scope_item", "ext-build:vercel-turborepo-caching-docs", "build_external_publisher"],
+    ["scope_item", "ext-build:salsa-red-green-algorithm-and-overview", "build_external_publisher"],
+    ["scope_item", "ext-build:meta-buck2-architecture-docs", "build_external_publisher"],
+
+    ["scope_audit", "ai:lossy-atif-export-and-unattested-memory-skip-risk", "gap_candidate", "hfa-boundary-contract-fuzzing-and-mutation-suite"],
+    ["scope_audit", "ai:poem-tail-hmac-reopen-recovery", "gap_candidate", "hfa-boundary-contract-fuzzing-and-mutation-suite"],
+    ["scope_audit", "ai:stage2-thin-host-wiring-under-ratchets", "guardrail_excluded", "hfa-external-cli-and-redaction-in-core"],
+    ["scope_audit", "ai:decoupled-structural-shadow-proxy-adapter", "guardrail_excluded", "hfa-per-adapter-duplicated-cli-and-redaction-shims"],
+    ["scope_audit", "ai:lion-agent-lacked-confined-write-file-and-local-claude-adapter", "gap_candidate", "hfa-unified-ai-cli-contract-kernel"],
+    ["scope_audit", "ai:agent-reused-tool-call-ids-collided-silently-with-prior-act-done", "already_covered_in_lion", "hfa-existing-spec-grammar-and-agent-host-id-disambiguation"],
+    ["scope_audit", "ai:claude-cli-adapter-needed-strict-mcp-config-for-hermetic-isolation", "gap_candidate", "hfa-unified-ai-cli-contract-kernel"],
+    ["scope_audit", "ai:dogfood-defaulted-to-claude-instead-of-agy-gemini-4-neon", "gap_candidate", "hfa-unified-ai-cli-contract-kernel"],
+    ["scope_audit", "ai:spec-compiler-binary-nullish-coalescing-silently-drops-third-arg", "gap_candidate", "hfa-variadic-nullish-and-interop-arity-guard"],
+    ["scope_audit", "ai:numeric-hex-session-nonce-dropped-by-only-digits-redaction-filter", "gap_candidate", "hfa-boundary-universal-redaction-and-fail-closed-telemetry"],
+    ["scope_audit", "ai:agy-model-effort-suffix-conflict-and-silent-failed-act-ok-in-dogfood-runner", "gap_candidate", "hfa-boundary-universal-redaction-and-fail-closed-telemetry"],
+
+    ["scope_audit", "lion:spec-grammar-rules-and-compiler", "gap_candidate", "hfa-variadic-nullish-and-interop-arity-guard"],
+    ["scope_audit", "lion:all-533-specs-interop-arity", "guardrail_excluded", "hfa-permissive-silent-truncation-spec-compiler"],
+    ["scope_audit", "lion:agent-host-tool-call-id-boundary", "already_covered_in_lion", "hfa-existing-spec-grammar-and-agent-host-id-disambiguation"],
+    ["scope_audit", "lion:agent-diagnostics-redaction", "gap_candidate", "hfa-boundary-universal-redaction-and-fail-closed-telemetry"],
+    ["scope_audit", "lion:agent-models-cli-adapters", "gap_candidate", "hfa-unified-ai-cli-contract-kernel"],
+    ["scope_audit", "lion:agent-dogfood-runner-telemetry", "gap_candidate", "hfa-boundary-universal-redaction-and-fail-closed-telemetry"],
+    ["scope_audit", "lion:metrics-agent-runner-and-external-cli-policy", "gap_candidate", "hfa-unified-ai-cli-contract-kernel"],
+    ["scope_audit", "lion:metrics-research-pull-and-friction-registry", "gap_candidate", "hfa-typed-friction-closure-and-domain-routing-gate"],
+
+    ["scope_audit", "ext:rust-compiler-diagnostics-guide", "gap_candidate", "hfa-variadic-nullish-and-interop-arity-guard"],
+    ["scope_audit", "ext:anthropic-building-effective-agents", "gap_candidate", "hfa-boundary-contract-fuzzing-and-mutation-suite"],
+    ["scope_audit", "ext:google-sre-postmortem-culture", "gap_candidate", "hfa-typed-friction-closure-and-domain-routing-gate"],
+    ["scope_audit", "ext:owasp-llm02-and-llm06-2025", "gap_candidate", "hfa-boundary-universal-redaction-and-fail-closed-telemetry"],
+    ["scope_audit", "ext:mcp-2025-server-tools-spec", "gap_candidate", "hfa-unified-ai-cli-contract-kernel"],
+
+    ["scope_audit", "build:build-docs-parallel-cpu-spike-flake", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
+    ["scope_audit", "build:turbo-docs-cache-missing-docs-model-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
+    ["scope_audit", "build:precommit-literal-git-add-probe-brittleness", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
+    ["scope_audit", "build:workspace-manifest-duplicate-json-keys", "gap_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard"],
+    ["scope_audit", "build:docs-model-guidelines-concurrent-merge-conflict", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
+    ["scope_audit", "build:extract-cli-static-generated-import-bootstrap-deadlock", "already_covered_in_lion", "hfa-build-existing-load-scaled-docs-and-bootstrap-guards"],
+    ["scope_audit", "build:stale-in-memory-bootstrap-spec-during-changed-extract", "gap_candidate", "hfa-build-content-addressed-spec-extractor-cache"],
+
+    ["scope_audit", "lion-build:turbo-json-site-runtime-outputs-and-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
+    ["scope_audit", "lion-build:policy-generated-artifacts-manifest-sync", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
+    ["scope_audit", "lion-build:root-package-and-precommit-dist-stamping", "gap_candidate", "hfa-build-in-task-dist-hash-stamping"],
+    ["scope_audit", "lion-build:dist-hash-content-digest-inputs", "gap_candidate", "hfa-build-in-task-dist-hash-stamping"],
+    ["scope_audit", "lion-build:extract-cli-and-extract-batch-incrementalism", "guardrail_excluded", "hfa-build-vcs-diff-and-mtime-only-invalidation"],
+    ["scope_audit", "lion-build:site-runtime-example-speed-and-docs-cache", "guardrail_excluded", "hfa-build-unconditional-global-turbo-caching-all-scripts"],
+    ["scope_audit", "lion-build:policy-manifest-duplicate-key-scanner", "gap_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard"],
+    ["scope_audit", "lion-build:research-quality-kernel-slug-derivation", "gap_candidate", "hfa-build-config-duplicate-key-and-slug-injectivity-guard"],
+    ["scope_audit", "lion-build:core-in-memory-boundary-guard", "guardrail_excluded", "hfa-build-filesystem-watcher-and-cache-daemon-in-core"],
+
+    ["scope_audit", "ext-build:bazel-hermeticity-guide", "gap_candidate", "hfa-build-null-rebuild-and-cache-replay-audit-gate"],
+    ["scope_audit", "ext-build:vercel-turborepo-caching-docs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"],
+    ["scope_audit", "ext-build:salsa-red-green-algorithm-and-overview", "gap_candidate", "hfa-build-content-addressed-spec-extractor-cache"],
+    ["scope_audit", "ext-build:meta-buck2-architecture-docs", "gap_candidate", "hfa-build-content-addressed-spec-extractor-cache"]
+  ],
+
+  ["define", "p_zero_unaccounted", ["proof/prove", ["not", ["unaccounted_item", "?id"]]]],
+  ["define", "p_strictly_disjoint", ["proof/prove", ["not", ["double_counted_item", "?id"]]]],
+  ["define", "p_all_gaps_mapped", ["proof/prove", ["not", ["unmapped_gap_item", "?id"]]]],
+  ["define", "p_no_orphan_candidates", ["proof/prove", ["not", ["orphan_candidate", "?id"]]]],
+  [
+    "define",
+    "p_partition_zero_gap",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?a", "?g", "?x"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["schema/fits?", "?x", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            ["number/greaterThanOrEqualTo", "?x", 0],
+            ["=", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]],
+            ["not", ["=", ["coverageGap", "?u", ["number/add", "?a", ["number/add", "?g", "?x"]]], 0]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_build_lesson_omission_caught",
+    [
+      "assuming",
+      ["retract", ["scope_audit", "build:turbo-docs-cache-missing-docs-model-inputs", "gap_candidate", "hfa-build-manifest-driven-turbo-cache-sync"]],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_build_surface_omission_caught",
+    [
+      "assuming",
+      ["retract", ["scope_audit", "lion-build:root-package-and-precommit-dist-stamping", "gap_candidate", "hfa-build-in-task-dist-hash-stamping"]],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+  [
+    "define",
+    "cf_injected_ai_lesson_omission_caught",
+    [
+      "assuming",
+      ["retract", ["scope_audit", "ai:spec-compiler-binary-nullish-coalescing-silently-drops-third-arg", "gap_candidate", "hfa-variadic-nullish-and-interop-arity-guard"]],
+      ["array/length", ["find", "?id", ["unaccounted_item", "?id"]]]
+    ]
+  ],
+
+  ["define", "universe_total", ["array/length", ["find", "?id", ["scope_item", "?id", "?_"]]]],
+  ["define", "build_lessons_total", ["array/length", ["find", "?id", ["scope_item", "?id", "build_friction_lesson"]]]],
+  ["define", "build_surfaces_total", ["array/length", ["find", "?id", ["scope_item", "?id", "build_host_surface"]]]],
+  ["define", "build_pubs_total", ["array/length", ["find", "?id", ["scope_item", "?id", "build_external_publisher"]]]],
+  ["define", "already_covered", ["array/length", ["find", "?id", ["scope_audit", "?id", "already_covered_in_lion", "?_"]]]],
+  ["define", "gap_mapped", ["array/length", ["find", "?id", ["scope_audit", "?id", "gap_candidate", "?_"]]]],
+  ["define", "guardrail_mapped", ["array/length", ["find", "?id", ["scope_audit", "?id", "guardrail_excluded", "?_"]]]],
+  ["define", "covered_total", ["number/add", "already_covered", ["number/add", "gap_mapped", "guardrail_mapped"]]],
+
+  {
+    "universe_total": "universe_total",
+    "covered_total": "covered_total",
+    "build_lessons_total": "build_lessons_total",
+    "build_surfaces_total": "build_surfaces_total",
+    "build_pubs_total": "build_pubs_total",
+    "already_covered_in_lion": "already_covered",
+    "gap_candidate_mapped": "gap_mapped",
+    "guardrail_excluded_mapped": "guardrail_mapped",
+    "p_zero_unaccounted_valid": ["proof/valid?", "p_zero_unaccounted"],
+    "p_strictly_disjoint_valid": ["proof/valid?", "p_strictly_disjoint"],
+    "p_all_gaps_mapped_valid": ["proof/valid?", "p_all_gaps_mapped"],
+    "p_no_orphan_candidates_valid": ["proof/valid?", "p_no_orphan_candidates"],
+    "p_partition_zero_gap_valid": ["proof/valid?", "p_partition_zero_gap"],
+    "p_omission_sensitivity_valid": ["proof/valid?", "p_omission_sensitivity"],
+    "cf_injected_build_lesson_omission_caught": "cf_injected_build_lesson_omission_caught",
+    "cf_injected_build_surface_omission_caught": "cf_injected_build_surface_omission_caught",
+    "cf_injected_ai_lesson_omission_caught": "cf_injected_ai_lesson_omission_caught",
+    "comprehensive": [
+      "and",
+      ["=", "universe_total", 44],
+      ["=", "covered_total", 44],
+      ["=", ["coverageGap", "universe_total", "covered_total"], 0],
+      ["proof/valid?", "p_zero_unaccounted"],
+      ["proof/valid?", "p_strictly_disjoint"],
+      ["proof/valid?", "p_all_gaps_mapped"],
+      ["proof/valid?", "p_no_orphan_candidates"],
+      ["proof/valid?", "p_partition_zero_gap"],
+      ["proof/valid?", "p_omission_sensitivity"],
+      ["=", "cf_injected_build_lesson_omission_caught", 1],
+      ["=", "cf_injected_build_surface_omission_caught", 1],
+      ["=", "cf_injected_ai_lesson_omission_caught", 1]
+    ]
+  }
+]

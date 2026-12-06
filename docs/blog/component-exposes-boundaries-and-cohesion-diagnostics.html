@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/component-exposes-boundaries-and-cohesion-diagnostics.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When our <code>PostHog/coherence</code> research audit scanned Lion's 580 non-test workspace TypeScript files (<code>1,742</code> runtime import edges), it overturned a comforting assumption: even with <strong><code>0</code> file-level circular imports</strong> enforced by <code>CYCLIC_IMPORT_FILE_CEILING = 0</code>, two intra-package component strongly-connected components (<code>core/{errors,evaluation,logic,modules,schemas}</code> and <code>metrics/{(root),policy}</code>) still formed hidden split-file component cycles, and <code>30</code> non-index files accumulated <code>&gt;= 3</code> external caller components.</p>
+<p>When our <code>PostHog/coherence</code> research audit scanned Lion&#39;s 580 non-test workspace TypeScript files (<code>1,742</code> runtime import edges), it overturned a comforting assumption: even with <strong><code>0</code> file-level circular imports</strong> enforced by <code>CYCLIC_IMPORT_FILE_CEILING = 0</code>, two intra-package component strongly-connected components (<code>core/{errors,evaluation,logic,modules,schemas}</code> and <code>metrics/{(root),policy}</code>) still formed hidden split-file component cycles, and <code>30</code> non-index files accumulated <code>&gt;= 3</code> external caller components.</p>
 <p>We closed this gap strictly outside <code>@lionlang/core</code> (<code>0</code> core LOC) by adding executable component-level Datalog rules directly in <code>.lion/model.json</code>, a formally verified kernel (<code>specs/metrics/component-boundaries-kernel.lion.json</code>, <code>6/6</code> theorems proved with <code>proof/valid? = true</code>), a standalone TLA+ behavioral model (<code>packages/metrics/src/component-boundaries-tla.lion.json</code>), a modular policy gate (<code>policy/invariants/component-boundaries.json</code>), and deterministic Clauset-Newman-Moore (CNM) greedy modularity + gravity-well diagnostics wired into <code>bun run quality</code>.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">100% outer-package specs in @lionlang/metrics + .lion/model.json</div></div>
@@ -153,32 +153,32 @@
 <div class="blog-metric"><div class="blog-metric-value">8 diagnosed</div><div class="blog-metric-label">Advisory Split Clusters</div><div class="blog-metric-note">CNM Q &gt;= 0.30 candidates led by site-runtime (0.574) &amp; metrics (0.5385)</div></div>
 </div>
 <h2 id="1-closed-file-exposed-surfaces-and-set-inclusion-cycle-baselines-in-lion-datalog">1. Closed file_exposed Surfaces and Set-Inclusion Cycle Baselines in Lion Datalog</h2>
-<p><code>.lion/model.json</code> now declares component-level relations (<code>file_comp</code>, <code>file_exposed</code>, <code>file_imports</code>, <code>comp_imports</code>, <code>comp_reaches</code>, <code>comp_in_cycle</code>, <code>comp_cycle_baseline</code>, <code>new_comp_cycle</code>, <code>stale_comp_cycle_baseline</code>, <code>surface_violation</code>, <code>ext_caller_comp</code>, <code>gravity_well</code>) alongside Lion's existing package-level Reflexion model. Because they are plain Lion Datalog rules, every violation composes natively with <code>query</code>, <code>find</code>, <code>why</code>, <code>proof/valid?</code>, <code>proof/sensitivity</code>, and counterfactual <code>assuming</code>.</p>
-<p>We declared <code>20</code> intentional <code>file_exposed</code> facades across <code>8</code> bounded components (<code>core/analysis</code>, <code>core/errors</code>, <code>core/numbers</code>, <code>core/schemas</code>, <code>core/services</code>, <code>repl/editor</code>, <code>rex/(root)</code>, and <code>typesafe-ai/(root)</code>). Any cross-component reach-in to a non-exposed file inside a bounded component derives <code>surface_violation</code> and fails <code>bun run policy</code> (<code>component-surface-violation</code>). Simultaneously, Lion's pre-existing brownfield SCC cycles are frozen under a <strong>set-inclusion</strong> <code>comp_cycle_baseline</code> — never a cardinality-only count — so any new component entering a cycle immediately fails <code>bun run policy</code> (<code>component-new-cycle</code>), and any baselined component whose cycle has been broken derives <code>stale_comp_cycle_baseline</code> and fails <code>bun run policy</code> (<code>component-stale-cycle-baseline</code>) until removed to lock in the shrink.</p>
+<p><code>.lion/model.json</code> now declares component-level relations (<code>file_comp</code>, <code>file_exposed</code>, <code>file_imports</code>, <code>comp_imports</code>, <code>comp_reaches</code>, <code>comp_in_cycle</code>, <code>comp_cycle_baseline</code>, <code>new_comp_cycle</code>, <code>stale_comp_cycle_baseline</code>, <code>surface_violation</code>, <code>ext_caller_comp</code>, <code>gravity_well</code>) alongside Lion&#39;s existing package-level Reflexion model. Because they are plain Lion Datalog rules, every violation composes natively with <code>query</code>, <code>find</code>, <code>why</code>, <code>proof/valid?</code>, <code>proof/sensitivity</code>, and counterfactual <code>assuming</code>.</p>
+<p>We declared <code>20</code> intentional <code>file_exposed</code> facades across <code>8</code> bounded components (<code>core/analysis</code>, <code>core/errors</code>, <code>core/numbers</code>, <code>core/schemas</code>, <code>core/services</code>, <code>repl/editor</code>, <code>rex/(root)</code>, and <code>typesafe-ai/(root)</code>). Any cross-component reach-in to a non-exposed file inside a bounded component derives <code>surface_violation</code> and fails <code>bun run policy</code> (<code>component-surface-violation</code>). Simultaneously, Lion&#39;s pre-existing brownfield SCC cycles are frozen under a <strong>set-inclusion</strong> <code>comp_cycle_baseline</code> — never a cardinality-only count — so any new component entering a cycle immediately fails <code>bun run policy</code> (<code>component-new-cycle</code>), and any baselined component whose cycle has been broken derives <code>stale_comp_cycle_baseline</code> and fails <code>bun run policy</code> (<code>component-stale-cycle-baseline</code>) until removed to lock in the shrink.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Executable component exposes boundary check with counterfactual assuming</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "file_comp", ["file", "comp"]],
-  ["relation", "file_exposed", ["comp", "file"]],
-  ["relation", "file_imports", ["src", "tgt"]],
-  ["relation", "surface_violation", ["src", "tgt", "comp"]],
-  ["fact",
-    ["file_comp", "core/errors/evaluation.ts", "core/errors"],
-    ["file_comp", "core/errors/internal.ts", "core/errors"],
-    ["file_comp", "cli/index.ts", "cli/(root)"],
-    ["file_exposed", "core/errors", "core/errors/evaluation.ts"],
-    ["file_imports", "cli/index.ts", "core/errors/internal.ts"]],
-  ["rule", ["surface_violation", "?f1", "?f2", "?c2"],
-    ["file_imports", "?f1", "?f2"], ["file_comp", "?f1", "?c1"],
-    ["file_comp", "?f2", "?c2"], ["not", ["=", "?c1", "?c2"]],
-    ["file_exposed", "?c2", "?_"], ["not", ["file_exposed", "?c2", "?f2"]]],
-  {"violations": ["query", ["surface_violation", "?s", "?t", "?c"]],
-   "afterExposing": ["assuming", ["fact", ["file_exposed", "core/errors", "core/errors/internal.ts"]],
-     ["array/length", ["query", ["surface_violation", "?s", "?t", "?c"]]]]}
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;file_comp&quot;, [&quot;file&quot;, &quot;comp&quot;]],
+  [&quot;relation&quot;, &quot;file_exposed&quot;, [&quot;comp&quot;, &quot;file&quot;]],
+  [&quot;relation&quot;, &quot;file_imports&quot;, [&quot;src&quot;, &quot;tgt&quot;]],
+  [&quot;relation&quot;, &quot;surface_violation&quot;, [&quot;src&quot;, &quot;tgt&quot;, &quot;comp&quot;]],
+  [&quot;fact&quot;,
+    [&quot;file_comp&quot;, &quot;core/errors/evaluation.ts&quot;, &quot;core/errors&quot;],
+    [&quot;file_comp&quot;, &quot;core/errors/internal.ts&quot;, &quot;core/errors&quot;],
+    [&quot;file_comp&quot;, &quot;cli/index.ts&quot;, &quot;cli/(root)&quot;],
+    [&quot;file_exposed&quot;, &quot;core/errors&quot;, &quot;core/errors/evaluation.ts&quot;],
+    [&quot;file_imports&quot;, &quot;cli/index.ts&quot;, &quot;core/errors/internal.ts&quot;]],
+  [&quot;rule&quot;, [&quot;surface_violation&quot;, &quot;?f1&quot;, &quot;?f2&quot;, &quot;?c2&quot;],
+    [&quot;file_imports&quot;, &quot;?f1&quot;, &quot;?f2&quot;], [&quot;file_comp&quot;, &quot;?f1&quot;, &quot;?c1&quot;],
+    [&quot;file_comp&quot;, &quot;?f2&quot;, &quot;?c2&quot;], [&quot;not&quot;, [&quot;=&quot;, &quot;?c1&quot;, &quot;?c2&quot;]],
+    [&quot;file_exposed&quot;, &quot;?c2&quot;, &quot;?_&quot;], [&quot;not&quot;, [&quot;file_exposed&quot;, &quot;?c2&quot;, &quot;?f2&quot;]]],
+  {&quot;violations&quot;: [&quot;query&quot;, [&quot;surface_violation&quot;, &quot;?s&quot;, &quot;?t&quot;, &quot;?c&quot;]],
+   &quot;afterExposing&quot;: [&quot;assuming&quot;, [&quot;fact&quot;, [&quot;file_exposed&quot;, &quot;core/errors&quot;, &quot;core/errors/internal.ts&quot;]],
+     [&quot;array/length&quot;, [&quot;query&quot;, [&quot;surface_violation&quot;, &quot;?s&quot;, &quot;?t&quot;, &quot;?c&quot;]]]]}
 ]</code></pre></div></div>
 <h2 id="2-advisory-gravity-wells-and-deterministic-clauset-newman-moore-split-clusters">2. Advisory Gravity Wells and Deterministic Clauset-Newman-Moore Split Clusters</h2>
 <p>Structural cohesion metrics have inherent resolution limits, so our research gate strictly requires keeping cohesion diagnostics <strong>advisory</strong> (reported by <code>bun run quality</code> and <code>analyzeComponentCohesion</code>, never failing CI). <code>specs/metrics/component-cohesion.lion.json</code> implements both diagnostics deterministically with exact Newman-Girvan verification:</p>
-<p>- <strong>Gravity wells (<code>fan-in &gt;= 3</code> external components):</strong> Declaring Lion's <code>20</code> intentional facades in <code>.lion/model.json</code> immediately dropped advisory non-exposed gravity wells from <code>30</code> to <code>21</code>, focusing attention on genuinely unexposed hubs like <code>packages/core/src/evaluation/evaluate.ts</code> (<code>12</code> external callers), <code>packages/core/src/logic/database.ts</code> (<code>10</code>), <code>packages/core/src/logic/terms.ts</code> (<code>8</code>), and <code>packages/metrics/src/dist-freshness.ts</code> (<code>3</code>).</p>
-<p>- <strong>Clauset-Newman-Moore (CNM) split clusters (<code>&gt;= 12</code> files, <code>Q &gt;= 0.30</code>, <code>&gt;= 2</code> clusters of size <code>&gt;= 3</code>):</strong> Across Lion's <code>12</code> large components, CNM identified <code>8</code> modular split candidates led by <code>site-runtime/(root)</code> (<code>Q = 0.5740</code>, <code>5+4+3</code>), <code>metrics/(root)</code> (<code>Q = 0.5385</code>, <code>31+21+18+14+13+13+8</code>), <code>cli/(root)</code> (<code>Q = 0.5113</code>), <code>ui/(root)</code> (<code>Q = 0.4327</code>), <code>repl/editor</code> (<code>Q = 0.4022</code>), <code>core/modules</code> (<code>Q = 0.3813</code>), <code>core/logic</code> (<code>Q = 0.3588</code>), and <code>history/(root)</code> (<code>Q = 0.3014</code>), while leaving cohesive components like <code>rex/(root)</code> (<code>Q = 0.1686</code>) and <code>core/evaluation</code> (<code>Q = 0.1967</code>) cleanly unflagged.</p>
+<p>- <strong>Gravity wells (<code>fan-in &gt;= 3</code> external components):</strong> Declaring Lion&#39;s <code>20</code> intentional facades in <code>.lion/model.json</code> immediately dropped advisory non-exposed gravity wells from <code>30</code> to <code>21</code>, focusing attention on genuinely unexposed hubs like <code>packages/core/src/evaluation/evaluate.ts</code> (<code>12</code> external callers), <code>packages/core/src/logic/database.ts</code> (<code>10</code>), <code>packages/core/src/logic/terms.ts</code> (<code>8</code>), and <code>packages/metrics/src/dist-freshness.ts</code> (<code>3</code>).</p>
+<p>- <strong>Clauset-Newman-Moore (CNM) split clusters (<code>&gt;= 12</code> files, <code>Q &gt;= 0.30</code>, <code>&gt;= 2</code> clusters of size <code>&gt;= 3</code>):</strong> Across Lion&#39;s <code>12</code> large components, CNM identified <code>8</code> modular split candidates led by <code>site-runtime/(root)</code> (<code>Q = 0.5740</code>, <code>5+4+3</code>), <code>metrics/(root)</code> (<code>Q = 0.5385</code>, <code>31+21+18+14+13+13+8</code>), <code>cli/(root)</code> (<code>Q = 0.5113</code>), <code>ui/(root)</code> (<code>Q = 0.4327</code>), <code>repl/editor</code> (<code>Q = 0.4022</code>), <code>core/modules</code> (<code>Q = 0.3813</code>), <code>core/logic</code> (<code>Q = 0.3588</code>), and <code>history/(root)</code> (<code>Q = 0.3014</code>), while leaving cohesive components like <code>rex/(root)</code> (<code>Q = 0.1686</code>) and <code>core/evaluation</code> (<code>Q = 0.1967</code>) cleanly unflagged.</p>
 <h2 id="3-formal-proofs-tla-model-and-caveats">3. Formal Proofs, TLA+ Model, and Caveats</h2>
 <ul class="blog-list">
 <li><strong>Kernel &amp; TLA+ verification:</strong> <code>specs/metrics/component-boundaries-kernel.lion.json</code> proves <code>7/7</code> universal theorems (<code>proof/valid? = true</code>, including <code>isStaleCycleBaselineMember</code> mutual exclusion with <code>isUnbaselinedCycleMember</code>), and <code>packages/metrics/src/component-boundaries-tla.lion.json</code> certifies <code>proof/prove</code> (including a solver counterexample <code>{?retained: 0, ?removed: 1, ?added_outside: 1}</code> refuting cardinality-only cycle swaps), <code>proof/bounds</code>, unbounded <code>proof/invariant</code> debt conservation + stale-baseline tightening, <code>proof/bmc</code> catching both injected cycle-swap and stale-baseline bugs, <code>proof/liveness</code> (<code>wf</code> remediation termination vs <code>no_wf</code> lasso counterexample), and <code>proof/refines</code> proving advisory diagnostics always map to <code>pass</code>.</li>

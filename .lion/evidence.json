@@ -30,6 +30,7 @@
     ["anchor","@lionlang/repl->@lionlang/ui","packages/repl/src/editor/editor.ts","import { createBrowserHostBridge } from \"@lionlang/ui/browser-runtime\";"],
     ["anchor","@lionlang/repl","packages/repl/package.json","\"name\": \"@lionlang/repl\","],
     ["anchor","@lionlang/rex->@lionlang/core","packages/rex/src/conductor.ts","import { stdlib } from \"@lionlang/core/modules\";"],
+    ["anchor","@lionlang/rex->@lionlang/ui","packages/rex/src/canvas-element.ts","} from \"@lionlang/ui/viewport-controller\";"],
     ["anchor","@lionlang/rex","packages/rex/package.json","\"name\": \"@lionlang/rex\","],
     ["anchor","@lionlang/site-runtime->@lionlang/core","packages/site-runtime/src/docs-model.ts","import { run } from \"@lionlang/core/evaluation/evaluate\";"],
     ["anchor","@lionlang/site-runtime->@lionlang/ui","packages/site-runtime/build-artifacts.ts","} from \"@lionlang/ui/artifact\";"],

@@ -19,7 +19,7 @@
             "kind": "prose",
             "text": [
               "Our autonomous 12-gate deep research run on **Google Antigravity Teamwork** confirmed Lion's architectural advantages on CALM Kleppmann lease fencing, AIMD speculative merge-queue batching, and formal TLA+ Mission Control — while exposing a real `$(...)` / `git -c` shell-substitution bypass in `packages/agent/src/harness.json` and surfacing four high-leverage Stage-1 adoptions backed by `10` executable live capability probes.",
-              "We implemented all four Stage-1 adoptions end-to-end across `@lionlang/agent`, `@lionlang/metrics`, `policy/work-queue.json`, and Lion Mission Control (`bun run ops`) with **zero `@lionlang/core` source changes (`0` core LOC)**, kernel-checked SMT & TLA+ proofs (`61/61` Mission Control checks, `23` extracted kernel theorems), and automatic cold-replay verification flipping **all `10/10` live capability probes to `true`** (`4 open -> 0 open` Stage-1 candidates, `0` `probe_contradiction`, all `5/5` anti-patterns kept `false`)."
+              "We implemented all four Stage-1 adoptions end-to-end across `@lionlang/agent`, `@lionlang/metrics`, `policy/work-queue.json`, and Lion Mission Control (`bun run ops`) with **zero `@lionlang/core` source changes (`0` core LOC)**, kernel-checked SMT & TLA+ proofs (**`87/87`** Mission Control checks: `34` formal + `53` TLA+), and automatic cold-replay verification flipping **all `10/10` live capability probes to `true`** (`4 open -> 0 open` Stage-1 candidates, `0` `probe_contradiction`, all `5/5` anti-patterns kept `false`)."
             ]
           },
           {
@@ -36,8 +36,8 @@
               },
               {
                 "label": "Formal & TLA+ Proofs",
-                "note": "23 formal (prove/smt/bounds) + 38 TLA+ (inv/bmc/wf+sf/refines) + 23 spec theorems",
-                "value": "61/61 ok"
+                "note": "34 formal (prove/smt/bounds) + 53 TLA+ (inv/bmc/wf+sf/refines) verified live",
+                "value": "87/87 ok"
               },
               {
                 "label": "Standing Rule Safety",
@@ -135,8 +135,22 @@
                 "**4. HITL Briefs, Milestones & Ops UI**",
                 "`policy/work-queue.json`, `work-queue.lion.json`, `ops-kernel.lion.json`, `ops-snapshot.lion.json`, `ops-ui.lion.json`, `app.lion.json`",
                 "`cap-at-work-brief-scoping-gate`, `cap-at-work-milestone-handoffs`",
-                "`verifyUiTree` (`0` violations) + `61/61` Mission Control proofs"
+                "`verifyUiTree` (`0` violations) + `87/87` Mission Control proofs"
               ]
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "5. Empirical Calibration, Interactive Child Approvals & Permanent Policy Guards"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "To close the follow-up loop empirically and structurally:",
+              "- **Interactive non-delegable child approvals in Mission Control**: `policy/work-queue.json` adds `work/child_approval_request`, `work/child_approval_decision` (restricted strictly to `CONDUCTOR_WRITABLE_RELATIONS` in `mcp-repo.lion.json`, never writable by `worker` or `evaluator`), derived `work/child_approval_pending`, and three kernel invariants forbidding self-approval, empty actor IDs, and invalid verdicts. Mission Control's Queue tab now renders a live **Pending Child Approvals** card with one-click `Approve` (`approve-child`) and `Deny` (`deny-child`) actions backed by `child_approval_human_only_smt`, `child_approval_bubbling_safety`, negative `child_self_approval_bypass_bmc`, and WF `child_approval_resolution_liveness`.",
+              "- **Empirical `proc-eval` + 15-cell verifier calibration**: Live `bun run proc-eval --from-db` across **`57` tasks** (`$134.74` total spend, `86.0%` pass rate, `0.0%` parallel conflict rate, `100%` query-before-act) confirms `M`-tier tasks generate **`7.5x`** higher agent friction (`meanAfi = 2.57` vs `0.34` on `S`, `0.00` on `XS`) and **`100%`** of human friction failures (`meanHfi = 0.143` vs `0.00` on `XS`/`S`) — empirically validating magnitude-gated verification. A 15-cell integrity-mode benchmark (`standard` / `strict` / `benchmark` x `5` scenarios) surfaced two blind spots (`vi.mock(...)` and shell-log `--no-verify`), both fixed in `worker-verifier.lion.json` so `3/3` adversarial shortcuts block in `~11 ms` under `strict`/`benchmark` with `0` false positives.",
+              "- **Capability Atlas CLI sync + permanent modular policy invariants**: Fixed `CLI_REG_RE` in `specs/site-runtime/capability-atlas-sync.lion.json` to match quoted spec-extracted keys (`\"name\": \"...\"`), restoring all **`33` CLI subcommands** in `capability-atlas.html` (up from `0`), and promoted both caught build/WAL friction classes into modular `policy/invariants/` rules (`turbo-artifact-cache-missing-input` in `policy/invariants/turbo-docs-cache.json` and `hasMissingSchemaRelations` / forbidden `hasInitializedProjectSchema` + post-replay `ObjectStoreJournalStore` fencing in `policy-worker-autonomy-guards.lion.json`, verified across `19,798` policy facts with `0` violations)."
             ]
           },
           {

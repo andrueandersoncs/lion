@@ -93,9 +93,10 @@
       ]
     },
     {
-      "from": "@lionlang/ui/vdom",
+      "from": "@lionlang/ui/html",
       "names": [
-        "escapeHtmlAttr"
+        "escapeHtmlAttr",
+        "escapeScriptJson"
       ]
     }
   ],
@@ -548,45 +549,377 @@
       "export": true,
       "doc": "Deterministic natural numeric and timestamp-slug comparator for research/steps/*.json filenames.",
       "params": [
-        ["a", "string"],
-        ["b", "string"]
+        [
+          "a",
+          "string"
+        ],
+        [
+          "b",
+          "string"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "tsA", [".call", "STEP_TS_RE", "exec", "a"]],
-        ["define", "tsB", [".call", "STEP_TS_RE", "exec", "b"]],
-        ["define", "numA", ["cond", ["tsA", null], ["else", [".call", "STEP_NUM_RE", "exec", "a"]]]],
-        ["define", "numB", ["cond", ["tsB", null], ["else", [".call", "STEP_NUM_RE", "exec", "b"]]]],
-        ["define", "tierA", ["cond", ["numA", 0], ["tsA", 1], ["else", 2]]],
-        ["define", "tierB", ["cond", ["numB", 0], ["tsB", 1], ["else", 2]]],
-        ["if", ["!=", "tierA", "tierB"], ["return", ["number/subtract", "tierA", "tierB"]]],
         [
-          "if",
-          ["and", ["=", "tierA", 0], "numA", "numB"],
+          "define",
+          "tsA",
           [
-            "begin",
-            ["define", "nA", [".call", ["global", "Number"], "parseInt", ["or", ["index", "numA", 1], ["quote", "0"]], 10]],
-            ["define", "nB", [".call", ["global", "Number"], "parseInt", ["or", ["index", "numB", 1], ["quote", "0"]], 10]],
-            ["if", ["!=", "nA", "nB"], ["return", ["number/subtract", "nA", "nB"]]],
-            ["define", "sA", ["or", ["index", "numA", 2], ["quote", ""]]],
-            ["define", "sB", ["or", ["index", "numB", 2], ["quote", ""]]],
-            ["if", ["!=", "sA", "sB"], ["return", ["cond", [["string/lessThan", "sA", "sB"], -1], ["else", 1]]]]
+            ".call",
+            "STEP_TS_RE",
+            "exec",
+            "a"
+          ]
+        ],
+        [
+          "define",
+          "tsB",
+          [
+            ".call",
+            "STEP_TS_RE",
+            "exec",
+            "b"
+          ]
+        ],
+        [
+          "define",
+          "numA",
+          [
+            "cond",
+            [
+              "tsA",
+              null
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "STEP_NUM_RE",
+                "exec",
+                "a"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "numB",
+          [
+            "cond",
+            [
+              "tsB",
+              null
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "STEP_NUM_RE",
+                "exec",
+                "b"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tierA",
+          [
+            "cond",
+            [
+              "numA",
+              0
+            ],
+            [
+              "tsA",
+              1
+            ],
+            [
+              "else",
+              2
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tierB",
+          [
+            "cond",
+            [
+              "numB",
+              0
+            ],
+            [
+              "tsB",
+              1
+            ],
+            [
+              "else",
+              2
+            ]
           ]
         ],
         [
           "if",
-          ["and", ["=", "tierA", 1], "tsA", "tsB"],
           [
-            "begin",
-            ["define", "kA", ["or", ["index", "tsA", 1], ["quote", ""]]],
-            ["define", "kB", ["or", ["index", "tsB", 1], ["quote", ""]]],
-            ["if", ["!=", "kA", "kB"], ["return", ["cond", [["string/lessThan", "kA", "kB"], -1], ["else", 1]]]]
+            "!=",
+            "tierA",
+            "tierB"
+          ],
+          [
+            "return",
+            [
+              "number/subtract",
+              "tierA",
+              "tierB"
+            ]
           ]
         ],
-        ["if", ["=", "a", "b"], ["return", 0]],
-        ["return", ["cond", [["string/lessThan", "a", "b"], -1], ["else", 1]]]
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "tierA",
+              0
+            ],
+            "numA",
+            "numB"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "nA",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "parseInt",
+                [
+                  "or",
+                  [
+                    "index",
+                    "numA",
+                    1
+                  ],
+                  [
+                    "quote",
+                    "0"
+                  ]
+                ],
+                10
+              ]
+            ],
+            [
+              "define",
+              "nB",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "parseInt",
+                [
+                  "or",
+                  [
+                    "index",
+                    "numB",
+                    1
+                  ],
+                  [
+                    "quote",
+                    "0"
+                  ]
+                ],
+                10
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "nA",
+                "nB"
+              ],
+              [
+                "return",
+                [
+                  "number/subtract",
+                  "nA",
+                  "nB"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sA",
+              [
+                "or",
+                [
+                  "index",
+                  "numA",
+                  2
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sB",
+              [
+                "or",
+                [
+                  "index",
+                  "numB",
+                  2
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "sA",
+                "sB"
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    [
+                      "string/lessThan",
+                      "sA",
+                      "sB"
+                    ],
+                    -1
+                  ],
+                  [
+                    "else",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "tierA",
+              1
+            ],
+            "tsA",
+            "tsB"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "kA",
+              [
+                "or",
+                [
+                  "index",
+                  "tsA",
+                  1
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "kB",
+              [
+                "or",
+                [
+                  "index",
+                  "tsB",
+                  1
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "kA",
+                "kB"
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    [
+                      "string/lessThan",
+                      "kA",
+                      "kB"
+                    ],
+                    -1
+                  ],
+                  [
+                    "else",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "a",
+            "b"
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "string/lessThan",
+                "a",
+                "b"
+              ],
+              -1
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -4684,16 +5017,65 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "shards", ["as", ["array/make"], "ResearchRunShard[]"]],
-        ["define", "manifestEntries", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        [
+          "define",
+          "shards",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "ResearchRunShard[]"
+          ]
+        ],
+        [
+          "define",
+          "manifestEntries",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "Record<string, unknown>[]"
+          ]
+        ],
         [
           "for-of",
           "r",
-          [".", "corpus", "runs"],
+          [
+            ".",
+            "corpus",
+            "runs"
+          ],
           [
             "block",
-            ["define", "filename", ["shardFilenameForRun", [".", "r", "id"]]],
-            ["if", ["=", [".", "filename", "length"], 0], ["continue"]],
+            [
+              "define",
+              "filename",
+              [
+                "shardFilenameForRun",
+                [
+                  ".",
+                  "r",
+                  "id"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "filename",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "continue"
+              ]
+            ],
             [
               "define",
               "content",
@@ -4701,23 +5083,122 @@
                 "string/concat",
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
                   {
-                    "baseline": [".", "r", "baseline"],
-                    "id": [".", "r", "id"],
-                    "sections": [".", "r", "sections"],
-                    "sourcesNote": [".", "r", "sourcesNote"],
-                    "supplementary": [".", "r", "supplementary"]
+                    "baseline": [
+                      ".",
+                      "r",
+                      "baseline"
+                    ],
+                    "id": [
+                      ".",
+                      "r",
+                      "id"
+                    ],
+                    "sections": [
+                      ".",
+                      "r",
+                      "sections"
+                    ],
+                    "sourcesNote": [
+                      ".",
+                      "r",
+                      "sourcesNote"
+                    ],
+                    "supplementary": [
+                      ".",
+                      "r",
+                      "supplementary"
+                    ]
                   }
                 ],
-                ["quote", "\n"]
+                [
+                  "quote",
+                  "\n"
+                ]
               ]
             ],
-            ["define", "sha256", [".call", [".call", ["ts/call", "createHash", ["quote", "sha256"]], "update", "content", ["quote", "utf8"]], "digest", ["quote", "hex"]]],
-            ["define", "bytes", [".call", ["global", "Buffer"], "byteLength", "content", ["quote", "utf8"]]],
-            [".call", "shards", "push", { "bytes": "bytes", "content": "content", "filename": "filename", "id": [".", "r", "id"], "sha256": "sha256" }],
-            [".call", "manifestEntries", "push", { "bytes": "bytes", "filename": "filename", "id": [".", "r", "id"], "sha256": "sha256" }]
+            [
+              "define",
+              "sha256",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "ts/call",
+                    "createHash",
+                    [
+                      "quote",
+                      "sha256"
+                    ]
+                  ],
+                  "update",
+                  "content",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                "digest",
+                [
+                  "quote",
+                  "hex"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "bytes",
+              [
+                ".call",
+                [
+                  "global",
+                  "Buffer"
+                ],
+                "byteLength",
+                "content",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "shards",
+              "push",
+              {
+                "bytes": "bytes",
+                "content": "content",
+                "filename": "filename",
+                "id": [
+                  ".",
+                  "r",
+                  "id"
+                ],
+                "sha256": "sha256"
+              }
+            ],
+            [
+              ".call",
+              "manifestEntries",
+              "push",
+              {
+                "bytes": "bytes",
+                "filename": "filename",
+                "id": [
+                  ".",
+                  "r",
+                  "id"
+                ],
+                "sha256": "sha256"
+              }
+            ]
           ]
         ],
         [
@@ -4727,20 +5208,36 @@
             "string/concat",
             [
               ".call",
-              ["global", "JSON"],
+              [
+                "global",
+                "JSON"
+              ],
               "stringify",
               {
                 "entries": "manifestEntries",
-                "runCount": [".", "shards", "length"],
+                "runCount": [
+                  ".",
+                  "shards",
+                  "length"
+                ],
                 "version": 1
               },
               null,
               2
             ],
-            ["quote", "\n"]
+            [
+              "quote",
+              "\n"
+            ]
           ]
         ],
-        ["return", { "manifestJson": "manifestJson", "shards": "shards" }]
+        [
+          "return",
+          {
+            "manifestJson": "manifestJson",
+            "shards": "shards"
+          }
+        ]
       ]
     },
     {
@@ -4784,8 +5281,34 @@
             ]
           ]
         ],
-        ["define", "inlineIds", [".", "options", "inlineRunDocIds"]],
-        ["define", "inlineSet", ["cond", ["inlineIds", ["new", "Set<string>", "inlineIds"]], ["else", null]]],
+        [
+          "define",
+          "inlineIds",
+          [
+            ".",
+            "options",
+            "inlineRunDocIds"
+          ]
+        ],
+        [
+          "define",
+          "inlineSet",
+          [
+            "cond",
+            [
+              "inlineIds",
+              [
+                "new",
+                "Set<string>",
+                "inlineIds"
+              ]
+            ],
+            [
+              "else",
+              null
+            ]
+          ]
+        ],
         [
           "define",
           "runMetaFacts",
@@ -4917,8 +5440,45 @@
           "docRuns",
           [
             "cond",
-            ["inlineSet", [".call", [".", "corpus", "runs"], "filter", ["lambda", [["r", "ResearchRunEntry"]], [".call", "inlineSet", "has", [".", "r", "id"]]]]],
-            ["else", [".", "corpus", "runs"]]
+            [
+              "inlineSet",
+              [
+                ".call",
+                [
+                  ".",
+                  "corpus",
+                  "runs"
+                ],
+                "filter",
+                [
+                  "lambda",
+                  [
+                    [
+                      "r",
+                      "ResearchRunEntry"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "inlineSet",
+                    "has",
+                    [
+                      ".",
+                      "r",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "corpus",
+                "runs"
+              ]
+            ]
           ]
         ],
         [
@@ -15445,51 +16005,6 @@
       ]
     },
     {
-      "name": "escapeScriptJson",
-      "export": false,
-      "params": [
-        [
-          "value",
-          "unknown"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            ".call",
-            [
-              "global",
-              "JSON"
-            ],
-            "stringify",
-            "value"
-          ],
-          "replaceAll",
-          [
-            "quote",
-            "<"
-          ],
-          [
-            "quote",
-            "\\u003c"
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          ">"
-        ],
-        [
-          "quote",
-          "\\u003e"
-        ]
-      ]
-    },
-    {
       "name": "buildResearchPageHtml",
       "export": true,
       "params": [
@@ -15768,35 +16283,263 @@
       "export": true,
       "doc": "Produces docs/research.html (and per-run JSON shards + manifest under docs/research-shards/ whenever sharded is true).",
       "params": [
-        ["options", "BuildResearchPageOptions"],
-        ["docsDir", "string"],
-        ["sharded", "boolean"]
+        [
+          "options",
+          "BuildResearchPageOptions"
+        ],
+        [
+          "docsDir",
+          "string"
+        ],
+        [
+          "sharded",
+          "boolean"
+        ]
       ],
       "returns": "readonly ResearchArtifactOutput[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "corpus", [".", "options", "corpus"]],
-        ["define", "out", ["as", ["array/make"], "ResearchArtifactOutput[]"]],
         [
-          "if",
-          ["not", "sharded"],
+          "define",
+          "corpus",
           [
-            "block",
-            [".call", "out", "push", { "content": ["buildResearchPageHtml", "options"], "path": ["ts/call", "join", "docsDir", ["quote", "research.html"]] }],
-            ["return", "out"]
+            ".",
+            "options",
+            "corpus"
           ]
         ],
-        ["define", "allIds", [".call", [".", "corpus", "runs"], "map", ["lambda", [["r", "ResearchRunEntry"]], [".", "r", "id"]]]],
-        ["define", "firstId", ["??", ["?.", ["index", [".", "corpus", "runs"], 0], "id"], ["quote", ""]]],
-        ["define", "inlineIds", ["selectInlineRunIds", "allIds", "firstId", true]],
-        ["define", "shardedProgram", ["buildResearchViewerProgram", "corpus", { "inlineRunDocIds": "inlineIds" }]],
-        ["define", "bundle", ["buildResearchRunShards", "corpus"]],
-        ["define", "shardsDir", ["ts/call", "join", "docsDir", ["quote", "research-shards"]]],
-        [".call", "out", "push", { "content": ["buildResearchPageHtml", { "corpus": "corpus", "css": [".", "options", "css"], "program": "shardedProgram", "shardBaseUrl": ["quote", "./research-shards/"], "verification": [".", "options", "verification"] }], "path": ["ts/call", "join", "docsDir", ["quote", "research.html"]] }],
-        [".call", "out", "push", { "content": [".", "bundle", "manifestJson"], "path": ["ts/call", "join", "shardsDir", ["quote", "manifest.json"]] }],
-        ["for-of", "shard", [".", "bundle", "shards"], [".call", "out", "push", { "content": [".", "shard", "content"], "path": ["ts/call", "join", "shardsDir", [".", "shard", "filename"]] }]],
-        ["return", "out"]
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "ResearchArtifactOutput[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "sharded"
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "content": [
+                  "buildResearchPageHtml",
+                  "options"
+                ],
+                "path": [
+                  "ts/call",
+                  "join",
+                  "docsDir",
+                  [
+                    "quote",
+                    "research.html"
+                  ]
+                ]
+              }
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "allIds",
+          [
+            ".call",
+            [
+              ".",
+              "corpus",
+              "runs"
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "r",
+                  "ResearchRunEntry"
+                ]
+              ],
+              [
+                ".",
+                "r",
+                "id"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "firstId",
+          [
+            "??",
+            [
+              "?.",
+              [
+                "index",
+                [
+                  ".",
+                  "corpus",
+                  "runs"
+                ],
+                0
+              ],
+              "id"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "inlineIds",
+          [
+            "selectInlineRunIds",
+            "allIds",
+            "firstId",
+            true
+          ]
+        ],
+        [
+          "define",
+          "shardedProgram",
+          [
+            "buildResearchViewerProgram",
+            "corpus",
+            {
+              "inlineRunDocIds": "inlineIds"
+            }
+          ]
+        ],
+        [
+          "define",
+          "bundle",
+          [
+            "buildResearchRunShards",
+            "corpus"
+          ]
+        ],
+        [
+          "define",
+          "shardsDir",
+          [
+            "ts/call",
+            "join",
+            "docsDir",
+            [
+              "quote",
+              "research-shards"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "out",
+          "push",
+          {
+            "content": [
+              "buildResearchPageHtml",
+              {
+                "corpus": "corpus",
+                "css": [
+                  ".",
+                  "options",
+                  "css"
+                ],
+                "program": "shardedProgram",
+                "shardBaseUrl": [
+                  "quote",
+                  "./research-shards/"
+                ],
+                "verification": [
+                  ".",
+                  "options",
+                  "verification"
+                ]
+              }
+            ],
+            "path": [
+              "ts/call",
+              "join",
+              "docsDir",
+              [
+                "quote",
+                "research.html"
+              ]
+            ]
+          }
+        ],
+        [
+          ".call",
+          "out",
+          "push",
+          {
+            "content": [
+              ".",
+              "bundle",
+              "manifestJson"
+            ],
+            "path": [
+              "ts/call",
+              "join",
+              "shardsDir",
+              [
+                "quote",
+                "manifest.json"
+              ]
+            ]
+          }
+        ],
+        [
+          "for-of",
+          "shard",
+          [
+            ".",
+            "bundle",
+            "shards"
+          ],
+          [
+            ".call",
+            "out",
+            "push",
+            {
+              "content": [
+                ".",
+                "shard",
+                "content"
+              ],
+              "path": [
+                "ts/call",
+                "join",
+                "shardsDir",
+                [
+                  ".",
+                  "shard",
+                  "filename"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
       ]
     }
   ],

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/autonomous-12-gate-deep-researcher-and-ops-dogfooding.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -153,8 +153,8 @@
 <div class="blog-metric"><div class="blog-metric-value">25/25 ok</div><div class="blog-metric-label">Mission Control Proofs</div><div class="blog-metric-note">Formal proofs + TLA+ checks; non-blocking startup (~49s -&gt; ~6s)</div></div>
 </div>
 <h2 id="1-three-phase-closed-loop-autonomous-deep-research">1. Three-Phase Closed-Loop Autonomous Deep Research</h2>
-<p>Instead of hoping a single-pass agent remembers Lion's research discipline, <code>specs/metrics/research-executor-kernel.lion.json</code> (4 kernel-checked <code>proof/valid? = true</code> theorems) and <code>specs/metrics/research-executor.lion.json</code> enforce a deterministic three-phase state machine inside an isolated <code>research/auto/&lt;YYYYMMDD&gt;-&lt;clean-slug&gt;</code> git worktree (<code>allowAutoMergeToMain: false</code>):</p>
-<p>- <strong>Phase 1 — Primary Deep Research:</strong> Prefetches target text via SSRF-safe <code>page-text.mjs</code>, audits Lion's live codebase, archives primary &amp; independent corroborating sources verbatim, writes executable Lion proof/empirical probes + offline live capability probes (<code>research/probes/capabilities/</code>), and builds <code>report.md</code>, <code>page.json</code>, <code>README.md</code>, <code>taxonomy.json</code>, and <code>docs/research.html</code> while streaming live tool steps back to Mission Control.</p>
+<p>Instead of hoping a single-pass agent remembers Lion&#39;s research discipline, <code>specs/metrics/research-executor-kernel.lion.json</code> (4 kernel-checked <code>proof/valid? = true</code> theorems) and <code>specs/metrics/research-executor.lion.json</code> enforce a deterministic three-phase state machine inside an isolated <code>research/auto/&lt;YYYYMMDD&gt;-&lt;clean-slug&gt;</code> git worktree (<code>allowAutoMergeToMain: false</code>):</p>
+<p>- <strong>Phase 1 — Primary Deep Research:</strong> Prefetches target text via SSRF-safe <code>page-text.mjs</code>, audits Lion&#39;s live codebase, archives primary &amp; independent corroborating sources verbatim, writes executable Lion proof/empirical probes + offline live capability probes (<code>research/probes/capabilities/</code>), and builds <code>report.md</code>, <code>page.json</code>, <code>README.md</code>, <code>taxonomy.json</code>, and <code>docs/research.html</code> while streaming live tool steps back to Mission Control.</p>
 <p>- <strong>Phase 2 — Deterministic 12-Gate Verification &amp; Bounded Self-Repair:</strong> Executes cold <code>replay.mjs --no-cache</code>, <code>check-quotes.mjs</code>, Datalog epistemic/obligation queries (non-vacuously gated on <code>replayOk</code>), strict <code>check-report.mjs --facts model.json</code>, <code>build-explorer.mjs</code> + <code>page-check.json</code>, live capability probe counts, <code>packages/site-runtime artifacts</code>, and <code>bun run policy</code>. Any critical failure or score <code>&lt; 85</code> triggers targeted self-repair bounded by <code>clampMaxRepairs(n) in [0, 3]</code>.</p>
 <p>- <strong>Phase 3 — Adversarial Critic &amp; Depth Refiner:</strong> After passing all 12 gates, a second senior-maintainer pass audits the worktree against our manual gold-standard <code>research/runs/duckdb/report.md</code> for missed subpages, independent publishers, live codebase precision, formal rigor, and caveats, then re-runs the full 12-gate verifier before committing and saving <code>.cache/research-runs/&lt;runId&gt;.explorer.html</code>.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Running the 12-gate autonomous deep researcher via Mission Control or CLI</div><div class="code-block terminal"><pre><code># Launch Lion Mission Control and click Research Now in the Research Inbox
@@ -162,9 +162,9 @@ bun run ops
 
 # Or trigger the exact same 3-phase autonomous researcher directly from CLI
 bun run research-runner run --url https://antigravity.google/docs/teamwork/ \
-  --title "Antigravity Teamwork" --domain ai_agents_neurosymbolic --level system</code></pre></div></div>
+  --title &quot;Antigravity Teamwork&quot; --domain ai_agents_neurosymbolic --level system</code></pre></div></div>
 <h2 id="2-live-dogfood-proof-autonomous-run-vs-manual-gold-standard">2. Live Dogfood Proof: Autonomous Run vs Manual Gold Standard</h2>
-<p>Clicking <strong>Research Now</strong> in Mission Control on <code>https://antigravity.google/docs/teamwork/</code> ran all three phases cleanly with zero manual intervention. Phase 1 passed <code>12/12</code> (<code>100/100</code>, <code>14</code> sources, <code>4</code> external publishers, <code>20</code> live probes) on the first pass (<code>0</code> repairs). Phase 3's <strong>Adversarial Critic</strong> then discovered <strong>8 additional primary sources</strong> (<code>hooks</code>, <code>sandbox</code>, <code>verification</code>, <code>how-agents-work</code>, <code>sdk/policies</code>, <code>sdk/subagents</code>, Git Reference Manual <code>git-worktree</code>, and LangGraph), added <code>3</code> live capability probes (including catching a live <code>$(...)</code> / <code>git -c</code> shell-substitution bypass in <code>@lionlang/agent</code>'s <code>harness.json</code>), expanded <code>report.md</code> from <code>24.2 KB</code> to <code>30.0 KB</code>, and re-passed <code>12/12</code>:</p>
+<p>Clicking <strong>Research Now</strong> in Mission Control on <code>https://antigravity.google/docs/teamwork/</code> ran all three phases cleanly with zero manual intervention. Phase 1 passed <code>12/12</code> (<code>100/100</code>, <code>14</code> sources, <code>4</code> external publishers, <code>20</code> live probes) on the first pass (<code>0</code> repairs). Phase 3&#39;s <strong>Adversarial Critic</strong> then discovered <strong>8 additional primary sources</strong> (<code>hooks</code>, <code>sandbox</code>, <code>verification</code>, <code>how-agents-work</code>, <code>sdk/policies</code>, <code>sdk/subagents</code>, Git Reference Manual <code>git-worktree</code>, and LangGraph), added <code>3</code> live capability probes (including catching a live <code>$(...)</code> / <code>git -c</code> shell-substitution bypass in <code>@lionlang/agent</code>&#39;s <code>harness.json</code>), expanded <code>report.md</code> from <code>24.2 KB</code> to <code>30.0 KB</code>, and re-passed <code>12/12</code>:</p>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Quality Dimension</th><th>Manual Gold Standard (duckdb)</th><th>Autonomous 3-Phase Run (antigravity-teamwork)</th></tr></thead><tbody>
 <tr><td><strong>Strict Prose &amp; Number Grounding (<code>check-report.mjs --facts</code>)</strong></td><td>Failed (<code>3</code> judging words, <code>4</code> ungrounded numbers)</td><td><strong>Passed (<code>0</code> judging words, <code>0</code> ungrounded numbers)</strong></td></tr>
 <tr><td><strong>Archived Primary Sources &amp; Publishers</strong></td><td>Archival manual corpus</td><td><strong><code>22</code> primary sources across <code>6</code> external publishers (<code>7</code> incl. Lion probes)</strong></td></tr>

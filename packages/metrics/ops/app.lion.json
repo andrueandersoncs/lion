@@ -5859,87 +5859,14 @@
       ],
       [
         "begin",
-        [
-          "define",
-          "d",
-          [
-            "object/get",
-            "state",
-            [
-              "quote",
-              "drafts"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "tasks",
-          [
-            "object/get",
-            "snap",
-            [
-              "quote",
-              "tasks"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "locks",
-          [
-            "object/get",
-            "snap",
-            [
-              "quote",
-              "scopeLocks"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "board_posts",
-          [
-            "object/get",
-            "snap",
-            [
-              "quote",
-              "boardPosts"
-            ],
-            [
-              "array/make"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "stalled",
-          [
-            "object/get",
-            "snap",
-            [
-              "quote",
-              "stalledTasks"
-            ],
-            [
-              "array/make"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "briefs",
-          [
-            "object/get",
-            "snap",
-            [
-              "quote",
-              "workBriefs"
-            ],
-            [
-              "array/make"
-            ]
-          ]
-        ],
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
+        ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
+        ["define", "locks", ["object/get", "snap", ["quote", "scopeLocks"]]],
+        ["define", "board_posts", ["object/get", "snap", ["quote", "boardPosts"], ["array/make"]]],
+        ["define", "stalled", ["object/get", "snap", ["quote", "stalledTasks"], ["array/make"]]],
+        ["define", "briefs", ["object/get", "snap", ["quote", "workBriefs"], ["array/make"]]],
+        ["define", "pending_approvals", ["object/get", "snap", ["quote", "pendingChildApprovals"], ["array/make"]]],
+        ["define", "approval_decisions", ["object/get", "snap", ["quote", "childApprovalDecisions"], ["array/make"]]],
         [
           "ui/stack",
           {
@@ -6668,39 +6595,91 @@
           [
             "ui/card",
             {
-              "id": [
-                "quote",
-                "ops-board-watchdog-card"
-              ],
-              "subtitle": [
-                "string/concat",
+              "id": ["quote", "ops-child-approvals-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "pending_approvals"]], ["quote", " pending bubbled subagent request(s) · "], ["number/toString", ["array/length", "approval_decisions"]], ["quote", " resolved (non-delegable operator ACL)"]],
+              "title": ["quote", "Pending Child Approvals"]
+            },
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "pending_approvals"], 0],
                 [
-                  "number/toString",
-                  [
-                    "array/length",
-                    "stalled"
-                  ]
-                ],
-                [
-                  "quote",
-                  " stalled task(s) (0-token Datalog watchdog) · "
-                ],
-                [
-                  "number/toString",
-                  [
-                    "array/length",
-                    "board_posts"
-                  ]
-                ],
-                [
-                  "quote",
-                  " board post(s)"
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "childRunId"], "label": ["quote", "Child Run"] }, { "key": ["quote", "taskId"], "label": ["quote", "Task"] }, { "key": ["quote", "toolName"], "label": ["quote", "Tool"] }, { "key": ["quote", "argsJson"], "label": ["quote", "Arguments"] }, { "key": ["quote", "action"], "label": ["quote", "Decision"] }],
+                    "id": ["quote", "ops-child-approvals-table"],
+                    "rowKey": ["quote", "requestId"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "pending_approvals", 0, 12],
+                      [
+                        "lambda",
+                        ["pa"],
+                        [
+                          "begin",
+                          ["define", "rid", ["object/get", "pa", ["quote", "requestId"]]],
+                          {
+                            "action": [
+                              "ui/row",
+                              { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ops-ca-act-"], "rid"] },
+                              ["ui/button", { "action": { "requestId": "rid", "type": ["quote", "approve-child"] }, "id": ["string/concat", ["quote", "ops-ca-ok-"], "rid"], "label": ["quote", "Approve"], "tone": ["quote", "ok"], "variant": ["quote", "ghost"] }],
+                              ["ui/button", { "action": { "requestId": "rid", "type": ["quote", "deny-child"] }, "id": ["string/concat", ["quote", "ops-ca-no-"], "rid"], "label": ["quote", "Deny"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                            ],
+                            "argsJson": ["short_text", ["object/get", "pa", ["quote", "argsJson"], ["quote", "{}"]], 80],
+                            "childRunId": ["object/get", "pa", ["quote", "childRunId"]],
+                            "requestId": "rid",
+                            "taskId": ["object/get", "pa", ["quote", "taskId"]],
+                            "toolName": ["ui/badge", { "id": ["string/concat", ["quote", "ops-ca-tool-"], "rid"], "tone": ["quote", "warn"] }, ["object/get", "pa", ["quote", "toolName"]]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
                 ]
               ],
-              "title": [
-                "quote",
-                "Coordination Board & Stall Watchdog"
-              ]
+              ["else", ["ui/text", { "id": ["quote", "ops-child-approvals-empty"], "tone": ["quote", "muted"] }, ["quote", "No pending bubbled child approvals."]]]
+            ],
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "approval_decisions"], 0],
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "requestId"], "label": ["quote", "Request"] }, { "key": ["quote", "decision"], "label": ["quote", "Outcome"] }, { "key": ["quote", "decidedBy"], "label": ["quote", "Operator"] }, { "key": ["quote", "note"], "label": ["quote", "Note"] }],
+                    "id": ["quote", "ops-child-decisions-table"],
+                    "rowKey": ["quote", "requestId"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "approval_decisions", 0, 8],
+                      [
+                        "lambda",
+                        ["ad"],
+                        [
+                          "begin",
+                          ["define", "drid", ["object/get", "ad", ["quote", "requestId"]]],
+                          ["define", "dval", ["object/get", "ad", ["quote", "decision"]]],
+                          {
+                            "decidedBy": ["object/get", "ad", ["quote", "decidedBy"]],
+                            "decision": ["ui/badge", { "id": ["string/concat", ["quote", "ops-cad-"], "drid"], "tone": ["cond", [["=", "dval", ["quote", "approve"]], ["quote", "ok"]], ["else", ["quote", "error"]]] }, "dval"],
+                            "note": ["short_text", ["object/get", "ad", ["quote", "note"], ["quote", "—"]], 80],
+                            "requestId": "drid"
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              ["else", null]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-board-watchdog-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "stalled"]], ["quote", " stalled task(s) (0-token Datalog watchdog) · "], ["number/toString", ["array/length", "board_posts"]], ["quote", " board post(s)"]],
+              "title": ["quote", "Coordination Board & Stall Watchdog"]
             },
             [
               "cond",

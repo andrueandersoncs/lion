@@ -2201,6 +2201,10 @@
       "target": "packages/ui/src/graph-layout-ops.ts"
     },
     {
+      "spec": "specs/ui/html.lion.json",
+      "target": "packages/ui/src/html.ts"
+    },
+    {
       "spec": "specs/ui/index.lion.json",
       "target": "packages/ui/src/index.ts"
     },
@@ -2225,8 +2229,16 @@
       "target": "packages/ui/src/oracle.ts"
     },
     {
+      "spec": "specs/ui/proof-inspect.lion.json",
+      "target": "packages/ui/src/proof-inspect.ts"
+    },
+    {
       "spec": "specs/ui/render-rich.lion.json",
       "target": "packages/ui/src/render-rich.ts"
+    },
+    {
+      "spec": "specs/ui/share-codec.lion.json",
+      "target": "packages/ui/src/share-codec.ts"
     },
     {
       "spec": "specs/ui/share-contract-kernel.lion.json",
@@ -2263,6 +2275,18 @@
     {
       "spec": "specs/ui/verify.lion.json",
       "target": "packages/ui/src/verify.ts"
+    },
+    {
+      "spec": "specs/ui/viewport-controller.lion.json",
+      "target": "packages/ui/src/viewport-controller.ts"
+    },
+    {
+      "spec": "specs/ui/viewport-kernel.lion.json",
+      "target": "packages/ui/src/viewport-kernel.ts"
+    },
+    {
+      "spec": "specs/ui/worker-rpc.lion.json",
+      "target": "packages/ui/src/worker-rpc.ts"
     }
   ],
   "targets": [
@@ -2816,13 +2840,16 @@
     "packages/ui/src/geometry-scene.ts",
     "packages/ui/src/graph-layout-kernel.ts",
     "packages/ui/src/graph-layout-ops.ts",
+    "packages/ui/src/html.ts",
     "packages/ui/src/index.ts",
     "packages/ui/src/live-shell.ts",
     "packages/ui/src/lower-proof.ts",
     "packages/ui/src/lower-ui.ts",
     "packages/ui/src/oracle-physics-kernel.ts",
     "packages/ui/src/oracle.ts",
+    "packages/ui/src/proof-inspect.ts",
     "packages/ui/src/render-rich.ts",
+    "packages/ui/src/share-codec.ts",
     "packages/ui/src/share-contract-kernel.ts",
     "packages/ui/src/skills.ts",
     "packages/ui/src/static-viewer.ts",
@@ -2831,6 +2858,9 @@
     "packages/ui/src/vdom-verify.ts",
     "packages/ui/src/vdom.ts",
     "packages/ui/src/verify-color-kernel.ts",
-    "packages/ui/src/verify.ts"
+    "packages/ui/src/verify.ts",
+    "packages/ui/src/viewport-controller.ts",
+    "packages/ui/src/viewport-kernel.ts",
+    "packages/ui/src/worker-rpc.ts"
   ]
 }

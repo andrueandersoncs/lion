@@ -1,6 +1,6 @@
 // Generated from specs/rex/protocol-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified Rex wire framing ceilings, two-tier attachment fallback, subagent pane caps, event debouncing/ring limits, write-safety guard, and infinite-canvas geometry for @lionlang/rex.
+ * Formally verified Rex wire framing ceilings, two-tier attachment fallback, subagent pane caps, event debouncing/ring limits, write-safety guard, and infinite-canvas geometry (re-exporting shared viewport primitives from @lionlang/ui/viewport-kernel).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] chooseRexAttachmentTier falls back to tier1-documented whenever data socket is unavailable or API revision is out of range (proved: true, proof/valid?: true)
@@ -8,6 +8,8 @@
  * - [prove] canAllocateSubagentPane never permits activePanes >= maxPanes (proved: true, proof/valid?: true)
  * - [prove] isDataFrameWithinCeiling rejects oversized >1MiB and negative frames (proved: true, proof/valid?: true)
  */
+
+export { rectsIntersect, screenToWorldCoord, worldToScreenCoord } from "@lionlang/ui/viewport-kernel";
 
 /** Maximum control WebSocket frame size (16 MiB, matching rweb hardened ceiling). */
 export const REX_CONTROL_MAX_BYTES: number = 16_777_216;
@@ -74,15 +76,3 @@ export const clampCanvasZoom = (zoom: number): number => {
   }
   return zoom;
 };
-
-/** Maps a world-space coordinate to screen space given pan offset and zoom. */
-export const worldToScreenCoord = (world: number, pan: number, zoom: number): number =>
-  (world * zoom) + pan;
-
-/** Maps a screen-space coordinate back to world space given pan offset and positive zoom. */
-export const screenToWorldCoord = (screen: number, pan: number, zoom: number): number =>
-  (screen - pan) / zoom;
-
-/** Exact axis-aligned bounding-box intersection check for infinite-canvas marquee multi-selection. */
-export const rectsIntersect = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): boolean =>
-  (ax <= (bx + bw)) && ((ax + aw) >= bx) && (ay <= (by + bh)) && ((ay + ah) >= by);

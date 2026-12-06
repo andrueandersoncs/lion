@@ -10,6 +10,7 @@ import {
   buildHostedFragmentViewerHtml,
   buildPublicArtifactHtml,
 } from "@lionlang/ui/artifact";
+import { escapeHtml, escapeScriptJson } from "@lionlang/ui/html";
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
@@ -37,16 +38,6 @@ const STATIC_VIEWER_JS_PATH = join(
   REPOSITORY,
   "packages/ui/dist/static-viewer.js"
 );
-
-const escapeScriptJson = (value: unknown): string =>
-  JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
-
-const escapeHtml = (text: string): string =>
-  text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 
 const buildPlaygroundHtml = (
   css: string,

@@ -5,8 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
+import { isRecord, type UiNode } from "@lionlang/ui/types";
 import { classifyVerdictTone, computeViewMatchScore, matchesMoldableRule, type MoldableTone, type MoldableViewKind, selectPrimaryMoldableKind } from "./moldable-views-kernel";
+import { ui } from "./ui-helpers";
 
 export interface MoldableViewRule {
   readonly anyKeys: readonly string[];
@@ -93,12 +94,6 @@ const LABEL_KEYS: readonly string[] = ["label", "title", "name", "candidate", "w
 const METRIC_KEYS: readonly string[] = ["ms", "score", "value", "count", "cost", "weight", "percent", "total", "amount", "stage"];
 
 export const MOLDABLE_DEMO_PRESETS: readonly MoldableDemoPreset[] = [{ "description": "Datalog query returning research candidates, verdicts, and caveats — activates Caveat Audit + Table views", "id": "moldable-caveat-audit", "label": "Moldable: Caveat Audit", "source": `${JSON.stringify(["begin", ["relation", "adoption", ["candidate", "verdict", "caveat", "core_loc"]], ["fact", ["adoption", "moldable-contextual-inspector-views", "Lion does this already", "declarative schema-predicate gate", 0]], ["fact", ["adoption", "gradual-enrichment-dynamic-documents", "worth adopting", "editable structured suggestions", 0]], ["fact", ["adoption", "typed-hole-live-incomplete-eval", "worth adopting in part", "opt-in REPL preview only", 0]], ["find", { "candidate": "?c", "caveat": "?k", "core_loc": "?n", "verdict": "?v" }, ["adoption", "?c", "?v", "?k", "?n"]]], null, 2)}\n` }, { "description": "Transitive Datalog dependency query returning from/to edges — activates layered SVG Dependency Graph + Table", "id": "moldable-dependency-graph", "label": "Moldable: Dependency Graph", "source": `${JSON.stringify(["begin", ["relation", "edge", ["from", "to", "label"]], ["fact", ["edge", "research-model", "roadmap-cli", "queries"]], ["fact", ["edge", "roadmap-cli", "calm-queue", "promotes"]], ["fact", ["edge", "calm-queue", "repl-inspector", "claims"]], ["fact", ["edge", "repl-inspector", "live-probe", "flips"]], ["find", { "from": "?a", "label": "?l", "to": "?b" }, ["edge", "?a", "?b", "?l"]]], null, 2)}\n` }, { "description": "Numeric measurement query — activates Metric Bars chart + summary metrics + Table", "id": "moldable-metric-bars", "label": "Moldable: Metric Bars", "source": `${JSON.stringify(["begin", ["relation", "latency", ["workload", "ms", "status"]], ["fact", ["latency", "parse-ast", 2, "ok"]], ["fact", ["latency", "datalog-join", 14, "ok"]], ["fact", ["latency", "ui-verify", 9, "ok"]], ["fact", ["latency", "smt-proof", 38, "warn"]], ["find", { "ms": "?m", "status": "?s", "workload": "?w" }, ["latency", "?w", "?m", "?s"]]], null, 2)}\n` }, { "description": "Chronological milestone query — activates Timeline + Table contextual views", "id": "moldable-timeline", "label": "Moldable: Timeline", "source": `${JSON.stringify(["begin", ["relation", "milestone", ["date", "title", "detail", "status"]], ["fact", ["milestone", "2026-12-01", "Stage-1 Research Foundations", "Charter, MAP-Elites frontier, and hardened reader", "done"]], ["fact", ["milestone", "2026-12-03", "Stage-3 Ledger & Shards", "Atomic spend ledger, S2/OpenAlex snowball, viewer shards", "done"]], ["fact", ["milestone", "2026-12-04", "Moldable Inspector Views", "Declarative contextual views in @lionlang/repl (0 core LOC)", "done"]], ["find", { "date": "?d", "detail": "?x", "status": "?s", "title": "?t" }, ["milestone", "?d", "?t", "?x", "?s"]]], null, 2)}\n` }];
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  ((typeof value) === "object") && (value !== null) && !(Array.isArray(value));
-
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => (c !== null) && (c !== undefined) && (c !== false))), props });
 
 const formatCell = (value: unknown): string => {
   if ((typeof value) === "string") {

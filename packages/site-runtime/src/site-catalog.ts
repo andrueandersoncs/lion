@@ -6,7 +6,7 @@
  */
 
 import { makeUiBindings } from "@lionlang/ui";
-import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/vdom";
+import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/html";
 
 export interface ArtifactSpec {
   readonly category: string;
@@ -28,6 +28,13 @@ export interface SiteNavLink {
   readonly external?: boolean;
   readonly href: string;
   readonly label: string;
+}
+
+export interface SiteFooterOptions {
+  readonly basePrefix?: string;
+  readonly bottomHtml?: string;
+  readonly includePackages?: boolean;
+  readonly variant?: "blog" | "index";
 }
 
 export const GITHUB_REPO_URL = "https://github.com/andrueandersoncs/lion";
@@ -93,4 +100,14 @@ export const expandSiteCatalogTokens = (html: string, artifacts: readonly Artifa
     out = out.replaceAll("{{UI_PRIMITIVE_COUNT}}", String(uiPrimitiveCount));
   }
   return out;
+};
+
+/** Renders the canonical lionlang.dev footer chrome shared by index.html and blog pages. */
+export const renderSiteFooter = (options: SiteFooterOptions = {  }): string => {
+  const base = options.basePrefix ?? "";
+  const isIndex = (options.variant ?? "blog") === "index";
+  const resourcesHtml = isIndex ? `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}artifacts/capability-atlas.html">Capabilities</a>\n            <a href="#proof-apps">Proof Apps</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${base}llms-full.txt">llms-full.txt</a>\n            <a href="${base}changelog.html">Changelog</a>` : `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}research.html">Research</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${base}changelog.html">Changelog</a>`;
+  const packagesCol = options.includePackages === true ? `\n          <div class="footer-column">\n            <h4>Packages &amp; Skills</h4>\n            <a href="https://www.npmjs.com/package/@lionlang/core" target="_blank" rel="noopener">@lionlang/core</a>\n            <a href="https://www.npmjs.com/package/@lionlang/ui" target="_blank" rel="noopener">@lionlang/ui</a>\n            <a href="https://www.npmjs.com/package/@lionlang/cli" target="_blank" rel="noopener">@lionlang/cli</a>\n            <a href="https://www.npmjs.com/package/@lionlang/typesafe-ai" target="_blank" rel="noopener">@lionlang/typesafe-ai</a>\n            <a href="${GITHUB_REPO_URL}/tree/main/skills/lion-research" target="_blank" rel="noopener">lion-research skill</a>\n            <a href="${GITHUB_REPO_URL}/tree/main/skills/lion-reasoning" target="_blank" rel="noopener">lion-reasoning skill</a>\n          </div>` : "";
+  const bottomHtml = options.bottomHtml ?? "Released under the MIT License.";
+  return `<footer class="footer">\n      <div class="footer-content">\n        <div class="footer-logo">\n          <span class="logo-icon">Lion</span>\n          <p>Executable JSON. Verifiable logic.</p>\n        </div>\n        <div class="footer-links">\n          <div class="footer-column">\n            <h4>Resources</h4>\n            ${resourcesHtml}\n          </div>${packagesCol}\n          <div class="footer-column">\n            <h4>Community</h4>\n            <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>\n            <a href="${GITHUB_REPO_URL}/issues" target="_blank" rel="noopener">Issues</a>\n            <a href="${GITHUB_REPO_URL}/pulls" target="_blank" rel="noopener">Contribute</a>\n          </div>\n        </div>\n      </div>\n      <div class="footer-bottom">\n        <p>${bottomHtml}</p>\n      </div>\n    </footer>`;
 };

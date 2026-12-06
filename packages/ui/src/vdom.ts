@@ -5,7 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { isVoidHtmlTag, reconcileOp, shouldPatchChildren, shouldSyncInputValue } from "./vdom-kernel.ts";
+import { reconcileOp, shouldPatchChildren, shouldSyncInputValue } from "./vdom-kernel.ts";
+
+export { escapeHtml, escapeHtmlAttr, vnodeToHtml } from "./html.ts";
 
 export interface DomElementVNode {
   readonly attrs?:
@@ -433,83 +435,4 @@ export const patchDom = (container: HTMLElement, vnode: DomVNode): void => {
   for (const runHook of postAttach) {
     runHook();
   }
-};
-
-export const escapeHtml = (text: string): string =>
-  ((text.replaceAll("&", "&amp;")).replaceAll("<", "&lt;")).replaceAll(">", "&gt;");
-
-export const escapeHtmlAttr = (text: string): string =>
-  (escapeHtml(text)).replaceAll("\"", "&quot;");
-
-const camelToKebab = (key: string): string =>
-  key.replace(/[A-Z]/g, ((ch) => `-${ch.toLowerCase()}`));
-
-const serializeStyle = (style: Readonly<Record<string, string | undefined>> | undefined): string => {
-  if (!(style)) {
-    return "";
-  }
-  return (((Object.entries(style)).filter((([, v]) => (v !== undefined) && (v !== "")))).map((([k, v]) => `${k}:${v}`))).join(";");
-};
-
-const pushSsrCoreAttrs = (vnode: DomElementVNode, parts: string[]): void => {
-  if (vnode.className) {
-    parts.push(`class="${escapeHtmlAttr(vnode.className)}"`);
-  }
-  if (vnode.type) {
-    parts.push(`type="${escapeHtmlAttr(vnode.type)}"`);
-  }
-  if ((vnode.value !== undefined) && (vnode.tag !== "textarea")) {
-    parts.push(`value="${escapeHtmlAttr(vnode.value)}"`);
-  }
-  if (vnode.checked) {
-    parts.push("checked");
-  }
-  if (vnode.disabled) {
-    parts.push("disabled");
-  }
-  if (vnode.hidden || vnode.initialHidden) {
-    parts.push("hidden");
-  }
-  if (vnode.initialOpen || vnode.modalOpen) {
-    parts.push("open");
-  }
-  if (vnode.tabIndex !== undefined) {
-    parts.push(`tabindex="${vnode.tabIndex}"`);
-  }
-};
-
-const collectSsrAttrs = (vnode: DomElementVNode): string => {
-  const parts: string[] = [];
-  pushSsrCoreAttrs(vnode, parts);
-  for (const [k, v] of Object.entries((vnode.dataset ?? {  }))) {
-    if (v !== undefined) {
-      parts.push(`data-${camelToKebab(k)}="${escapeHtmlAttr(v)}"`);
-    }
-  }
-  const styleText = serializeStyle(vnode.style);
-  if (styleText) {
-    parts.push(`style="${escapeHtmlAttr(styleText)}"`);
-  }
-  for (const [k, raw] of Object.entries((vnode.attrs ?? {  }))) {
-    if ((raw === undefined) || (raw === false)) {
-      continue;
-    }
-    parts.push((raw === true ? k : `${k}="${escapeHtmlAttr(String(raw))}"`));
-  }
-  return parts.length > 0 ? ` ${parts.join(" ")}` : "";
-};
-
-export const vnodeToHtml = (vnode: DomVChild): string => {
-  if (((vnode === null) || (vnode === undefined)) || (vnode === false)) {
-    return "";
-  }
-  if ((typeof vnode) === "string") {
-    return escapeHtml(vnode);
-  }
-  const attrStr = collectSsrAttrs(vnode);
-  if ((vnode.ns !== "svg") && isVoidHtmlTag(vnode.tag)) {
-    return `<${vnode.tag}${attrStr}>`;
-  }
-  const inner = (vnode.tag === "textarea") && (vnode.value !== undefined) ? escapeHtml(vnode.value) : (((vnode.children ?? [])).map(vnodeToHtml)).join("");
-  return `<${vnode.tag}${attrStr}>${inner}</${vnode.tag}>`;
 };

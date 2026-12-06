@@ -5,9 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { axisMatchesLock, clampNumber, computeFitScale } from "./circuit-layout-kernel.ts";
+import { axisMatchesLock } from "./circuit-layout-kernel.ts";
+import { createViewportController, type ViewportController } from "./viewport-controller.ts";
 import { type CircuitAxisItem, type CircuitDiagramPayload, type CircuitOpDoc, type CircuitScene, compileCircuitScene, type SceneBlock, type SceneBracket, type SceneLabel, type SceneNode, type ScenePrimitive, type SceneWire } from "./circuit-scene.ts";
-import { escapeHtmlAttr } from "./vdom.ts";
+import { escapeHtmlAttr } from "./html.ts";
 
 const CIRCUIT_CSS = "\n:host {\n  display: block;\n  width: 100%;\n  font-family: Inter, system-ui, -apple-system, sans-serif;\n}\n.ncd-shell {\n  --ncd-bg: #1e1e1e;\n  --ncd-toolbar-bg: #262628;\n  --ncd-toolbar-border: #3a3a3f;\n  --ncd-ink: #dedede;\n  --ncd-muted: #9a9aa2;\n  --ncd-node-fill: #303030;\n  --ncd-node-hover: #3c3c40;\n  --ncd-blue: #80c3ff;\n  --ncd-teal: #80ffd7;\n  --ncd-green: #a5ff80;\n  --ncd-orange: #f0b878;\n  --ncd-purple: #b49aff;\n  --ncd-lock: #8cc8ff;\n  --ncd-blk-rose: #fce0e1;\n  --ncd-blk-layer: #b8b8b8;\n  --ncd-blk-residual: #f1f4c1;\n  --ncd-blk-sum: #9e9e9e;\n  --ncd-blk-values: #e6c8a8;\n  --ncd-blk-selected: rgba(241, 244, 193, 0.14);\n  --ncd-fill-queries: rgba(180, 154, 255, 0.11);\n  --ncd-fill-keys: rgba(255, 255, 255, 0.04);\n  --ncd-fill-values: rgba(230, 200, 168, 0.06);\n  --ncd-popup-bg: #242426;\n  --ncd-popup-border: #48484e;\n  border: 1px solid var(--ncd-toolbar-border);\n  border-radius: 12px;\n  overflow: hidden;\n  background: var(--ncd-bg);\n  color: var(--ncd-ink);\n}\n.ncd-shell.is-light {\n  --ncd-bg: #ffffff;\n  --ncd-toolbar-bg: #f6f6f7;\n  --ncd-toolbar-border: #d0d0d8;\n  --ncd-ink: #1e1e24;\n  --ncd-muted: #4c4c56;\n  --ncd-node-fill: #f4f4f6;\n  --ncd-node-hover: #e6e6ee;\n  --ncd-blue: #1562a8;\n  --ncd-teal: #0a7a5c;\n  --ncd-green: #2f7a10;\n  --ncd-orange: #a85506;\n  --ncd-purple: #5b38b5;\n  --ncd-lock: #1565c0;\n  --ncd-blk-rose: #a84850;\n  --ncd-blk-layer: #585862;\n  --ncd-blk-residual: #7c7818;\n  --ncd-blk-sum: #70707a;\n  --ncd-blk-values: #8c6438;\n  --ncd-blk-selected: rgba(210, 196, 68, 0.22);\n  --ncd-fill-queries: rgba(107, 70, 193, 0.08);\n  --ncd-fill-keys: rgba(0, 0, 0, 0.03);\n  --ncd-fill-values: rgba(184, 102, 20, 0.06);\n  --ncd-popup-bg: #ffffff;\n  --ncd-popup-border: #c8c8d2;\n}\n.ncd-toolbar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  padding: 10px 14px;\n  background: var(--ncd-toolbar-bg);\n  border-bottom: 1px solid var(--ncd-toolbar-border);\n  font-size: 12px;\n}\n.ncd-toolbar-group {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.ncd-model-select {\n  background: var(--ncd-bg);\n  color: var(--ncd-ink);\n  border: 1px solid var(--ncd-toolbar-border);\n  border-radius: 6px;\n  padding: 4px 8px;\n  font-size: 12px;\n  font-weight: 600;\n  font-family: inherit;\n  cursor: pointer;\n}\n.ncd-seg {\n  display: inline-flex;\n  border: 1px solid var(--ncd-toolbar-border);\n  border-radius: 6px;\n  overflow: hidden;\n}\n.ncd-seg-btn {\n  background: transparent;\n  color: var(--ncd-ink);\n  border: none;\n  border-right: 1px solid var(--ncd-toolbar-border);\n  padding: 4px 9px;\n  font-size: 12px;\n  font-family: inherit;\n  cursor: pointer;\n}\n.ncd-seg-btn:last-child { border-right: none; }\n.ncd-seg-btn:hover { background: rgba(140, 200, 255, 0.12); }\n.ncd-seg-btn.is-active {\n  background: rgba(154, 29, 49, 0.92);\n  color: #ffffff;\n  font-weight: 600;\n}\n.ncd-zoom-wrap {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n.ncd-zoom-slider {\n  width: 96px;\n  accent-color: #9a1d31;\n}\n.ncd-breadcrumbs {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 10px 14px 4px;\n  background: var(--ncd-bg);\n}\n.ncd-crumb {\n  text-align: left;\n  background: rgba(255, 255, 255, 0.03);\n  color: var(--ncd-ink);\n  border: 1px solid var(--ncd-toolbar-border);\n  border-radius: 5px;\n  padding: 6px 12px;\n  font-size: 12.5px;\n  font-family: Georgia, \"Times New Roman\", serif;\n  cursor: pointer;\n}\n.ncd-crumb:hover { border-color: var(--ncd-blue); }\n.ncd-crumb.is-current {\n  border-left: 3px solid var(--ncd-blue);\n  font-weight: 600;\n  cursor: default;\n}\n.ncd-workspace {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 292px;\n  min-height: 600px;\n  position: relative;\n}\n@media (max-width: 920px) {\n  .ncd-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n.ncd-stage {\n  position: relative;\n  overflow: hidden;\n  min-height: 600px;\n  cursor: grab;\n  user-select: none;\n  background: var(--ncd-bg);\n}\n.ncd-stage.is-dragging { cursor: grabbing; }\n.ncd-canvas {\n  transform-origin: 0 0;\n  position: absolute;\n  top: 0;\n  left: 0;\n}\n.ncd-svg { display: block; overflow: visible; }\n.ncd-block-edge {\n  stroke-width: 1;\n  stroke-dasharray: 2 3;\n  pointer-events: none;\n}\n.ncd-block-fill { cursor: pointer; pointer-events: all; }\n.ncd-block-title {\n  fill: var(--ncd-ink);\n  font-family: Georgia, \"Times New Roman\", serif;\n  cursor: pointer;\n}\n.ncd-block-heading {\n  fill: var(--ncd-ink);\n  font-family: Georgia, \"Times New Roman\", serif;\n  font-weight: 500;\n  pointer-events: none;\n}\n.ncd-bracket-path {\n  stroke: var(--ncd-ink);\n  stroke-width: 1.8;\n}\n.ncd-bracket-count {\n  fill: var(--ncd-ink);\n  font-family: Georgia, \"Times New Roman\", serif;\n  font-size: 13px;\n}\n.ncd-divider {\n  stroke: var(--ncd-ink);\n  stroke-width: 1.3;\n  stroke-dasharray: 5 4;\n  opacity: 0.78;\n  pointer-events: none;\n}\n.ncd-wire {\n  stroke: var(--ncd-ink);\n  stroke-width: 1.05;\n  transition: stroke 120ms ease, opacity 120ms ease;\n  pointer-events: none;\n}\n.ncd-wire.is-dimmed { opacity: 0.3; }\n.ncd-wire.is-locked {\n  stroke: var(--ncd-lock);\n  stroke-width: 2.2;\n  filter: drop-shadow(0 0 3px rgba(140, 200, 255, 0.7));\n}\n.ncd-wire.is-cache {\n  stroke: var(--ncd-orange);\n  stroke-width: 1.4;\n}\n.ncd-label {\n  fill: var(--ncd-ink);\n  font-family: Georgia, \"Times New Roman\", serif;\n  paint-order: stroke fill;\n  stroke: var(--ncd-bg);\n  stroke-width: 3.5px;\n  stroke-linejoin: round;\n  pointer-events: none;\n}\n.ncd-label.is-dimmed { opacity: 0.32; }\n.ncd-label.is-locked {\n  fill: var(--ncd-lock);\n  font-weight: 600;\n}\n.ncd-prim-circle {\n  fill: var(--ncd-bg);\n  stroke: var(--ncd-ink);\n  stroke-width: 1.5;\n}\n.ncd-prim-tri, .ncd-prim-cross {\n  stroke: var(--ncd-ink);\n  stroke-width: 1.5;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.ncd-prim-dot { fill: var(--ncd-ink); }\n.ncd-node.is-clickable { cursor: pointer; }\n.ncd-node-poly {\n  stroke-width: 1.25;\n  transition: fill 120ms ease, stroke-width 120ms ease;\n}\n.ncd-node.is-clickable:hover .ncd-node-poly {\n  fill: var(--ncd-node-hover);\n  stroke-width: 2;\n}\n.ncd-node.is-selected .ncd-node-poly {\n  stroke-width: 2.3;\n  filter: drop-shadow(0 0 4px rgba(140, 200, 255, 0.55));\n}\n.ncd-node-text {\n  fill: var(--ncd-ink);\n  font-family: Georgia, \"Times New Roman\", serif;\n  font-weight: 700;\n  pointer-events: none;\n}\n.ncd-cont { cursor: pointer; }\n.ncd-cont-arrow {\n  fill: var(--ncd-muted);\n  font-size: 16px;\n}\n.ncd-cont:hover .ncd-cont-arrow { fill: var(--ncd-lock); }\n.ncd-legend {\n  border-left: 1px solid var(--ncd-toolbar-border);\n  padding: 12px 10px;\n  background: var(--ncd-bg);\n  font-size: 11.5px;\n  overflow-y: auto;\n  max-height: 680px;\n}\n.ncd-legend-table {\n  width: 100%;\n  border-collapse: collapse;\n  margin-bottom: 12px;\n}\n.ncd-legend-table th {\n  text-align: left;\n  font-weight: 600;\n  padding: 4px 5px;\n  border-bottom: 1px solid var(--ncd-toolbar-border);\n  color: var(--ncd-ink);\n  font-size: 11px;\n}\n.ncd-legend-row {\n  cursor: pointer;\n  transition: background 100ms ease;\n}\n.ncd-legend-row:hover { background: rgba(140, 200, 255, 0.1); }\n.ncd-legend-row.is-locked {\n  background: rgba(140, 200, 255, 0.2);\n  color: var(--ncd-lock);\n}\n.ncd-legend-row td {\n  padding: 3.5px 5px;\n  vertical-align: baseline;\n}\n.ncd-col-sym {\n  font-family: Georgia, \"Times New Roman\", serif;\n  font-style: italic;\n  white-space: nowrap;\n}\n.ncd-col-size {\n  font-family: \"JetBrains Mono\", ui-monospace, monospace;\n  font-size: 10.5px;\n  color: var(--ncd-muted);\n  white-space: nowrap;\n}\n.ncd-col-code {\n  font-family: \"JetBrains Mono\", ui-monospace, monospace;\n  font-size: 9.8px;\n  white-space: nowrap;\n}\n.ncd-overline {\n  display: inline-block;\n  border-top: 1px solid currentColor;\n  line-height: 1.05;\n}\n.ncd-lock-icon { font-style: normal; margin-right: 3px; font-size: 10px; }\n.ncd-legend-hint {\n  color: var(--ncd-muted);\n  font-size: 11px;\n  padding: 4px;\n}\n.ncd-popup {\n  position: absolute;\n  top: 20px;\n  left: 24px;\n  width: min(680px, calc(100% - 48px));\n  max-height: calc(100% - 40px);\n  overflow-y: auto;\n  background: var(--ncd-popup-bg);\n  border: 1px solid var(--ncd-popup-border);\n  border-radius: 8px;\n  padding: 14px 16px;\n  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);\n  z-index: 20;\n}\n.ncd-popup-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  margin-bottom: 8px;\n}\n.ncd-popup-head-left {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.ncd-popup-pin {\n  font-size: 11.5px;\n  color: var(--ncd-muted);\n}\n.ncd-popup-btn {\n  background: transparent;\n  color: var(--ncd-ink);\n  border: 1px solid var(--ncd-popup-border);\n  border-radius: 5px;\n  padding: 4px 10px;\n  font-size: 12px;\n  cursor: pointer;\n}\n.ncd-popup-btn:hover {\n  border-color: var(--ncd-blue);\n  color: var(--ncd-blue);\n}\n.ncd-popup-close {\n  background: transparent;\n  color: var(--ncd-ink);\n  border: none;\n  font-size: 20px;\n  line-height: 1;\n  cursor: pointer;\n  padding: 2px 6px;\n}\n.ncd-popup-title {\n  margin: 0 0 8px;\n  font-size: 18px;\n  font-weight: 600;\n}\n.ncd-popup-desc {\n  margin: 0 0 10px;\n  font-size: 12.5px;\n  line-height: 1.5;\n  color: var(--ncd-ink);\n}\n.ncd-popup-links {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  margin-bottom: 12px;\n}\n.ncd-popup-link {\n  color: var(--ncd-ink);\n  font-size: 12px;\n  text-decoration: underline;\n  text-underline-offset: 2px;\n}\n.ncd-popup-link:hover { color: var(--ncd-blue); }\n.ncd-link-badge {\n  display: inline-block;\n  padding: 0 4px;\n  border-radius: 3px;\n  background: rgba(240, 184, 120, 0.2);\n  color: var(--ncd-orange);\n  font-size: 10px;\n  text-decoration: none;\n}\n.ncd-popup-preview {\n  border: 1px dashed var(--ncd-teal);\n  border-radius: 6px;\n  padding: 8px;\n  background: rgba(128, 255, 215, 0.05);\n  cursor: pointer;\n  overflow: hidden;\n}\n.ncd-popup-preview svg {\n  width: 100%;\n  height: auto;\n  max-height: 240px;\n}\n";
 
@@ -221,21 +222,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
 
   private shadow: ShadowRoot;
 
-  private tx = 14;
-
-  private ty = 14;
-
-  private zoom = 0.62;
-
-  private dragging = false;
-
-  private dragStartX = 0;
-
-  private dragStartY = 0;
-
-  private dragOriginTx = 0;
-
-  private dragOriginTy = 0;
+  private readonly viewport: ViewportController = createViewportController({ "initialPanX": 14, "initialPanY": 14, "initialZoom": 0.62, "maxZoom": 1.8, "minZoom": 0.3 });
 
   private fittedScope = "";
 
@@ -280,24 +267,24 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
     const stage = this.shadow.querySelector("[data-ncd-stage]") as HTMLElement | null;
     const viewW = stage ? Math.max(320, (stage.clientWidth - 24)) : 820;
     const viewH = stage ? Math.max(420, (stage.clientHeight - 24)) : 580;
-    this.zoom = computeFitScale(scene.width, scene.height, viewW, viewH, 0.35, 1);
-    this.tx = Math.max(10, Math.round((((viewW + 24) - (scene.width * this.zoom)) / 2)));
-    this.ty = 12;
+    const fitted = this.viewport.fitContent(scene.width, scene.height, (viewW + 24), (viewH + 24), { "maxScale": 1, "minPanX": 10, "minScale": 0.35, "padX": 24, "padY": 24, "round": true });
+    this.viewport.setPan(fitted.panX, 12);
     this.fittedScope = scene.scope;
   }
 
   private applyTransform(): void {
+    const st = this.viewport.getState();
     const canvas = this.shadow.querySelector("[data-ncd-canvas]") as HTMLElement | null;
     if (canvas) {
-      canvas.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.zoom})`;
+      canvas.style.transform = this.viewport.cssTransform();
     }
     const slider = this.shadow.querySelector(".ncd-zoom-slider") as HTMLInputElement | null;
     if (slider) {
-      slider.value = String(Math.round((this.zoom * 100)));
+      slider.value = String(Math.round((st.zoom * 100)));
     }
     const btn = this.shadow.querySelector("[data-zoom-reset]") as HTMLElement | null;
     if (btn) {
-      btn.textContent = `${Math.round((this.zoom * 100))}%`;
+      btn.textContent = `${Math.round((st.zoom * 100))}%`;
     }
   }
 
@@ -350,7 +337,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
   const zoomDeltaBtn = target.closest("[data-zoom-delta]") as HTMLElement | null;
   if (zoomDeltaBtn) {
     const delta = parseFloat((zoomDeltaBtn.getAttribute("data-zoom-delta") ?? "0"));
-    this.zoom = clampNumber((this.zoom + delta), 0.3, 1.8);
+    this.viewport.zoomByDelta(delta);
     this.applyTransform();
     return;
   }
@@ -371,7 +358,8 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
     const rowNum = parseInt((contEl.getAttribute("data-target-row") ?? "1"), 10);
     for (const rc of this.scene.rowCenters) {
       if (rc.row === rowNum) {
-        this.ty = Math.round((280 - (rc.y * this.zoom)));
+        const curSt = this.viewport.getState();
+        this.viewport.setPan(curSt.panX, Math.round((280 - (rc.y * curSt.zoom))));
         this.applyTransform();
       }
     }
@@ -405,7 +393,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
     this.shadow.addEventListener("input", ((ev: Event) => {
   const target = ev.target as HTMLInputElement | null;
   if (target && target.classList.contains("ncd-zoom-slider")) {
-    this.zoom = clampNumber((parseFloat(target.value) / 100), 0.3, 1.8);
+    this.viewport.zoomTo((parseFloat(target.value) / 100));
     this.applyTransform();
   }
 }));
@@ -415,30 +403,25 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
   if ((((!(target) || !(target.closest("[data-ncd-stage]"))) || target.closest(".ncd-popup")) || target.closest("[data-op-key]")) || target.closest("[data-target-row]")) {
     return;
   }
-  this.dragging = true;
-  this.dragStartX = pe.clientX;
-  this.dragStartY = pe.clientY;
-  this.dragOriginTx = this.tx;
-  this.dragOriginTy = this.ty;
+  this.viewport.startDrag(pe.clientX, pe.clientY);
   const stage = this.shadow.querySelector("[data-ncd-stage]");
   if (stage) {
     stage.classList.add("is-dragging");
   }
 }));
     this.shadow.addEventListener("pointermove", ((ev: Event) => {
-  if (!(this.dragging)) {
+  const pe = ev as PointerEvent;
+  if (!(this.viewport.moveDrag(pe.clientX, pe.clientY))) {
     return;
   }
-  const pe = ev as PointerEvent;
-  this.tx = Math.round((this.dragOriginTx + (pe.clientX - this.dragStartX)));
-  this.ty = Math.round((this.dragOriginTy + (pe.clientY - this.dragStartY)));
+  const moved = this.viewport.getState();
+  this.viewport.setPan(Math.round(moved.panX), Math.round(moved.panY));
   this.applyTransform();
 }));
     const stopDrag = () => {
-  if (!(this.dragging)) {
+  if (!(this.viewport.endDrag())) {
     return;
   }
-  this.dragging = false;
   const stage = this.shadow.querySelector("[data-ncd-stage]");
   if (stage) {
     stage.classList.remove("is-dragging");
@@ -454,7 +437,7 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
   }
   we.preventDefault();
   const factor = we.deltaY < 0 ? 1.08 : 0.92;
-  this.zoom = clampNumber((this.zoom * factor), 0.3, 1.8);
+  this.viewport.zoomBy(factor);
   this.applyTransform();
 }));
   }
@@ -467,7 +450,8 @@ export class LionCircuitDiagramElement extends BaseCircuitElement {
     if (this.fittedScope !== scene.scope) {
       this.fitToStage();
     }
-    const markup = renderCircuitViewerMarkup(this.payload, scene, { "lightMode": this.lightMode, "popupOp": this.popupOp, "selectedBlock": this.selectedBlock, "tx": this.tx, "ty": this.ty, "zoom": this.zoom });
+    const vp = this.viewport.getState();
+    const markup = renderCircuitViewerMarkup(this.payload, scene, { "lightMode": this.lightMode, "popupOp": this.popupOp, "selectedBlock": this.selectedBlock, "tx": vp.panX, "ty": vp.panY, "zoom": vp.zoom });
     this.shadow.innerHTML = `<style>${CIRCUIT_CSS}</style>${markup}`;
     if (this.fittedScope !== scene.scope) {
       this.fitToStage();
