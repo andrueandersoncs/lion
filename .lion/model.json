@@ -51,6 +51,7 @@
     ["edge","@lionlang/repl","@lionlang/typesafe-ai","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/rex","@lionlang/core","import","observed",""],
+    ["edge","@lionlang/rex","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/site-runtime","@lionlang/core","import","observed",""],
     ["edge","@lionlang/site-runtime","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/ui","@lionlang/core","import","observed",""]

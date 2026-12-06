@@ -8,6 +8,7 @@
 import { isRecord, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h } from "./vdom.ts";
 import { str } from "./render-rich.ts";
+import { classifyProofBadge } from "./proof-inspect.ts";
 
 const LEADING_QMARK = /^\?/;
 
@@ -67,41 +68,8 @@ const lowerWhyTree = (data: unknown, depth = 0): DomVNode => {
 export const lowerWhy = (node: UiNode, className: string, key: string): DomVNode =>
   h("div", { className, "dataset": { "uiKey": key, "uiKind": "why" }, key }, (node.props.title ? h("div", { "className": "lion-ui-why-title" }, str(node.props.title)) : null), lowerWhyTree(node.props.data));
 
-const proofBadge = (props: Readonly<Record<string, unknown>>, data: Record<string, unknown> | null): readonly [label: string, tone: string] => {
-  if (props.valid === true) {
-    return ["kernel verified", "is-ok"];
-  }
-  if (data?.kind === "optimize") {
-    {
-      if (data.status === "optimal") {
-        return props.valid === false ? ["tampered", "is-error"] : ["optimal certified", "is-ok"];
-      }
-      return [str(data.status, "optimize"), "is-warn"];
-    }
-  }
-  if ((data?.holds === true) || (data?.refines === true)) {
-    return ["proved", "is-ok"];
-  }
-  if ((data?.holds === false) || (data?.refines === false)) {
-    return ["counterexample", "is-error"];
-  }
-  if (data?.satisfiable === false) {
-    return ["unsat · proved", "is-ok"];
-  }
-  if ((data?.satisfiable === true) && !(("min" in data))) {
-    return ["sat · counterexample", "is-error"];
-  }
-  if (data?.proved === true) {
-    return ["proved", "is-ok"];
-  }
-  if (data?.proved === false) {
-    return ["refuted", "is-error"];
-  }
-  if ((data && ("min" in data)) && ("max" in data)) {
-    return props.valid === false ? ["bound failed", "is-error"] : ["exact bounds", "is-ok"];
-  }
-  return ["unchecked", "is-muted"];
-};
+const proofBadge = (props: Readonly<Record<string, unknown>>, data: Record<string, unknown> | null): readonly [label: string, tone: string] =>
+  classifyProofBadge(data, props.valid);
 
 const summarizeProofKind = (data: Record<string, unknown> | null): string | undefined => {
   const inner = isRecord(data?.proof) ? data.proof : data;

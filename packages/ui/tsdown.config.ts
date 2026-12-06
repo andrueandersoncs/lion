@@ -5,6 +5,7 @@ export default defineConfig({
     "src/index.ts",
     "src/barrel.ts",
     "src/dom.ts",
+    "src/html.ts",
     "src/vdom.ts",
     "src/lower-ui.ts",
     "src/types.ts",
@@ -15,6 +16,11 @@ export default defineConfig({
     "src/skills.ts",
     "src/compile.ts",
     "src/oracle.ts",
+    "src/viewport-kernel.ts",
+    "src/viewport-controller.ts",
+    "src/share-codec.ts",
+    "src/proof-inspect.ts",
+    "src/worker-rpc.ts",
   ],
   exports: {
     customExports(pkg) {

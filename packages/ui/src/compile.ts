@@ -16,11 +16,20 @@
 import { Effect } from "effect";
 import { buildPublicArtifactHtml } from "./artifact.ts";
 import {
+  escapeHtml,
+  escapeScriptJson,
+  type HtmlVChild,
+  type HtmlVNode,
+  vnodeToHtml,
+} from "./html.ts";
+import { lowerUiToVNode } from "./lower-ui.ts";
+import {
   applySkillsToSpec,
   type HardSkillConstraints,
   type UiUxSkill,
 } from "./skills.ts";
 import { isUiNode, type UiChild, type UiNode } from "./types.ts";
+import { isVoidHtmlTag } from "./vdom-kernel.ts";
 import {
   type InteractionFlowSpec,
   type TransitionDescriptor,
@@ -118,14 +127,6 @@ const toPascalCase = (raw: string): string => {
 const toCssTokenName = (raw: string): string =>
   raw.replace(/[^a-zA-Z0-9_-]+/g, "-").toLowerCase();
 
-const escapeHtml = (text: string): string =>
-  text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-
 const escapeJsxText = (text: string): string =>
   text
     .replaceAll("&", "&amp;")
@@ -133,6 +134,101 @@ const escapeJsxText = (text: string): string =>
     .replaceAll(">", "&gt;")
     .replaceAll("{", "&#123;")
     .replaceAll("}", "&#125;");
+
+const JSX_ATTR_RENAMES: Readonly<Record<string, string>> = {
+  class: "className",
+  for: "htmlFor",
+  tabindex: "tabIndex",
+  "stroke-width": "strokeWidth",
+  "stroke-dasharray": "strokeDasharray",
+  "stroke-dashoffset": "strokeDashoffset",
+  "stroke-linecap": "strokeLinecap",
+  "stroke-linejoin": "strokeLinejoin",
+  "text-anchor": "textAnchor",
+  "dominant-baseline": "dominantBaseline",
+  "marker-end": "markerEnd",
+  "marker-start": "markerStart",
+  preserveAspectRatio: "preserveAspectRatio",
+};
+
+const CAMEL_TO_KEBAB_RE = /[A-Z]/g;
+
+const toJsxAttrName = (name: string): string => JSX_ATTR_RENAMES[name] ?? name;
+
+const collectJsxCoreAttrs = (vnode: HtmlVNode): string[] => {
+  const attrs: string[] = [];
+  if (vnode.className) {
+    attrs.push(`className=${JSON.stringify(vnode.className)}`);
+  }
+  if (vnode.type) {
+    attrs.push(`type=${JSON.stringify(vnode.type)}`);
+  }
+  if (vnode.value !== undefined && vnode.tag !== "textarea") {
+    attrs.push(`defaultValue=${JSON.stringify(vnode.value)}`);
+  }
+  if (vnode.checked) {
+    attrs.push("defaultChecked");
+  }
+  if (vnode.disabled) {
+    attrs.push("disabled");
+  }
+  if (vnode.hidden || vnode.initialHidden) {
+    attrs.push("hidden");
+  }
+  if (vnode.initialOpen || vnode.modalOpen) {
+    attrs.push("open");
+  }
+  if (vnode.tabIndex !== undefined) {
+    attrs.push(`tabIndex={${vnode.tabIndex}}`);
+  }
+  return attrs;
+};
+
+const collectJsxAttrs = (vnode: HtmlVNode): string => {
+  const attrs = collectJsxCoreAttrs(vnode);
+  for (const [k, v] of Object.entries(vnode.dataset ?? {})) {
+    if (v !== undefined) {
+      const kebab = k.replace(
+        CAMEL_TO_KEBAB_RE,
+        (ch) => `-${ch.toLowerCase()}`
+      );
+      attrs.push(`data-${kebab}=${JSON.stringify(v)}`);
+    }
+  }
+  for (const [k, raw] of Object.entries(vnode.attrs ?? {})) {
+    if (raw === undefined || raw === false) {
+      continue;
+    }
+    const jsxName = toJsxAttrName(k);
+    attrs.push(
+      raw === true ? jsxName : `${jsxName}=${JSON.stringify(String(raw))}`
+    );
+  }
+  return attrs.length > 0 ? ` ${attrs.join(" ")}` : "";
+};
+
+const vnodeToJsx = (vnode: HtmlVChild, indent: string): string => {
+  if (vnode === null || vnode === undefined || vnode === false) {
+    return "";
+  }
+  if (typeof vnode === "string") {
+    return `${indent}${escapeJsxText(vnode)}`;
+  }
+  const attrStr = collectJsxAttrs(vnode);
+  if (vnode.ns !== "svg" && isVoidHtmlTag(vnode.tag)) {
+    return `${indent}<${vnode.tag}${attrStr} />`;
+  }
+  if (vnode.tag === "textarea" && vnode.value !== undefined) {
+    return `${indent}<textarea${attrStr} defaultValue=${JSON.stringify(vnode.value)} />`;
+  }
+  const renderedChildren = (vnode.children ?? [])
+    .map((c) => vnodeToJsx(c, `${indent}  `))
+    .filter(Boolean);
+  if (renderedChildren.length === 0) {
+    return `${indent}<${vnode.tag}${attrStr} />`;
+  }
+  return `${indent}<${vnode.tag}${attrStr}>\n${renderedChildren.join("\n")}\n${indent}</${vnode.tag}>`;
+};
 
 const sanitizeHref = (href: unknown): string => {
   const value = typeof href === "string" ? href.trim() : "";
@@ -695,7 +791,10 @@ const compileNodeToJsx = (
   if (renderer) {
     return renderer(node, ctx);
   }
-  return `${indent}<div${ctx.idAttr} className="ux-stack" data-ui-kind=${JSON.stringify(node.$ui)}>\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${indent}</div>`;
+  if (node.$ui === "stack" || node.$ui === "row" || node.$ui === "grid") {
+    return `${indent}<div${ctx.idAttr} className="ux-${node.$ui}" data-ui-kind=${JSON.stringify(node.$ui)}>\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${indent}</div>`;
+  }
+  return vnodeToJsx(lowerUiToVNode(node), indent);
 };
 
 // ---------------------------------------------------------------------------
@@ -815,9 +914,10 @@ const compileNodeToStaticHtml = (node: UiNode): string => {
   if (renderer) {
     return renderer(node, idAttr, childrenHtml);
   }
-  const layoutClass =
-    node.$ui === "row" || node.$ui === "grid" ? node.$ui : "stack";
-  return `<div${idAttr} class="ux-${layoutClass}">${childrenHtml}</div>`;
+  if (node.$ui === "stack" || node.$ui === "row" || node.$ui === "grid") {
+    return `<div${idAttr} class="ux-${node.$ui}">${childrenHtml}</div>`;
+  }
+  return vnodeToHtml(lowerUiToVNode(node));
 };
 
 // ---------------------------------------------------------------------------
@@ -947,8 +1047,8 @@ const buildStaticFlowScript = (
   const transitions = flow.transitionDescriptors ?? [];
   return `<script>
 (function () {
-  var state = ${JSON.stringify(initial).replaceAll("<", "\\u003c")};
-  var transitions = ${JSON.stringify(transitions).replaceAll("<", "\\u003c")};
+  var state = ${escapeScriptJson(initial)};
+  var transitions = ${escapeScriptJson(transitions)};
   function dispatch(type) {
     for (var i = 0; i < transitions.length; i++) {
       var t = transitions[i];
