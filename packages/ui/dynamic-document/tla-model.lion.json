@@ -1,0 +1,264 @@
+[
+  "begin",
+  [
+    "define",
+    "enrichment_safety_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "safePending"], 0],
+            ["=", ["object/get", "s", "ambPending"], 0],
+            ["=", ["object/get", "s", "committed"], 0],
+            ["=", ["object/get", "s", "unreviewedLeaked"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 3],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "safePending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "ambPending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "committed"], 0],
+            ["=", ["object/get", "s", "unreviewedLeaked"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "n"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["=", ["object/get", "n", "phase"], 1],
+              ["=", ["object/get", "n", "safePending"], 2],
+              ["=", ["object/get", "n", "ambPending"], 1],
+              ["=", ["object/get", "n", "committed"], 0],
+              ["=", ["object/get", "n", "unreviewedLeaked"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["number/greaterThan", ["object/get", "s", "safePending"], 0],
+              ["=", ["object/get", "n", "phase"], 1],
+              ["=", ["object/get", "n", "safePending"], ["number/subtract", ["object/get", "s", "safePending"], 1]],
+              ["=", ["object/get", "n", "ambPending"], ["object/get", "s", "ambPending"]],
+              ["=", ["object/get", "n", "committed"], ["number/add", ["object/get", "s", "committed"], 1]],
+              ["=", ["object/get", "n", "unreviewedLeaked"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["number/greaterThan", ["object/get", "s", "ambPending"], 0],
+              ["=", ["object/get", "n", "phase"], 2],
+              ["=", ["object/get", "n", "safePending"], ["object/get", "s", "safePending"]],
+              ["=", ["object/get", "n", "ambPending"], ["number/subtract", ["object/get", "s", "ambPending"], 1]],
+              ["=", ["object/get", "n", "committed"], ["number/add", ["object/get", "s", "committed"], 1]],
+              ["=", ["object/get", "n", "unreviewedLeaked"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 2],
+              ["=", ["object/get", "s", "ambPending"], 0],
+              ["=", ["object/get", "n", "phase"], 3],
+              ["=", ["object/get", "n", "safePending"], ["object/get", "s", "safePending"]],
+              ["=", ["object/get", "n", "ambPending"], 0],
+              ["=", ["object/get", "n", "committed"], ["object/get", "s", "committed"]],
+              ["=", ["object/get", "n", "unreviewedLeaked"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "ambPending": "value/integer?",
+          "committed": "value/integer?",
+          "phase": "value/integer?",
+          "safePending": "value/integer?",
+          "unreviewedLeaked": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "enrichment_auto_commit_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "ambPending"], 1],
+            ["=", ["object/get", "s", "unreviewedLeaked"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "unreviewedLeaked"], 0]
+        ],
+        "next": [
+          "lambda",
+          ["s", "n"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["number/greaterThan", ["object/get", "s", "ambPending"], 0],
+            ["=", ["object/get", "n", "phase"], 3],
+            ["=", ["object/get", "n", "ambPending"], 0],
+            ["=", ["object/get", "n", "unreviewedLeaked"], 1]
+          ]
+        ],
+        "vars": {
+          "ambPending": "value/integer?",
+          "phase": "value/integer?",
+          "unreviewedLeaked": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "enrichment_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [
+          ["=", "action", "stutter"],
+          "s"
+        ],
+        [
+          ["and", ["=", "action", "extract_prose"], ["=", ["object/get", "s", "phase"], 0]],
+          { "ambPending": 1, "committed": 0, "phase": 1, "safePending": 1 }
+        ],
+        [
+          [
+            "and",
+            ["=", "action", "accept_safe"],
+            ["=", ["object/get", "s", "phase"], 1],
+            ["number/greaterThan", ["object/get", "s", "safePending"], 0]
+          ],
+          {
+            "ambPending": ["object/get", "s", "ambPending"],
+            "committed": ["number/add", ["object/get", "s", "committed"], 1],
+            "phase": 1,
+            "safePending": ["number/subtract", ["object/get", "s", "safePending"], 1]
+          }
+        ],
+        [
+          [
+            "and",
+            ["=", "action", "edit_disambiguate"],
+            ["=", ["object/get", "s", "phase"], 1],
+            ["=", ["object/get", "s", "safePending"], 0],
+            ["number/greaterThan", ["object/get", "s", "ambPending"], 0]
+          ],
+          {
+            "ambPending": 0,
+            "committed": ["number/add", ["object/get", "s", "committed"], 1],
+            "phase": 2,
+            "safePending": 0
+          }
+        ],
+        [
+          [
+            "and",
+            ["=", "action", "commit_lion"],
+            ["=", ["object/get", "s", "phase"], 2],
+            ["=", ["object/get", "s", "ambPending"], 0]
+          ],
+          {
+            "ambPending": 0,
+            "committed": ["object/get", "s", "committed"],
+            "phase": 3,
+            "safePending": 0
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "enrichment_progress_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "extract_prose", "accept_safe", "edit_disambiguate", "commit_lion"],
+        "init": ["array/make", { "ambPending": 0, "committed": 0, "phase": 0, "safePending": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 3]],
+        "step": "enrichment_step",
+        "wf": ["array/make", "extract_prose", "accept_safe", "edit_disambiguate", "commit_lion"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "enrichment_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a2", "a1"],
+              ["and", ["=", "a1", 0], ["=", "a2", 1]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "extract_prose", "accept_safe", "edit_disambiguate", "commit_lion"],
+          "init": ["array/make", { "ambPending": 0, "committed": 0, "phase": 0, "safePending": 0 }],
+          "step": "enrichment_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", ["object/get", "s", "phase"], 3], 1],
+            ["else", 0]
+          ]
+        ],
+        "maxStates": 64
+      }
+    ]
+  ],
+  {
+    "all_valid": [
+      "and",
+      ["proof/valid?", "enrichment_safety_invariant"],
+      ["object/get", "enrichment_safety_invariant", "proved"],
+      ["=", ["object/get", "enrichment_auto_commit_bug_bmc", "proved"], false],
+      ["number/greaterThan", ["array/length", ["object/get", "enrichment_auto_commit_bug_bmc", "trace"]], 1],
+      ["proof/valid?", "enrichment_progress_liveness"],
+      ["object/get", "enrichment_progress_liveness", "holds"],
+      ["proof/valid?", "enrichment_refinement"],
+      ["object/get", "enrichment_refinement", "refines"]
+    ],
+    "bug_bmc_caught": ["=", ["object/get", "enrichment_auto_commit_bug_bmc", "proved"], false],
+    "bug_bmc_trace_len": ["array/length", ["object/get", "enrichment_auto_commit_bug_bmc", "trace"]],
+    "invariant_proved": ["object/get", "enrichment_safety_invariant", "proved"],
+    "liveness_holds": ["object/get", "enrichment_progress_liveness", "holds"],
+    "refines": ["object/get", "enrichment_refinement", "refines"]
+  }
+]

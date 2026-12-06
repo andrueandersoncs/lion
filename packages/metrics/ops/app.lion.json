@@ -2797,7 +2797,7 @@
                       },
                       [
                         "quote",
-                        "Showing first 400 lines / 64 KB — open report.md in the staged branch for full contents."
+                        "Showing first 400 lines / 64 KB — open report.md in the research run directory for full contents."
                       ]
                     ]
                   ]
@@ -2972,110 +2972,43 @@
           [
             "object/get",
             "sel_rr",
-            [
-              "quote",
-              "phase"
-            ],
-            [
-              "cond",
-              [
-                "srr_ok",
-                [
-                  "quote",
-                  "staged"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "quote",
-                  "failed"
-                ]
-              ]
-            ]
+            ["quote", "phase"],
+            ["cond", ["srr_ok", ["quote", "landed"]], ["else", ["quote", "failed"]]]
           ]
+        ],
+        [
+          "define",
+          "srr_sr_verdict",
+          ["object/get", "sel_rr", ["quote", "selfReviewVerdict"], ["quote", ""]]
+        ],
+        [
+          "define",
+          "srr_sr_depth",
+          ["object/get", "sel_rr", ["quote", "selfReviewDepthScore"], 0]
+        ],
+        [
+          "define",
+          "srr_sr_approved",
+          ["=", ["object/get", "sel_rr", ["quote", "selfReviewApproved"], false], true]
         ],
         [
           "define",
           "srr_promo",
-          [
-            "object/get",
-            "sel_rr",
-            [
-              "quote",
-              "autoPromotedCount"
-            ],
-            0
-          ]
+          ["object/get", "sel_rr", ["quote", "autoPromotedCount"], 0]
         ],
         [
           "define",
           "ph_fetch",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "srr_phase",
-                [
-                  "quote",
-                  "prefetch"
-                ]
-              ],
-              [
-                "quote",
-                "accent"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "ok"
-              ]
-            ]
-          ]
+          ["cond", [["=", "srr_phase", ["quote", "prefetch"]], ["quote", "accent"]], ["else", ["quote", "ok"]]]
         ],
         [
           "define",
           "ph_agent",
           [
             "cond",
-            [
-              [
-                "=",
-                "srr_phase",
-                [
-                  "quote",
-                  "prefetch"
-                ]
-              ],
-              [
-                "quote",
-                "muted"
-              ]
-            ],
-            [
-              [
-                "=",
-                "srr_phase",
-                [
-                  "quote",
-                  "agent"
-                ]
-              ],
-              [
-                "quote",
-                "accent"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "ok"
-              ]
-            ]
+            [["=", "srr_phase", ["quote", "prefetch"]], ["quote", "muted"]],
+            [["=", "srr_phase", ["quote", "agent"]], ["quote", "accent"]],
+            ["else", ["quote", "ok"]]
           ]
         ],
         [
@@ -3083,99 +3016,11 @@
           "ph_gate",
           [
             "cond",
-            [
-              [
-                "or",
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "prefetch"
-                  ]
-                ],
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "agent"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "muted"
-              ]
-            ],
-            [
-              [
-                "=",
-                "srr_phase",
-                [
-                  "quote",
-                  "verify"
-                ]
-              ],
-              [
-                "quote",
-                "accent"
-              ]
-            ],
-            [
-              [
-                "=",
-                "srr_phase",
-                [
-                  "quote",
-                  "repair"
-                ]
-              ],
-              [
-                "quote",
-                "warn"
-              ]
-            ],
-            [
-              [
-                "or",
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "merged"
-                  ]
-                ],
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "queued"
-                  ]
-                ],
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "staged"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "ok"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "error"
-              ]
-            ]
+            [["or", ["=", "srr_phase", ["quote", "prefetch"]], ["=", "srr_phase", ["quote", "agent"]]], ["quote", "muted"]],
+            [["or", ["=", "srr_phase", ["quote", "verify"]], ["=", "srr_phase", ["quote", "review"]]], ["quote", "accent"]],
+            [["=", "srr_phase", ["quote", "repair"]], ["quote", "warn"]],
+            [["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]], ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]], ["=", "srr_phase", ["quote", "staged"]]], ["quote", "ok"]],
+            ["else", ["quote", "error"]]
           ]
         ],
         [
@@ -3183,66 +3028,10 @@
           "ph_staged",
           [
             "cond",
-            [
-              [
-                "or",
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "merged"
-                  ]
-                ],
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "staged"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "ok"
-              ]
-            ],
-            [
-              [
-                "=",
-                "srr_phase",
-                [
-                  "quote",
-                  "queued"
-                ]
-              ],
-              [
-                "quote",
-                "accent"
-              ]
-            ],
-            [
-              [
-                "=",
-                "srr_phase",
-                [
-                  "quote",
-                  "failed"
-                ]
-              ],
-              [
-                "quote",
-                "error"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "muted"
-              ]
-            ]
+            [["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]], ["=", "srr_phase", ["quote", "staged"]]], ["quote", "ok"]],
+            [["or", ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]]], ["quote", "accent"]],
+            [["=", "srr_phase", ["quote", "failed"]], ["quote", "error"]],
+            ["else", ["quote", "muted"]]
           ]
         ],
         [
@@ -3386,41 +3175,9 @@
                   ],
                   "title": [
                     "cond",
-                    [
-                      [
-                        "=",
-                        "srr_phase",
-                        [
-                          "quote",
-                          "merged"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "All 12 Quality Gates Passed — Merged onto main"
-                      ]
-                    ],
-                    [
-                      [
-                        "=",
-                        "srr_phase",
-                        [
-                          "quote",
-                          "queued"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "All 12 Quality Gates Passed — Auto-Merging onto main"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "All 12 Quality Gates Passed (Auto-Land Ready)"
-                      ]
-                    ]
+                    [["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]]], ["quote", "Self-Review & 12 Gates Passed — Merged onto main"]],
+                    [["or", ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]]], ["quote", "Self-Review & 12 Gates Passed — Auto-Merging onto main"]],
+                    ["else", ["quote", "Self-Review & 12 Gates Passed (Auto-Land Ready)"]]
                   ],
                   "tone": [
                     "quote",
@@ -3606,98 +3363,52 @@
             [
               "ui/badge",
               {
-                "id": [
-                  "quote",
-                  "ops-rr-ph-gate"
-                ],
+                "id": ["quote", "ops-rr-ph-gate"],
                 "tone": "ph_gate"
               },
               [
                 "cond",
-                [
-                  [
-                    "=",
-                    "srr_phase",
-                    [
-                      "quote",
-                      "repair"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "3. Repairing"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "quote",
-                    "3. Gate/Repair"
-                  ]
-                ]
+                [["=", "srr_phase", ["quote", "repair"]], ["quote", "3. Repairing"]],
+                [["=", "srr_phase", ["quote", "review"]], ["quote", "3. Self-Reviewing"]],
+                ["else", ["quote", "3. Self-Review & 12-Gate"]]
               ]
             ],
             [
               "ui/badge",
               {
-                "id": [
-                  "quote",
-                  "ops-rr-ph-staged"
-                ],
+                "id": ["quote", "ops-rr-ph-staged"],
                 "tone": "ph_staged"
               },
               [
                 "cond",
+                [["=", "srr_phase", ["quote", "failed"]], ["quote", "4. Failed"]],
+                [["=", "srr_phase", ["quote", "merged"]], ["quote", "4. Merged"]],
+                [["=", "srr_phase", ["quote", "landed"]], ["quote", "4. Landed"]],
+                [["or", ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]]], ["quote", "4. Merging"]],
+                ["else", ["quote", "4. Ready"]]
+              ]
+            ],
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["string/length", "srr_sr_verdict"], 0],
                 [
+                  "ui/badge",
+                  {
+                    "id": ["quote", "ops-rr-ph-review"],
+                    "tone": ["cond", ["srr_sr_approved", ["quote", "ok"]], ["else", ["quote", "warn"]]]
+                  },
                   [
-                    "=",
-                    "srr_phase",
-                    [
-                      "quote",
-                      "failed"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "4. Failed"
-                  ]
-                ],
-                [
-                  [
-                    "=",
-                    "srr_phase",
-                    [
-                      "quote",
-                      "merged"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "4. Merged"
-                  ]
-                ],
-                [
-                  [
-                    "=",
-                    "srr_phase",
-                    [
-                      "quote",
-                      "queued"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "4. Merging"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "quote",
-                    "4. Ready"
+                    "string/concat",
+                    ["quote", "Self-Review: "],
+                    "srr_sr_verdict",
+                    ["quote", " ("],
+                    ["number/toString", "srr_sr_depth"],
+                    ["quote", "/100)"]
                   ]
                 ]
-              ]
+              ],
+              ["else", null]
             ],
             [
               "cond",
@@ -3816,30 +3527,14 @@
             [
               "cond",
               [
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "merged"
-                  ]
-                ],
+                ["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]]],
                 [
                   "ui/badge",
                   {
-                    "id": [
-                      "quote",
-                      "ops-rr-merged-badge"
-                    ],
-                    "tone": [
-                      "quote",
-                      "ok"
-                    ]
+                    "id": ["quote", "ops-rr-merged-badge"],
+                    "tone": ["quote", "ok"]
                   },
-                  [
-                    "quote",
-                    "Merged onto main"
-                  ]
+                  ["quote", "Merged onto main"]
                 ]
               ],
               [
@@ -3849,46 +3544,21 @@
                   {
                     "action": {
                       "branchName": "srr_br",
-                      "type": [
-                        "quote",
-                        "enqueue-research-merge"
-                      ]
+                      "type": ["quote", "enqueue-research-merge"]
                     },
-                    "id": [
-                      "quote",
-                      "ops-rr-enqueue-merge"
-                    ],
-                    "label": [
-                      "quote",
-                      "Merge Now"
-                    ],
-                    "tone": [
-                      "quote",
-                      "accent"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
+                    "id": ["quote", "ops-rr-enqueue-merge"],
+                    "label": ["quote", "Merge Now"],
+                    "tone": ["quote", "accent"],
+                    "variant": ["quote", "ghost"]
                   }
                 ]
               ],
-              [
-                "else",
-                null
-              ]
+              ["else", null]
             ],
             [
               "cond",
               [
-                [
-                  "=",
-                  "srr_phase",
-                  [
-                    "quote",
-                    "merged"
-                  ]
-                ],
+                ["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]]],
                 null
               ],
               [
@@ -3898,27 +3568,12 @@
                   {
                     "action": {
                       "branchName": "srr_br",
-                      "type": [
-                        "quote",
-                        "discard-research-branch"
-                      ]
+                      "type": ["quote", "discard-research-branch"]
                     },
-                    "id": [
-                      "quote",
-                      "ops-rr-discard"
-                    ],
-                    "label": [
-                      "quote",
-                      "Discard Branch"
-                    ],
-                    "tone": [
-                      "quote",
-                      "error"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
-                    ]
+                    "id": ["quote", "ops-rr-discard"],
+                    "label": ["quote", "Discard Branch"],
+                    "tone": ["quote", "error"],
+                    "variant": ["quote", "ghost"]
                   }
                 ]
               ]
@@ -13934,22 +13589,9 @@
                               [
                                 [
                                   "or",
-                                  [
-                                    "=",
-                                    "it_st",
-                                    [
-                                      "quote",
-                                      "merged"
-                                    ]
-                                  ],
-                                  [
-                                    "=",
-                                    "it_st",
-                                    [
-                                      "quote",
-                                      "staged"
-                                    ]
-                                  ]
+                                  ["=", "it_st", ["quote", "merged"]],
+                                  ["=", "it_st", ["quote", "landed"]],
+                                  ["=", "it_st", ["quote", "staged"]]
                                 ],
                                 [
                                   "quote",
@@ -14172,7 +13814,7 @@
               ],
               "subtitle": [
                 "quote",
-                "Daily and weekly spend caps. Verified to_build candidates auto-promote into the Work Queue; auto-merge to main stays disabled."
+                "Daily and weekly spend caps. Self-reviewed 12-gate runs auto-land on main and auto-enqueue deduplicated tasks into the Work Queue."
               ],
               "title": [
                 "quote",
@@ -14664,7 +14306,7 @@
                 ],
                 [
                   "quote",
-                  " persisted in .cache/research-runs/ with 12-gate quality scorecards"
+                  " persisted in shared lion-research-runs/ with self-review verdicts & 12-gate scorecards"
                 ]
               ],
               "title": [
@@ -18150,7 +17792,7 @@
                   ],
                   "subtitle": [
                     "quote",
-                    "12-gate verified research/auto/* branches automatically merge onto main, delete their temporary branch, and promote Stage-1 candidates into work/task (allowAutoMergeToMain = true). Only in-flight, queued, or unverified branches appear here."
+                    "Self-reviewed 12-gate research/auto/* branches automatically merge onto main, delete their temporary branch, and auto-enqueue deduplicated Stage-1 tasks into work/task (allowAutoMergeToMain = true). Only in-flight, queued, or unverified branches appear here."
                   ],
                   "title": [
                     "string/concat",
@@ -18196,7 +17838,7 @@
                   },
                   [
                     "quote",
-                    "All verified research runs are integrated onto main — no pending research/auto/* branches."
+                    "All self-reviewed research runs are integrated onto main — no pending research/auto/* branches."
                   ]
                 ]
               ],
