@@ -985,6 +985,10 @@
       "target": "packages/metrics/merge-queue.ts"
     },
     {
+      "spec": "specs/metrics/mirrors-entry.lion.json",
+      "target": "packages/metrics/mirrors.ts"
+    },
+    {
       "spec": "specs/metrics/mutate-cli.lion.json",
       "target": "packages/metrics/mutate.ts"
     },
@@ -1291,6 +1295,22 @@
     {
       "spec": "specs/metrics/message-rules.lion.json",
       "target": "packages/metrics/src/message-rules.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-advice.lion.json",
+      "target": "packages/metrics/src/mirrors-advice.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-kernel.lion.json",
+      "target": "packages/metrics/src/mirrors-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-migrations.lion.json",
+      "target": "packages/metrics/src/mirrors-migrations.ts"
+    },
+    {
+      "spec": "specs/metrics/mirrors-restatements.lion.json",
+      "target": "packages/metrics/src/mirrors-restatements.ts"
     },
     {
       "spec": "specs/metrics/mutation.lion.json",
@@ -2436,6 +2456,7 @@
     "packages/metrics/jaz-eval.ts",
     "packages/metrics/mcp-repo.ts",
     "packages/metrics/merge-queue.ts",
+    "packages/metrics/mirrors.ts",
     "packages/metrics/mutate.ts",
     "packages/metrics/ops.ts",
     "packages/metrics/oracle.ts",
@@ -2513,6 +2534,10 @@
     "packages/metrics/src/merge-queue-recovery.ts",
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/message-rules.ts",
+    "packages/metrics/src/mirrors-advice.ts",
+    "packages/metrics/src/mirrors-kernel.ts",
+    "packages/metrics/src/mirrors-migrations.ts",
+    "packages/metrics/src/mirrors-restatements.ts",
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/ops-kernel.ts",

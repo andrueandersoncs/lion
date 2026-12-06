@@ -8015,5 +8015,31 @@
       ]
     }
   ],
+  "reExports": [
+    {
+      "from": "./mirrors-restatements.ts",
+      "names": [
+        "analyzeMirrorsRestatements",
+        "handListSurprisalBits",
+        "surprisalOfValue",
+        "tokenSurprisalBits"
+      ],
+      "typeNames": [
+        "HandListRestatement",
+        "MirrorsRestatementReport"
+      ]
+    },
+    {
+      "from": "./mirrors-migrations.ts",
+      "names": [
+        "computeLcaFolder",
+        "migrationArrowLabel",
+        "mineGitMigrationArrows"
+      ],
+      "typeNames": [
+        "MigrationArrow"
+      ]
+    }
+  ],
   "theorems": []
 }
