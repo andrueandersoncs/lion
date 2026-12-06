@@ -325,6 +325,72 @@ describe("docs-model Datalog invariants", () => {
   );
 
   it.effect.prop(
+    "accepts active BlockKind variants and rejects retired heading/prose or unknown doc_block kinds",
+    {
+      goodKind: element(["html", "example", "code", "ui", "docs-map"] as const),
+      id: Arbitrary.map(
+        Arbitrary.all([word, int(1, 999)]),
+        ([w, n]) => `${w}-${n}`
+      ),
+      retiredOrBadKind: element([
+        "heading",
+        "prose",
+        "markdown",
+        "text",
+      ] as const),
+      seq: int(1, 50),
+    },
+    ({ goodKind, id, retiredOrBadKind, seq }) =>
+      Effect.gen(function* () {
+        const database = yield* newSchemaDb();
+        yield* run(
+          [
+            "fact",
+            ["doc_page", ["quote", id], "reference", 1, "Title", "Summary"],
+          ],
+          stdlib,
+          { database }
+        );
+        const goodExit = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "doc_block",
+                ["quote", id],
+                seq,
+                ["quote", goodKind],
+                ["quote", {}],
+              ],
+            ],
+            stdlib,
+            { database }
+          )
+        );
+        expect(goodExit._tag).toBe("Success");
+
+        const badExit = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "doc_block",
+                ["quote", id],
+                seq + 1,
+                ["quote", retiredOrBadKind],
+                ["quote", {}],
+              ],
+            ],
+            stdlib,
+            { database }
+          )
+        );
+        expect(badExit._tag).toBe("Failure");
+      }),
+    OPTIONS
+  );
+
+  it.effect.prop(
     "flags uncovered symbols and releases until example, reference, and release facts satisfy Datalog rules",
     {
       sym: symArb,
