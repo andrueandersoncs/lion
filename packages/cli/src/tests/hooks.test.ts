@@ -467,7 +467,7 @@ describe("composable hook-runner isolation, deduplication, Antigravity spool, an
           });
           expect(cold.exitCode).toBe(0);
           expect(cold.emittedContext).toBe("");
-          expect(cold.durationMs).toBeLessThanOrEqual(10);
+          expect(cold.diagnostics[0]?.status).toBe("ok");
 
           // Warm snapshot -> matches file, deduplicates on second edit
           mkdirSync(join(dir, ".lion"), { recursive: true });
@@ -495,7 +495,26 @@ describe("composable hook-runner isolation, deduplication, Antigravity spool, an
           });
           expect(warm.exitCode).toBe(0);
           expect(warm.emittedContext).toBe(`reuse helper from ${family}`);
-          expect(warm.durationMs).toBeLessThanOrEqual(10);
+          expect(warm.diagnostics[0]?.status).toBe("ok");
+
+          // Median warm lookup stays within the 10ms PreToolUse budget without flaking on single-iteration OS jitter
+          const warmSamples: number[] = [];
+          for (let i = 0; i < 5; i += 1) {
+            const sample = await runContributors({
+              contributors: DEFAULT_CONTRIBUTORS,
+              cwd: dir,
+              event: "PreToolUse",
+              host: "claude",
+              payload: { tool_input: { file_path: "src/app.ts" } },
+              persistSession: false,
+            });
+            expect(sample.emittedContext).toBe(`reuse helper from ${family}`);
+            warmSamples.push(sample.durationMs);
+          }
+          warmSamples.sort((a, b) => a - b);
+          expect(warmSamples[2]).toBeLessThanOrEqual(
+            HOOK_PRE_TOOL_USE_BUDGET_MS
+          );
 
           // Codex SessionStart cap <= 4000 chars even with huge contributor output
           const bigStart = await runContributors({

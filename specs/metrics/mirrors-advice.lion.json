@@ -1,0 +1,451 @@
+{
+  "module": "metrics-mirrors-advice",
+  "target": "packages/metrics/src/mirrors-advice.ts",
+  "tier": "compiled-module",
+  "description": "Precomputed version-2 write-time advice snapshot (.lion/advice.json) builder, atomic writer, verifier, and CLI runner storing linear direct importsOf edges tagged with HEAD, scoped git migration arrows, and the four verified restatement classes for sub-10ms PreToolUse lookup.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawnSync"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "posix"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["gitEnvForCwd"]
+    },
+    {
+      "from": "./mirrors-kernel.ts",
+      "fromSpec": "specs/metrics/mirrors-kernel.lion.json",
+      "names": [
+        "isSupportedAdviceVersion",
+        "isVerifiedAdviceClass",
+        "MIRRORS_ADVICE_VERSION",
+        "MIRRORS_DEFAULT_COMMIT_HORIZON"
+      ],
+      "typeNames": ["VerifiedAdviceClass"]
+    },
+    {
+      "from": "./mirrors-migrations.ts",
+      "fromSpec": "specs/metrics/mirrors-migrations.lion.json",
+      "names": ["migrationArrowLabel", "mineGitMigrationArrows"],
+      "typeNames": ["MigrationArrow"]
+    },
+    {
+      "from": "./mirrors-restatements.ts",
+      "fromSpec": "specs/metrics/mirrors-restatements.lion.json",
+      "names": ["analyzeMirrorsRestatements"],
+      "typeNames": ["HandListRestatement", "MirrorsRestatementReport"]
+    },
+    {
+      "from": "./quality-inventory.ts",
+      "fromSpec": "specs/metrics/quality-inventory.lion.json",
+      "names": ["listNonTestPackageTs"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "interfaces": {
+    "AdviceRestatementEntry": "{\n  readonly adviceClass: VerifiedAdviceClass;\n  readonly bits: number;\n  readonly canonicalHome: string;\n  readonly family: string;\n  readonly files: readonly string[];\n  readonly members: readonly string[];\n  readonly message: string;\n}",
+    "AdviceFastItem": "{\n  readonly adviceClass: VerifiedAdviceClass;\n  readonly family: string;\n  readonly files?: readonly string[] | undefined;\n  readonly message: string;\n  readonly retiredImport?: string | undefined;\n  readonly scope?: string | undefined;\n}",
+    "AdviceSnapshotStats": "{\n  readonly arrowCount: number;\n  readonly directImportEdgeCount: number;\n  readonly directImportNodeCount: number;\n  readonly exactRuleCount: number;\n  readonly excludedDerivedFiles: number;\n  readonly excludedTestFiles: number;\n  readonly handListCount: number;\n  readonly jsonParserCount: number;\n  readonly scannedFiles: number;\n  readonly structuredScalarCount: number;\n}",
+    "AdviceSnapshotV2": "{\n  readonly arrows: readonly MigrationArrow[];\n  readonly generatedAt: string;\n  readonly head: string;\n  readonly importsOf: Readonly<Record<string, readonly string[]>>;\n  readonly items: readonly AdviceFastItem[];\n  readonly restatements: readonly AdviceRestatementEntry[];\n  readonly stats: AdviceSnapshotStats;\n  readonly version: number;\n}",
+    "AdviceSnapshotVerification": "{\n  readonly ok: boolean;\n  readonly reason?: string | undefined;\n  readonly snapshot?: AdviceSnapshotV2 | undefined;\n}",
+    "MirrorsCliOptions": "{\n  readonly check: boolean;\n  readonly json: boolean;\n  readonly maxCommits: number;\n  readonly top: number;\n  readonly write: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "ADVICE_RELATIVE_PATH",
+      "export": true,
+      "type": "string",
+      "value": ["quote", ".lion/advice.json"]
+    },
+    {
+      "name": "DIRECT_IMPORT_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "(?:^|\\n)\\s*(?:import|export)\\s+(?:type\\s+)?[^\\n]*?\\bfrom\\s+[\"']([^\"']+)[\"']", "g"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "readGitHeadSha",
+      "doc": "Reads the current git HEAD commit SHA for tagging snapshot staleness, using sanitized git environment variables.",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "spawnSync",
+            ["quote", "git"],
+            ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]],
+            {
+              "cwd": "repoRoot",
+              "encoding": ["quote", "utf8"],
+              "env": ["gitEnvForCwd", "repoRoot"]
+            }
+          ]
+        ],
+        ["if", ["and", ["=", [".", "res", "status"], 0], ["=", ["typeof", [".", "res", "stdout"]], ["quote", "string"]]], ["return", ["string/trim", [".", "res", "stdout"]]]],
+        ["return", ["quote", "unknown"]]
+      ]
+    },
+    {
+      "name": "collectDirectImportsOf",
+      "doc": "Collects linear direct runtime import adjacency lists per non-test file (never quadratic transitive reaches) for .lion/advice.json.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["relPaths", "readonly string[]"]
+      ],
+      "returns": "{ readonly edgeCount: number; readonly importsOf: Readonly<Record<string, readonly string[]>> }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "knownSet", ["new", "Set", "relPaths"]],
+        ["define", "importsOf", ["as", {}, "Record<string, readonly string[]>"]],
+        ["let", "edgeCount", 0, "number"],
+        [
+          "for-of",
+          "rp",
+          "relPaths",
+          [
+            "begin",
+            ["define", "abs", ["join", "repoRoot", "rp"]],
+            ["if", ["not", ["existsSync", "abs"]], ["continue"]],
+            ["define", "text", ["readFileSync", "abs", ["quote", "utf8"]]],
+            ["define", "dir", [".call", "posix", "dirname", "rp"]],
+            ["define", "targets", ["new", "Set<string>"]],
+            ["define", "matches", [".call", "text", "matchAll", "DIRECT_IMPORT_RE"]],
+            [
+              "for-of",
+              "m",
+              "matches",
+              [
+                "begin",
+                ["define", "spec", ["??", ["index", "m", 1], ["quote", ""]]],
+                ["if", ["not", ["or", ["string/startsWith", "spec", ["quote", "./"]], ["string/startsWith", "spec", ["quote", "../"]]]], ["continue"]],
+                ["define", "base", [".call", "posix", "normalize", [".call", "posix", "join", "dir", "spec"]]],
+                ["define", "cands", ["array/make", "base", ["template", "base", ["quote", ".ts"]], ["template", "base", ["quote", ".tsx"]], ["template", "base", ["quote", "/index.ts"]]]],
+                [
+                  "for-of",
+                  "c",
+                  "cands",
+                  [
+                    "if",
+                    ["and", [".call", "knownSet", "has", "c"], ["!=", "c", "rp"]],
+                    [
+                      "begin",
+                      [".call", "targets", "add", "c"],
+                      ["break"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", "targets", "size"], 0],
+              [
+                "begin",
+                ["define", "sorted", [".call", ["array/make", ["spread", "targets"]], "sort"]],
+                ["set-index!", "importsOf", "rp", "sorted"],
+                ["set!", "edgeCount", ["number/add", "edgeCount", [".", "sorted", "length"]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "edgeCount": "edgeCount", "importsOf": "importsOf" }]
+      ]
+    },
+    {
+      "name": "formatRestatementMessage",
+      "export": false,
+      "params": [["r", "HandListRestatement"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "preview", [".call", [".call", [".", "r", "members"], "slice", 0, 3], "join", ["quote", ", "]]],
+        ["return", ["template", ["quote", "Mirrors ["], [".", "r", "adviceClass"], ["quote", "] ("], [".", "r", "bits"], ["quote", " bits): canonical home is "], [".", "r", "canonicalHome"], ["quote", " (shared: "], "preview", ["quote", "); import or reuse instead of restating."]]]
+      ]
+    },
+    {
+      "name": "buildAdviceSnapshot",
+      "doc": "Runs off-loop IDF-surprisal restatement detection, scoped git migration arrow mining, and linear direct import adjacency collection to build a version-2 .lion/advice.json snapshot.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string", "REPOSITORY"],
+        ["maxCommits", "number", "MIRRORS_DEFAULT_COMMIT_HORIZON"],
+        ["relPaths", "readonly string[] | undefined", ["undefined"]]
+      ],
+      "returns": "AdviceSnapshotV2",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "files", ["cond", [["!=", "relPaths", ["undefined"]], "relPaths"], ["else", ["listNonTestPackageTs", "repoRoot"]]]],
+        ["define", "restatementReport", ["analyzeMirrorsRestatements", "repoRoot", "files"]],
+        ["define", "arrows", ["mineGitMigrationArrows", "repoRoot", "maxCommits"]],
+        ["define", "graph", ["collectDirectImportsOf", "repoRoot", "files"]],
+        ["define", "head", ["readGitHeadSha", "repoRoot"]],
+        ["define", "restatements", ["as", ["array/make"], "AdviceRestatementEntry[]"]],
+        ["define", "items", ["as", ["array/make"], "AdviceFastItem[]"]],
+        [
+          "for-of",
+          "r",
+          [".", "restatementReport", "allRestatements"],
+          [
+            "begin",
+            ["if", ["not", ["isVerifiedAdviceClass", [".", "r", "adviceClass"]]], ["continue"]],
+            ["define", "msg", ["formatRestatementMessage", "r"]],
+            [
+              ".call",
+              "restatements",
+              "push",
+              {
+                "adviceClass": [".", "r", "adviceClass"],
+                "bits": [".", "r", "bits"],
+                "canonicalHome": [".", "r", "canonicalHome"],
+                "family": [".", "r", "family"],
+                "files": [".", "r", "files"],
+                "members": [".", "r", "members"],
+                "message": "msg"
+              }
+            ],
+            [
+              ".call",
+              "items",
+              "push",
+              {
+                "adviceClass": [".", "r", "adviceClass"],
+                "family": [".", "r", "family"],
+                "files": [".", "r", "files"],
+                "message": "msg"
+              }
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "a",
+          "arrows",
+          [
+            "begin",
+            ["define", "label", ["migrationArrowLabel", "a"]],
+            ["define", "family", ["template", ["quote", "migration:"], [".", "a", "from"], ["quote", "->"], [".", "a", "to"]]],
+            [
+              ".call",
+              "items",
+              "push",
+              {
+                "adviceClass": ["quote", "migration-arrow"],
+                "family": "family",
+                "message": ["template", ["quote", "Mirrors [migration-arrow]: "], "label", ["quote", "; prefer importing "], [".", "a", "to"], ["quote", " instead of retired "], [".", "a", "from"], ["quote", "."]],
+                "retiredImport": [".", "a", "from"],
+                "scope": [".", "a", "scope"]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "arrows": "arrows",
+            "generatedAt": [".call", ["new", "Date"], "toISOString"],
+            "head": "head",
+            "importsOf": [".", "graph", "importsOf"],
+            "items": "items",
+            "restatements": "restatements",
+            "stats": {
+              "arrowCount": [".", "arrows", "length"],
+              "directImportEdgeCount": [".", "graph", "edgeCount"],
+              "directImportNodeCount": [".", [".call", ["global", "Object"], "keys", [".", "graph", "importsOf"]], "length"],
+              "exactRuleCount": [".", [".", "restatementReport", "exactRules"], "length"],
+              "excludedDerivedFiles": [".", "restatementReport", "excludedDerivedFiles"],
+              "excludedTestFiles": [".", "restatementReport", "excludedTestFiles"],
+              "handListCount": [".", [".", "restatementReport", "handLists"], "length"],
+              "jsonParserCount": [".", [".", "restatementReport", "jsonParsers"], "length"],
+              "scannedFiles": [".", "restatementReport", "scannedFiles"],
+              "structuredScalarCount": [".", [".", "restatementReport", "structuredScalars"], "length"]
+            },
+            "version": "MIRRORS_ADVICE_VERSION"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "writeAdviceSnapshot",
+      "doc": "Atomically writes the precomputed version-2 advice snapshot to .lion/advice.json via a sibling temp file + rename.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["snapshot", "AdviceSnapshotV2"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "outPath", ["join", "repoRoot", "ADVICE_RELATIVE_PATH"]],
+        ["mkdirSync", ["dirname", "outPath"], { "recursive": true }],
+        ["define", "tmpPath", ["template", "outPath", ["quote", ".tmp."], [".", ["global", "process"], "pid"]]],
+        ["writeFileSync", "tmpPath", ["template", [".call", ["global", "JSON"], "stringify", "snapshot"], ["quote", "\n"]], ["quote", "utf8"]],
+        ["renameSync", "tmpPath", "outPath"],
+        ["return", "outPath"]
+      ]
+    },
+    {
+      "name": "verifyAdviceSnapshotFile",
+      "doc": "Verifies that .lion/advice.json exists, parses cleanly, declares version 2, stores direct importsOf edges (not quadratic reaches), tags HEAD, and admits only verified advice classes.",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "AdviceSnapshotVerification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "outPath", ["join", "repoRoot", "ADVICE_RELATIVE_PATH"]],
+        ["if", ["not", ["existsSync", "outPath"]], ["return", { "ok": false, "reason": ["quote", "Missing .lion/advice.json snapshot; run `bun run mirrors --write`."] }]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "raw", [".call", ["global", "JSON"], "parse", ["readFileSync", "outPath", ["quote", "utf8"]]]],
+            ["if", ["or", ["=", "raw", null], ["!=", ["typeof", "raw"], ["quote", "object"]]], ["return", { "ok": false, "reason": ["quote", ".lion/advice.json is not a JSON object."] }]],
+            ["define", "snap", ["as", "raw", "AdviceSnapshotV2 & { readonly reaches?: unknown }"]],
+            ["if", ["not", ["isSupportedAdviceVersion", [".", "snap", "version"]]], ["return", { "ok": false, "reason": ["template", ["quote", "Unsupported advice snapshot version: "], ["ts/call", ["global", "String"], [".", "snap", "version"]]] }]],
+            ["if", ["!=", [".", "snap", "reaches"], ["undefined"]], ["return", { "ok": false, "reason": ["quote", "Snapshot must store linear direct importsOf edges, never quadratic reaches."] }]],
+            ["if", ["or", ["!=", ["typeof", [".", "snap", "head"]], ["quote", "string"]], ["=", [".", [".", "snap", "head"], "length"], 0]], ["return", { "ok": false, "reason": ["quote", "Snapshot missing HEAD tag."] }]],
+            ["if", ["or", ["=", [".", "snap", "importsOf"], null], ["!=", ["typeof", [".", "snap", "importsOf"]], ["quote", "object"]]], ["return", { "ok": false, "reason": ["quote", "Snapshot missing direct importsOf adjacency map."] }]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", [".", "snap", "restatements"]]], ["return", { "ok": false, "reason": ["quote", "Snapshot missing restatements array."] }]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", [".", "snap", "arrows"]]], ["return", { "ok": false, "reason": ["quote", "Snapshot missing arrows array."] }]],
+            [
+              "for-of",
+              "r",
+              [".", "snap", "restatements"],
+              ["if", ["not", ["isVerifiedAdviceClass", [".", "r", "adviceClass"]]], ["return", { "ok": false, "reason": ["template", ["quote", "Unverified advice class in snapshot: "], [".", "r", "adviceClass"]] }]]
+            ],
+            ["return", { "ok": true, "snapshot": "snap" }]
+          ],
+          "err",
+          ["return", { "ok": false, "reason": ["template", ["quote", "Failed to parse .lion/advice.json: "], ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]] }]
+        ]
+      ]
+    },
+    {
+      "name": "formatMirrorsReport",
+      "doc": "Formats a human-readable summary of IDF-surprisal restatements, scoped git migration arrows, and snapshot statistics.",
+      "export": true,
+      "params": [
+        ["snapshot", "AdviceSnapshotV2"],
+        ["top", "number", 10]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "st", [".", "snapshot", "stats"]],
+        [
+          "define",
+          "lines",
+          [
+            "array/make",
+            ["template", ["quote", "Lion Mirrors Snapshot (version "], [".", "snapshot", "version"], ["quote", ", HEAD "], [".call", [".", "snapshot", "head"], "slice", 0, 12], ["quote", ")"]],
+            ["template", ["quote", "  scanned production files: "], [".", "st", "scannedFiles"], ["quote", " (excluded tests: "], [".", "st", "excludedTestFiles"], ["quote", ", derived: "], [".", "st", "excludedDerivedFiles"], ["quote", ")"]],
+            ["template", ["quote", "  direct importsOf graph:   "], [".", "st", "directImportNodeCount"], ["quote", " files, "], [".", "st", "directImportEdgeCount"], ["quote", " direct edges (linear)"]],
+            ["template", ["quote", "  verified restatements:    "], [".", [".", "snapshot", "restatements"], "length"], ["quote", " (hand-list: "], [".", "st", "handListCount"], ["quote", ", exact-rule: "], [".", "st", "exactRuleCount"], ["quote", ", structured-scalar: "], [".", "st", "structuredScalarCount"], ["quote", ", json-parser: "], [".", "st", "jsonParserCount"], ["quote", ")"]],
+            ["template", ["quote", "  scoped migration arrows:  "], [".", "st", "arrowCount"]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "snapshot", "restatements"], "length"], 0],
+          [
+            "begin",
+            [".call", "lines", "push", ["quote", ""], ["template", ["quote", "Top verified restatements (limit "], "top", ["quote", "):"]]],
+            [
+              "for-of",
+              "r",
+              [".call", [".", "snapshot", "restatements"], "slice", 0, "top"],
+              [".call", "lines", "push", ["template", ["quote", "  - ["], [".", "r", "adviceClass"], ["quote", "] "], [".", "r", "bits"], ["quote", " bits | home: "], [".", "r", "canonicalHome"], ["quote", " ("], [".", [".", "r", "files"], "length"], ["quote", " files): "], [".call", [".call", [".", "r", "members"], "slice", 0, 3], "join", ["quote", ", "]]]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "snapshot", "arrows"], "length"], 0],
+          [
+            "begin",
+            [".call", "lines", "push", ["quote", ""], ["template", ["quote", "Top scoped git migration arrows (limit "], "top", ["quote", "):"]]],
+            [
+              "for-of",
+              "a",
+              [".call", [".", "snapshot", "arrows"], "slice", 0, "top"],
+              [".call", "lines", "push", ["template", ["quote", "  - "], ["migrationArrowLabel", "a"]]]
+            ]
+          ]
+        ],
+        ["return", [".call", "lines", "join", ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "runMirrorsCli",
+      "doc": "Executes the off-loop mirrors reading CLI: builds, writes, or verifies .lion/advice.json.",
+      "export": true,
+      "params": [
+        ["options", "MirrorsCliOptions"],
+        ["repoRoot", "string", "REPOSITORY"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [".", "options", "check"],
+          [
+            "begin",
+            ["define", "v", ["verifyAdviceSnapshotFile", "repoRoot"]],
+            [
+              "if",
+              ["not", [".", "v", "ok"]],
+              [
+                "begin",
+                [".call", ["global", "console"], "error", ["??", [".", "v", "reason"], ["quote", "Invalid .lion/advice.json"]]],
+                ["set!", [".", ["global", "process"], "exitCode"], 1],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              [".", "options", "json"],
+              [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", [".", "v", "snapshot"], null, 2]],
+              [".call", ["global", "console"], "log", ["formatMirrorsReport", ["as", [".", "v", "snapshot"], "AdviceSnapshotV2"], [".", "options", "top"]]]
+            ],
+            ["return"]
+          ]
+        ],
+        ["define", "snapshot", ["buildAdviceSnapshot", "repoRoot", [".", "options", "maxCommits"]]],
+        ["if", [".", "options", "write"], ["writeAdviceSnapshot", "repoRoot", "snapshot"]],
+        [
+          "if",
+          [".", "options", "json"],
+          [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "snapshot", null, 2]],
+          [".call", ["global", "console"], "log", ["formatMirrorsReport", "snapshot", [".", "options", "top"]]]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}
