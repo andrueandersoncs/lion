@@ -20,7 +20,7 @@ import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { resolveSharedResearchRunsDir } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
-import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import { compareClaimableTasksFifo, dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
@@ -751,19 +751,7 @@ export const collectOpsSnapshot = async (options: {
       }
     }
   }
-  if (ga === 2) {
-    {
-      const la = classifyWorkTaskLane(a.id);
-      const lb = classifyWorkTaskLane(b.id);
-      if (la !== lb) {
-        return la - lb;
-      }
-      if (a.createdAt !== b.createdAt) {
-        return a.createdAt - b.createdAt;
-      }
-    }
-  }
-  return a.id.localeCompare(b.id);
+  return compareClaimableTasksFifo(a.createdAt, a.id, b.createdAt, b.id);
 }));
       try {
         alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions);

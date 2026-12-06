@@ -4055,20 +4055,84 @@
           "quote",
           [
             "and",
-            ["number/greaterThanOrEqualTo", "gates_ok", 0],
-            ["number/lessThanOrEqualTo", "gates_ok", 1],
-            ["number/greaterThanOrEqualTo", "review_approved", 0],
-            ["number/lessThanOrEqualTo", "review_approved", 1],
-            ["number/greaterThanOrEqualTo", "zero_blockers", 0],
-            ["number/lessThanOrEqualTo", "zero_blockers", 1],
-            ["number/greaterThanOrEqualTo", "auto_land", 0],
-            ["number/lessThanOrEqualTo", "auto_land", 1],
-            ["number/lessThanOrEqualTo", "auto_land", "gates_ok"],
-            ["number/lessThanOrEqualTo", "auto_land", "review_approved"],
-            ["number/lessThanOrEqualTo", "auto_land", "zero_blockers"],
-            ["=", "auto_land", 1],
-            ["=", "ready_sum", ["number/add", "gates_ok", "review_approved"]],
-            ["number/lessThanOrEqualTo", ["number/add", "ready_sum", "zero_blockers"], 2]
+            [
+              "number/greaterThanOrEqualTo",
+              "gates_ok",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "gates_ok",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "review_approved",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "review_approved",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "zero_blockers",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "zero_blockers",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "auto_land",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "auto_land",
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "auto_land",
+              "gates_ok"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "auto_land",
+              "review_approved"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "auto_land",
+              "zero_blockers"
+            ],
+            [
+              "=",
+              "auto_land",
+              1
+            ],
+            [
+              "=",
+              "ready_sum",
+              [
+                "number/add",
+                "gates_ok",
+                "review_approved"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                "ready_sum",
+                "zero_blockers"
+              ],
+              2
+            ]
           ]
         ],
         "sorts": [
@@ -4682,182 +4746,6 @@
   ],
   [
     "define",
-    "anti_starvation_priority_aging_proof",
-    [
-      "proof/prove",
-      [
-        "not",
-        [
-          "exists",
-          [
-            "?bucket",
-            "?age",
-            "?thr"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?bucket",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?age",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?thr",
-              "value/integer?"
-            ],
-            [
-              "define",
-              "eff",
-              [
-                "cond",
-                [
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?bucket",
-                    0
-                  ],
-                  0
-                ],
-                [
-                  [
-                    "=",
-                    "?bucket",
-                    1
-                  ],
-                  1
-                ],
-                [
-                  [
-                    "and",
-                    [
-                      "number/greaterThanOrEqualTo",
-                      "?thr",
-                      0
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      "?age",
-                      "?thr"
-                    ]
-                  ],
-                  1
-                ],
-                [
-                  "else",
-                  2
-                ]
-              ]
-            ],
-            [
-              "or",
-              [
-                "number/lessThan",
-                "eff",
-                0
-              ],
-              [
-                "number/greaterThan",
-                "eff",
-                2
-              ],
-              [
-                "and",
-                [
-                  "=",
-                  "?bucket",
-                  0
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "eff",
-                    0
-                  ]
-                ]
-              ],
-              [
-                "and",
-                [
-                  "=",
-                  "?bucket",
-                  1
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "eff",
-                    1
-                  ]
-                ]
-              ],
-              [
-                "and",
-                [
-                  "=",
-                  "?bucket",
-                  2
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?thr",
-                  0
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?age",
-                  "?thr"
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "eff",
-                    1
-                  ]
-                ]
-              ],
-              [
-                "and",
-                [
-                  "=",
-                  "?bucket",
-                  2
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?thr",
-                  0
-                ],
-                [
-                  "number/lessThan",
-                  "?age",
-                  "?thr"
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "eff",
-                    2
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
     "dogfood_reconcile_steps_and_budget_sound_proof",
     [
       "proof/prove",
@@ -4992,114 +4880,6 @@
                 "number/greaterThan",
                 "cb",
                 5000
-              ]
-            ]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "fair_share_roadmap_never_starved_proof",
-    [
-      "proof/prove",
-      [
-        "not",
-        [
-          "exists",
-          [
-            "?r",
-            "?q",
-            "?f",
-            "?m",
-            "?rankUrg",
-            "?rankRm",
-            "?rankFu"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?r",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?q",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?f",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?rankUrg",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?rankRm",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?rankFu",
-              "value/integer?"
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?r",
-              0
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?q",
-              1
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?f",
-              "?m"
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?m",
-              1
-            ],
-            [
-              "=",
-              "?rankUrg",
-              0
-            ],
-            [
-              "=",
-              "?rankRm",
-              1
-            ],
-            [
-              "=",
-              "?rankFu",
-              3
-            ],
-            [
-              "or",
-              [
-                "number/greaterThanOrEqualTo",
-                "?rankUrg",
-                "?rankRm"
-              ],
-              [
-                "number/greaterThanOrEqualTo",
-                "?rankRm",
-                "?rankFu"
               ]
             ]
           ]
@@ -6459,6 +6239,284 @@
           }
         ]
       }
+    ]
+  ],
+  [
+    "define",
+    "fifo_oldest_first_beats_lexical_id_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?t_old",
+            "?t_new",
+            "?r_old",
+            "?r_new"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?t_old",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t_new",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r_old",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r_new",
+              "value/integer?"
+            ],
+            [
+              "number/lessThan",
+              "?t_old",
+              "?t_new"
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/lessThan",
+                        "?t_old",
+                        "?t_new"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?t_old",
+                        "?t_new"
+                      ],
+                      1
+                    ],
+                    [
+                      [
+                        "number/lessThan",
+                        "?r_old",
+                        "?r_new"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?r_old",
+                        "?r_new"
+                      ],
+                      1
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
+                  ],
+                  -1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/lessThan",
+                        "?t_new",
+                        "?t_old"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?t_new",
+                        "?t_old"
+                      ],
+                      1
+                    ],
+                    [
+                      [
+                        "number/lessThan",
+                        "?r_new",
+                        "?r_old"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?r_new",
+                        "?r_old"
+                      ],
+                      1
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fifo_equal_timestamp_tiebreak_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?t",
+            "?r1",
+            "?r2"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r1",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r2",
+              "value/integer?"
+            ],
+            [
+              "number/lessThan",
+              "?r1",
+              "?r2"
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/lessThan",
+                        "?t",
+                        "?t"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?t",
+                        "?t"
+                      ],
+                      1
+                    ],
+                    [
+                      [
+                        "number/lessThan",
+                        "?r1",
+                        "?r2"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?r1",
+                        "?r2"
+                      ],
+                      1
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
+                  ],
+                  -1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/lessThan",
+                        "?t",
+                        "?t"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?t",
+                        "?t"
+                      ],
+                      1
+                    ],
+                    [
+                      [
+                        "number/lessThan",
+                        "?r1",
+                        "?r1"
+                      ],
+                      -1
+                    ],
+                    [
+                      [
+                        "number/greaterThan",
+                        "?r1",
+                        "?r1"
+                      ],
+                      1
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
     ]
   ],
   [
@@ -7842,33 +7900,6 @@
     {
       "detail": [
         "quote",
-        "Anti-starvation priority aging stays in [0, 2], preserves reconcile (0) and primary (1), keeps fresh follow-ups at (2), and promotes aged follow-ups to (1)"
-      ],
-      "holds": [
-        "=",
-        [
-          "object/get",
-          "anti_starvation_priority_aging_proof",
-          "proved"
-        ],
-        true
-      ],
-      "kind": [
-        "quote",
-        "proof/prove"
-      ],
-      "name": [
-        "quote",
-        "anti_starvation_priority_aging"
-      ],
-      "valid": [
-        "proof/valid?",
-        "anti_starvation_priority_aging_proof"
-      ]
-    },
-    {
-      "detail": [
-        "quote",
         "@lionlang/agent dogfood reconcile maxSteps stays in [16, 400] with >= 4x clamped maxTurns and budget cents stays in [5, 5000]"
       ],
       "holds": [
@@ -7891,33 +7922,6 @@
       "valid": [
         "proof/valid?",
         "dogfood_reconcile_steps_and_budget_sound_proof"
-      ]
-    },
-    {
-      "detail": [
-        "quote",
-        "Weighted fair-share rank always prioritizes urgent repairs (lane 0) and guarantees roadmap work (lane 1) strictly beats followup maintenance (lane 2) once followup streak hits maxConsecutiveFollowups"
-      ],
-      "holds": [
-        "=",
-        [
-          "object/get",
-          "fair_share_roadmap_never_starved_proof",
-          "proved"
-        ],
-        true
-      ],
-      "kind": [
-        "quote",
-        "proof/prove"
-      ],
-      "name": [
-        "quote",
-        "fair_share_roadmap_never_starved"
-      ],
-      "valid": [
-        "proof/valid?",
-        "fair_share_roadmap_never_starved_proof"
       ]
     },
     {
@@ -8246,6 +8250,60 @@
           "qa_review_non_forgery_smt",
           "proof"
         ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Strict oldest-first FIFO comparator always orders older created_at ahead of newer created_at regardless of lexical taskId rank"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "fifo_oldest_first_beats_lexical_id_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "fifo_oldest_first_beats_lexical_id"
+      ],
+      "valid": [
+        "proof/valid?",
+        "fifo_oldest_first_beats_lexical_id_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "FIFO comparator tie-breaks equal timestamps deterministically by lexical taskId and returns 0 on identity"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "fifo_equal_timestamp_tiebreak_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "fifo_equal_timestamp_tiebreak"
+      ],
+      "valid": [
+        "proof/valid?",
+        "fifo_equal_timestamp_tiebreak_proof"
       ]
     },
     {

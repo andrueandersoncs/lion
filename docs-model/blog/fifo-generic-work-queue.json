@@ -1,0 +1,105 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "fifo-generic-work-queue",
+      "2026-12-06",
+      "Eliminating Alphabetical Starvation: Oldest-First FIFO Queues & Purely Generic Workers",
+      "Replaced lexical taskId queue sorting with a formally proved oldest-first FIFO comparator (created_at ASC, taskId tie-break) and removed over 1,300 spec/UI lines of task- and run-specific worker filter plumbing across @lionlang/metrics and Mission Control, backed by Lion SMT proofs, TLA+ fairness/liveness/negative-BMC checks, and permanent policy guards.",
+      [
+        "quote",
+        ["work-queue", "fifo", "tla+", "formal-verification", "mission-control", "simplification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "While auditing Lion's live autonomous work queue, we spotted a classic starvation failure: `work/task` already persisted `created_at` timestamps, yet `queryClaimableWork` in `packages/metrics/src/work-queue.ts` and `collectOpsSnapshot` in `packages/metrics/src/ops-snapshot.ts` both sorted tasks alphabetically by `taskId` (`a.taskId.localeCompare(b.taskId)`).",
+              "In practice, every newly spawned `followup-*` task jumped ahead of multi-day-old `res-*` and `rex-*` tasks purely because `\"f\" < \"r\"`. Over time, operators had accumulated `--run`, `--task`, `--match`, `--worker-run`, `WorkTaskFilter`, `workerTaskFilter`, and per-row `run-task` controls across 11 specs and Mission Control just to work around lexical queue jumping.",
+              "Rather than patching another priority knob onto the pile, we fixed the root cause and deleted the entire layer of task-specific worker specialization."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "All changes live in @lionlang/metrics specs, Mission Control, and policy/",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Spec & UI Simplification",
+                "note": "Removed WorkTaskFilter, --run/--task/--match/--worker-run, and UI task filter plumbing",
+                "value": "-1,300+ lines"
+              },
+              {
+                "label": "Kernel & Formal Proofs",
+                "note": "Universal SMT proof on compareClaimableTasksFifo + 2 ops formal-spec proofs",
+                "value": "5/5 valid"
+              },
+              {
+                "label": "TLA+ Model Checks",
+                "note": "FIFO fairness invariant, injected lexical-starvation BMC, WF liveness",
+                "value": "123/123 green"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Verified Oldest-First FIFO Ordering Without Breaking Locked WAL Arities"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Because `work/claimable` is a locked 3-arity relation in shared SQLite WAL databases, `queryClaimableWork` joins `[\"work/claimable\", \"?id\", \"?title\", \"?mag\"]` with `[\"work/task\", \"?id\", \"?_t\", \"?_m\", \"?_s\", \"?created\"]` inside one read-only Datalog query — requiring zero WAL schema migration — and sorts with the kernel-verified `compareClaimableTasksFifo` comparator (`created_at ASC`, deterministic `taskId` tie-break).",
+              "`collectOpsSnapshot` uses the exact same `compareClaimableTasksFifo` comparator so Mission Control's Queue tab displays tasks in the exact order generic workers claim them."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"compareClaimableTasksFifo\", [\n    \"lambda\", [\"aCreatedAt\", \"aTaskId\", \"bCreatedAt\", \"bTaskId\"],\n    [\n      \"cond\",\n      [[\"number/lessThan\", \"aCreatedAt\", \"bCreatedAt\"], -1],\n      [[\"number/greaterThan\", \"aCreatedAt\", \"bCreatedAt\"], 1],\n      [[\"string/lessThan\", \"aTaskId\", \"bTaskId\"], -1],\n      [[\"string/greaterThan\", \"aTaskId\", \"bTaskId\"], 1],\n      [\"else\", 0]\n    ]\n  ]],\n  [\n    \"array/make\",\n    [\"compareClaimableTasksFifo\", 1000, \"res-z-older\", 2000, \"followup-a-newer\"],\n    [\"compareClaimableTasksFifo\", 2000, \"followup-a-newer\", 1000, \"res-z-older\"],\n    [\"compareClaimableTasksFifo\", 1000, \"alpha\", 1000, \"beta\"]\n  ]\n]",
+            "kind": "code",
+            "label": "Strict oldest-first FIFO comparator verified in specs/metrics/work-queue.lion.json",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Purely Generic Workers & Retry Reopening"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "With strict oldest-first ordering in place, task-specific workers no longer serve a purpose. We removed `WorkTaskFilter`, `matchesWorkTaskFilter`, `--run`, `--task`, `--match` from `bun run worker`, `--worker-run` / `workerRunFilter` / `workerTaskFilter` / `run-task` from Mission Control, and simplified `claimNextClaimableWork` to pull directly from the FIFO head.",
+              "Retrying a failed or quarantined run in Mission Control (`retry-run`) now calls `reopenWorkTaskForRetry` — setting status back to `open` while preserving the task's original `created_at` (placing it right back near the front of the FIFO queue) and monotonic Kleppmann lease epoch — and spawns a standard generic worker."
+            ]
+          },
+          {
+            "code": "# Launch generic oldest-first FIFO workers\nbun run worker --concurrency 3\n\n# Verify FIFO comparator, queue properties, TLA+ models, and policy guards\nbunx vitest run packages/metrics/src/tests/work-queue.test.ts packages/metrics/src/tests/worker-cli.test.ts packages/metrics/src/tests/worker-autonomy-resilience.test.ts\nbun run policy",
+            "kind": "code",
+            "label": "Running generic FIFO workers and verifying the formal + property suites",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Formal Proofs, TLA+ Starvation Counterexample & Permanent Policy Guard"
+          },
+          {
+            "items": [
+              "**Universal SMT proofs (`work-queue.lion.json`, `ops/formal-spec.lion.json`)**: Prove that for every integer pair `t_old < t_new` and arbitrary lexical IDs, `compareClaimableTasksFifo` strictly places the older task ahead of the newer task and tie-breaks equal timestamps deterministically.",
+              "**TLA+ fairness, negative BMC, and WF liveness (`ops/tla-model.lion.json`)**: `fifo_queue_fairness_invariant` proves `preemptions == 0` across unbounded newer follow-up arrivals; `fifo_lexical_starvation_bug_bmc` reproduces the legacy lexical-preemption bug as a depth-3 counterexample; `fifo_oldest_task_liveness` proves under weak fairness that every oldest waiting task completes.",
+              "**Modular policy gate (`policy-worker-autonomy-guards.lion.json`)**: Permanently requires `compareClaimableTasksFifo` in `work-queue.ts` and `ops-snapshot.ts` while forbidding reintroduction of `WorkTaskFilter`, `matchesWorkTaskFilter`, or `a.id.localeCompare(b.id)`."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

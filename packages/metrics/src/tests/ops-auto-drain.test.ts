@@ -113,6 +113,8 @@ describe("Mission Control auto-drain workers & offline docs serving", () => {
       expect(args).toContain(String(slots));
       expect(args).toContain("--store");
       expect(args).not.toContain("--watch");
+      expect(args).not.toContain("--task");
+      expect(args).not.toContain("--run");
       expect(args).not.toContain("--no-drain-merge-queue");
 
       const pausedMergeArgs = buildOpsAutoDrainCmdArgs(

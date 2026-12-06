@@ -171,10 +171,6 @@
         ],
         [
           "quote",
-          "run-task"
-        ],
-        [
-          "quote",
           "select-live-worker"
         ],
         [
@@ -1383,7 +1379,7 @@
     {
       "name": "classifyWorkTaskLane",
       "export": true,
-      "doc": "Classifies a work/task ID into scheduling lanes: 0 = urgent repair (fix-eval-regression-*, fix-ceiling-*, reconcile-*), 1 = roadmap feature work (res-* and general tasks), 2 = maintenance followup (followup-*).",
+      "doc": "Classifies a work/task ID into UI display badge categories: 0 = urgent repair (fix-eval-regression-*, fix-ceiling-*, reconcile-*), 1 = roadmap feature work (res-* and general tasks), 2 = maintenance followup (followup-*). Used for Mission Control badges only; queue execution order is strictly oldest-first FIFO.",
       "params": [
         [
           "taskId",
@@ -1437,97 +1433,6 @@
         [
           "else",
           1
-        ]
-      ]
-    },
-    {
-      "name": "computeWorkTaskRank",
-      "export": true,
-      "doc": "Computes weighted fair-share scheduling rank (lower runs first): urgent repairs (lane 0) always rank 0, roadmap work (lane 1) strictly beats followup maintenance (lane 2) whenever followup streak >= maxConsecutiveFollowups or roadmap quota not yet met, and maintenance gets a bounded turn after roadmapQuota consecutive roadmap completions.",
-      "params": [
-        [
-          "lane",
-          "number"
-        ],
-        [
-          "recentRoadmapDone",
-          "number"
-        ],
-        [
-          "roadmapQuota",
-          "number"
-        ],
-        [
-          "recentFollowupDone",
-          "number"
-        ],
-        [
-          "maxConsecutiveFollowups",
-          "number"
-        ]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [
-          [
-            "number/lessThanOrEqualTo",
-            "lane",
-            0
-          ],
-          0
-        ],
-        [
-          [
-            "and",
-            [
-              "=",
-              "lane",
-              1
-            ],
-            [
-              "or",
-              [
-                "number/greaterThanOrEqualTo",
-                "recentFollowupDone",
-                "maxConsecutiveFollowups"
-              ],
-              [
-                "number/lessThan",
-                "recentRoadmapDone",
-                "roadmapQuota"
-              ]
-            ]
-          ],
-          1
-        ],
-        [
-          [
-            "=",
-            "lane",
-            1
-          ],
-          2
-        ],
-        [
-          [
-            "number/greaterThanOrEqualTo",
-            "recentFollowupDone",
-            "maxConsecutiveFollowups"
-          ],
-          3
-        ],
-        [
-          [
-            "number/greaterThanOrEqualTo",
-            "recentRoadmapDone",
-            "roadmapQuota"
-          ],
-          1
-        ],
-        [
-          "else",
-          2
         ]
       ]
     },
@@ -4391,164 +4296,6 @@
             ]
           ],
           2
-        ]
-      ]
-    },
-    {
-      "name": "computeWorkTaskRank prioritizes urgent first and guarantees mutual anti-starvation between roadmap and followup lanes",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?r",
-            "?q",
-            "?f",
-            "?m"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?r",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?q",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?f",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?m",
-              "value/integer?"
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?r",
-              0
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?q",
-              1
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?f",
-              0
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "?m",
-              1
-            ],
-            [
-              "or",
-              [
-                "number/greaterThanOrEqualTo",
-                [
-                  "computeWorkTaskRank",
-                  0,
-                  "?r",
-                  "?q",
-                  "?f",
-                  "?m"
-                ],
-                [
-                  "computeWorkTaskRank",
-                  1,
-                  "?r",
-                  "?q",
-                  "?f",
-                  "?m"
-                ]
-              ],
-              [
-                "number/greaterThanOrEqualTo",
-                [
-                  "computeWorkTaskRank",
-                  0,
-                  "?r",
-                  "?q",
-                  "?f",
-                  "?m"
-                ],
-                [
-                  "computeWorkTaskRank",
-                  2,
-                  "?r",
-                  "?q",
-                  "?f",
-                  "?m"
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?f",
-                  "?m"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "computeWorkTaskRank",
-                    1,
-                    "?r",
-                    "?q",
-                    "?f",
-                    "?m"
-                  ],
-                  [
-                    "computeWorkTaskRank",
-                    2,
-                    "?r",
-                    "?q",
-                    "?f",
-                    "?m"
-                  ]
-                ]
-              ],
-              [
-                "and",
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?r",
-                  "?q"
-                ],
-                [
-                  "number/lessThan",
-                  "?f",
-                  "?m"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "computeWorkTaskRank",
-                    2,
-                    "?r",
-                    "?q",
-                    "?f",
-                    "?m"
-                  ],
-                  [
-                    "computeWorkTaskRank",
-                    1,
-                    "?r",
-                    "?q",
-                    "?f",
-                    "?m"
-                  ]
-                ]
-              ]
-            ]
-          ]
         ]
       ]
     },

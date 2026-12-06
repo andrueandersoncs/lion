@@ -185,8 +185,32 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/work-queue.ts"],
-          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"]],
-          ["quote", "work-queue must provide atomic merge-item and task settlement in one transaction"],
+          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "compareClaimableTasksFifo"]],
+          ["quote", "work-queue must provide atomic merge-item settlement and strict oldest-first FIFO claimable task ordering via compareClaimableTasksFifo"],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/work-queue.ts"],
+          ["array/make", ["quote", "WorkTaskFilter"], ["quote", "matchesWorkTaskFilter"]],
+          ["quote", "work-queue must keep workers generic oldest-first FIFO pullers without task/run-specific worker filters"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/ops-snapshot.ts"],
+          ["array/make", ["quote", "compareClaimableTasksFifo"]],
+          ["quote", "ops-snapshot must sort queue tasks strictly oldest-first FIFO via compareClaimableTasksFifo"],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/ops-snapshot.ts"],
+          ["array/make", ["quote", "a.id.localeCompare(b.id)"]],
+          ["quote", "ops-snapshot must not sort queue tasks alphabetically by taskId"],
           "findings"
         ],
         [

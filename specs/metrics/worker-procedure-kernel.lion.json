@@ -320,45 +320,6 @@
         [["or", "isFollowupTask", "isReconcileTask"], 0],
         ["else", ["clampMaxFollowups", "limit"]]
       ]
-    },
-    {
-      "name": "taskSchedulePriorityBucket",
-      "doc": "Maps a work/task class to its base scheduling priority bucket: reconcile (0) < primary/dogfooding/roadmap (1) < followup (2).",
-      "params": [
-        ["isReconcile", "boolean"],
-        ["isFollowup", "boolean"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        ["isReconcile", 0],
-        ["isFollowup", 2],
-        ["else", 1]
-      ]
-    },
-    {
-      "name": "effectiveSchedulePriority",
-      "doc": "Anti-starvation monotonic aging priority: preserves reconcile (0) and primary (1), keeps fresh follow-ups at (2), and promotes aged follow-ups to (1) once ageMs >= agingThresholdMs >= 0.",
-      "params": [
-        ["baseBucket", "number"],
-        ["ageMs", "number"],
-        ["agingThresholdMs", "number"]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [["number/lessThanOrEqualTo", "baseBucket", 0], 0],
-        [["=", "baseBucket", 1], 1],
-        [
-          [
-            "and",
-            ["number/greaterThanOrEqualTo", "agingThresholdMs", 0],
-            ["number/greaterThanOrEqualTo", "ageMs", "agingThresholdMs"]
-          ],
-          1
-        ],
-        ["else", 2]
-      ]
     }
   ],
   "theorems": [
@@ -614,41 +575,6 @@
               ["not", ["=", ["effectiveFollowupLimit", true, true, "?n"], 0]],
               ["number/lessThan", ["effectiveFollowupLimit", false, false, "?n"], 0],
               ["number/greaterThan", ["effectiveFollowupLimit", false, false, "?n"], 3]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "taskSchedulePriorityBucket orders reconcile (0) < primary (1) < followup (2)",
-      "goal": [
-        "and",
-        ["=", ["taskSchedulePriorityBucket", true, false], 0],
-        ["=", ["taskSchedulePriorityBucket", true, true], 0],
-        ["=", ["taskSchedulePriorityBucket", false, false], 1],
-        ["=", ["taskSchedulePriorityBucket", false, true], 2]
-      ]
-    },
-    {
-      "name": "effectiveSchedulePriority stays in [0, 2], preserves reconcile/primary, keeps fresh follow-ups at 2, and promotes aged follow-ups to 1",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?b", "?age", "?thr"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/integer?"],
-            ["schema/fits?", "?age", "value/integer?"],
-            ["schema/fits?", "?thr", "value/integer?"],
-            [
-              "or",
-              ["number/lessThan", ["effectiveSchedulePriority", "?b", "?age", "?thr"], 0],
-              ["number/greaterThan", ["effectiveSchedulePriority", "?b", "?age", "?thr"], 2],
-              ["and", ["=", "?b", 0], ["not", ["=", ["effectiveSchedulePriority", "?b", "?age", "?thr"], 0]]],
-              ["and", ["=", "?b", 1], ["not", ["=", ["effectiveSchedulePriority", "?b", "?age", "?thr"], 1]]],
-              ["and", ["=", "?b", 2], ["number/greaterThanOrEqualTo", "?thr", 0], ["number/greaterThanOrEqualTo", "?age", "?thr"], ["not", ["=", ["effectiveSchedulePriority", "?b", "?age", "?thr"], 1]]],
-              ["and", ["=", "?b", 2], ["number/greaterThanOrEqualTo", "?thr", 0], ["number/lessThan", "?age", "?thr"], ["not", ["=", ["effectiveSchedulePriority", "?b", "?age", "?thr"], 2]]]
             ]
           ]
         ]

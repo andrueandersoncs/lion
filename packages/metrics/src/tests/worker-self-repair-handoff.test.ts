@@ -208,7 +208,6 @@ describe("Worker self-repair handoff preservation and transient build-lock filte
               runner: "lion",
               storePath,
               targetBranch: "main",
-              taskId,
             })
           );
 
