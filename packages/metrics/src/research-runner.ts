@@ -8,6 +8,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { assertQuarantinedToolBoundary, runQuarantinedAgent } from "@lionlang/agent/headless";
+import type { ModelAdapter } from "@lionlang/agent/runtime";
 import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
@@ -18,7 +21,7 @@ import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
 import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
-import { classifyTriageOutcome } from "./research-triage-kernel.ts";
+import { classifyTriageOutcome, evaluateAntiSlopGate } from "./research-triage-kernel.ts";
 import { computeLevelIsolatedScore } from "./research-yield-kernel.ts";
 import { collectResearchYieldReport, type ResearchYieldReport } from "./research-yield.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -121,6 +124,34 @@ export interface StageBranchResult {
   readonly worktreePath: string;
 }
 
+export interface QuarantinedResearchExtractOptions {
+  readonly allowedTools?: readonly string[] | undefined;
+  readonly modelAdapter?: ModelAdapter | undefined;
+  readonly modelId?: string | undefined;
+  readonly nonce?: string | undefined;
+  readonly policyViolations?: number | undefined;
+  readonly primarySourceCount?: number | undefined;
+  readonly reportProseOk?: boolean | undefined;
+  readonly repoRoot?: string | undefined;
+  readonly sourceId: string;
+  readonly sourcesDir: string;
+  readonly sourceText: string;
+  readonly unexaminedAdoptions?: number | undefined;
+  readonly unquotedCount?: number | undefined;
+  readonly url: string;
+}
+
+export interface QuarantinedResearchExtractResult {
+  readonly acceptedClaims: readonly Record<string, unknown>[];
+  readonly antiSlopDecision: "discard_branch" | "stage_branch";
+  readonly envelopeNonce: string;
+  readonly ok: boolean;
+  readonly quarantined: true;
+  readonly rawReply: string;
+  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];
+  readonly toolCalls: readonly string[];
+}
+
 export interface RunnerCliOptions {
   readonly allStage1: boolean;
   readonly branchName: string | undefined;
@@ -129,7 +160,7 @@ export interface RunnerCliOptions {
   readonly channel: string | undefined;
   readonly channels: readonly string[];
   readonly checkGitStaleness: boolean;
-  readonly command: "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield";
+  readonly command: "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "quarantined-extract" | "record" | "roadmap" | "stage" | "yield";
   readonly costCents: number;
   readonly deepReview: boolean;
   readonly domain: string | undefined;
@@ -197,8 +228,8 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const args = readArguments(argv, RUNNER_VALUE_OPTIONS);
   assertKnownFlags("research-runner", args, RUNNER_KNOWN_FLAGS);
   const rawCmd = args.rest[0] || "digest";
-  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "execute") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record") && (rawCmd !== "roadmap") && (rawCmd !== "promote")) {
-    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | execute | pull | yield | stage | ledger | record | roadmap | promote`);
+  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "execute") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record") && (rawCmd !== "roadmap") && (rawCmd !== "promote") && (rawCmd !== "quarantined-extract")) {
+    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | execute | pull | yield | stage | ledger | record | roadmap | promote | quarantined-extract`);
   }
   const rawCadence = args.option("cadence") || "daily";
   if ((rawCadence !== "daily") && (rawCadence !== "weekly")) {
@@ -216,7 +247,7 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const runnerOpt = args.option("runner");
   const relOpt = args.option("related");
   const relatedUrls = relOpt ? parseRelatedUrlsText(relOpt) : [];
-  return { "allStage1": args.flag("all-stage1"), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": args.flag("deep-review"), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
+  return { "allStage1": args.flag("all-stage1"), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "quarantined-extract" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": args.flag("deep-review"), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
 };
 
 /** Plans a branch-isolated nonstop research cycle combining charter constraints, MAP-Elites frontier leads, Lion demand-pull health signals, and per-level isolated yield calibration. */
@@ -305,6 +336,54 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   return 0;
 }));
   return { allowance, cadence, charter, dateCompact, exploreQuota, ledgerPath, plannedRuns, pullReport, slotsCap, "spentTodayCents": spentToday, "spentWeekCents": spentWeek, yieldReport };
+};
+
+/** Fail-closed Tier-2 anti-slop gate evaluating verbatim quotes, unquoted counts, report prose grounding, policy violations, unexamined adoptions, and primary source minimums before staging any research branch. */
+export const evaluateResearchAntiSlopStaging = (quotesVerified: boolean, unquotedCount: number, reportProseOk: boolean, policyViolations: number, unexaminedAdoptions: number, primarySourceCount: number): "discard_branch" | "stage_branch" =>
+  evaluateAntiSlopGate(quotesVerified, unquotedCount, reportProseOk, policyViolations, unexaminedAdoptions, primarySourceCount);
+
+const parseQuarantinedClaimsJson = (rawReply: string): readonly Record<string, unknown>[] => {
+  const trimmed = rawReply.trim();
+  if (trimmed.length === 0) {
+    return [];
+  }
+  const firstBracket = trimmed.indexOf("[");
+  const lastBracket = trimmed.lastIndexOf("]");
+  const firstBrace = trimmed.indexOf("{");
+  const lastBrace = trimmed.lastIndexOf("}");
+  const slice = (firstBrace >= 0) && (lastBrace > firstBrace) && ((firstBracket < 0) || (firstBrace < firstBracket)) ? trimmed.slice(firstBrace, (lastBrace + 1)) : ((firstBracket >= 0) && (lastBracket > firstBracket) ? trimmed.slice(firstBracket, (lastBracket + 1)) : trimmed);
+  try {
+    {
+      const parsed = JSON.parse(slice);
+      if (Array.isArray(parsed)) {
+        return parsed as readonly Record<string, unknown>[];
+      }
+      if (((typeof parsed) === "object") && (parsed !== null) && Array.isArray(((parsed as Record<string, unknown>)).claims)) {
+        return ((parsed as Record<string, unknown>)).claims as readonly Record<string, unknown>[];
+      }
+      return [];
+    }
+  } catch (parseErr) {
+    return [];
+  }
+};
+
+/** Executes zero-tool quarantined @lionlang/agent claim extraction over untrusted external source text spotlighted by skills/lion-research/scripts/quarantined-reader.mjs, validates verbatim quotes, and enforces fail-closed evaluateAntiSlopGate. */
+export const runQuarantinedResearchExtraction = async (options: QuarantinedResearchExtractOptions): Promise<QuarantinedResearchExtractResult> => {
+  const requestedTools = options.allowedTools ?? [];
+  assertQuarantinedToolBoundary(requestedTools);
+  const root = options.repoRoot ?? REPOSITORY;
+  const readerPath = join(root, "skills/lion-research/scripts/quarantined-reader.mjs");
+  const readerMod = (await import((pathToFileURL(readerPath)).href)) as { readonly assertQuarantinedCapabilities: (tools?: readonly string[]) => { readonly grantedCount: number; readonly ok: boolean }; readonly spotlightUntrustedText: (sourceId: string, url: string, text: string, nonce?: string) => { readonly envelope: string; readonly nonce: string; readonly policy: string }; readonly validateQuarantinedClaims: (claims: readonly Record<string, unknown>[], sourcesDir: string) => { readonly accepted: readonly Record<string, unknown>[]; readonly ok: boolean; readonly rejected: readonly { readonly id: string; readonly reason: string }[] } };
+  readerMod.assertQuarantinedCapabilities(requestedTools);
+  const spotlighted = readerMod.spotlightUntrustedText(options.sourceId, options.url, options.sourceText, options.nonce);
+  const extractionPrompt = `Extract structured plain-data research claims with exact verbatim quotes from the spotlighted untrusted source below.\nReturn ONLY a JSON array of objects: [{"id":"c1","source":"${options.sourceId}","quote":"<verbatim substring>","says":{"has":true}}].\n\n${spotlighted.envelope}`;
+  const agentRes = await runQuarantinedAgent({ "allowedTools": requestedTools, ...(options.modelAdapter !== undefined ? { "modelAdapter": options.modelAdapter } : {}), ...(options.modelId !== undefined ? { "modelId": options.modelId } : {}), "prompt": extractionPrompt });
+  const extracted = parseQuarantinedClaimsJson(agentRes.finalText);
+  const validation = readerMod.validateQuarantinedClaims(extracted, options.sourcesDir);
+  const quotesVerified = agentRes.ok && (agentRes.toolCalls.length === 0) && validation.ok && (validation.accepted.length > 0);
+  const antiSlopDecision = evaluateAntiSlopGate(quotesVerified, (options.unquotedCount ?? 0), (options.reportProseOk ?? true), (options.policyViolations ?? 0), (options.unexaminedAdoptions ?? 0), (options.primarySourceCount ?? 1));
+  return { "acceptedClaims": validation.accepted, antiSlopDecision, "envelopeNonce": spotlighted.nonce, "ok": (antiSlopDecision === "stage_branch"), "quarantined": true, "rawReply": agentRes.finalText, "rejectedClaims": validation.rejected, "toolCalls": agentRes.toolCalls };
 };
 
 /** Stages a research digest artifact inside an isolated research/auto/* worktree/branch (or dry-run plan) while mechanically refusing any auto-merge to main. */
@@ -452,6 +531,25 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       const rid = ridOpt;
       const updated = recordResearchLedgerEntry(lp, { "branchName": (options.branchName || ""), "channel": (options.channel || "manual"), "costCents": options.costCents, "dateCompact": dc, "domain": (options.domain || "pl_compilers"), "id": rid, "level": (options.level || "system"), "outcome": (options.outcome || (options.promoted ? "promote_to_deep_dive" : "discard_branch")), "promoted": options.promoted, "weekKey": isoWeekKeyFromDateCompact(dc) });
       console.log(JSON.stringify({ "entries": updated.length, "ledgerPath": lp, "recordedId": rid }, null, 2));
+      return;
+    }
+  }
+  if (options.command === "quarantined-extract") {
+    {
+      const sid = options.id ?? "";
+      if (sid.length === 0) {
+        throw new Error("research-runner quarantined-extract requires --id <source-id>");
+      }
+      const sourcesDir = options.storePath || join(REPOSITORY, "research/sources");
+      const sourceFile = join(sourcesDir, `${sid}.txt`);
+      if (!(existsSync(sourceFile))) {
+        throw new Error(`Missing saved source file for quarantined extraction: ${sourceFile}`);
+      }
+      const qRes = await runQuarantinedResearchExtraction({ "modelId": options.model, "repoRoot": REPOSITORY, "sourceId": sid, sourcesDir, "sourceText": readFileSync(sourceFile, "utf8"), "url": (options.url ?? `file://${sourceFile}`) });
+      if (!(qRes.ok)) {
+        process.exitCode = 1;
+      }
+      console.log(JSON.stringify(qRes, null, 2));
       return;
     }
   }

@@ -8,6 +8,7 @@
 import { join, resolve } from "node:path";
 import { Effect } from "effect";
 import { type Corpus, gradeCorpus, type Graded, heldOutFolder, loadCorpus, loadSolutions, outsideSuites, PUBLIC_CORPUS, type Score, tally, type Task } from "./src/capability.ts";
+import { resolveRunnerKind } from "./src/agent-runner.ts";
 import { agentsLines, type AgentsSummary, causesOf, firstTryRan } from "./src/corpus-agents.ts";
 import { type AgentsOptions, readRun, runAgents } from "./src/corpus-run.ts";
 import { type Lion, load } from "./src/lion.ts";
@@ -122,7 +123,7 @@ const graded = ((() => {
   return folder === undefined ? undefined : resolve(REPOSITORY, folder);
 }))();
 
-const agents: AgentsOptions | undefined = process.argv.includes("--agents") || (graded !== undefined) ? { "budget": Number((option("--budget") ?? 25)), "jobs": Number((option("--jobs") ?? 4)), "maxTurns": 40, "model": (option("--model") ?? "sonnet"), "taskBudget": Number((option("--task-budget") ?? 0.5)), "timeoutSeconds": 900 } : undefined;
+const agents: AgentsOptions | undefined = process.argv.includes("--agents") || (graded !== undefined) ? { "budget": Number((option("--budget") ?? 25)), "jobs": Number((option("--jobs") ?? 4)), "maxTurns": 40, "model": (option("--model") ?? "sonnet"), "runner": resolveRunnerKind((option("--runner") ?? "claude")), "taskBudget": Number((option("--task-budget") ?? 0.5)), "timeoutSeconds": 900 } : undefined;
 
 const only = (option("--tasks"))?.split(",");
 
