@@ -9904,6 +9904,30 @@
             ],
             "cCtx",
             false
+          ],
+          [
+            "for-of",
+            "ce",
+            [
+              "findConstReassignments",
+              [
+                ".",
+                "c",
+                "value"
+              ],
+              [
+                ".",
+                "cCtx",
+                "where"
+              ],
+              "immutableModuleConsts"
+            ],
+            [
+              ".call",
+              "errors",
+              "push",
+              "ce"
+            ]
           ]
         ],
         [
@@ -10035,6 +10059,30 @@
                   ],
                   "fCtx",
                   false
+                ],
+                [
+                  "for-of",
+                  "ce",
+                  [
+                    "findConstReassignments",
+                    [
+                      ".",
+                      "field",
+                      "init"
+                    ],
+                    [
+                      ".",
+                      "fCtx",
+                      "where"
+                    ],
+                    "immutableModuleConsts"
+                  ],
+                  [
+                    ".call",
+                    "errors",
+                    "push",
+                    "ce"
+                  ]
                 ]
               ]
             ]

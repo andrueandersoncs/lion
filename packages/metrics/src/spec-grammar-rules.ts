@@ -807,6 +807,9 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
       checkBareNullishLiteral(c.value, cCtx);
     }
     walkSpecExpr(c.value, new Set<string>(), cCtx, false);
+    for (const ce of findConstReassignments(c.value, cCtx.where, immutableModuleConsts)) {
+      errors.push(ce);
+    }
   }
   for (const cls of spec.classes ?? []) {
     for (const field of cls.fields ?? []) {
@@ -816,6 +819,9 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
           checkBareNullishLiteral(field.init, fCtx);
         }
         walkSpecExpr(field.init, new Set<string>(), fCtx, false);
+        for (const ce of findConstReassignments(field.init, fCtx.where, immutableModuleConsts)) {
+          errors.push(ce);
+        }
       }
     }
     for (const m of cls.methods ?? []) {
