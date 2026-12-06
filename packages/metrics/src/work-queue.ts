@@ -10,6 +10,7 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { classifyWorkTaskLane, computeWorkTaskRank } from "./ops-kernel.ts";
 
 export interface WorkScopeLockInput {
   readonly mode: "read" | "write";
@@ -338,15 +339,71 @@ export const advanceWorkClock = async (session: LionRuntimeSession, nowMs: numbe
   return Number((res.revision ?? session.revision));
 };
 
-/** Returns all currently claimable unblocked tasks without an active lease, sorted by taskId. */
+/** Ranks claimable work/tasks using verified weighted fair-share scheduling (urgent repairs first, roadmap vs followup anti-starvation via computeWorkTaskRank, oldest-first within each lane, deterministic taskId tie-break). */
+export const rankClaimableWorkTasks = (tasks: readonly (WorkClaimableTask & { readonly createdAtMs?: number | undefined })[], recentRoadmapDone = 0, recentFollowupDone = 0, roadmapQuota = 2, maxConsecutiveFollowups = 1): readonly WorkClaimableTask[] => {
+  const ranked = tasks.map(((t) => ({ "createdAtMs": (t.createdAtMs ?? 0), "magnitude": t.magnitude, "rank": computeWorkTaskRank(classifyWorkTaskLane(t.taskId), recentRoadmapDone, roadmapQuota, recentFollowupDone, maxConsecutiveFollowups), "taskId": t.taskId, "title": t.title })));
+  ranked.sort(((a, b) => {
+  if (a.rank !== b.rank) {
+    return a.rank - b.rank;
+  }
+  if (a.createdAtMs !== b.createdAtMs) {
+    return a.createdAtMs - b.createdAtMs;
+  }
+  return a.taskId.localeCompare(b.taskId);
+}));
+  return ranked.map(((r) => ({ "magnitude": r.magnitude, "taskId": r.taskId, "title": r.title })));
+};
+
+/** Returns all currently claimable unblocked tasks without an active lease, ranked by urgent-first and fair-share anti-starvation scheduling (never letting followup-* chains starve res-* roadmap work). */
 export const queryClaimableWork = async (session: LionRuntimeSession): Promise<readonly WorkClaimableTask[]> => {
   const rows = await queryRows(session, ["query", ["work/claimable", "?id", "?title", "?mag"]]);
-  const out: WorkClaimableTask[] = [];
-  for (const row of rows) {
-    out.push({ "magnitude": String((row.mag ?? "")), "taskId": String((row.id ?? "")), "title": String((row.title ?? "")) });
+  if (rows.length === 0) {
+    return [];
   }
-  out.sort(((a, b) => a.taskId.localeCompare(b.taskId)));
-  return out;
+  const allTasks = await queryRows(session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?created"]]);
+  const createdById = new Map() as Map<string, number>;
+  const doneRows = [] as { readonly created: number; readonly id: string }[];
+  for (const tr of allTasks) {
+    {
+      const tid = String((tr.id ?? ""));
+      const cr = Number((tr.created ?? 0));
+      createdById.set(tid, cr);
+      if (String((tr.st ?? "")) === "done") {
+        doneRows.push({ "created": cr, "id": tid });
+      }
+    }
+  }
+  doneRows.sort(((a, b) => b.created !== a.created ? (b.created - a.created) : b.id.localeCompare(a.id)));
+  let recentRoadmapDone: number = 0;
+  let recentFollowupDone: number = 0;
+  let streakLane: number = -1;
+  for (const dr of doneRows) {
+    {
+      const ln = classifyWorkTaskLane(dr.id);
+      if (ln === 0) {
+        continue;
+      }
+      if (streakLane === -1) {
+        streakLane = ln;
+      }
+      if (ln !== streakLane) {
+        break;
+      }
+      if (ln === 1) {
+        recentRoadmapDone += 1;
+      } else {
+        recentFollowupDone += 1;
+      }
+    }
+  }
+  const out = [] as (WorkClaimableTask & { readonly createdAtMs?: number | undefined })[];
+  for (const row of rows) {
+    {
+      const id = String((row.id ?? ""));
+      out.push({ "createdAtMs": (createdById.get(id) ?? 0), "magnitude": String((row.mag ?? "")), "taskId": id, "title": String((row.title ?? "")) });
+    }
+  }
+  return rankClaimableWorkTasks(out, recentRoadmapDone, recentFollowupDone, 2, 1);
 };
 
 /** Atomically claims an open or lease-expired task with OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks. */

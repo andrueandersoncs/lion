@@ -9,6 +9,7 @@ import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import type { GitMergeCycleReport } from "./merge-queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
 import { clampMaxFollowups } from "./worker-procedure-kernel.ts";
+import { shouldAcceptFollowupEnqueue } from "./ops-kernel.ts";
 
 export interface FollowupTaskDraft {
   readonly id: string;
@@ -76,23 +77,87 @@ export const extractFollowupTasks = (finalText: string, parentTaskId: string, ma
   return out;
 };
 
-/** Parses bounded FOLLOWUP lines from a completed worker output and enqueues any unseen follow-up tasks into the shared SQLite work/task queue. */
-export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, finalText: string, parentTaskId: string, maxFollowups = 3): Promise<readonly string[]> => {
+/** Infers the recursion depth of a parent task so FOLLOWUP: chains stay bounded (0 = roadmap/root task, 1 = depth-1 followup, 2 = depth-2 [d2] followup). */
+export const inferFollowupChainDepth = (parentTaskId: string, parentTitle = ""): number => {
+  if (parentTitle.includes("[d2]") || parentTaskId.startsWith("followup-d2-")) {
+    return 2;
+  }
+  if (parentTaskId.startsWith("followup-")) {
+    return 1;
+  }
+  return 0;
+};
+
+/** Computes integer Jaccard token-overlap percentage (0..100) between two task descriptions after lowercasing and dropping trivial stopwords so near-duplicate FOLLOWUP tasks are deduplicated. */
+export const computeTaskTokenOverlapPct = (textA: string, textB: string): number => {
+  const stop = new Set(["the", "and", "for", "with", "from", "into", "that", "this", "followup", "task"]);
+  const toks = (s: string) => {
+  const set = new Set() as Set<string>;
+  for (const raw of (s.toLowerCase()).split(/[^a-z0-9]+/)) {
+    if ((raw.length >= 3) && !(stop.has(raw))) {
+      set.add(raw);
+    }
+  }
+  return set;
+};
+  const setA = toks(textA);
+  const setB = toks(textB);
+  if ((setA.size === 0) || (setB.size === 0)) {
+    return 0;
+  }
+  let inter: number = 0;
+  for (const t of setA) {
+    if (setB.has(t)) {
+      inter += 1;
+    }
+  }
+  const uni = (setA.size + setB.size) - inter;
+  return uni <= 0 ? 0 : Math.floor(((inter * 100) / uni));
+};
+
+/** Parses bounded FOLLOWUP lines from a completed worker output and enqueues unseen, depth-bounded, non-duplicate follow-up tasks into the shared SQLite work/task queue. */
+export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, finalText: string, parentTaskId: string, maxFollowups = 3, maxChainDepth = 2, maxOverlapPct = 65): Promise<readonly string[]> => {
   const parsed = extractFollowupTasks(finalText, parentTaskId, maxFollowups);
   if (parsed.length === 0) {
     return [];
   }
   const enqueued = [] as string[];
-  const existingRows = await queryRows(session, ["query", ["work/task", "?id", "?_t", "?_m", "?_st", "?_ts"]]);
-  const existingIds = new Set<string>();
+  const existingRows = await queryRows(session, ["query", ["work/task", "?id", "?title", "?_m", "?st", "?_ts"]]);
+  const existingIds = new Set() as Set<string>;
+  const activeTexts = [] as string[];
+  let parentTitle: string = "";
   for (const row of existingRows) {
-    existingIds.add(String((row["id"] ?? "")));
+    {
+      const rid = String((row.id ?? ""));
+      const rt = String((row.title ?? ""));
+      const rst = String((row.st ?? ""));
+      existingIds.add(rid);
+      if (rid === parentTaskId) {
+        parentTitle = rt;
+      }
+      if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
+        activeTexts.push(`${rid} ${rt}`);
+      }
+    }
   }
+  const parentDepth = inferFollowupChainDepth(parentTaskId, parentTitle);
   for (const fu of parsed) {
     if (!(existingIds.has(fu.id))) {
-      {
-        await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": fu.id, "magnitude": fu.magnitude, "title": fu.title });
+      const candText = `${fu.id} ${fu.title}`;
+      let maxOv: number = 0;
+      for (const exTxt of activeTexts) {
+        {
+          const ov = computeTaskTokenOverlapPct(candText, exTxt);
+          if (ov > maxOv) {
+            maxOv = ov;
+          }
+        }
+      }
+      if (shouldAcceptFollowupEnqueue(parentDepth, maxChainDepth, maxOv, maxOverlapPct)) {
+        const storedTitle = (parentDepth === 1) && !(fu.title.includes("[d2]")) ? `[d2] ${fu.title}` : fu.title;
+        await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": fu.id, "magnitude": fu.magnitude, "title": storedTitle });
         existingIds.add(fu.id);
+        activeTexts.push(candText);
         enqueued.push(fu.id);
       }
     }
