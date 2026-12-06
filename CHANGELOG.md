@@ -167,6 +167,9 @@
 - Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved shouldFlagUnusedFunction and joint fixpoint predicates (`spec-unused-private-functions-kernel-verified` is `supported`)
 - prune existing dead non-exported helper functions across specs/**/*.lion.json (`spec-unused-private-functions-repo-clean` is `supported`)
 - unify private constant and private function liveness propagation in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json (`spec-unused-private-functions-unified-fixpoint` is `supported`)
+- Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant (`spec-unused-private-types-and-classes-kernel-verified` is `supported`)
+- update policy/invariants/spec-unused-symbols.json and specs/metrics/policy-spec-unused-symbols.lion.json, and verify with property-based tests and TLA+/proof models (`spec-unused-private-types-and-classes-policy-and-tests` is `supported`)
+- unify non-exported classes and private: interfaces/types into propagatePrivateLiveness in specs/metrics/spec-unused-symbols.lion.json (`spec-unused-private-types-and-classes-unified-fixpoint` is `supported`)
 
 ### Documentation
 
@@ -262,6 +265,7 @@
 - Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run. (`mutation-stale-ceiling-locked-at-zero`: `zero-mutation-stale-ceiling-probe-and-balanced-property-test` over `leave-probe-ceiling-at-94`, `uniform-500-stale-sampling`)
 - Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json) and zero-I/O analyzer (specs/metrics/spec-unused-symbols.lion.json), wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json) (`spec-unused-symbols-invariant-design`: `shared-lion-verified-unused-spec-symbol-guard` over `manual-spec-cleanup-only`, `duplicated-policy-and-extractor-scanners`)
 - Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved shouldFlagUnusedFunction and joint fixpoint predicates, unify private constant and private function liveness propagation in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json (`spec-unused-private-functions-invariant-design`: `unified-private-const-and-function-liveness-fixpoint` over `separate-function-only-dead-code-pass`, `underscore-prefix-exemption-for-functions`)
+- Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant (`spec-unused-private-types-and-classes-design`: `unified-private-const-function-class-type-liveness-fixpoint` over `separate-class-and-type-dead-code-pass`, `naive-raw-key-token-scanning`)
 
 ### Rules
 
@@ -367,6 +371,7 @@
 - Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run. (rule `policy-enforces-zero-mutation-stale-ceiling`)
 - Every bun run extract and bun run policy invocation fails closed on unused imports (plain, aliased, default, type) and unused non-exported constants across specs/**/*.lion.json (rule `spec-unused-symbols-invariant-rule`)
 - Dead non-exported helper functions — including self-recursive or mutually recursive dead cycles, as well as any private constants or imports referenced only by dead helpers — fail closed in both bun run extract and bun run policy (rule `spec-unused-private-functions-invariant-rule`)
+- Dead non-exported classes and dead private: interfaces/types — including generic/extends headers, self-recursive or mutually recursive dead cycles across classes, types, functions, constants, and imports — fail closed in both bun run extract and bun run policy (rule `spec-unused-private-types-and-classes-invariant-rule`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

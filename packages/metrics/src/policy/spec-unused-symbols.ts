@@ -1,6 +1,6 @@
 // Generated from specs/metrics/policy-spec-unused-symbols.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension flagging unused value/type/default imports, non-exported constants, and non-exported helper functions across all specs/**\/*.lion.json via the shared Lion-verified spec-unused-symbols analyzer.
+ * Modular policy extension flagging unused value/type/default imports, non-exported constants, non-exported helper functions, non-exported classes, and private: types/interfaces across all specs/**\/*.lion.json via the shared Lion-verified spec-unused-symbols analyzer.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -33,7 +33,7 @@ const walkSpecFiles = (dir: string, relPrefix: string, out: string[]): void => {
   }
 };
 
-/** Walks all specs/**\/*.lion.json under repoRoot and returns records for every unused import, unused non-exported constant, or unused non-exported helper function found. */
+/** Walks all specs/**\/*.lion.json under repoRoot and returns records for every unused import, unused non-exported constant, unused non-exported helper function, unused non-exported class, or unused private: interface/type found. */
 export const collectSpecUnusedSymbols = (repoRoot: string): readonly SpecUnusedSymbolRecord[] => {
   const specsDir = join(repoRoot, "specs");
   const files = [] as string[];

@@ -6,7 +6,7 @@
     ["spec_ref", "detail"],
     {
       "certified": true,
-      "description": "Unused value/type/default import, unused non-exported constant, or unused non-exported helper function declared in specs/**/*.lion.json (accounting for top-level statements, aliased imports, theorems, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect constant bindings)",
+      "description": "Unused value/type/default import, unused non-exported constant, unused non-exported helper function, unused non-exported class, or unused private: interface/type alias declared in specs/**/*.lion.json (accounting for top-level statements, aliased imports, generic/extends type headers, theorems, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect constant bindings)",
       "key": ["spec_ref", "detail"]
     }
   ],

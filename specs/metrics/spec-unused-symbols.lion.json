@@ -2,7 +2,7 @@
   "module": "metrics-spec-unused-symbols",
   "target": "packages/metrics/src/spec-unused-symbols.ts",
   "tier": "compiled-module",
-  "description": "Shared zero-I/O Lion spec analyzer detecting unused imports (plain, aliased, default, type), unused non-exported constants, and unused non-exported helper functions across all LionModuleSpec sections including top-level statements, classes, theorems, and compiler-implicit Effect/ownGet references. Used by both extract-ts (`validateSpecAst`) and the modular `spec-unused-symbols` policy invariant.",
+  "description": "Shared zero-I/O Lion spec analyzer detecting unused imports (plain, aliased, default, type), unused non-exported constants, unused non-exported helper functions, unused non-exported classes, and unused private: types/interfaces across all LionModuleSpec sections including top-level statements, classes, theorems, and compiler-implicit Effect/ownGet references. Used by both extract-ts (`validateSpecAst`) and the modular `spec-unused-symbols` policy invariant.",
   "imports": [
     {
       "from": "./spec-unused-symbols-kernel.ts",
@@ -12,15 +12,20 @@
         "importLocalBindingName",
         "isImplicitEffectOp",
         "isImplicitOwnGetOp",
+        "isPrivateTypeDecl",
         "isSideEffectBindingName",
+        "shouldFlagUnusedClass",
         "shouldFlagUnusedConstant",
         "shouldFlagUnusedFunction",
-        "shouldFlagUnusedImport"
+        "shouldFlagUnusedImport",
+        "shouldFlagUnusedPrivateType",
+        "typeDeclHeaderTail",
+        "typeDeclLocalName"
       ]
     }
   ],
   "interfaces": {
-    "SpecUnusedSymbolFinding": "{\n  readonly from?: string;\n  readonly kind: \"unused-const\" | \"unused-function\" | \"unused-import\" | \"unused-type-import\";\n  readonly raw?: string;\n  readonly symbol: string;\n}"
+    "SpecUnusedSymbolFinding": "{\n  readonly from?: string;\n  readonly kind: \"unused-class\" | \"unused-const\" | \"unused-function\" | \"unused-import\" | \"unused-interface\" | \"unused-type\" | \"unused-type-import\";\n  readonly raw?: string;\n  readonly symbol: string;\n}"
   },
   "constants": [
     {
@@ -326,7 +331,7 @@
       ]
     },
     {
-      "name": "collectTypeMapRefs",
+      "name": "collectPublicTypeMapRefs",
       "export": false,
       "params": [
         ["raw", "unknown"],
@@ -342,9 +347,60 @@
           "entry",
           ["object/entries", ["as", "raw", "Record<string, unknown>"]],
           [
-            "begin",
-            ["collectTypeStringIdents", ["index", "entry", 0], "out"],
-            ["collectTypeStringIdents", ["index", "entry", 1], "out"]
+            "block",
+            ["define", "key", ["as", ["index", "entry", 0], "string"]],
+            [
+              "if",
+              ["not", ["isPrivateTypeDecl", "key"]],
+              [
+                "begin",
+                ["collectTypeStringIdents", ["typeDeclHeaderTail", "key"], "out"],
+                ["collectTypeStringIdents", ["index", "entry", 1], "out"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectPrivateTypeMapDeps",
+      "export": false,
+      "params": [
+        ["raw", "unknown"],
+        ["privateDeps", "Map<string, Set<string>>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/object?", "raw"]], ["return"]],
+        [
+          "for-of",
+          "entry",
+          ["object/entries", ["as", "raw", "Record<string, unknown>"]],
+          [
+            "block",
+            ["define", "key", ["as", ["index", "entry", 0], "string"]],
+            [
+              "if",
+              ["isPrivateTypeDecl", "key"],
+              [
+                "block",
+                ["define", "local", ["typeDeclLocalName", "key"]],
+                [
+                  "if",
+                  ["number/greaterThan", ["string/length", "local"], 0],
+                  [
+                    "block",
+                    ["define", "deps", ["new", "Set<string>"]],
+                    ["collectTypeStringIdents", ["typeDeclHeaderTail", "key"], "deps"],
+                    ["collectTypeStringIdents", ["index", "entry", 1], "deps"],
+                    ["set/delete!", "deps", "local"],
+                    ["mergePrivateDeps", "privateDeps", "local", "deps"]
+                  ]
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -368,6 +424,65 @@
       ]
     },
     {
+      "name": "collectClassRefs",
+      "export": false,
+      "params": [
+        ["clsRec", "Record<string, unknown>"],
+        ["out", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["collectTypeStringIdents", [".", "clsRec", "typeParams"], "out"],
+        ["collectTypeStringIdents", [".", "clsRec", "extends"], "out"],
+        ["collectTypeStringIdents", [".", "clsRec", "implements"], "out"],
+        ["define", "fields", [".", "clsRec", "fields"]],
+        [
+          "if",
+          ["value/array?", "fields"],
+          [
+            "for-of",
+            "fld",
+            "fields",
+            [
+              "if",
+              ["value/object?", "fld"],
+              [
+                "block",
+                ["define", "fldRec", ["as", "fld", "Record<string, unknown>"]],
+                ["collectTypeStringIdents", [".", "fldRec", "type"], "out"],
+                ["if", ["object/has?", "fldRec", ["quote", "init"]], ["collectExprRefs", [".", "fldRec", "init"], "out", "dynamicTypes"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "methods", [".", "clsRec", "methods"]],
+        [
+          "if",
+          ["value/array?", "methods"],
+          [
+            "for-of",
+            "m",
+            "methods",
+            [
+              "if",
+              ["value/object?", "m"],
+              [
+                "block",
+                ["define", "mRec", ["as", "m", "Record<string, unknown>"]],
+                ["collectTypeStringIdents", [".", "mRec", "typeParams"], "out"],
+                ["collectTypeStringIdents", [".", "mRec", "returns"], "out"],
+                ["collectParamListRefs", [".", "mRec", "params"], "out", "dynamicTypes"],
+                ["collectExprRefs", [".", "mRec", "body"], "out", "dynamicTypes"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "collectRootRefs",
       "export": false,
       "params": [
@@ -379,8 +494,8 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["collectTypeMapRefs", [".", "rec", "interfaces"], "liveRefs"],
-        ["collectTypeMapRefs", [".", "rec", "types"], "liveRefs"],
+        ["collectPublicTypeMapRefs", [".", "rec", "interfaces"], "liveRefs"],
+        ["collectPublicTypeMapRefs", [".", "rec", "types"], "liveRefs"],
         ["define", "barrel", [".", "rec", "barrel"]],
         [
           "if",
@@ -444,51 +559,7 @@
               [
                 "block",
                 ["define", "clsRec", ["as", "cls", "Record<string, unknown>"]],
-                ["collectTypeStringIdents", [".", "clsRec", "typeParams"], "liveRefs"],
-                ["collectTypeStringIdents", [".", "clsRec", "extends"], "liveRefs"],
-                ["collectTypeStringIdents", [".", "clsRec", "implements"], "liveRefs"],
-                ["define", "fields", [".", "clsRec", "fields"]],
-                [
-                  "if",
-                  ["value/array?", "fields"],
-                  [
-                    "for-of",
-                    "fld",
-                    "fields",
-                    [
-                      "if",
-                      ["value/object?", "fld"],
-                      [
-                        "block",
-                        ["define", "fldRec", ["as", "fld", "Record<string, unknown>"]],
-                        ["collectTypeStringIdents", [".", "fldRec", "type"], "liveRefs"],
-                        ["if", ["object/has?", "fldRec", ["quote", "init"]], ["collectExprRefs", [".", "fldRec", "init"], "liveRefs", "dynamicTypes"]]
-                      ]
-                    ]
-                  ]
-                ],
-                ["define", "methods", [".", "clsRec", "methods"]],
-                [
-                  "if",
-                  ["value/array?", "methods"],
-                  [
-                    "for-of",
-                    "m",
-                    "methods",
-                    [
-                      "if",
-                      ["value/object?", "m"],
-                      [
-                        "block",
-                        ["define", "mRec", ["as", "m", "Record<string, unknown>"]],
-                        ["collectTypeStringIdents", [".", "mRec", "typeParams"], "liveRefs"],
-                        ["collectTypeStringIdents", [".", "mRec", "returns"], "liveRefs"],
-                        ["collectParamListRefs", [".", "mRec", "params"], "liveRefs", "dynamicTypes"],
-                        ["collectExprRefs", [".", "mRec", "body"], "liveRefs", "dynamicTypes"]
-                      ]
-                    ]
-                  ]
-                ]
+                ["if", ["!=", [".", "clsRec", "export"], false], ["collectClassRefs", "clsRec", "liveRefs", "dynamicTypes"]]
               ]
             ]
           ]
@@ -548,6 +619,9 @@
       "params": [
         ["constants", "unknown"],
         ["functions", "unknown"],
+        ["classes", "unknown"],
+        ["interfaces", "unknown"],
+        ["types", "unknown"],
         ["liveRefs", "Set<string>"],
         ["dynamicTypes", "boolean"]
       ],
@@ -614,6 +688,37 @@
             ]
           ]
         ],
+        [
+          "if",
+          ["value/array?", "classes"],
+          [
+            "for-of",
+            "cls",
+            "classes",
+            [
+              "if",
+              ["value/object?", "cls"],
+              [
+                "block",
+                ["define", "clsRec", ["as", "cls", "Record<string, unknown>"]],
+                [
+                  "if",
+                  ["value/equals?", [".", "clsRec", "export"], false],
+                  [
+                    "block",
+                    ["define", "name", ["cond", [["value/string?", [".", "clsRec", "name"]], ["as", [".", "clsRec", "name"], "string"]], ["else", ["quote", ""]]]],
+                    ["define", "deps", ["new", "Set<string>"]],
+                    ["collectClassRefs", "clsRec", "deps", "dynamicTypes"],
+                    ["set/delete!", "deps", "name"],
+                    ["mergePrivateDeps", "privateDeps", "name", "deps"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["collectPrivateTypeMapDeps", "interfaces", "privateDeps"],
+        ["collectPrivateTypeMapDeps", "types", "privateDeps"],
         ["define", "expanded", ["new", "Set<string>"]],
         ["let", "changed", true],
         [
@@ -666,7 +771,7 @@
     },
     {
       "name": "findUnusedSpecSymbols",
-      "doc": "Scans a parsed LionModuleSpec JSON object for unused imports (default, named, aliased, type), unused non-exported constants, and unused non-exported helper functions, accounting for top-level statements, classes, theorems, exportNames, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect constant bindings.",
+      "doc": "Scans a parsed LionModuleSpec JSON object for unused imports (default, named, aliased, type), unused non-exported constants, unused non-exported helper functions, unused non-exported classes, and unused private: types/interfaces, accounting for top-level statements, public types, classes, theorems, exportNames, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect constant bindings.",
       "export": true,
       "params": [["spec", "unknown"]],
       "returns": "readonly SpecUnusedSymbolFinding[]",
@@ -679,7 +784,7 @@
         ["define", "dynamicTypes", ["value/equals?", [".", "rec", "dynamicTypes"], true]],
         ["define", "liveRefs", ["new", "Set<string>"]],
         ["collectRootRefs", "rec", "liveRefs", "dynamicTypes"],
-        ["propagatePrivateLiveness", [".", "rec", "constants"], [".", "rec", "functions"], "liveRefs", "dynamicTypes"],
+        ["propagatePrivateLiveness", [".", "rec", "constants"], [".", "rec", "functions"], [".", "rec", "classes"], [".", "rec", "interfaces"], [".", "rec", "types"], "liveRefs", "dynamicTypes"],
         ["define", "seen", ["new", "Set<string>"]],
         [
           "define",
@@ -825,6 +930,71 @@
             ]
           ]
         ],
+        ["define", "classes", [".", "rec", "classes"]],
+        [
+          "if",
+          ["value/array?", "classes"],
+          [
+            "for-of",
+            "cls",
+            "classes",
+            [
+              "if",
+              ["value/object?", "cls"],
+              [
+                "block",
+                ["define", "clsRec", ["as", "cls", "Record<string, unknown>"]],
+                ["define", "clsName", ["cond", [["value/string?", [".", "clsRec", "name"]], ["as", [".", "clsRec", "name"], "string"]], ["else", ["quote", ""]]]],
+                ["define", "isExported", ["!=", [".", "clsRec", "export"], false]],
+                [
+                  "if",
+                  ["shouldFlagUnusedClass", "clsName", "isExported", ["set/has?", "liveRefs", "clsName"]],
+                  ["pushFinding", { "kind": ["quote", "unused-class"], "symbol": "clsName" }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "interfaces", [".", "rec", "interfaces"]],
+        [
+          "if",
+          ["value/object?", "interfaces"],
+          [
+            "for-of",
+            "entry",
+            ["object/entries", ["as", "interfaces", "Record<string, unknown>"]],
+            [
+              "block",
+              ["define", "rawKey", ["as", ["index", "entry", 0], "string"]],
+              ["define", "local", ["typeDeclLocalName", "rawKey"]],
+              [
+                "if",
+                ["shouldFlagUnusedPrivateType", "rawKey", ["set/has?", "liveRefs", "local"]],
+                ["pushFinding", { "kind": ["quote", "unused-interface"], "raw": "rawKey", "symbol": "local" }]
+              ]
+            ]
+          ]
+        ],
+        ["define", "types", [".", "rec", "types"]],
+        [
+          "if",
+          ["value/object?", "types"],
+          [
+            "for-of",
+            "entry",
+            ["object/entries", ["as", "types", "Record<string, unknown>"]],
+            [
+              "block",
+              ["define", "rawKey", ["as", ["index", "entry", 0], "string"]],
+              ["define", "local", ["typeDeclLocalName", "rawKey"]],
+              [
+                "if",
+                ["shouldFlagUnusedPrivateType", "rawKey", ["set/has?", "liveRefs", "local"]],
+                ["pushFinding", { "kind": ["quote", "unused-type"], "raw": "rawKey", "symbol": "local" }]
+              ]
+            ]
+          ]
+        ],
         ["return", [".call", "findings", "sort", "compareUnusedFindings"]]
       ]
     },
@@ -853,6 +1023,37 @@
             ["quote", "unused non-exported function \""],
             [".", "finding", "symbol"],
             ["quote", "\" (remove it or export it)"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "finding", "kind"], ["quote", "unused-class"]],
+          [
+            "template",
+            ["quote", "unused non-exported class \""],
+            [".", "finding", "symbol"],
+            ["quote", "\" (remove it or export it)"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "finding", "kind"], ["quote", "unused-interface"]],
+          [
+            "template",
+            ["quote", "unused private interface \""],
+            [".", "finding", "symbol"],
+            ["quote", "\" (remove \""],
+            ["??", [".", "finding", "raw"], ["template", ["quote", "private:"], [".", "finding", "symbol"]]],
+            ["quote", "\" from interfaces or drop the \"private:\" prefix to export it)"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "finding", "kind"], ["quote", "unused-type"]],
+          [
+            "template",
+            ["quote", "unused private type \""],
+            [".", "finding", "symbol"],
+            ["quote", "\" (remove \""],
+            ["??", [".", "finding", "raw"], ["template", ["quote", "private:"], [".", "finding", "symbol"]]],
+            ["quote", "\" from types or drop the \"private:\" prefix to export it)"]
           ]
         ],
         [

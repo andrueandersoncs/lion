@@ -1,15 +1,15 @@
 // Generated from specs/metrics/spec-unused-symbols.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Shared zero-I/O Lion spec analyzer detecting unused imports (plain, aliased, default, type), unused non-exported constants, and unused non-exported helper functions across all LionModuleSpec sections including top-level statements, classes, theorems, and compiler-implicit Effect/ownGet references. Used by both extract-ts (`validateSpecAst`) and the modular `spec-unused-symbols` policy invariant.
+ * Shared zero-I/O Lion spec analyzer detecting unused imports (plain, aliased, default, type), unused non-exported constants, unused non-exported helper functions, unused non-exported classes, and unused private: types/interfaces across all LionModuleSpec sections including top-level statements, classes, theorems, and compiler-implicit Effect/ownGet references. Used by both extract-ts (`validateSpecAst`) and the modular `spec-unused-symbols` policy invariant.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { exportLocalBindingName, importLocalBindingName, isImplicitEffectOp, isImplicitOwnGetOp, isSideEffectBindingName, shouldFlagUnusedConstant, shouldFlagUnusedFunction, shouldFlagUnusedImport } from "./spec-unused-symbols-kernel.ts";
+import { exportLocalBindingName, importLocalBindingName, isImplicitEffectOp, isImplicitOwnGetOp, isPrivateTypeDecl, isSideEffectBindingName, shouldFlagUnusedClass, shouldFlagUnusedConstant, shouldFlagUnusedFunction, shouldFlagUnusedImport, shouldFlagUnusedPrivateType, typeDeclHeaderTail, typeDeclLocalName } from "./spec-unused-symbols-kernel.ts";
 
 export interface SpecUnusedSymbolFinding {
   readonly from?: string;
-  readonly kind: "unused-const" | "unused-function" | "unused-import" | "unused-type-import";
+  readonly kind: "unused-class" | "unused-const" | "unused-function" | "unused-import" | "unused-interface" | "unused-type" | "unused-type-import";
   readonly raw?: string;
   readonly symbol: string;
 }
@@ -233,14 +233,42 @@ const collectExprRefs = (node: unknown, out: Set<string>, dynamicTypes: boolean)
   }
 };
 
-const collectTypeMapRefs = (raw: unknown, out: Set<string>): void => {
+const collectPublicTypeMapRefs = (raw: unknown, out: Set<string>): void => {
   if (!((typeof (raw) === "object" && (raw) !== null && !Array.isArray(raw)))) {
     return;
   }
   for (const entry of Object.entries((raw as Record<string, unknown>))) {
     {
-      collectTypeStringIdents(entry[0], out);
-      collectTypeStringIdents(entry[1], out);
+      const key = entry[0] as string;
+      if (!(isPrivateTypeDecl(key))) {
+        collectTypeStringIdents(typeDeclHeaderTail(key), out);
+        collectTypeStringIdents(entry[1], out);
+      }
+    }
+  }
+};
+
+const collectPrivateTypeMapDeps = (raw: unknown, privateDeps: Map<string, Set<string>>): void => {
+  if (!((typeof (raw) === "object" && (raw) !== null && !Array.isArray(raw)))) {
+    return;
+  }
+  for (const entry of Object.entries((raw as Record<string, unknown>))) {
+    {
+      const key = entry[0] as string;
+      if (isPrivateTypeDecl(key)) {
+        {
+          const local = typeDeclLocalName(key);
+          if ((local).length > 0) {
+            {
+              const deps = new Set<string>();
+              collectTypeStringIdents(typeDeclHeaderTail(key), deps);
+              collectTypeStringIdents(entry[1], deps);
+              (deps).delete(local);
+              mergePrivateDeps(privateDeps, local, deps);
+            }
+          }
+        }
+      }
     }
   }
 };
@@ -252,9 +280,43 @@ const collectFunctionRefs = (fnRec: Record<string, unknown>, out: Set<string>, d
   collectExprRefs(fnRec.body, out, dynamicTypes);
 };
 
+const collectClassRefs = (clsRec: Record<string, unknown>, out: Set<string>, dynamicTypes: boolean): void => {
+  collectTypeStringIdents(clsRec.typeParams, out);
+  collectTypeStringIdents(clsRec.extends, out);
+  collectTypeStringIdents(clsRec.implements, out);
+  const fields = clsRec.fields;
+  if (Array.isArray(fields)) {
+    for (const fld of fields) {
+      if (typeof (fld) === "object" && (fld) !== null && !Array.isArray(fld)) {
+        {
+          const fldRec = fld as Record<string, unknown>;
+          collectTypeStringIdents(fldRec.type, out);
+          if (Object.hasOwn(fldRec, "init")) {
+            collectExprRefs(fldRec.init, out, dynamicTypes);
+          }
+        }
+      }
+    }
+  }
+  const methods = clsRec.methods;
+  if (Array.isArray(methods)) {
+    for (const m of methods) {
+      if (typeof (m) === "object" && (m) !== null && !Array.isArray(m)) {
+        {
+          const mRec = m as Record<string, unknown>;
+          collectTypeStringIdents(mRec.typeParams, out);
+          collectTypeStringIdents(mRec.returns, out);
+          collectParamListRefs(mRec.params, out, dynamicTypes);
+          collectExprRefs(mRec.body, out, dynamicTypes);
+        }
+      }
+    }
+  }
+};
+
 const collectRootRefs = (rec: Record<string, unknown>, liveRefs: Set<string>, dynamicTypes: boolean): void => {
-  collectTypeMapRefs(rec.interfaces, liveRefs);
-  collectTypeMapRefs(rec.types, liveRefs);
+  collectPublicTypeMapRefs(rec.interfaces, liveRefs);
+  collectPublicTypeMapRefs(rec.types, liveRefs);
   const barrel = rec.barrel;
   if (typeof (barrel) === "object" && (barrel) !== null && !Array.isArray(barrel)) {
     {
@@ -295,36 +357,8 @@ const collectRootRefs = (rec: Record<string, unknown>, liveRefs: Set<string>, dy
       if (typeof (cls) === "object" && (cls) !== null && !Array.isArray(cls)) {
         {
           const clsRec = cls as Record<string, unknown>;
-          collectTypeStringIdents(clsRec.typeParams, liveRefs);
-          collectTypeStringIdents(clsRec.extends, liveRefs);
-          collectTypeStringIdents(clsRec.implements, liveRefs);
-          const fields = clsRec.fields;
-          if (Array.isArray(fields)) {
-            for (const fld of fields) {
-              if (typeof (fld) === "object" && (fld) !== null && !Array.isArray(fld)) {
-                {
-                  const fldRec = fld as Record<string, unknown>;
-                  collectTypeStringIdents(fldRec.type, liveRefs);
-                  if (Object.hasOwn(fldRec, "init")) {
-                    collectExprRefs(fldRec.init, liveRefs, dynamicTypes);
-                  }
-                }
-              }
-            }
-          }
-          const methods = clsRec.methods;
-          if (Array.isArray(methods)) {
-            for (const m of methods) {
-              if (typeof (m) === "object" && (m) !== null && !Array.isArray(m)) {
-                {
-                  const mRec = m as Record<string, unknown>;
-                  collectTypeStringIdents(mRec.typeParams, liveRefs);
-                  collectTypeStringIdents(mRec.returns, liveRefs);
-                  collectParamListRefs(mRec.params, liveRefs, dynamicTypes);
-                  collectExprRefs(mRec.body, liveRefs, dynamicTypes);
-                }
-              }
-            }
+          if (clsRec.export !== false) {
+            collectClassRefs(clsRec, liveRefs, dynamicTypes);
           }
         }
       }
@@ -361,7 +395,7 @@ const mergePrivateDeps = (privateDeps: Map<string, Set<string>>, name: string, d
   }
 };
 
-const propagatePrivateLiveness = (constants: unknown, functions: unknown, liveRefs: Set<string>, dynamicTypes: boolean): void => {
+const propagatePrivateLiveness = (constants: unknown, functions: unknown, classes: unknown, interfaces: unknown, types: unknown, liveRefs: Set<string>, dynamicTypes: boolean): void => {
   const privateDeps = new Map<string, Set<string>>();
   if (Array.isArray(constants)) {
     for (const c of constants) {
@@ -405,6 +439,26 @@ const propagatePrivateLiveness = (constants: unknown, functions: unknown, liveRe
       }
     }
   }
+  if (Array.isArray(classes)) {
+    for (const cls of classes) {
+      if (typeof (cls) === "object" && (cls) !== null && !Array.isArray(cls)) {
+        {
+          const clsRec = cls as Record<string, unknown>;
+          if (clsRec.export === false) {
+            {
+              const name = typeof (clsRec.name) === "string" ? (clsRec.name as string) : "";
+              const deps = new Set<string>();
+              collectClassRefs(clsRec, deps, dynamicTypes);
+              (deps).delete(name);
+              mergePrivateDeps(privateDeps, name, deps);
+            }
+          }
+        }
+      }
+    }
+  }
+  collectPrivateTypeMapDeps(interfaces, privateDeps);
+  collectPrivateTypeMapDeps(types, privateDeps);
   const expanded = new Set<string>();
   let changed = true;
   while (changed) {
@@ -441,7 +495,7 @@ const compareUnusedFindings = (a: SpecUnusedSymbolFinding, b: SpecUnusedSymbolFi
   return ((a.from ?? "")).localeCompare((b.from ?? ""));
 };
 
-/** Scans a parsed LionModuleSpec JSON object for unused imports (default, named, aliased, type), unused non-exported constants, and unused non-exported helper functions, accounting for top-level statements, classes, theorems, exportNames, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect constant bindings. */
+/** Scans a parsed LionModuleSpec JSON object for unused imports (default, named, aliased, type), unused non-exported constants, unused non-exported helper functions, unused non-exported classes, and unused private: types/interfaces, accounting for top-level statements, public types, classes, theorems, exportNames, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect constant bindings. */
 export const findUnusedSpecSymbols = (spec: unknown): readonly SpecUnusedSymbolFinding[] => {
   const findings = [] as SpecUnusedSymbolFinding[];
   if (!((typeof (spec) === "object" && (spec) !== null && !Array.isArray(spec)))) {
@@ -451,7 +505,7 @@ export const findUnusedSpecSymbols = (spec: unknown): readonly SpecUnusedSymbolF
   const dynamicTypes = rec.dynamicTypes === true;
   const liveRefs = new Set<string>();
   collectRootRefs(rec, liveRefs, dynamicTypes);
-  propagatePrivateLiveness(rec.constants, rec.functions, liveRefs, dynamicTypes);
+  propagatePrivateLiveness(rec.constants, rec.functions, rec.classes, rec.interfaces, rec.types, liveRefs, dynamicTypes);
   const seen = new Set<string>();
   const pushFinding = (finding: SpecUnusedSymbolFinding) => {
   const key = `${finding.kind}\u0000${finding.symbol}\u0000${finding.from ?? ""}`;
@@ -533,6 +587,45 @@ export const findUnusedSpecSymbols = (spec: unknown): readonly SpecUnusedSymbolF
       }
     }
   }
+  const classes = rec.classes;
+  if (Array.isArray(classes)) {
+    for (const cls of classes) {
+      if (typeof (cls) === "object" && (cls) !== null && !Array.isArray(cls)) {
+        {
+          const clsRec = cls as Record<string, unknown>;
+          const clsName = typeof (clsRec.name) === "string" ? (clsRec.name as string) : "";
+          const isExported = clsRec.export !== false;
+          if (shouldFlagUnusedClass(clsName, isExported, (liveRefs).has(clsName))) {
+            pushFinding({ "kind": "unused-class", "symbol": clsName });
+          }
+        }
+      }
+    }
+  }
+  const interfaces = rec.interfaces;
+  if (typeof (interfaces) === "object" && (interfaces) !== null && !Array.isArray(interfaces)) {
+    for (const entry of Object.entries((interfaces as Record<string, unknown>))) {
+      {
+        const rawKey = entry[0] as string;
+        const local = typeDeclLocalName(rawKey);
+        if (shouldFlagUnusedPrivateType(rawKey, (liveRefs).has(local))) {
+          pushFinding({ "kind": "unused-interface", "raw": rawKey, "symbol": local });
+        }
+      }
+    }
+  }
+  const types = rec.types;
+  if (typeof (types) === "object" && (types) !== null && !Array.isArray(types)) {
+    for (const entry of Object.entries((types as Record<string, unknown>))) {
+      {
+        const rawKey = entry[0] as string;
+        const local = typeDeclLocalName(rawKey);
+        if (shouldFlagUnusedPrivateType(rawKey, (liveRefs).has(local))) {
+          pushFinding({ "kind": "unused-type", "raw": rawKey, "symbol": local });
+        }
+      }
+    }
+  }
   return findings.sort(compareUnusedFindings);
 };
 
@@ -543,6 +636,15 @@ export const formatUnusedSpecSymbolDiagnostic = (finding: SpecUnusedSymbolFindin
   }
   if (finding.kind === "unused-function") {
     return `unused non-exported function "${finding.symbol}" (remove it or export it)`;
+  }
+  if (finding.kind === "unused-class") {
+    return `unused non-exported class "${finding.symbol}" (remove it or export it)`;
+  }
+  if (finding.kind === "unused-interface") {
+    return `unused private interface "${finding.symbol}" (remove "${finding.raw ?? `private:${finding.symbol}`}" from interfaces or drop the "private:" prefix to export it)`;
+  }
+  if (finding.kind === "unused-type") {
+    return `unused private type "${finding.symbol}" (remove "${finding.raw ?? `private:${finding.symbol}`}" from types or drop the "private:" prefix to export it)`;
   }
   if (finding.kind === "unused-type-import") {
     return `unused type import "${finding.symbol}" from "${finding.from ?? ""}" (remove it from imports.typeNames)`;
