@@ -45,6 +45,7 @@
         "dismissMergeItem",
         "enqueueMergeItem",
         "extractTaskIdFromMergeItem",
+        "pruneOrphanMergeRejections",
         "queryRows",
         "reopenOrQuarantineWorkTask"
       ]
@@ -59,7 +60,7 @@
   "interfaces": {
     "MergeQueueBranchState": "{\n  readonly ahead: number;\n  readonly exists: boolean;\n  readonly mergedIntoTarget: boolean;\n}",
     "MergeQueueLockHandle": "{\n  readonly acquired: boolean;\n  readonly lockPath: string;\n}",
-    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
+    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly prunedRejections?: readonly string[] | undefined;\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
     "AutoPushResult": "{\n  readonly error?: string | undefined;\n  readonly pushed: boolean;\n}"
   },
   "constants": [],
@@ -870,6 +871,17 @@
         ],
         [
           "define",
+          "prunedRejections",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
           "readH",
           [
             "ts/await",
@@ -898,6 +910,18 @@
         [
           "let",
           "taskRows",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "readonly Record<string, unknown>[]"
+          ],
+          "readonly Record<string, unknown>[]"
+        ],
+        [
+          "let",
+          "rejRows",
           [
             "as",
             [
@@ -1011,6 +1035,15 @@
                     ]
                   ]
                 ]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "readH", "session"], "database"], "relations"], "has", ["quote", "work/merge_rejection"]],
+              [
+                "set!",
+                "rejRows",
+                ["ts/await", ["queryRows", [".", "readH", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_rejection"], ["quote", "?branch"], ["quote", "?_iid"], ["quote", "?_ep"], ["quote", "?_rsn"], ["quote", "?_cf"], ["quote", "?_ts"]]]]]
               ]
             ],
             [
@@ -2130,6 +2163,37 @@
           ]
         ],
         [
+          "define",
+          "liveRejectedBranches",
+          ["new", "Set<string>"]
+        ],
+        [
+          "for-of",
+          "row",
+          "itemRows",
+          [
+            "if",
+            ["=", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]], ["quote", "rejected"]],
+            [".call", "liveRejectedBranches", "add", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "branch"]], ["quote", ""]]]]
+          ]
+        ],
+        [
+          "let",
+          "hasOrphanRejections",
+          false,
+          "boolean"
+        ],
+        [
+          "for-of",
+          "rj",
+          "rejRows",
+          [
+            "if",
+            ["not", [".call", "liveRejectedBranches", "has", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "branch"]], ["quote", ""]]]]],
+            ["set!", "hasOrphanRejections", true]
+          ]
+        ],
+        [
           "if",
           [
             "or",
@@ -2168,7 +2232,8 @@
                 "length"
               ],
               0
-            ]
+            ],
+            "hasOrphanRejections"
           ],
           [
             "ts/await",
@@ -2272,6 +2337,17 @@
                         }
                       ]
                     ]
+                  ],
+                  [
+                    "define",
+                    "prRes",
+                    ["ts/await", ["pruneOrphanMergeRejections", [".", "h", "session"]]]
+                  ],
+                  [
+                    "for-of",
+                    "pbr",
+                    [".", "prRes", "pruned"],
+                    [".call", "prunedRejections", "push", "pbr"]
                   ]
                 ]
               ]
@@ -2320,6 +2396,7 @@
             "closedReconciles": "closedReconciles",
             "prunedBranches": "prunedBranches",
             "prunedPhantoms": "prunedPhantoms",
+            "prunedRejections": "prunedRejections",
             "recoveredTesting": "recoveredTesting",
             "supersededMerged": "supersededMerged"
           }
@@ -3618,7 +3695,8 @@
                       ]
                     ]
                   ]
-                ]
+                ],
+                ["ts/await", ["pruneOrphanMergeRejections", [".", "h", "session"]]]
               ]
             ]
           ]

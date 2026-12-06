@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "
 import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 
 export interface MergeQueueBranchState {
@@ -27,6 +27,7 @@ export interface MergeQueueRecoveryReport {
   readonly closedReconciles: readonly string[];
   readonly prunedBranches?: readonly string[] | undefined;
   readonly prunedPhantoms: readonly string[];
+  readonly prunedRejections?: readonly string[] | undefined;
   readonly recoveredTesting: readonly string[];
   readonly supersededMerged: readonly string[];
 }
@@ -130,13 +131,18 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   const prunedPhantoms = [] as string[];
   const supersededMerged = [] as string[];
   const closedReconciles = [] as string[];
+  const prunedRejections = [] as string[];
   const readH = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let itemRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
   let taskRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
+  let rejRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
   try {
     {
       itemRows = await queryRows(readH.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
       taskRows = await queryRows(readH.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
+      if (readH.session.database.relations.has("work/merge_rejection")) {
+        rejRows = await queryRows(readH.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?_rsn", "?_cf", "?_ts"]]);
+      }
       readH.close();
     }
   } catch (scanErr) {
@@ -269,7 +275,19 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       }
     }
   }
-  if ((itemUpdates.length > 0) || (itemsToDismiss.length > 0) || (tasksToComplete.size > 0) || (phantomTasksToReopen.length > 0)) {
+  const liveRejectedBranches = new Set<string>();
+  for (const row of itemRows) {
+    if (String((row["status"] ?? "")) === "rejected") {
+      liveRejectedBranches.add(String((row["branch"] ?? "")));
+    }
+  }
+  let hasOrphanRejections: boolean = false;
+  for (const rj of rejRows) {
+    if (!(liveRejectedBranches.has(String((rj["branch"] ?? ""))))) {
+      hasOrphanRejections = true;
+    }
+  }
+  if ((itemUpdates.length > 0) || (itemsToDismiss.length > 0) || (tasksToComplete.size > 0) || (phantomTasksToReopen.length > 0) || hasOrphanRejections) {
     await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   for (const upd of itemUpdates) {
     await enqueueMergeItem(h.session, upd);
@@ -283,13 +301,17 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   for (const pt of phantomTasksToReopen) {
     await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
   }
+  const prRes = await pruneOrphanMergeRejections(h.session);
+  for (const pbr of prRes.pruned) {
+    prunedRejections.push(pbr);
+  }
 }));
   }
   for (const doneTid of tasksToComplete) {
     taskStatusById.set(doneTid, "done");
   }
   const prunedBranches = lockHeld ? pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById) : ([] as readonly string[]);
-  return { closedReconciles, prunedBranches, prunedPhantoms, recoveredTesting, supersededMerged };
+  return { closedReconciles, prunedBranches, prunedPhantoms, prunedRejections, recoveredTesting, supersededMerged };
 };
 
 /** Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent. */
@@ -431,6 +453,7 @@ export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: s
       }
     }
   }
+  return await pruneOrphanMergeRejections(h.session);
 }));
   const prunedBranches = pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById);
   return { closedReconciles, prunedBranches, supersededItems };
