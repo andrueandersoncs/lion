@@ -1,0 +1,92 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "mission-control-merge-rejection-ux",
+      "2026-12-05",
+      "Gated Auto-Resolve & Root Merge-Queue Hygiene in Lion Mission Control",
+      "Lion Mission Control now classifies every rejected merge item through a verified Lion kernel (12 ops-kernel theorems, 75/75 formal & TLA+ checks), rendering Auto-Resolve & Merge strictly for live unmerged branches, surfacing exact rejection reasons, adding 1-click Prune Closed, and eliminating duplicate branch:<name> rows and obsolete reconcile tasks at the root.",
+      [
+        "quote",
+        ["ops", "merge-queue", "formal-verification", "tla-plus", "ux", "dogfooding"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Dogfooding Lion Mission Control's **Merge** tab uncovered a subtle multi-layer UX and state-machine bug: every `work/merge_item` row with `status = \"rejected\"` rendered a bright red `rejected` badge and an active **Auto-Resolve & Merge** button — even when the branch had already been deleted, had `0` commits ahead of `main`, or had already landed under a duplicate `branch:<name>` ID created by `bun run merge-queue --branches`.",
+              "Worse, the table gave zero explanation of *why* an item was rejected, and landing a conflicted branch via `--branches` left both the old `mq-*` row stuck as `rejected` and its `reconcile-*-r1` task stuck `open` forever. Today we eliminate the entire problem class in Lion with `0` lines added to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "All classifier, snapshot, merge-queue, UI, and proof changes live in metrics",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Ops Kernel Theorems",
+                "note": "Added classifyRejectedMergeItem mutual-exclusion & fail-closed proof",
+                "value": "12 proved"
+              },
+              {
+                "label": "Formal & TLA+ Checks",
+                "note": "Added live-commits proof, gating invariant, neg-BMC bug catch, WF liveness",
+                "value": "75/75 ok"
+              },
+              {
+                "label": "Stale Reconcile Leaks",
+                "note": "Sibling merge superseding + auto-closing reconcile-* tasks on merge",
+                "value": "0 left open"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Kernel-Verified Merge Rejection Dispositions & Exact Reasons"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "We added `classifyRejectedMergeItem(status, isManagedBranch, branchExists, commitsAhead, supersededByMerged)` to `specs/metrics/ops-kernel.lion.json` and mirrored it directly in `packages/metrics/ops/app.lion.json`:",
+              "- **`conflict (retryable)` (`retry_resolve`)**: Rendered **if and only if** `status === \"rejected\"`, the branch is a managed `worker/*` or `research/auto/*` branch, it still exists in git with `commitsAhead > 0`, and no sibling row for the same branch has already `merged`. Only these rows show **Auto-Resolve & Merge**, alongside their recorded rejection reason from `work/friction_event` (such as `git-merge-conflict (+1 commit)`).",
+              "- **`already landed` (`already_landed` / `superseded_merged`) & `closed (gone)` (`closed_gone`)**: Muted badges with a clear **Detail** explanation and `—` action. Clicking **Prune Closed** (`prune-closed-merge-items`) safely retracts only non-actionable closed/landed rows — proved mathematically mutually exclusive with `retry_resolve`."
+            ]
+          },
+          {
+            "code": "import { classifyRejectedMergeItem } from \"@lionlang/metrics/ops-kernel\";\n\n// Live conflicted branch (+1 commit ahead) -> retryable with Auto-Resolve & Merge\nconst live = classifyRejectedMergeItem(\"rejected\", true, true, 1, false); // \"retry_resolve\"\n// Deleted branch -> muted closed (gone), never offers Auto-Resolve & Merge\nconst gone = classifyRejectedMergeItem(\"rejected\", true, false, 0, false); // \"closed_gone\"\n// Superseded by a merged sibling -> muted already landed, safely prunable\nconst dup = classifyRejectedMergeItem(\"rejected\", true, true, 1, true); // \"superseded_merged\"\nvoid live;\nvoid gone;\nvoid dup;",
+            "kind": "code",
+            "label": "Fail-closed merge rejection disposition classifier in @lionlang/metrics/ops-kernel",
+            "lang": "typescript"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Fixing Duplicate Merge IDs & Obsolete Reconcile Tasks at the Root"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "In `specs/metrics/merge-queue-cli.lion.json`, we closed three structural state-machine leaks:",
+              "1. **ID reuse for `--branches`**: Explicit branch runs now reuse the existing non-merged `work/merge_item` ID for that branch instead of minting a duplicate `branch:<name>` row.",
+              "2. **Sibling superseding & reconcile auto-close**: Landing a branch now marks any sibling non-merged `work/merge_item` for that branch `merged` and completes any open `reconcile-<slug>-r*` task targeting that branch.",
+              "3. **No obsolete reconciles or stranded `merging` tasks**: `autoEnqueueReconcile` skips parents whose `work/task` is already `done`, and `recoverStrandedTestingItems` reopens/quarantines the owning task whenever a stranded `testing` branch disappears."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Open the Merge tab in Lion Mission Control (`bun run ops`) to inspect live rejection details, click Auto-Resolve & Merge only on genuinely conflicted branches, or click Prune Closed to clear historical rows.",
+            "title": "Clean Merge Queue Signal"
+          }
+        ]
+      ]
+    ]
+  ]
+]

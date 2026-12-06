@@ -41,5 +41,11 @@ bun run ops --once-snapshot --json       # print one live snapshot and exit
 2. **Queue**: Enqueue tasks with `blockedBy` DAG edges, inspect the dependency graph, trigger per-task **Run**, and inspect `work/scope_lock`s.
 3. **Workers**: Monitor **Active Workers** + streaming logs, toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slots, release leases, retry/archive run reports, and review **Friction Events**.
 4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox**, track charter budget & optional schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and promote open **Adoption Roadmap** items.
-5. **Merge**: Toggle **Auto-land queued branches**, drain or dry-run the speculative merge queue, and manage staged `research/auto/*` and `worker/*` branches.
-6. **Proofs**: Inspect all 65+ live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`).
+5. **Merge**: Toggle **Auto-land queued branches**, drain or dry-run the speculative merge queue, inspect rejection details (`conflict (retryable)` with **Auto-Resolve & Merge** vs muted `already landed` / `closed (gone)`), click **Prune Closed** to retract historical non-actionable rows, and manage staged `research/auto/*` and `worker/*` branches.
+6. **Proofs**: Inspect all 75+ live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`).
+
+## 5. Speculative Merge Queue Rejection Dispositions
+
+- `classifyRejectedMergeItem` (`specs/metrics/ops-kernel.lion.json`) gates **Auto-Resolve & Merge** strictly to `conflict (retryable)` rows: `status === "rejected"`, managed `worker/*` or `research/auto/*` branch, branch still exists in git with `commitsAhead > 0`, and no sibling `merged` row exists for the same branch.
+- Historical deleted (`closed (gone)`) and zero-ahead/superseded (`already landed`) rows never render **Auto-Resolve & Merge** and can be cleared safely via **Prune Closed** (`prune-closed-merge-items`).
+- `bun run merge-queue --branches <branch>` reuses existing `work/merge_item` IDs instead of spawning duplicate `branch:<name>` rows, marks sibling rows `merged` and closes matching `reconcile-*-r*` tasks on merge, and skips enqueuing reconcile tasks when the parent task is already `done`.

@@ -1044,6 +1044,55 @@
     ]
   ],
   [
+    "define",
+    "merge_autoresolve_requires_live_commits_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?st", "?managed", "?exists", "?ahead", "?sup"],
+          [
+            "and",
+            ["schema/fits?", "?st", "value/integer?"],
+            ["schema/fits?", "?managed", "value/integer?"],
+            ["schema/fits?", "?exists", "value/integer?"],
+            ["schema/fits?", "?ahead", "value/integer?"],
+            ["schema/fits?", "?sup", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?st", 3]],
+              ["not", ["=", "?managed", 1]],
+              ["not", ["=", "?exists", 1]],
+              ["number/lessThanOrEqualTo", "?ahead", 0],
+              ["=", "?sup", 1]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?st", 3],
+                    ["=", "?managed", 1],
+                    ["=", "?exists", 1],
+                    ["number/greaterThan", "?ahead", 0],
+                    ["=", "?sup", 0]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -1240,6 +1289,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "auto_drain_slot_bounds"],
       "valid": ["proof/valid?", "auto_drain_slot_bounds_proof"]
+    },
+    {
+      "detail": ["quote", "Auto-Resolve & Merge renders iff status=rejected, branch is managed, exists in git with ahead > 0, and is not superseded; mutually exclusive with Prune Closed"],
+      "holds": ["=", ["object/get", "merge_autoresolve_requires_live_commits_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "merge_autoresolve_requires_live_commits"],
+      "valid": ["proof/valid?", "merge_autoresolve_requires_live_commits_proof"]
     }
   ]
 ]

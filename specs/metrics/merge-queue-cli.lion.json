@@ -1825,7 +1825,8 @@
         ["storePath", "string | undefined"],
         ["testingRows", "readonly Record<string, unknown>[]"],
         ["candidates", "MergeQueueCandidate[]"],
-        ["seenIds", "Set<string>"]
+        ["seenIds", "Set<string>"],
+        ["maxAttempts", "number = 3"]
       ],
       "returns": "Promise<readonly string[]>",
       "runtimeOnly": true,
@@ -1888,7 +1889,12 @@
                   [
                     "ts/async-lambda",
                     [["h", "SharedQueueSessionHandle"]],
-                    ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "rawHeadSha", "id": "id", "status": ["quote", "rejected"] }]]
+                    [
+                      "begin",
+                      ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "rawHeadSha", "id": "id", "status": ["quote", "rejected"] }]],
+                      ["define", "tid", ["extractTaskIdFromMergeItem", "id", "branch"]],
+                      ["if", ["not", ["=", "tid", ["undefined"]]], ["ts/await", ["reopenOrQuarantineWorkTask", [".", "h", "session"], { "agentId": ["quote", "merge-queue"], "epoch": "epoch", "maxAttempts": "maxAttempts", "reason": ["template", ["quote", "stranded-branch-missing:"], "branch"], "taskId": "tid" }]]]
+                    ]
                   ]
                 ]
               ],
@@ -2054,50 +2060,79 @@
             0
           ],
           [
-            "for-of",
-            "branch",
-            "explicitBranches",
+            "block",
+            ["define", "existingMergeByBranch", ["new", "Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>"]],
             [
-              "define",
-              "headSha",
+              "if",
+              "useDb",
               [
-                "resolveGitSha",
-                "repoRoot",
-                "branch"
+                "block",
+                ["define", "exHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", [".", "options", "storePath"], { "readOnly": true }]]],
+                [
+                  "try",
+                  [
+                    "block",
+                    ["define", "allMergeRows", ["ts/await", ["queryRows", [".", "exHandle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?_b"], ["quote", "?_h"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
+                    [".call", "exHandle", "close"],
+                    [
+                      "for-of",
+                      "mRow",
+                      "allMergeRows",
+                      [
+                        "block",
+                        ["define", "mBr", ["ts/call", ["global", "String"], ["??", ["index", "mRow", ["quote", "branch"]], ["quote", ""]]]],
+                        ["define", "mId", ["ts/call", ["global", "String"], ["??", ["index", "mRow", ["quote", "id"]], ["quote", ""]]]],
+                        ["define", "mSt", ["ts/call", ["global", "String"], ["??", ["index", "mRow", ["quote", "status"]], ["quote", ""]]]],
+                        ["define", "mEp", ["ts/call", ["global", "Number"], ["??", ["index", "mRow", ["quote", "epoch"]], 1]]],
+                        ["if", ["or", ["=", [".", "mBr", "length"], 0], ["=", [".", "mId", "length"], 0], ["=", "mSt", ["quote", "merged"]]], ["continue"]],
+                        ["define", "prev", [".call", "existingMergeByBranch", "get", "mBr"]],
+                        ["if", ["or", ["=", "prev", ["undefined"]], ["=", "mSt", ["quote", "queued"]], ["and", ["=", "mSt", ["quote", "testing"]], ["!=", [".", "prev", "status"], ["quote", "queued"]]], ["and", ["=", "mSt", ["quote", "rejected"]], [".call", "mId", "startsWith", ["quote", "mq-"]], ["not", [".call", [".", "prev", "id"], "startsWith", ["quote", "mq-"]]]]], [".call", "existingMergeByBranch", "set", "mBr", { "epoch": "mEp", "id": "mId", "status": "mSt" }]]
+                      ]
+                    ]
+                  ],
+                  "exErr",
+                  [
+                    "block",
+                    [".call", "exHandle", "close"],
+                    ["throw", "exErr"]
+                  ]
+                ]
               ]
             ],
             [
-              ".call",
-              "candidates",
-              "push",
-              {
-                "baseSha": "initialTargetSha",
-                "branch": "branch",
-                "epoch": [
-                  "??",
-                  [
-                    ".",
-                    "options",
-                    "minEpoch"
-                  ],
-                  1
-                ],
-                "headSha": "headSha",
-                "id": [
-                  "template",
-                  [
-                    "quote",
-                    "branch:"
-                  ],
-                  "branch"
-                ],
-                "touchedPaths": [
-                  "listBranchTouchedPaths",
+              "for-of",
+              "branch",
+              "explicitBranches",
+              [
+                "define",
+                "headSha",
+                [
+                  "resolveGitSha",
                   "repoRoot",
-                  "targetBranch",
                   "branch"
                 ]
-              }
+              ],
+              ["define", "reused", [".call", "existingMergeByBranch", "get", "branch"]],
+              ["define", "candId", ["if", ["!=", "reused", ["undefined"]], [".", "reused", "id"], ["template", ["quote", "branch:"], "branch"]]],
+              ["define", "candEpoch", ["number/max", ["??", [".", "options", "minEpoch"], 1], ["if", ["!=", "reused", ["undefined"]], [".", "reused", "epoch"], 1]]],
+              [
+                ".call",
+                "candidates",
+                "push",
+                {
+                  "baseSha": "initialTargetSha",
+                  "branch": "branch",
+                  "epoch": "candEpoch",
+                  "headSha": "headSha",
+                  "id": "candId",
+                  "touchedPaths": [
+                    "listBranchTouchedPaths",
+                    "repoRoot",
+                    "targetBranch",
+                    "branch"
+                  ]
+                }
+              ]
             ]
           ],
           [
@@ -2505,7 +2540,8 @@
                       [".", "options", "storePath"],
                       "testingRows",
                       "candidates",
-                      "seenIds"
+                      "seenIds",
+                      "maxAttempts"
                     ]
                   ]
                 ]
@@ -2814,50 +2850,55 @@
                               ]
                             ],
                             [
-                              "for-of",
-                              "mergedItem",
-                              "batch",
+                              "begin",
+                              ["define", "sibMergeRows", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
+                              ["define", "openRecRows", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?_ts"]]]]]],
                               [
-                                "block",
+                                "for-of",
+                                "mergedItem",
+                                "batch",
                                 [
-                                  "define",
-                                  "taskId",
+                                  "block",
                                   [
-                                    "extractTaskIdFromMergeItem",
+                                    "define",
+                                    "taskId",
                                     [
-                                      ".",
-                                      "mergedItem",
-                                      "id"
-                                    ],
-                                    [
-                                      ".",
-                                      "mergedItem",
-                                      "branch"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "if",
-                                  [
-                                    "not",
-                                    [
-                                      "=",
-                                      "taskId",
-                                      [
-                                        "undefined"
-                                      ]
+                                      "extractTaskIdFromMergeItem",
+                                      [".", "mergedItem", "id"],
+                                      [".", "mergedItem", "branch"]
                                     ]
                                   ],
                                   [
-                                    "ts/await",
+                                    "if",
+                                    ["not", ["=", "taskId", ["undefined"]]],
+                                    ["ts/await", ["completeMergedWorkTask", [".", "h", "session"], "taskId"]]
+                                  ],
+                                  [
+                                    "for-of",
+                                    "sRow",
+                                    "sibMergeRows",
                                     [
-                                      "completeMergedWorkTask",
+                                      "block",
+                                      ["define", "sId", ["ts/call", ["global", "String"], ["??", ["index", "sRow", ["quote", "id"]], ["quote", ""]]]],
+                                      ["define", "sBr", ["ts/call", ["global", "String"], ["??", ["index", "sRow", ["quote", "branch"]], ["quote", ""]]]],
+                                      ["define", "sSt", ["ts/call", ["global", "String"], ["??", ["index", "sRow", ["quote", "status"]], ["quote", ""]]]],
                                       [
-                                        ".",
-                                        "h",
-                                        "session"
-                                      ],
-                                      "taskId"
+                                        "if",
+                                        ["and", ["=", "sBr", [".", "mergedItem", "branch"]], ["!=", "sId", [".", "mergedItem", "id"]], ["!=", "sSt", ["quote", "merged"]]],
+                                        ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": ["ts/call", ["global", "String"], ["??", ["index", "sRow", ["quote", "base_sha"]], [".", "mergedItem", "baseSha"]]], "branch": "sBr", "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "sRow", ["quote", "epoch"]], [".", "mergedItem", "epoch"]]], "headSha": ["ts/call", ["global", "String"], ["??", ["index", "sRow", ["quote", "head_sha"]], [".", "mergedItem", "headSha"]]], "id": "sId", "status": ["quote", "merged"] }]]
+                                      ]
+                                    ]
+                                  ],
+                                  ["define", "recPref", ["template", ["quote", "reconcile-"], ["buildReconcileSlug", [".", "mergedItem", "branch"]], ["quote", "-r"]]],
+                                  [
+                                    "for-of",
+                                    "rRow",
+                                    "openRecRows",
+                                    [
+                                      "block",
+                                      ["define", "rId", ["ts/call", ["global", "String"], ["??", ["index", "rRow", ["quote", "id"]], ["quote", ""]]]],
+                                      ["define", "rSt", ["ts/call", ["global", "String"], ["??", ["index", "rRow", ["quote", "status"]], ["quote", ""]]]],
+                                      ["if", ["and", [".call", "rId", "startsWith", "recPref"], ["!=", "rSt", ["quote", "done"]]], ["ts/await", ["completeMergedWorkTask", [".", "h", "session"], "rId"]]]
                                     ]
                                   ]
                                 ]
@@ -3086,6 +3127,19 @@
                     [
                       "block",
                       ["if", [".call", [".", "rej", "reason"], "startsWith", ["quote", "stale-epoch"]], ["continue"]],
+                      ["define", "parentTid", ["extractTaskIdFromMergeItem", [".", [".", "rej", "item"], "id"], [".", [".", "rej", "item"], "branch"]]],
+                      ["let", "parentDone", false, "boolean"],
+                      [
+                        "if",
+                        ["!=", "parentTid", ["undefined"]],
+                        [
+                          "for-of",
+                          "pRow",
+                          "existingTaskRows",
+                          ["if", ["and", ["=", ["ts/call", ["global", "String"], ["??", ["index", "pRow", ["quote", "id"]], ["quote", ""]]], "parentTid"], ["=", ["ts/call", ["global", "String"], ["??", ["index", "pRow", ["quote", "status"]], ["quote", ""]]], ["quote", "done"]]], ["set!", "parentDone", true]]
+                        ]
+                      ],
+                      ["if", "parentDone", ["continue"]],
                       ["define", "slug", ["buildReconcileSlug", [".", [".", "rej", "item"], "branch"]]],
                       ["define", "prefix", ["template", ["quote", "reconcile-"], "slug", ["quote", "-r"]]],
                       ["if", [".call", "activeRecPrefixes", "has", "prefix"], ["continue"]],

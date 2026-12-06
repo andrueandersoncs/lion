@@ -14,11 +14,14 @@
  * - [prove] shouldRunScheduledMergeSweep never triggers when disabled, overlapping, idle, or before interval elapses (proved: true, proof/valid?: true)
  * - [prove] shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] computeAutoDrainSlots always yields slots in [0, 16], never exceeds claimableCount or target headroom, and returns 0 when saturated or empty (proved: true, proof/valid?: true)
+ * - [prove] classifyRejectedMergeItem never returns retry_resolve for deleted, 0-ahead, superseded, unmanaged, or non-rejected rows (proved: true, proof/valid?: true)
  */
+
+export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -106,4 +109,24 @@ export const computeAutoDrainSlots = (claimableCount: number, aliveLiveWorkers: 
     return claimableCount;
   }
   return headroom;
+};
+
+/** Fail-closed disposition classifier for Mission Control merge-queue rows: returns retry_resolve iff status is rejected, branch is a managed worker/* or research/auto/* branch, branch still exists in git with commitsAhead > 0, and no sibling merge item for the same branch has already merged. */
+export const classifyRejectedMergeItem = (status: string, isManagedBranch: boolean, branchExists: boolean, commitsAhead: number, supersededByMerged: boolean): OpsRejectedMergeDisposition => {
+  if (status !== "rejected") {
+    return "not_rejected";
+  }
+  if (supersededByMerged) {
+    return "superseded_merged";
+  }
+  if (branchExists && (commitsAhead <= 0)) {
+    return "already_landed";
+  }
+  if (!(branchExists)) {
+    return "closed_gone";
+  }
+  if (isManagedBranch) {
+    return "retry_resolve";
+  }
+  return "manual_only";
 };

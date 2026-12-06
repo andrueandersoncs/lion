@@ -528,7 +528,7 @@ const releaseMergeQueueLock = (lockPath: string): void => {
   }
 };
 
-const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: string, initialTargetSha: string, storePath: string | undefined, testingRows: readonly Record<string, unknown>[], candidates: MergeQueueCandidate[], seenIds: Set<string>): Promise<readonly string[]> => {
+const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: string, initialTargetSha: string, storePath: string | undefined, testingRows: readonly Record<string, unknown>[], candidates: MergeQueueCandidate[], seenIds: Set<string>, maxAttempts: number = 3): Promise<readonly string[]> => {
   const recovered: string[] = [];
   for (const row of testingRows) {
     const branch = String((row.branch ?? ""));
@@ -548,7 +548,13 @@ const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: strin
     const decision = classifyStrandedTestingItem(branchExists, commitsAhead);
     if (decision === "mark_rejected") {
       {
-        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, branch, epoch, "headSha": rawHeadSha, id, "status": "rejected" })));
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  await enqueueMergeItem(h.session, { baseSha, branch, epoch, "headSha": rawHeadSha, id, "status": "rejected" });
+  const tid = extractTaskIdFromMergeItem(id, branch);
+  if (tid !== undefined) {
+    await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue", epoch, maxAttempts, "reason": `stranded-branch-missing:${branch}`, "taskId": tid });
+  }
+}));
         recovered.push(`${id}:rejected`);
       }
     } else if (decision === "mark_merged") {
@@ -588,9 +594,46 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   let recoveredTesting: readonly string[] = [];
   const explicitBranches = options.branches ?? [];
   if (explicitBranches.length > 0) {
-    for (const branch of explicitBranches) {
-      const headSha = resolveGitSha(repoRoot, branch);
-      candidates.push({ "baseSha": initialTargetSha, branch, "epoch": (options.minEpoch ?? 1), headSha, "id": `branch:${branch}`, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
+    {
+      const existingMergeByBranch = new Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>();
+      if (useDb) {
+        {
+          const exHandle = await openSharedQueueSession(repoRoot, options.storePath, { "readOnly": true });
+          try {
+            {
+              const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
+              exHandle.close();
+              for (const mRow of allMergeRows) {
+                {
+                  const mBr = String((mRow["branch"] ?? ""));
+                  const mId = String((mRow["id"] ?? ""));
+                  const mSt = String((mRow["status"] ?? ""));
+                  const mEp = Number((mRow["epoch"] ?? 1));
+                  if ((mBr.length === 0) || (mId.length === 0) || (mSt === "merged")) {
+                    continue;
+                  }
+                  const prev = existingMergeByBranch.get(mBr);
+                  if ((prev === undefined) || (mSt === "queued") || ((mSt === "testing") && (prev.status !== "queued")) || ((mSt === "rejected") && mId.startsWith("mq-") && !(prev.id.startsWith("mq-")))) {
+                    existingMergeByBranch.set(mBr, { "epoch": mEp, "id": mId, "status": mSt });
+                  }
+                }
+              }
+            }
+          } catch (exErr) {
+            {
+              exHandle.close();
+              throw exErr;
+            }
+          }
+        }
+      }
+      for (const branch of explicitBranches) {
+        const headSha = resolveGitSha(repoRoot, branch);
+        const reused = existingMergeByBranch.get(branch);
+        const candId = reused !== undefined ? reused.id : `branch:${branch}`;
+        const candEpoch = Math.max((options.minEpoch ?? 1), (reused !== undefined ? reused.epoch : 1));
+        candidates.push({ "baseSha": initialTargetSha, branch, "epoch": candEpoch, headSha, "id": candId, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
+      }
     }
   } else if (useDb) {
     {
@@ -628,7 +671,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
         }
       }
       if (!(dryRun) && (testingRows.length > 0)) {
-        recoveredTesting = await recoverStrandedTestingItems(repoRoot, targetBranch, initialTargetSha, options.storePath, testingRows, candidates, seenIds);
+        recoveredTesting = await recoverStrandedTestingItems(repoRoot, targetBranch, initialTargetSha, options.storePath, testingRows, candidates, seenIds, maxAttempts);
       }
     }
   }
@@ -688,11 +731,33 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   }
   if (useDb) {
     await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => {
+  const sibMergeRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  const openRecRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
   for (const mergedItem of batch) {
     {
       const taskId = extractTaskIdFromMergeItem(mergedItem.id, mergedItem.branch);
       if (taskId !== undefined) {
         await completeMergedWorkTask(h.session, taskId);
+      }
+      for (const sRow of sibMergeRows) {
+        {
+          const sId = String((sRow["id"] ?? ""));
+          const sBr = String((sRow["branch"] ?? ""));
+          const sSt = String((sRow["status"] ?? ""));
+          if ((sBr === mergedItem.branch) && (sId !== mergedItem.id) && (sSt !== "merged")) {
+            await enqueueMergeItem(h.session, { "baseSha": String((sRow["base_sha"] ?? mergedItem.baseSha)), "branch": sBr, "epoch": Number((sRow["epoch"] ?? mergedItem.epoch)), "headSha": String((sRow["head_sha"] ?? mergedItem.headSha)), "id": sId, "status": "merged" });
+          }
+        }
+      }
+      const recPref = `reconcile-${buildReconcileSlug(mergedItem.branch)}-r`;
+      for (const rRow of openRecRows) {
+        {
+          const rId = String((rRow["id"] ?? ""));
+          const rSt = String((rRow["status"] ?? ""));
+          if (rId.startsWith(recPref) && (rSt !== "done")) {
+            await completeMergedWorkTask(h.session, rId);
+          }
+        }
       }
     }
   }
@@ -721,6 +786,18 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   for (const rej of cycle.rejected) {
     {
       if (rej.reason.startsWith("stale-epoch")) {
+        continue;
+      }
+      const parentTid = extractTaskIdFromMergeItem(rej.item.id, rej.item.branch);
+      let parentDone: boolean = false;
+      if (parentTid !== undefined) {
+        for (const pRow of existingTaskRows) {
+          if ((String((pRow["id"] ?? "")) === parentTid) && (String((pRow["status"] ?? "")) === "done")) {
+            parentDone = true;
+          }
+        }
+      }
+      if (parentDone) {
         continue;
       }
       const slug = buildReconcileSlug(rej.item.branch);

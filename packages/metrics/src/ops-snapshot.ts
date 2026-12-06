@@ -17,7 +17,7 @@ import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promo
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
-import { queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import { extractTaskIdFromMergeItem, queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 
@@ -45,10 +45,14 @@ export interface OpsScopeLockItem {
 export interface OpsMergeItem {
   readonly baseSha: string;
   readonly branch: string;
+  readonly branchExists?: boolean | undefined;
+  readonly commitsAhead?: number | undefined;
   readonly epoch: number;
   readonly headSha: string;
   readonly id: string;
+  readonly reason?: string | undefined;
   readonly status: string;
+  readonly supersededByMerged?: boolean | undefined;
 }
 
 export interface OpsTelemetryItem {
@@ -743,6 +747,101 @@ export const collectOpsSnapshot = async (options: {
       taskExpiredById.set(ti.id, ti.hasExpiredLease);
     }
   }
+  const workerAheadMap = new Map<string, number>();
+  for (const bd of branches.workerBranchDetails ?? []) {
+    workerAheadMap.set(bd.branch, bd.ahead);
+  }
+  const resBranchSet = new Set<string>(branches.researchBranches);
+  const extraAheadCache = new Map<string, { readonly ahead: number; readonly exists: boolean }>();
+  const mergedBranchSet = new Set<string>();
+  for (const mi of mergeItems) {
+    if (mi.status === "merged") {
+      mergedBranchSet.add(mi.branch);
+    }
+  }
+  const enrichedMergeItems = [] as OpsMergeItem[];
+  for (const mi of mergeItems) {
+    {
+      const mbr = mi.branch;
+      let bExists: boolean = false;
+      let cAhead: number = 0;
+      if (workerAheadMap.has(mbr)) {
+        {
+          bExists = true;
+          cAhead = workerAheadMap.get(mbr) ?? 0;
+        }
+      } else if (resBranchSet.has(mbr)) {
+        {
+          bExists = true;
+          const cachedRes = extraAheadCache.get(mbr);
+          if (cachedRes !== undefined) {
+            cAhead = cachedRes.ahead;
+          } else {
+            {
+              const cntR = gitExec(repoRoot, ["rev-list", "--count", `main..${mbr}`]);
+              const pA = cntR.ok ? Number.parseInt(cntR.stdout.trim(), 10) : 0;
+              const aVal = Number.isFinite(pA) && (pA > 0) ? pA : 0;
+              extraAheadCache.set(mbr, { "ahead": aVal, "exists": true });
+              cAhead = aVal;
+            }
+          }
+        }
+      } else if (!(mbr.startsWith("worker/")) && !(mbr.startsWith("research/auto/")) && (mbr.length > 0)) {
+        {
+          const cachedEx = extraAheadCache.get(mbr);
+          if (cachedEx !== undefined) {
+            {
+              bExists = cachedEx.exists;
+              cAhead = cachedEx.ahead;
+            }
+          } else {
+            {
+              const exOk = (gitExec(repoRoot, ["rev-parse", "--verify", `refs/heads/${mbr}`])).ok;
+              let exAhead: number = 0;
+              if (exOk) {
+                {
+                  const cntE = gitExec(repoRoot, ["rev-list", "--count", `main..${mbr}`]);
+                  const pE = cntE.ok ? Number.parseInt(cntE.stdout.trim(), 10) : 0;
+                  exAhead = Number.isFinite(pE) && (pE > 0) ? pE : 0;
+                }
+              }
+              extraAheadCache.set(mbr, { "ahead": exAhead, "exists": exOk });
+              bExists = exOk;
+              cAhead = exAhead;
+            }
+          }
+        }
+      }
+      const superseded = (mi.status === "rejected") && mergedBranchSet.has(mbr);
+      let reason: string | undefined = undefined;
+      if (mi.status === "rejected") {
+        {
+          const tid = extractTaskIdFromMergeItem(mi.id, mbr);
+          const parentDone = (tid !== undefined) && (taskStatusById.get(tid) === "done");
+          if (superseded) {
+            reason = "Superseded — branch already landed on main";
+          } else if (bExists && (cAhead <= 0)) {
+            reason = "Already landed on main (0 commits ahead)";
+          } else if (!(bExists)) {
+            reason = parentDone ? "Already landed on main (branch deleted)" : (mbr.startsWith("worker/resolve-ok-") ? "Historical test fixture (branch deleted)" : "Branch deleted / superseded");
+          } else {
+            {
+              const frMatch = frictionEvents.find(((fr: OpsFrictionItem) => ((fr.category === "task-reopened") || (fr.category === "task-quarantined")) && (fr.summary.includes(mbr) || ((tid !== undefined) && ((fr.id === `fr-reopen-${tid}-e${mi.epoch}`) || (fr.id === `fr-quarantine-${tid}-e${mi.epoch}`))))));
+              if (frMatch !== undefined) {
+                {
+                  const cleanSum = frMatch.summary.replace(`:${mbr}`, "");
+                  reason = `${cleanSum} (+${cAhead} commit${(cAhead === 1 ? ")" : "s)")}`;
+                }
+              } else {
+                reason = `Merge/validation rejected (+${cAhead} commit${(cAhead === 1 ? ")" : "s)")}`;
+              }
+            }
+          }
+        }
+      }
+      enrichedMergeItems.push({ "baseSha": mi.baseSha, "branch": mbr, "branchExists": bExists, "commitsAhead": cAhead, "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, reason, "status": mi.status, "supersededByMerged": superseded });
+    }
+  }
   const liveWorkers = [] as OpsLiveWorkerItem[];
   const seenWorkerTasks = new Set<string>();
   for (const hbr of hbRows) {
@@ -778,5 +877,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
+  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 594 questions have been decided, 350 records explain them, and of what the records assert, 1831 hold when Lion is run, 0 are broken, 768 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 595 questions have been decided, 351 records explain them, and of what the records assert, 1836 hold when Lion is run, 0 are broken, 769 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -599,6 +599,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
 | 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
+| 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -14861,6 +14862,39 @@ Recorded 2026-12-05 in `history/notes/merge-queue-fencing-and-test-isolation.jso
 - Holds when Lion is run: `merge-queue-lock-verified-kernel` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
 - Holds when Lion is run: `merge-queue-lock-recovery-and-backoff` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
 - Holds when Lion is run: `git-env-and-project-db-test-isolation` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene-design"></a>
+
+## ops-merge-rejection-ux-and-reconcile-hygiene-design
+
+Now: `verified-merge-rejection-disposition-and-reconcile-hygiene`.
+
+- 2026-12-05 `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene` over `unconditional-rejected-autoresolve-button`: "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs." (`ops-merge-rejection-ux-and-reconcile-hygiene.json`)
+
+<a id="ops-merge-rejection-ux-and-reconcile-hygiene"></a>
+
+### Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections
+
+Recorded 2026-12-05 in `history/notes/ops-merge-rejection-ux-and-reconcile-hygiene.json`.
+
+**Context.** In live Mission Control, the Speculative Merge Queue rendered red rejected badges and active Auto-Resolve & Merge buttons on every work/merge_item with status=rejected—including deleted test fixtures, already-landed branches, and duplicate mq-* rows superseded by branch:<name> merges—with no explanation of why each item was rejected.
+
+**Decision.** Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs. Specifically: ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items. ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed. merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning.
+
+**Consequences.** Operators immediately see why a merge item was rejected, only actionable conflicted branches with unmerged commits show Auto-Resolve & Merge, historical deleted or already-landed rows show muted closed/landed badges with one-click Prune Closed, and auto-resolved merges no longer leave duplicate rejected rows or obsolete reconcile tasks behind.
+
+**Alternatives considered.**
+
+- Leave Auto-Resolve & Merge unconditionally rendered on all rejected work/merge_item rows and manually edit SQLite rows without fixing merge-queue ID splitting. Misleading red rejected badges and broken Auto-Resolve & Merge buttons would immediately reappear whenever a rejected branch is later merged via --branches (creating a duplicate branch:<name> row) or pruned, and obsolete reconcile-* tasks would keep piling up.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-merge-rejection-ux-and-reconcile-hygiene-design`: `verified-merge-rejection-disposition-and-reconcile-hygiene`. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
+- Holds when Lion is run: `ops-kernel-merge-rejection-classifier` is `supported`. "ops-kernel exports classifyRejectedMergeItem with verified Lion theorems and allowlists prune-closed-merge-items."
+- Holds when Lion is run: `ops-snapshot-and-ui-gated-autoresolve` is `supported`. "ops-snapshot enriches OpsMergeItem with branchExists, commitsAhead, supersededByMerged, and reason, while app.lion.json gates Auto-Resolve & Merge on live unmerged branches, renders a Reason column with clear badges, and exposes Prune Closed."
+- Holds when Lion is run: `merge-queue-id-reuse-and-reconcile-hygiene` is `supported`. "merge-queue-cli reuses existing merge_item IDs for explicit --branches, supersedes sibling merge items and closes matching reconcile tasks on merge, skips obsolete reconcile tasks for done parents, and reopens tasks stranded in merging during recovery."
+- Holds when Lion is run: `ops-merge-rejection-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post verify and document gated Auto-Resolve & Merge and closed-item pruning."
+- Holds when Lion is run: rule `ops-merge-rejection-ux-and-reconcile-hygiene-invariant` holds. "Gate Auto-Resolve & Merge on kernel-verified live unmerged branches, surface rejection reasons and closed/landed dispositions, eliminate merge-queue duplicate branch:<name> rows and obsolete reconcile tasks, and add formal proofs, TLA+ negative BMC checks, property tests, and updated Mission Control docs."
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 
