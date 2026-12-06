@@ -280,7 +280,7 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
   const attempts = clampOccRetries((req.maxRetries ?? 4));
   const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const allClaimable = await queryClaimableWork(session);
+    const allClaimable = await queryClaimableWork(session, req.nowMs);
     const claimable = allClaimable.filter(((c) => matchesWorkTaskFilter(c, req.filter)));
     if (claimable.length === 0) {
       return undefined;

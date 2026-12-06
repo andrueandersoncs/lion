@@ -4507,6 +4507,318 @@
   ],
   [
     "define",
+    "followup_depth_capped_at_one_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?is_fu",
+            "?is_rec",
+            "?limit"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?is_fu",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?is_rec",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?limit",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?is_fu",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?is_fu",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?is_rec",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?is_rec",
+              1
+            ],
+            [
+              "define",
+              "cap",
+              [
+                "cond",
+                [
+                  [
+                    "or",
+                    [
+                      "=",
+                      "?is_fu",
+                      1
+                    ],
+                    [
+                      "=",
+                      "?is_rec",
+                      1
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?limit",
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    "number/greaterThan",
+                    "?limit",
+                    3
+                  ],
+                  3
+                ],
+                [
+                  "else",
+                  "?limit"
+                ]
+              ]
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "or",
+                  [
+                    "=",
+                    "?is_fu",
+                    1
+                  ],
+                  [
+                    "=",
+                    "?is_rec",
+                    1
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "cap",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "number/lessThan",
+                "cap",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "cap",
+                3
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "anti_starvation_priority_aging_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?bucket",
+            "?age",
+            "?thr"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?bucket",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?age",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?thr",
+              "value/integer?"
+            ],
+            [
+              "define",
+              "eff",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?bucket",
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    "=",
+                    "?bucket",
+                    1
+                  ],
+                  1
+                ],
+                [
+                  [
+                    "and",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "?thr",
+                      0
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "?age",
+                      "?thr"
+                    ]
+                  ],
+                  1
+                ],
+                [
+                  "else",
+                  2
+                ]
+              ]
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                "eff",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "eff",
+                2
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "?bucket",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "eff",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "?bucket",
+                  1
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "eff",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "?bucket",
+                  2
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?thr",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?age",
+                  "?thr"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "eff",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "?bucket",
+                  2
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?thr",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "?age",
+                  "?thr"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "eff",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "prod_db_test_write_guard_proof",
     [
       "proof/prove",
@@ -4514,29 +4826,98 @@
         "not",
         [
           "exists",
-          ["?in_test", "?read_only", "?allow_override", "?matches_prod"],
+          [
+            "?in_test",
+            "?read_only",
+            "?allow_override",
+            "?matches_prod"
+          ],
           [
             "and",
-            ["schema/fits?", "?in_test", "value/integer?"],
-            ["schema/fits?", "?read_only", "value/integer?"],
-            ["schema/fits?", "?allow_override", "value/integer?"],
-            ["schema/fits?", "?matches_prod", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?in_test", 0],
-            ["number/lessThanOrEqualTo", "?in_test", 1],
-            ["number/greaterThanOrEqualTo", "?read_only", 0],
-            ["number/lessThanOrEqualTo", "?read_only", 1],
-            ["number/greaterThanOrEqualTo", "?allow_override", 0],
-            ["number/lessThanOrEqualTo", "?allow_override", 1],
-            ["number/greaterThanOrEqualTo", "?matches_prod", 0],
-            ["number/lessThanOrEqualTo", "?matches_prod", 1],
+            [
+              "schema/fits?",
+              "?in_test",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?read_only",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?allow_override",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?matches_prod",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?in_test",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?in_test",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?read_only",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?read_only",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?allow_override",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?allow_override",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?matches_prod",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?matches_prod",
+              1
+            ],
             [
               "or",
               [
                 "and",
-                ["=", "?in_test", 1],
-                ["=", "?read_only", 0],
-                ["=", "?allow_override", 0],
-                ["=", "?matches_prod", 1],
+                [
+                  "=",
+                  "?in_test",
+                  1
+                ],
+                [
+                  "=",
+                  "?read_only",
+                  0
+                ],
+                [
+                  "=",
+                  "?allow_override",
+                  0
+                ],
+                [
+                  "=",
+                  "?matches_prod",
+                  1
+                ],
                 [
                   "not",
                   [
@@ -4546,14 +4927,33 @@
                       [
                         [
                           "and",
-                          ["=", "?in_test", 1],
-                          ["=", "?read_only", 0],
-                          ["=", "?allow_override", 0],
-                          ["=", "?matches_prod", 1]
+                          [
+                            "=",
+                            "?in_test",
+                            1
+                          ],
+                          [
+                            "=",
+                            "?read_only",
+                            0
+                          ],
+                          [
+                            "=",
+                            "?allow_override",
+                            0
+                          ],
+                          [
+                            "=",
+                            "?matches_prod",
+                            1
+                          ]
                         ],
                         1
                       ],
-                      ["else", 0]
+                      [
+                        "else",
+                        0
+                      ]
                     ],
                     1
                   ]
@@ -4568,23 +4968,58 @@
                     [
                       [
                         "and",
-                        ["=", "?in_test", 1],
-                        ["=", "?read_only", 0],
-                        ["=", "?allow_override", 0],
-                        ["=", "?matches_prod", 1]
+                        [
+                          "=",
+                          "?in_test",
+                          1
+                        ],
+                        [
+                          "=",
+                          "?read_only",
+                          0
+                        ],
+                        [
+                          "=",
+                          "?allow_override",
+                          0
+                        ],
+                        [
+                          "=",
+                          "?matches_prod",
+                          1
+                        ]
                       ],
                       1
                     ],
-                    ["else", 0]
+                    [
+                      "else",
+                      0
+                    ]
                   ],
                   1
                 ],
                 [
                   "or",
-                  ["=", "?in_test", 0],
-                  ["=", "?read_only", 1],
-                  ["=", "?allow_override", 1],
-                  ["=", "?matches_prod", 0]
+                  [
+                    "=",
+                    "?in_test",
+                    0
+                  ],
+                  [
+                    "=",
+                    "?read_only",
+                    1
+                  ],
+                  [
+                    "=",
+                    "?allow_override",
+                    1
+                  ],
+                  [
+                    "=",
+                    "?matches_prod",
+                    0
+                  ]
                 ]
               ]
             ]
@@ -4602,19 +5037,47 @@
         "not",
         [
           "exists",
-          ["?has_rejected_item"],
+          [
+            "?has_rejected_item"
+          ],
           [
             "and",
-            ["schema/fits?", "?has_rejected_item", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?has_rejected_item", 0],
-            ["number/lessThanOrEqualTo", "?has_rejected_item", 1],
-            ["=", "?has_rejected_item", 0],
+            [
+              "schema/fits?",
+              "?has_rejected_item",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?has_rejected_item",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?has_rejected_item",
+              1
+            ],
+            [
+              "=",
+              "?has_rejected_item",
+              0
+            ],
             [
               "=",
               [
                 "cond",
-                [["=", "?has_rejected_item", 1], 1],
-                ["else", 0]
+                [
+                  [
+                    "=",
+                    "?has_rejected_item",
+                    1
+                  ],
+                  1
+                ],
+                [
+                  "else",
+                  0
+                ]
               ],
               1
             ]
@@ -5842,6 +6305,60 @@
       "valid": [
         "proof/valid?",
         "eval_regression_tolerance_sound_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Follow-up recursion depth is strictly capped at 1: followup-* and reconcile-* parents always yield 0 follow-ups while primary tasks stay inside [0, 3]"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "followup_depth_capped_at_one_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "followup_depth_capped_at_one"
+      ],
+      "valid": [
+        "proof/valid?",
+        "followup_depth_capped_at_one_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Anti-starvation priority aging stays in [0, 2], preserves reconcile (0) and primary (1), keeps fresh follow-ups at (2), and promotes aged follow-ups to (1)"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "anti_starvation_priority_aging_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "anti_starvation_priority_aging"
+      ],
+      "valid": [
+        "proof/valid?",
+        "anti_starvation_priority_aging_proof"
       ]
     },
     {

@@ -26,17 +26,119 @@
     {
       "from": "./worker-procedure-kernel.ts",
       "names": [
-        "clampMaxFollowups"
+        "effectiveFollowupLimit"
       ]
     }
   ],
   "interfaces": {
     "FollowupTaskDraft": "{\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\";\n  readonly title: string;\n}"
   },
+  "constants": [
+    {
+      "name": "FOLLOWUP_STOPWORDS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "followup"],
+          ["quote", "reconcile"],
+          ["quote", "across"],
+          ["quote", "from"],
+          ["quote", "into"],
+          ["quote", "with"],
+          ["quote", "that"],
+          ["quote", "this"],
+          ["quote", "when"],
+          ["quote", "only"],
+          ["quote", "before"],
+          ["quote", "after"],
+          ["quote", "more"],
+          ["quote", "less"],
+          ["quote", "also"],
+          ["quote", "must"],
+          ["quote", "should"]
+        ]
+      ]
+    }
+  ],
   "functions": [
     {
+      "name": "extractFollowupTokens",
+      "export": false,
+      "doc": "Extracts normalized content tokens (>= 4 chars, excluding boilerplate stopwords) from a follow-up id and title for deterministic near-duplicate detection.",
+      "params": [["text", "string"]],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tokens", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "part",
+          [".call", [".call", "text", "toLowerCase"], "split", ["regex", "[^a-z0-9]+", "g"]],
+          [
+            "if",
+            ["and", ["number/greaterThanOrEqualTo", [".", "part", "length"], 4], ["not", [".call", "FOLLOWUP_STOPWORDS", "has", "part"]]],
+            [".call", "tokens", "add", "part"]
+          ]
+        ],
+        ["return", "tokens"]
+      ]
+    },
+    {
+      "name": "isNearDuplicateFollowup",
+      "export": true,
+      "doc": "Returns true when a candidate follow-up matches an existing task by exact ID, shared >= 36-char followup-* prefix, or token Jaccard overlap >= 0.6 with at least 3 shared content tokens.",
+      "params": [
+        ["candidateId", "string"],
+        ["candidateTitle", "string"],
+        ["existingTasks", "readonly { readonly id: string; readonly title: string }[]"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "candTokens", ["extractFollowupTokens", ["template", "candidateId", ["quote", " "], "candidateTitle"]]],
+        [
+          "for-of",
+          "ex",
+          "existingTasks",
+          [
+            "block",
+            ["if", ["=", [".", "ex", "id"], "candidateId"], ["return", true]],
+            [
+              "if",
+              [
+                "and",
+                [".call", "candidateId", "startsWith", ["quote", "followup-"]],
+                [".call", [".", "ex", "id"], "startsWith", ["quote", "followup-"]],
+                ["number/greaterThanOrEqualTo", [".", "candidateId", "length"], 36],
+                ["number/greaterThanOrEqualTo", [".", [".", "ex", "id"], "length"], 36],
+                ["=", [".call", "candidateId", "slice", 0, 36], [".call", [".", "ex", "id"], "slice", 0, 36]]
+              ],
+              ["return", true]
+            ],
+            ["define", "exTokens", ["extractFollowupTokens", ["template", [".", "ex", "id"], ["quote", " "], [".", "ex", "title"]]]],
+            ["let", "shared", 0, "number"],
+            [
+              "for-of",
+              "tok",
+              "candTokens",
+              ["if", [".call", "exTokens", "has", "tok"], ["set!", "shared", ["number/add", "shared", 1]]]
+            ],
+            ["define", "unionSize", ["number/subtract", ["number/add", [".", "candTokens", "size"], [".", "exTokens", "size"]], "shared"]],
+            ["if", ["and", ["number/greaterThanOrEqualTo", "shared", 3], ["number/greaterThan", "unionSize", 0], ["number/greaterThanOrEqualTo", ["number/multiply", "shared", 10], ["number/multiply", "unionSize", 6]]], ["return", true]]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
       "name": "extractFollowupTasks",
-      "doc": "Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, deduplicating, excluding the parent task, and capping via verified clampMaxFollowups.",
+      "doc": "Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, enforcing depth <= 1 via verified effectiveFollowupLimit (returning [] for followup-* and reconcile-* parents), deduplicating, and excluding the parent task.",
       "export": true,
       "params": [
         ["finalText", "string"],
@@ -47,7 +149,7 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "cap", ["clampMaxFollowups", "maxFollowups"]],
+        ["define", "cap", ["effectiveFollowupLimit", [".call", "parentTaskId", "startsWith", ["quote", "followup-"]], [".call", "parentTaskId", "startsWith", ["quote", "reconcile-"]], "maxFollowups"]],
         ["if", ["or", ["number/lessThanOrEqualTo", "cap", 0], ["=", [".", "finalText", "length"], 0]], ["return", ["array/make"]]],
         ["define", "out", ["as", ["array/make"], "FollowupTaskDraft[]"]],
         ["define", "parentNorm", [".call", [".call", [".call", "parentTaskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
@@ -122,13 +224,13 @@
         ["define", "parsed", ["extractFollowupTasks", "finalText", "parentTaskId", "maxFollowups"]],
         ["if", ["=", [".", "parsed", "length"], 0], ["return", ["array/make"]]],
         ["define", "enqueued", ["as", ["array/make"], "string[]"]],
-        ["define", "existingRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?_st"], ["quote", "?_ts"]]]]]],
-        ["define", "existingIds", ["new", "Set<string>"]],
+        ["define", "existingRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?title"], ["quote", "?_m"], ["quote", "?_st"], ["quote", "?_ts"]]]]]],
+        ["define", "existingTasks", ["as", ["array/make"], "{ readonly id: string; readonly title: string }[]"]],
         [
           "for-of",
           "row",
           "existingRows",
-          [".call", "existingIds", "add", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]]
+          [".call", "existingTasks", "push", { "id": ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]], "title": ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "title"]], ["quote", ""]]] }]
         ],
         [
           "for-of",
@@ -136,7 +238,7 @@
           "parsed",
           [
             "if",
-            ["not", [".call", "existingIds", "has", [".", "fu", "id"]]],
+            ["not", ["isNearDuplicateFollowup", [".", "fu", "id"], [".", "fu", "title"], "existingTasks"]],
             [
               "block",
               [
@@ -152,7 +254,7 @@
                   }
                 ]
               ],
-              [".call", "existingIds", "add", [".", "fu", "id"]],
+              [".call", "existingTasks", "push", { "id": [".", "fu", "id"], "title": [".", "fu", "title"] }],
               [".call", "enqueued", "push", [".", "fu", "id"]]
             ]
           ]

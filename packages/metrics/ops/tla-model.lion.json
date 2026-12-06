@@ -18548,64 +18548,964 @@
   ],
   [
     "define",
+    "followup_starvation_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "primaryWaiting"
+              ],
+              2
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "followupPending"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "maxDepth"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "primaryWaiting"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "primaryWaiting"
+              ],
+              2
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "followupPending"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "followupPending"
+              ],
+              6
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "maxDepth"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "maxDepth"
+              ],
+              1
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "primaryWaiting"
+                ],
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  "object/get",
+                  "s",
+                  "followupPending"
+                ],
+                3
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "primaryWaiting"
+                ],
+                [
+                  "number/subtract",
+                  [
+                    "object/get",
+                    "s",
+                    "primaryWaiting"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "followupPending"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "followupPending"
+                  ],
+                  3
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "maxDepth"
+                ],
+                1
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "primaryWaiting"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "primaryWaiting"
+                ],
+                [
+                  "number/subtract",
+                  [
+                    "object/get",
+                    "s",
+                    "primaryWaiting"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "followupPending"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "followupPending"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "maxDepth"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "maxDepth"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "primaryWaiting"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "followupPending"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "primaryWaiting"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "followupPending"
+                ],
+                [
+                  "number/subtract",
+                  [
+                    "object/get",
+                    "s",
+                    "followupPending"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "maxDepth"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "maxDepth"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "primaryWaiting"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "followupPending"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "primaryWaiting"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "followupPending"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "maxDepth"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "maxDepth"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "vars": {
+          "followupPending": "value/integer?",
+          "maxDepth": "value/integer?",
+          "primaryWaiting": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "recursive_followup_starvation_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "primaryWaiting"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "followupDepth"
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "primaryWaiting"
+              ],
+              [
+                "object/get",
+                "s",
+                "primaryWaiting"
+              ]
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "followupDepth"
+              ],
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  "followupDepth"
+                ],
+                1
+              ]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "object/get",
+              "s",
+              "followupDepth"
+            ],
+            1
+          ]
+        ],
+        "vars": {
+          "followupDepth": "value/integer?",
+          "primaryWaiting": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "scheduler_anti_starvation_step",
+    [
+      "lambda",
+      [
+        "s",
+        "act"
+      ],
+      [
+        "cond",
+        [
+          [
+            "=",
+            "act",
+            "stutter"
+          ],
+          "s"
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              0
+            ],
+            [
+              "=",
+              "act",
+              "run_reconcile"
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              1
+            ],
+            [
+              "=",
+              "act",
+              "claim_primary"
+            ]
+          ],
+          2
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              2
+            ],
+            [
+              "=",
+              "act",
+              "drain_followup"
+            ]
+          ],
+          3
+        ],
+        [
+          "else",
+          "s"
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "primary_roadmap_anti_starvation_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "stutter",
+          "run_reconcile",
+          "claim_primary",
+          "drain_followup"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
+        "p": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "or",
+            [
+              "=",
+              "s",
+              0
+            ],
+            [
+              "=",
+              "s",
+              1
+            ]
+          ]
+        ],
+        "q": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "or",
+            [
+              "=",
+              "s",
+              2
+            ],
+            [
+              "=",
+              "s",
+              3
+            ]
+          ]
+        ],
+        "step": "scheduler_anti_starvation_step",
+        "wf": [
+          "array/make",
+          "run_reconcile",
+          "claim_primary",
+          "drain_followup"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "scheduler_anti_starvation_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": [
+            "array/make",
+            0
+          ],
+          "step": [
+            "lambda",
+            [
+              "a1",
+              "a2"
+            ],
+            [
+              "or",
+              [
+                "=",
+                "a2",
+                "a1"
+              ],
+              [
+                "=",
+                "a2",
+                [
+                  "number/add",
+                  "a1",
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "run_reconcile",
+            "claim_primary",
+            "drain_followup"
+          ],
+          "init": [
+            "array/make",
+            0
+          ],
+          "step": "scheduler_anti_starvation_step"
+        },
+        "map": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "cond",
+            [
+              [
+                "=",
+                "s",
+                3
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
+    "define",
     "prod_db_test_isolation_safety",
     [
       "proof/invariant",
       {
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "prodCorrupted"], 0],
-            ["=", ["object/get", "s", "blockedWrites"], 0],
-            ["=", ["object/get", "s", "isolatedWrites"], 0],
-            ["=", ["object/get", "s", "readOnlyReads"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "prodCorrupted"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "blockedWrites"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "isolatedWrites"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "readOnlyReads"
+              ],
+              0
+            ]
           ]
         ],
         "invariant": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "prodCorrupted"], 0],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "blockedWrites"], 0],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "isolatedWrites"], 0],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "readOnlyReads"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "prodCorrupted"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "blockedWrites"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "isolatedWrites"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "readOnlyReads"
+              ],
+              0
+            ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "or",
             [
               "and",
-              ["=", ["object/get", "s2", "prodCorrupted"], ["object/get", "s", "prodCorrupted"]],
-              ["=", ["object/get", "s2", "blockedWrites"], ["number/add", ["object/get", "s", "blockedWrites"], 1]],
-              ["=", ["object/get", "s2", "isolatedWrites"], ["object/get", "s", "isolatedWrites"]],
-              ["=", ["object/get", "s2", "readOnlyReads"], ["object/get", "s", "readOnlyReads"]]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "prodCorrupted"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "prodCorrupted"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "blockedWrites"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "blockedWrites"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "isolatedWrites"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "isolatedWrites"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "readOnlyReads"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "readOnlyReads"
+                ]
+              ]
             ],
             [
               "and",
-              ["=", ["object/get", "s2", "prodCorrupted"], ["object/get", "s", "prodCorrupted"]],
-              ["=", ["object/get", "s2", "blockedWrites"], ["object/get", "s", "blockedWrites"]],
-              ["=", ["object/get", "s2", "isolatedWrites"], ["number/add", ["object/get", "s", "isolatedWrites"], 1]],
-              ["=", ["object/get", "s2", "readOnlyReads"], ["object/get", "s", "readOnlyReads"]]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "prodCorrupted"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "prodCorrupted"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "blockedWrites"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "blockedWrites"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "isolatedWrites"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "isolatedWrites"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "readOnlyReads"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "readOnlyReads"
+                ]
+              ]
             ],
             [
               "and",
-              ["=", ["object/get", "s2", "prodCorrupted"], ["object/get", "s", "prodCorrupted"]],
-              ["=", ["object/get", "s2", "blockedWrites"], ["object/get", "s", "blockedWrites"]],
-              ["=", ["object/get", "s2", "isolatedWrites"], ["object/get", "s", "isolatedWrites"]],
-              ["=", ["object/get", "s2", "readOnlyReads"], ["number/add", ["object/get", "s", "readOnlyReads"], 1]]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "prodCorrupted"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "prodCorrupted"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "blockedWrites"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "blockedWrites"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "isolatedWrites"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "isolatedWrites"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "readOnlyReads"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "readOnlyReads"
+                  ],
+                  1
+                ]
+              ]
             ]
           ]
         ],
         "property": [
           "lambda",
-          ["s"],
-          ["=", ["object/get", "s", "prodCorrupted"], 0]
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "prodCorrupted"
+            ],
+            0
+          ]
         ],
         "vars": {
           "blockedWrites": "value/integer?",
@@ -18625,18 +19525,49 @@
         "bound": 2,
         "init": [
           "lambda",
-          ["s"],
-          ["=", ["object/get", "s", "prodCorrupted"], 0]
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "prodCorrupted"
+            ],
+            0
+          ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
-          ["=", ["object/get", "s2", "prodCorrupted"], 1]
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s2",
+              "prodCorrupted"
+            ],
+            1
+          ]
         ],
         "property": [
           "lambda",
-          ["s"],
-          ["=", ["object/get", "s", "prodCorrupted"], 0]
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "prodCorrupted"
+            ],
+            0
+          ]
         ],
         "vars": {
           "prodCorrupted": "value/integer?"
@@ -18652,54 +19583,267 @@
       {
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "reconciled"], 1],
-            ["=", ["object/get", "s", "orphanRej"], 0],
-            ["=", ["object/get", "s", "liveRej"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "reconciled"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "orphanRej"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "liveRej"
+              ],
+              0
+            ]
           ]
         ],
         "invariant": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["or", ["=", ["object/get", "s", "reconciled"], 0], ["=", ["object/get", "s", "reconciled"], 1]],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "orphanRej"], 0],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "liveRej"], 0],
-            ["or", ["=", ["object/get", "s", "reconciled"], 0], ["=", ["object/get", "s", "orphanRej"], 0]]
+            [
+              "or",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "reconciled"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "reconciled"
+                ],
+                1
+              ]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "orphanRej"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "liveRej"
+              ],
+              0
+            ],
+            [
+              "or",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "reconciled"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "orphanRej"
+                ],
+                0
+              ]
+            ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "or",
             [
               "and",
-              ["=", ["object/get", "s2", "reconciled"], 0],
-              ["=", ["object/get", "s2", "orphanRej"], ["number/add", ["object/get", "s", "orphanRej"], 1]],
-              ["=", ["object/get", "s2", "liveRej"], ["object/get", "s", "liveRej"]]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "reconciled"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "orphanRej"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "orphanRej"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "liveRej"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "liveRej"
+                ]
+              ]
             ],
             [
               "and",
-              ["=", ["object/get", "s2", "reconciled"], ["object/get", "s", "reconciled"]],
-              ["=", ["object/get", "s2", "orphanRej"], ["object/get", "s", "orphanRej"]],
-              ["=", ["object/get", "s2", "liveRej"], ["number/add", ["object/get", "s", "liveRej"], 1]]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "reconciled"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "reconciled"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "orphanRej"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "orphanRej"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "liveRej"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "liveRej"
+                  ],
+                  1
+                ]
+              ]
             ],
             [
               "and",
-              ["=", ["object/get", "s2", "reconciled"], 1],
-              ["=", ["object/get", "s2", "orphanRej"], 0],
-              ["=", ["object/get", "s2", "liveRej"], ["object/get", "s", "liveRej"]]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "reconciled"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "orphanRej"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "liveRej"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "liveRej"
+                ]
+              ]
             ]
           ]
         ],
         "property": [
           "lambda",
-          ["s"],
-          ["or", ["=", ["object/get", "s", "reconciled"], 0], ["=", ["object/get", "s", "orphanRej"], 0]]
+          [
+            "s"
+          ],
+          [
+            "or",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "reconciled"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "orphanRej"
+              ],
+              0
+            ]
+          ]
         ],
         "vars": {
           "liveRej": "value/integer?",
@@ -21213,6 +22357,137 @@
       "valid": [
         "proof/valid?",
         "self_eval_regression_loop_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Depth-1 follow-up cap preserves maxDepth <= 1 and bounded followupPending <= 6 across all reachable scheduler states"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "followup_starvation_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "followup_starvation_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "followup_starvation_safety"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected recursive follow-up starvation bug where followupDepth exceeds 1 while primaryWaiting stays starved"
+      ],
+      "holds": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            "recursive_followup_starvation_bug_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "recursive_followup_starvation_bug_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "recursive_followup_starvation_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "recursive_followup_starvation_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(run_reconcile, claim_primary, drain_followup), every waiting primary/dogfooding task is eventually claimed without follow-up starvation"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "primary_roadmap_anti_starvation_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "primary_roadmap_anti_starvation_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "primary_roadmap_anti_starvation_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete 4-state priority+FIFO+depth-1 scheduler stuttering-refines abstract 2-state backlog_open -> drained spec"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "scheduler_anti_starvation_refines",
+          "refines"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/refines"
+      ],
+      "name": [
+        "quote",
+        "scheduler_anti_starvation_refinement"
+      ],
+      "valid": [
+        "proof/valid?",
+        "scheduler_anti_starvation_refines"
       ]
     },
     {

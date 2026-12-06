@@ -1564,7 +1564,12 @@
               "ts/await",
               [
                 "queryClaimableWork",
-                "session"
+                "session",
+                [
+                  ".",
+                  "req",
+                  "nowMs"
+                ]
               ]
             ]
           ],
