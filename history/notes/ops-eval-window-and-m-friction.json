@@ -1,0 +1,53 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep single-run cumulative detectEvalRegression for proc-eval pass rates and command-substring-only bounce attribution without pre-check bun run fix",
+      "rejected": "A single task failure at N~150 drops cumulative proc-eval pass rate by >50 bps and enqueues false-alarm fix-eval-regression-* tasks, while compound quality-bar failures misattribute 40.6% of M-task bounces to lint and missing bun run fix causes 49 Biome formatting bounces across S+M runs."
+    },
+    {
+      "option": "Raise toleranceBps globally for both Pareto quality health and proc-eval pass rate",
+      "rejected": "Blunts sensitivity to real deterministic Pareto quality health regressions where a 50 bps drop is genuine."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps).",
+      "says": {
+        "area": "process",
+        "because": "Production self-eval history showed two consecutive false alarms triggered by 1-task proc-eval failures (148->151 and 151->153) dropping cumulative pass rate >50 bps while Pareto health rose, and live work/friction_event transcripts showed 40.6% of M-task bounces were compound-command misattributions while Biome unformatted files and Spec DSL traps were the top real bounce classes.",
+        "chose": "rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination",
+        "decision": "ops-eval-window-and-m-friction-design",
+        "over": [
+          "single-run-cumulative-proc-eval-and-naive-command-substring-bounces"
+        ]
+      }
+    },
+    {
+      "quote": "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps).",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-eval-window-and-m-friction-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-eval-window-and-m-friction-invariant",
+        "statement": "Mission Control self-eval preserves single-run quality sensitivity via detectEvalRegression while gating proc-eval regressions on formally proved rolling-window/multi-failure detectProcEvalRegression, and autonomous workers attribute compound command bounces from output via classifyCommandFailureMode while formatting via bun run fix and receiving M-task Spec DSL guardrails."
+      }
+    },
+    {
+      "quote": "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps).",
+      "says": {
+        "area": "process",
+        "behavior": "ops-eval-window-and-m-friction-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Single isolated proc-eval task failures and stagnant unchanged eval checks never enqueue false-alarm fix-eval-regression-* tasks, while real multi-failure bursts, sustained rolling-window proc-eval drops, and single-run Pareto quality drops still trigger immediately. Compound command failures are attributed honestly to the stage that actually failed instead of inflating lintBounces, and worker prompts run bun run fix before bun run check with targeted M-task Spec DSL guardrails.",
+  "context": "Production Mission Control self-eval history (lion-self-eval-history.json) fired two false-alarm fix-eval-regression-* tasks when single failed runs at N=151 and N=153 moved cumulative pass rate by 55-58 bps above the 50 bps threshold even as Pareto health improved. Simultaneously, analyzing 23 M-task worker-bounce friction events and 64 live NDJSON bounce records in work/friction_event revealed that 40.6% (26/64) of recorded M-task bounces were compound-command misattributions in agent-runner, while unformatted Biome files (8 M / 41 S) and Spec DSL syntax/theorem mistakes were the top real bounce causes.",
+  "decision": "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps).",
+  "title": "Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes"
+}

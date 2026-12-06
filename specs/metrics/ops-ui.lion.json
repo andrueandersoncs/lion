@@ -151,6 +151,14 @@
       "names": [
         "shouldBroadcastTabUpdate"
       ]
+    },
+    {
+      "from": "./ops-proof-cache.ts",
+      "names": [
+        "computeCoreVerifierFingerprint",
+        "readCachedOpsProofProgram",
+        "runCachedOpsProofProgram"
+      ]
     }
   ],
   "interfaces": {
@@ -166,16 +174,6 @@
       "type": "Record<string, unknown>",
       "value": [
         "makeUiBindings"
-      ]
-    },
-    {
-      "name": "CACHED_PROOF_RESULTS",
-      "export": false,
-      "runtimeOnly": true,
-      "type": "Map<string, readonly OpsProofCheckResult[]>",
-      "value": [
-        "new",
-        "Map<string, readonly OpsProofCheckResult[]>"
       ]
     },
     {
@@ -675,41 +673,9 @@
       ]
     },
     {
-      "name": "buildOpsProofCacheKey",
-      "export": false,
-      "params": [
-        [
-          "proofPaths",
-          "readonly string[]"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          "proofPaths",
-          "map",
-          [
-            "lambda",
-            [["p", "string"]],
-            [
-              "template",
-              "p",
-              ["quote", "|"],
-              ["cond", [["existsSync", "p"], [".", ["statSync", "p"], "mtimeMs"]], ["else", 0]]
-            ]
-          ]
-        ],
-        "join",
-        ["quote", "|"]
-      ]
-    },
-    {
       "name": "runOpsFormalVerification",
       "export": true,
-      "doc": "Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion (cached per repoRoot unless force=true).",
+      "doc": "Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion, deduplicated across Vitest workers via SHA-256 content-hash + @lionlang/core source-hash single-flight cache unless force=true.",
       "params": [
         [
           "repoRoot",
@@ -724,40 +690,33 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "proofPaths", ["discoverOpsProofPaths", "repoRoot"]],
-        ["define", "cacheKey", ["buildOpsProofCacheKey", "proofPaths"]],
         [
           "define",
-          "cached",
+          "proofPaths",
           [
-            "if",
-            "force",
-            [
-              "undefined"
-            ],
-            [
-              ".call",
-              "CACHED_PROOF_RESULTS",
-              "get",
-              "cacheKey"
-            ]
+            "discoverOpsProofPaths",
+            "repoRoot"
           ]
         ],
         [
-          "if",
+          "define",
+          "coreHash",
           [
-            "!=",
-            "cached",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "return",
-            "cached"
+            "computeCoreVerifierFingerprint",
+            "repoRoot"
           ]
         ],
-        ["define", "combined", ["as", ["array/make"], "OpsProofCheckResult[]"]],
+        [
+          "define",
+          "combined",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsProofCheckResult[]"
+          ]
+        ],
         [
           "for-of",
           "proofPath",
@@ -766,42 +725,67 @@
             "begin",
             [
               "define",
-              "prog",
+              "bytes",
               [
-                ".call",
-                ["global", "JSON"],
-                "parse",
-                ["readFileSync", "proofPath", ["quote", "utf8"]]
+                "readFileSync",
+                "proofPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
               ]
             ],
             [
               "define",
               "res",
               [
-                "as",
-                [".call", "Effect", "runSync", ["run", "prog", "stdlib"]],
-                "readonly OpsProofCheckResult[]"
+                "runCachedOpsProofProgram",
+                "bytes",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "as",
+                    [
+                      ".call",
+                      "Effect",
+                      "runSync",
+                      [
+                        "run",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "parse",
+                          "bytes"
+                        ],
+                        "stdlib"
+                      ]
+                    ],
+                    "readonly OpsProofCheckResult[]"
+                  ]
+                ],
+                "repoRoot",
+                {
+                  "coreHash": "coreHash",
+                  "force": "force"
+                }
               ]
             ],
             [
               "for-of",
               "item",
               "res",
-              [".call", "combined", "push", "item"]
+              [
+                ".call",
+                "combined",
+                "push",
+                "item"
+              ]
             ]
           ]
-        ],
-        [
-          ".call",
-          "CACHED_PROOF_RESULTS",
-          "clear"
-        ],
-        [
-          ".call",
-          "CACHED_PROOF_RESULTS",
-          "set",
-          "cacheKey",
-          "combined"
         ],
         [
           "return",
@@ -813,7 +797,7 @@
       "name": "runOpsFormalVerificationAsync",
       "export": true,
       "async": true,
-      "doc": "Non-blocking async variant of runOpsFormalVerification running root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models.",
+      "doc": "Non-blocking async variant of runOpsFormalVerification checking the cross-worker SHA-256 content-hash cache first across root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards (0ms hit with no subprocess) and otherwise running in a background bun worker process deduplicated per content-hash cacheKey.",
       "params": [
         [
           "repoRoot",
@@ -828,37 +812,158 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "proofPaths", ["discoverOpsProofPaths", "repoRoot"]],
-        ["define", "cacheKey", ["buildOpsProofCacheKey", "proofPaths"]],
         [
           "define",
-          "cached",
+          "proofPaths",
           [
-            "if",
-            "force",
+            "discoverOpsProofPaths",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "coreHash",
+          [
+            "computeCoreVerifierFingerprint",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
+          "cacheKeys",
+          [
+            "as",
             [
-              "undefined"
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "cachedCombined",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsProofCheckResult[]"
+          ]
+        ],
+        [
+          "let",
+          "allHit",
+          [
+            "not",
+            "force"
+          ],
+          "boolean"
+        ],
+        [
+          "for-of",
+          "proofPath",
+          "proofPaths",
+          [
+            "begin",
+            [
+              "define",
+              "bytes",
+              [
+                "readFileSync",
+                "proofPath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "lookup",
+              [
+                "readCachedOpsProofProgram",
+                "bytes",
+                "repoRoot",
+                {
+                  "coreHash": "coreHash",
+                  "force": "force"
+                }
+              ]
             ],
             [
               ".call",
-              "CACHED_PROOF_RESULTS",
-              "get",
-              "cacheKey"
+              "cacheKeys",
+              "push",
+              [
+                ".",
+                "lookup",
+                "cacheKey"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                "allHit",
+                [
+                  ".",
+                  "lookup",
+                  "hit"
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "lookup",
+                    "results"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "for-of",
+                "item",
+                [
+                  ".",
+                  "lookup",
+                  "results"
+                ],
+                [
+                  ".call",
+                  "cachedCombined",
+                  "push",
+                  "item"
+                ]
+              ],
+              [
+                "set!",
+                "allHit",
+                false
+              ]
             ]
           ]
         ],
         [
           "if",
-          [
-            "!=",
-            "cached",
-            [
-              "undefined"
-            ]
-          ],
+          "allHit",
           [
             "return",
-            "cached"
+            "cachedCombined"
+          ]
+        ],
+        [
+          "define",
+          "cacheKey",
+          [
+            ".call",
+            "cacheKeys",
+            "join",
+            [
+              "quote",
+              "|"
+            ]
           ]
         ],
         [
@@ -900,7 +1005,7 @@
           "evalScript",
           [
             "quote",
-            "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], true); process.stdout.write(JSON.stringify(res));"
+            "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], process.argv[2] === '1'); process.stdout.write(JSON.stringify(res));"
           ]
         ],
         [
@@ -935,7 +1040,19 @@
                         "-e"
                       ],
                       "evalScript",
-                      "repoRoot"
+                      "repoRoot",
+                      [
+                        "if",
+                        "force",
+                        [
+                          "quote",
+                          "1"
+                        ],
+                        [
+                          "quote",
+                          "0"
+                        ]
+                      ]
                     ],
                     {
                       "cwd": "REPOSITORY",
@@ -1072,25 +1189,6 @@
                         "INFLIGHT_PROOF_RUNS",
                         "delete",
                         "cacheKey"
-                      ],
-                      [
-                        "if",
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "res",
-                            "length"
-                          ],
-                          0
-                        ],
-                        [
-                          ".call",
-                          "CACHED_PROOF_RESULTS",
-                          "set",
-                          "cacheKey",
-                          "res"
-                        ]
                       ],
                       [
                         "ts/call",

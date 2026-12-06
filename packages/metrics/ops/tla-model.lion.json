@@ -22078,6 +22078,500 @@
   ],
   [
     "define",
+    "fifo_queue_fairness_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "oldestWait"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "newerQueued"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "preemptions"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "preemptions"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "newerQueued"
+              ],
+              0
+            ],
+            [
+              "or",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "oldestWait"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "oldestWait"
+                ],
+                1
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "oldestWait"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "oldestWait"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "newerQueued"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "newerQueued"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "preemptions"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "preemptions"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "oldestWait"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "oldestWait"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "newerQueued"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "newerQueued"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "preemptions"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "preemptions"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "oldestWait"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "newerQueued"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "oldestWait"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "newerQueued"
+                ],
+                [
+                  "number/subtract",
+                  [
+                    "object/get",
+                    "s",
+                    "newerQueued"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "preemptions"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "preemptions"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "oldestWait",
+          "newerQueued",
+          "preemptions"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "fifo_lexical_starvation_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "oldestWait"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "newerLexBefore"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "preemptions"
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "oldestWait"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "newerLexBefore"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "oldestWait"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "newerLexBefore"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "preemptions"
+              ],
+              1
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "preemptions"
+            ],
+            0
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "oldestWait",
+          "newerLexBefore",
+          "preemptions"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "fifo_oldest_task_liveness_step",
+    [
+      "lambda",
+      [
+        "s",
+        "act"
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              0
+            ],
+            [
+              "=",
+              "act",
+              "enqueue_oldest"
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              1
+            ],
+            [
+              "=",
+              "act",
+              "enqueue_newer_followup"
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              1
+            ],
+            [
+              "=",
+              "act",
+              "fifo_claim_oldest"
+            ]
+          ],
+          2
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              2
+            ],
+            [
+              "=",
+              "act",
+              "complete_oldest"
+            ]
+          ],
+          3
+        ],
+        [
+          "else",
+          "s"
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fifo_oldest_task_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "enqueue_oldest",
+          "enqueue_newer_followup",
+          "fifo_claim_oldest",
+          "complete_oldest"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
+        "p": 1,
+        "q": 3,
+        "step": "fifo_oldest_task_liveness_step",
+        "wf": [
+          "array/make",
+          "fifo_claim_oldest",
+          "complete_oldest"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
     "research_self_review_auto_queue_safety",
     [
       "proof/invariant",
@@ -22718,7 +23212,7 @@
   ],
   [
     "define",
-    "fifo_queue_fairness_invariant",
+    "ops_proof_cache_single_flight_safety",
     [
       "proof/invariant",
       {
@@ -22734,16 +23228,7 @@
               [
                 "object/get",
                 "s",
-                "oldestWait"
-              ],
-              1
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "newerQueued"
+                "holders"
               ],
               0
             ],
@@ -22752,7 +23237,25 @@
               [
                 "object/get",
                 "s",
-                "preemptions"
+                "cacheReady"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "evals"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "staleHit"
               ],
               0
             ]
@@ -22766,43 +23269,79 @@
           [
             "and",
             [
-              "=",
+              "number/greaterThanOrEqualTo",
               [
                 "object/get",
                 "s",
-                "preemptions"
+                "holders"
               ],
               0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "holders"
+              ],
+              1
             ],
             [
               "number/greaterThanOrEqualTo",
               [
                 "object/get",
                 "s",
-                "newerQueued"
+                "cacheReady"
               ],
               0
             ],
             [
-              "or",
+              "number/lessThanOrEqualTo",
               [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "oldestWait"
-                ],
-                0
+                "object/get",
+                "s",
+                "cacheReady"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "evals"
               ],
               [
-                "=",
+                "object/get",
+                "s",
+                "cacheReady"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
                 [
                   "object/get",
                   "s",
-                  "oldestWait"
+                  "holders"
                 ],
-                1
-              ]
+                [
+                  "object/get",
+                  "s",
+                  "cacheReady"
+                ]
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "staleHit"
+              ],
+              0
             ]
           ]
         ],
@@ -22820,54 +23359,26 @@
                 "=",
                 [
                   "object/get",
-                  "s2",
-                  "oldestWait"
+                  "s",
+                  "holders"
                 ],
+                0
+              ],
+              [
+                "=",
                 [
                   "object/get",
                   "s",
-                  "oldestWait"
-                ]
+                  "cacheReady"
+                ],
+                0
               ],
               [
                 "=",
                 [
                   "object/get",
                   "s2",
-                  "newerQueued"
-                ],
-                [
-                  "number/add",
-                  [
-                    "object/get",
-                    "s",
-                    "newerQueued"
-                  ],
-                  1
-                ]
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "s2",
-                  "preemptions"
-                ],
-                [
-                  "object/get",
-                  "s",
-                  "preemptions"
-                ]
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "oldestWait"
+                  "holders"
                 ],
                 1
               ],
@@ -22876,7 +23387,7 @@
                 [
                   "object/get",
                   "s2",
-                  "oldestWait"
+                  "cacheReady"
                 ],
                 0
               ],
@@ -22885,26 +23396,18 @@
                 [
                   "object/get",
                   "s2",
-                  "newerQueued"
+                  "evals"
                 ],
-                [
-                  "object/get",
-                  "s",
-                  "newerQueued"
-                ]
+                0
               ],
               [
                 "=",
                 [
                   "object/get",
                   "s2",
-                  "preemptions"
+                  "staleHit"
                 ],
-                [
-                  "object/get",
-                  "s",
-                  "preemptions"
-                ]
+                0
               ]
             ],
             [
@@ -22914,16 +23417,16 @@
                 [
                   "object/get",
                   "s",
-                  "oldestWait"
+                  "holders"
                 ],
-                0
+                1
               ],
               [
-                "number/greaterThan",
+                "=",
                 [
                   "object/get",
                   "s",
-                  "newerQueued"
+                  "cacheReady"
                 ],
                 0
               ],
@@ -22932,7 +23435,16 @@
                 [
                   "object/get",
                   "s2",
-                  "oldestWait"
+                  "holders"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "cacheReady"
                 ],
                 0
               ],
@@ -22941,46 +23453,140 @@
                 [
                   "object/get",
                   "s2",
-                  "newerQueued"
+                  "evals"
                 ],
-                [
-                  "number/subtract",
-                  [
-                    "object/get",
-                    "s",
-                    "newerQueued"
-                  ],
-                  1
-                ]
+                0
               ],
               [
                 "=",
                 [
                   "object/get",
                   "s2",
-                  "preemptions"
+                  "staleHit"
                 ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
                 [
                   "object/get",
                   "s",
-                  "preemptions"
-                ]
+                  "holders"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "cacheReady"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "holders"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "cacheReady"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "evals"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "staleHit"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "cacheReady"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "holders"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "cacheReady"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "evals"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "staleHit"
+                ],
+                0
               ]
             ]
           ]
         ],
         "vars": [
           "array/make",
-          "oldestWait",
-          "newerQueued",
-          "preemptions"
+          "holders",
+          "cacheReady",
+          "evals",
+          "staleHit"
         ]
       }
     ]
   ],
   [
     "define",
-    "fifo_lexical_starvation_bug_bmc",
+    "ops_proof_cache_stale_hit_bug_bmc",
     [
       "proof/bmc",
       {
@@ -22997,7 +23603,16 @@
               [
                 "object/get",
                 "s",
-                "oldestWait"
+                "contentChanged"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "cacheReady"
               ],
               1
             ],
@@ -23006,16 +23621,7 @@
               [
                 "object/get",
                 "s",
-                "newerLexBefore"
-              ],
-              1
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "preemptions"
+                "staleHit"
               ],
               0
             ]
@@ -23028,51 +23634,93 @@
             "s2"
           ],
           [
-            "and",
+            "or",
             [
-              "=",
+              "and",
               [
-                "object/get",
-                "s",
-                "oldestWait"
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "contentChanged"
+                ],
+                0
               ],
-              1
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "contentChanged"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "cacheReady"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "staleHit"
+                ],
+                0
+              ]
             ],
             [
-              "=",
+              "and",
               [
-                "object/get",
-                "s",
-                "newerLexBefore"
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "contentChanged"
+                ],
+                1
               ],
-              1
-            ],
-            [
-              "=",
               [
-                "object/get",
-                "s2",
-                "oldestWait"
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "cacheReady"
+                ],
+                1
               ],
-              1
-            ],
-            [
-              "=",
               [
-                "object/get",
-                "s2",
-                "newerLexBefore"
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "contentChanged"
+                ],
+                1
               ],
-              0
-            ],
-            [
-              "=",
               [
-                "object/get",
-                "s2",
-                "preemptions"
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "cacheReady"
+                ],
+                1
               ],
-              1
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "staleHit"
+                ],
+                1
+              ]
             ]
           ]
         ],
@@ -23086,23 +23734,23 @@
             [
               "object/get",
               "s",
-              "preemptions"
+              "staleHit"
             ],
             0
           ]
         ],
         "vars": [
           "array/make",
-          "oldestWait",
-          "newerLexBefore",
-          "preemptions"
+          "contentChanged",
+          "cacheReady",
+          "staleHit"
         ]
       }
     ]
   ],
   [
     "define",
-    "fifo_oldest_task_liveness_step",
+    "ops_proof_cache_step",
     [
       "lambda",
       [
@@ -23122,7 +23770,7 @@
             [
               "=",
               "act",
-              "enqueue_oldest"
+              "acquire_lock"
             ]
           ],
           1
@@ -23138,23 +23786,7 @@
             [
               "=",
               "act",
-              "enqueue_newer_followup"
-            ]
-          ],
-          1
-        ],
-        [
-          [
-            "and",
-            [
-              "=",
-              "s",
-              1
-            ],
-            [
-              "=",
-              "act",
-              "fifo_claim_oldest"
+              "worker_wait"
             ]
           ],
           2
@@ -23170,10 +23802,71 @@
             [
               "=",
               "act",
-              "complete_oldest"
+              "holder_crash"
             ]
           ],
           3
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              3
+            ],
+            [
+              "=",
+              "act",
+              "reclaim_stale_lock"
+            ]
+          ],
+          4
+        ],
+        [
+          [
+            "and",
+            [
+              "or",
+              [
+                "=",
+                "s",
+                1
+              ],
+              [
+                "=",
+                "s",
+                2
+              ],
+              [
+                "=",
+                "s",
+                4
+              ]
+            ],
+            [
+              "=",
+              "act",
+              "publish_cache"
+            ]
+          ],
+          5
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              5
+            ],
+            [
+              "=",
+              "act",
+              "serve_hit"
+            ]
+          ],
+          6
         ],
         [
           "else",
@@ -23184,29 +23877,109 @@
   ],
   [
     "define",
-    "fifo_oldest_task_liveness",
+    "ops_proof_cache_liveness",
     [
       "proof/liveness",
       {
         "actions": [
           "array/make",
-          "enqueue_oldest",
-          "enqueue_newer_followup",
-          "fifo_claim_oldest",
-          "complete_oldest"
+          "acquire_lock",
+          "worker_wait",
+          "holder_crash",
+          "reclaim_stale_lock",
+          "publish_cache",
+          "serve_hit"
         ],
         "init": [
           "array/make",
           0
         ],
-        "p": 1,
-        "q": 3,
-        "step": "fifo_oldest_task_liveness_step",
+        "p": 2,
+        "q": 6,
+        "step": "ops_proof_cache_step",
         "wf": [
           "array/make",
-          "fifo_claim_oldest",
-          "complete_oldest"
+          "reclaim_stale_lock",
+          "publish_cache",
+          "serve_hit"
         ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_proof_cache_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": [
+            "array/make",
+            0
+          ],
+          "step": [
+            "lambda",
+            [
+              "a1",
+              "a2"
+            ],
+            [
+              "or",
+              [
+                "=",
+                "a2",
+                "a1"
+              ],
+              [
+                "=",
+                "a2",
+                [
+                  "number/add",
+                  "a1",
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "acquire_lock",
+            "worker_wait",
+            "holder_crash",
+            "reclaim_stale_lock",
+            "publish_cache",
+            "serve_hit"
+          ],
+          "init": [
+            "array/make",
+            0
+          ],
+          "step": "ops_proof_cache_step"
+        },
+        "map": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "cond",
+            [
+              [
+                "number/greaterThanOrEqualTo",
+                "s",
+                5
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        "maxStates": 100
       }
     ]
   ],
@@ -27046,6 +27819,110 @@
     {
       "detail": [
         "quote",
+        "Strict oldest-first FIFO queue preserves preemptions == 0 across newer follow-up arrivals and generic worker claims"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "fifo_queue_fairness_invariant",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "fifo_queue_fairness_invariant"
+      ],
+      "valid": [
+        "proof/valid?",
+        "fifo_queue_fairness_invariant"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches alphabetical taskId ordering bug where newer followup-* preempts waiting older task (preemptions == 1)"
+      ],
+      "holds": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            "fifo_lexical_starvation_bug_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "fifo_lexical_starvation_bug_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "fifo_lexical_starvation_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "fifo_lexical_starvation_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(fifo_claim_oldest, complete_oldest), an enqueued oldest task always reaches completion despite newer follow-up arrivals"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "fifo_oldest_task_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "fifo_oldest_task_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "fifo_oldest_task_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
         "Autonomous research auto-queue safety invariant: queued <= selfReviewed <= gatesPassed across all reachable phases (0=init, 1=gates_ok, 2=reviewed, 3=landed_queued, 4=blocked)"
       ],
       "holds": [
@@ -27150,13 +28027,13 @@
     {
       "detail": [
         "quote",
-        "Strict oldest-first FIFO queue preserves preemptions == 0 across newer follow-up arrivals and generic worker claims"
+        "Cross-worker single-flight proof cache maintains mutual exclusion (holders <= 1), single evaluation (evals == cacheReady <= 1), and staleHit == 0"
       ],
       "holds": [
         "=",
         [
           "object/get",
-          "fifo_queue_fairness_invariant",
+          "ops_proof_cache_single_flight_safety",
           "proved"
         ],
         true
@@ -27167,17 +28044,17 @@
       ],
       "name": [
         "quote",
-        "fifo_queue_fairness_invariant"
+        "ops_proof_cache_single_flight_safety"
       ],
       "valid": [
         "proof/valid?",
-        "fifo_queue_fairness_invariant"
+        "ops_proof_cache_single_flight_safety"
       ]
     },
     {
       "detail": [
         "quote",
-        "Negative BMC catches alphabetical taskId ordering bug where newer followup-* preempts waiting older task (preemptions == 1)"
+        "Negative BMC catches mtime-only cache bug serving a stale verdict (staleHit=1) after contentChanged=1"
       ],
       "holds": [
         "and",
@@ -27185,7 +28062,7 @@
           "=",
           [
             "object/get",
-            "fifo_lexical_starvation_bug_bmc",
+            "ops_proof_cache_stale_hit_bug_bmc",
             "proved"
           ],
           false
@@ -27196,7 +28073,7 @@
             "array/length",
             [
               "object/get",
-              "fifo_lexical_starvation_bug_bmc",
+              "ops_proof_cache_stale_hit_bug_bmc",
               "trace"
             ]
           ],
@@ -27209,13 +28086,13 @@
       ],
       "name": [
         "quote",
-        "fifo_lexical_starvation_bug_caught"
+        "ops_proof_cache_stale_hit_bug_caught"
       ],
       "valid": [
         "=",
         [
           "object/get",
-          "fifo_lexical_starvation_bug_bmc",
+          "ops_proof_cache_stale_hit_bug_bmc",
           "phase"
         ],
         [
@@ -27227,13 +28104,13 @@
     {
       "detail": [
         "quote",
-        "Under WF(fifo_claim_oldest, complete_oldest), an enqueued oldest task always reaches completion despite newer follow-up arrivals"
+        "Under WF(reclaim_stale_lock, publish_cache, serve_hit), every waiting worker eventually receives a verified cache hit even if the initial lock holder crashes"
       ],
       "holds": [
         "=",
         [
           "object/get",
-          "fifo_oldest_task_liveness",
+          "ops_proof_cache_liveness",
           "holds"
         ],
         true
@@ -27244,11 +28121,38 @@
       ],
       "name": [
         "quote",
-        "fifo_oldest_task_liveness"
+        "ops_proof_cache_liveness"
       ],
       "valid": [
         "proof/valid?",
-        "fifo_oldest_task_liveness"
+        "ops_proof_cache_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete 7-state single-flight cache + lock + crash-reclaim protocol stuttering-refines abstract 2-state pending -> verified oracle"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_proof_cache_refines",
+          "refines"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/refines"
+      ],
+      "name": [
+        "quote",
+        "ops_proof_cache_refinement"
+      ],
+      "valid": [
+        "proof/valid?",
+        "ops_proof_cache_refines"
       ]
     },
     {

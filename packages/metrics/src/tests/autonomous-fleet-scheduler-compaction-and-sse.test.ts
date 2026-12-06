@@ -532,7 +532,7 @@ describe("FIFO task scheduler, SQLite auto-compaction, tab-scoped SSE caching, a
   });
 
   it("verifies all 130 Lion formal proofs and TLA+ models with zero legacy HITL copy", () => {
-    const checks = runOpsFormalVerification(REPOSITORY, true);
+    const checks = runOpsFormalVerification(REPOSITORY);
     expect(checks.length).toBeGreaterThanOrEqual(130);
     const failed = checks.filter((c) => !(c.holds && c.valid));
     expect(failed).toEqual([]);

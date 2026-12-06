@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=436473a00e">
+    <link rel="stylesheet" href="styles.css?v=1db9f59132">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -87,7 +87,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=436473a00e"></script>
+    <script type="module" src="script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -208,6 +208,20 @@
           <h2 class="blog-card-title">Restoring Tooling-File Ceiling Headroom Across Mission Control Tests, Merge Queue, and Spec Lift</h2>
           <p class="blog-card-summary">Splitting packages/metrics/src/tests/ops-control-plane.test.ts (994 -&gt; 284 LOC) into cohesive fixture, kernel/UI, and live-server test suites restores &gt;480 LOC of headroom below the 1,000-line tooling ceiling while verifying packages/metrics/src/merge-queue-cli.ts (640 LOC) and packages/metrics/src/spec-lift.ts (726 LOC) stay well below 850 LOC with zero @lionlang/core or host-LOC growth.</p>
           <div class="blog-tags"><span class="blog-tag">metrics</span><span class="blog-tag">testing</span><span class="blog-tag">policy</span><span class="blog-tag">mission-control</span><span class="blog-tag">modularity</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/ops-eval-window-and-m-friction.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Noise-Resistant Rolling-Window Self-Eval Regression Detection and Eliminating Top M-Task Worker Bounces</h2>
+          <p class="blog-card-summary">Live Mission Control dogfooding eliminated single-failure proc-eval false alarms via formally proved rolling-window/multi-failure detectProcEvalRegression (preserving 50 bps single-run Pareto quality sensitivity) and fixed the top M-task bounce causes from work/friction_event: 40.6% compound-command misattribution, 49 Biome formatting bounces, and Spec DSL traps — with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">self-eval</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/ops-proof-cache-and-ast-union-merge.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Deduplicating 166 Mission Control Proofs Across Vitest Workers and AST-Union Merging Proof Specs</h2>
+          <p class="blog-card-summary">Replaces per-process mtime proof caching with a Lion-extracted SHA-256 content-hash + @lionlang/core source-hash single-flight disk cache (cutting warm cross-worker verification from 43.2s to &lt;50ms) and adds a fail-closed 3-way AST-union merge driver for packages/metrics/ops/{formal-spec,tla-model}.lion.json with 6 new formal/TLA+ proofs and 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">merge-driver</span><span class="blog-tag">testing</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/self-reviewing-autonomous-research-and-auto-queue.html">

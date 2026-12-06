@@ -6243,6 +6243,215 @@
   ],
   [
     "define",
+    "ops_proof_cache_key_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?force",
+            "?disabled",
+            "?progMatch",
+            "?coreMatch",
+            "?entryValid"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?force",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?disabled",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?progMatch",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?coreMatch",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?entryValid",
+              "value/boolean?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "or",
+                  "?force",
+                  "?disabled",
+                  [
+                    "not",
+                    "?progMatch"
+                  ],
+                  [
+                    "not",
+                    "?coreMatch"
+                  ],
+                  [
+                    "not",
+                    "?entryValid"
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "not",
+                    "?force"
+                  ],
+                  [
+                    "not",
+                    "?disabled"
+                  ],
+                  "?progMatch",
+                  "?coreMatch",
+                  "?entryValid"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?force"
+                ],
+                [
+                  "not",
+                  "?disabled"
+                ],
+                "?progMatch",
+                "?coreMatch",
+                "?entryValid",
+                [
+                  "not",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "?force"
+                    ],
+                    [
+                      "not",
+                      "?disabled"
+                    ],
+                    "?progMatch",
+                    "?coreMatch",
+                    "?entryValid"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ops_proof_merge_conflict_fail_closed_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "diverged",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "diverged",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "dangling_ref",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "dangling_ref",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "has_cycle",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "has_cycle",
+              1
+            ],
+            [
+              "=",
+              "merge_ok",
+              1
+            ],
+            [
+              "=",
+              "faults",
+              [
+                "number/add",
+                "diverged",
+                "dangling_ref"
+              ]
+            ],
+            [
+              "=",
+              "total_faults",
+              [
+                "number/add",
+                "faults",
+                "has_cycle"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                "merge_ok",
+                "total_faults"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "total_faults",
+              1
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "dangling_ref": "int",
+            "diverged": "int",
+            "faults": "int",
+            "has_cycle": "int",
+            "merge_ok": "int",
+            "total_faults": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
     "fifo_oldest_first_beats_lexical_id_proof",
     [
       "proof/prove",
@@ -8248,6 +8457,64 @@
         [
           "object/get",
           "qa_review_non_forgery_smt",
+          "proof"
+        ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Cross-worker ops proof cache serves a cached verdict iff force=false, disk cache enabled, exact program SHA-256 and @lionlang/core source hash match, and entry payload is well-formed"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_proof_cache_key_soundness_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "ops_proof_cache_key_soundness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "ops_proof_cache_key_soundness_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "AST-union 3-way merge driver for ops/{formal-spec,tla-model}.lion.json fails closed whenever same-name definitions/checks diverge, a deleted define is still referenced, or defines cycle (UNSAT)"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_proof_merge_conflict_fail_closed_smt",
+          "satisfiable"
+        ],
+        false
+      ],
+      "kind": [
+        "quote",
+        "proof/smt"
+      ],
+      "name": [
+        "quote",
+        "ops_proof_merge_conflict_fail_closed"
+      ],
+      "valid": [
+        "proof/valid?",
+        [
+          "object/get",
+          "ops_proof_merge_conflict_fail_closed_smt",
           "proof"
         ]
       ]
