@@ -9,7 +9,7 @@
       ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
       ["define", "opsSrv", ["string/concat", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]], "\n", ["repo/read", ["quote", "packages/metrics/src/ops-server-helpers.ts"]], "\n", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]]],
       ["define", "opsApp", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
-      ["define", "rich", ["repo/read", ["quote", "packages/ui/src/render-rich.ts"]]],
+      ["define", "rich", ["repo/read-closure", ["quote", "packages/ui/src/render-rich.ts"]]],
       ["define", "css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
       ["define", "live", ["repo/read", ["quote", "packages/ui/src/live-shell.ts"]]],
       ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],

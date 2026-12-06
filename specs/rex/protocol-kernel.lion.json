@@ -2,7 +2,13 @@
   "module": "rex-protocol-kernel",
   "target": "packages/rex/src/protocol-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified Rex wire framing ceilings, two-tier attachment fallback, subagent pane caps, event debouncing/ring limits, write-safety guard, and infinite-canvas geometry for @lionlang/rex.",
+  "description": "Formally verified Rex wire framing ceilings, two-tier attachment fallback, subagent pane caps, event debouncing/ring limits, write-safety guard, and infinite-canvas geometry (re-exporting shared viewport primitives from @lionlang/ui/viewport-kernel).",
+  "reExports": [
+    {
+      "from": "@lionlang/ui/viewport-kernel",
+      "names": ["rectsIntersect", "screenToWorldCoord", "worldToScreenCoord"]
+    }
+  ],
   "constants": [
     {
       "name": "REX_CONTROL_MAX_BYTES",
@@ -182,50 +188,6 @@
         [["number/lessThan", "zoom", 0.25], 0.25],
         [["number/greaterThan", "zoom", 2.5], 2.5],
         ["else", "zoom"]
-      ]
-    },
-    {
-      "name": "worldToScreenCoord",
-      "doc": "Maps a world-space coordinate to screen space given pan offset and zoom.",
-      "params": [
-        ["world", "number"],
-        ["pan", "number"],
-        ["zoom", "number"]
-      ],
-      "returns": "number",
-      "body": ["number/add", ["number/multiply", "world", "zoom"], "pan"]
-    },
-    {
-      "name": "screenToWorldCoord",
-      "doc": "Maps a screen-space coordinate back to world space given pan offset and positive zoom.",
-      "params": [
-        ["screen", "number"],
-        ["pan", "number"],
-        ["zoom", "number"]
-      ],
-      "returns": "number",
-      "body": ["number/divide", ["number/subtract", "screen", "pan"], "zoom"]
-    },
-    {
-      "name": "rectsIntersect",
-      "doc": "Exact axis-aligned bounding-box intersection check for infinite-canvas marquee multi-selection.",
-      "params": [
-        ["ax", "number"],
-        ["ay", "number"],
-        ["aw", "number"],
-        ["ah", "number"],
-        ["bx", "number"],
-        ["by", "number"],
-        ["bw", "number"],
-        ["bh", "number"]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        ["number/lessThanOrEqualTo", "ax", ["number/add", "bx", "bw"]],
-        ["number/greaterThanOrEqualTo", ["number/add", "ax", "aw"], "bx"],
-        ["number/lessThanOrEqualTo", "ay", ["number/add", "by", "bh"]],
-        ["number/greaterThanOrEqualTo", ["number/add", "ay", "ah"], "by"]
       ]
     }
   ],

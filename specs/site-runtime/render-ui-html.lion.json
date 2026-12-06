@@ -22,9 +22,15 @@
       ]
     },
     {
-      "from": "@lionlang/ui/vdom",
+      "from": "@lionlang/ui/html",
       "names": [
         "vnodeToHtml"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/proof-inspect",
+      "names": [
+        "summarizeProofStatus"
       ]
     }
   ],
@@ -191,232 +197,6 @@
             "quote",
             "#"
           ]
-        ]
-      ]
-    },
-    {
-      "name": "proofStatusLabel",
-      "export": false,
-      "params": [
-        [
-          "data",
-          "unknown"
-        ]
-      ],
-      "returns": "{ readonly ok: boolean; readonly text: string }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    "typeof",
-                    "data"
-                  ],
-                  [
-                    "quote",
-                    "object"
-                  ]
-                ]
-              ],
-              [
-                "=",
-                "data",
-                [
-                  "null"
-                ]
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              "data"
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": false,
-              "text": [
-                "quote",
-                "unknown"
-              ]
-            }
-          ]
-        ],
-        [
-          "define",
-          "rec",
-          [
-            "as",
-            "data",
-            "Record<string, unknown>"
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "proved"
-                ],
-                true
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "holds"
-                ],
-                true
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "rec",
-                "refines"
-              ],
-              true
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": true,
-              "text": [
-                "quote",
-                "verified"
-              ]
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "rec",
-              "status"
-            ],
-            [
-              "quote",
-              "unsat"
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": true,
-              "text": [
-                "quote",
-                "unsat (verified)"
-              ]
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "proved"
-                ],
-                false
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "holds"
-                ],
-                false
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "rec",
-                "refines"
-              ],
-              false
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": false,
-              "text": [
-                "quote",
-                "refuted"
-              ]
-            }
-          ]
-        ],
-        [
-          "return",
-          {
-            "ok": true,
-            "text": [
-              "or",
-              [
-                "asText",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "rec",
-                      "kind"
-                    ],
-                    [
-                      ".",
-                      "rec",
-                      "status"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "certificate"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "certificate"
-              ]
-            ]
-          }
         ]
       ]
     },
@@ -1087,7 +867,7 @@
                 "define",
                 "status",
                 [
-                  "proofStatusLabel",
+                  "summarizeProofStatus",
                   [
                     ".",
                     "props",

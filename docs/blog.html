@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=8b100e0dbc">
+    <link rel="stylesheet" href="styles.css?v=c2cf75919b">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -55,8 +55,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -85,7 +85,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=8b100e0dbc"></script>
+    <script type="module" src="script.js?v=c2cf75919b"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -146,21 +146,21 @@
 <a class="blog-card" href="blog/agent-trace-memory-stage2.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Compiling Verified Agent Traces into Deterministic Lion Workflows and Strict MCP Memory Tools</h2>
-          <p class="blog-card-summary">Stage 2 of Lion's Agent Execution Trace-to-Memory compiles k &gt;= 3 verified traces into zero-LLM Lion workflows (61.2x faster over 50 recurring tasks with automatic agent fallback), ships unified lion memory CLI and 5 strict-schema tenant-isolated MCP tools, and closes all 5 Stage-1 operational followups with 11/11 mutations killed and 0 lines added to @lionlang/core.</p>
+          <p class="blog-card-summary">Stage 2 of Lion&#39;s Agent Execution Trace-to-Memory compiles k &gt;= 3 verified traces into zero-LLM Lion workflows (61.2x faster over 50 recurring tasks with automatic agent fallback), ships unified lion memory CLI and 5 strict-schema tenant-isolated MCP tools, and closes all 5 Stage-1 operational followups with 11/11 mutations killed and 0 lines added to @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">workflows</span><span class="blog-tag">memory</span><span class="blog-tag">mcp</span><span class="blog-tag">security</span><span class="blog-tag">proofs</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/agent-trace-memory-stage3.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Self-Improving Agent Memory in Production: Shadow-Graduated Workflows, Hybrid ANN Retrieval, Operator-Gated MCP Approval, and Live Claude Evals</h2>
-          <p class="blog-card-summary">Stage 3 completes Lion's Agent Execution Trace-to-Memory roadmap: live Claude Haiku paired jaz-eval hits 12/12 vs 0/12 baseline (p = 0.0279, $0.0079 total spend), ShadowSystemOneProxy auto-graduates workflow DECIDE nodes, CoW journal.fork() gates held-out workflows, hybrid BM25 + RaBitQ ANN honors excise() tombstones, operator-gated lion_memory_approve enforces timingSafeEqual, worker traces surface live in Mission Control, and on-disk sqlite:/// and file:/// PoEM chains verify in &lt;35 ms — still 0 LOC added to @lionlang/core.</p>
+          <p class="blog-card-summary">Stage 3 completes Lion&#39;s Agent Execution Trace-to-Memory roadmap: live Claude Haiku paired jaz-eval hits 12/12 vs 0/12 baseline (p = 0.0279, $0.0079 total spend), ShadowSystemOneProxy auto-graduates workflow DECIDE nodes, CoW journal.fork() gates held-out workflows, hybrid BM25 + RaBitQ ANN honors excise() tombstones, operator-gated lion_memory_approve enforces timingSafeEqual, worker traces surface live in Mission Control, and on-disk sqlite:/// and file:/// PoEM chains verify in &lt;35 ms — still 0 LOC added to @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">workflows</span><span class="blog-tag">memory</span><span class="blog-tag">mcp</span><span class="blog-tag">security</span><span class="blog-tag">evals</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/agent-trace-memory-stage4.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Dogfooding Lion Agent End-to-End: Closing the Trace-to-Memory Loop Across Workers, Preflight, and Mission Control</h2>
-          <p class="blog-card-summary">Stage 4 activates Lion's trace-to-memory loop in daily engineering and promotes @lionlang/agent to a first-class worker runner (--runner lion): confined write-file + hermetic local Claude CLI adapter, live dogfooding that caught and fixed cross-turn tool-call ID collisions and external MCP schema leakage at the root (4 turns, $0.00141, 9 native ATIF-v1.6 steps), verified auto-distillation &amp; hybrid BM25+RaBitQ preflight/worker guardrail injection, 1-click CSRF-gated Mission Control proposal curation, lion mcp --operator-token plumbing, 5/5 mutation anchors killed, and still 0 LOC in @lionlang/core.</p>
+          <p class="blog-card-summary">Stage 4 activates Lion&#39;s trace-to-memory loop in daily engineering and promotes @lionlang/agent to a first-class worker runner (--runner lion): confined write-file + hermetic local Claude CLI adapter, live dogfooding that caught and fixed cross-turn tool-call ID collisions and external MCP schema leakage at the root (4 turns, $0.00141, 9 native ATIF-v1.6 steps), verified auto-distillation &amp; hybrid BM25+RaBitQ preflight/worker guardrail injection, 1-click CSRF-gated Mission Control proposal curation, lion mcp --operator-token plumbing, 5/5 mutation anchors killed, and still 0 LOC in @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">dogfooding</span><span class="blog-tag">memory</span><span class="blog-tag">workflows</span><span class="blog-tag">mission-control</span><span class="blog-tag">security</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -174,7 +174,7 @@
 <a class="blog-card" href="blog/antigravity-teamwork-stage1-adoptions.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Closing the Loop on Antigravity Teamwork: Zero-Core-LOC Permissions, Independent Verification, Declarative Workflows, and HITL Briefs</h2>
-          <p class="blog-card-summary">Executing all four Stage-1 adoptions from Lion's autonomous Antigravity Teamwork research run: Deny &gt; Ask &gt; Allow shell-substitution hardening, non-delegable child approval bubbling, epoch-bound independent verification wired to screenCheating, outer Lion JSON workflows + subagent worktrees, and HITL briefs/milestones in Mission Control — flipping 10/10 live probes with 0 @lionlang/core LOC.</p>
+          <p class="blog-card-summary">Executing all four Stage-1 adoptions from Lion&#39;s autonomous Antigravity Teamwork research run: Deny &gt; Ask &gt; Allow shell-substitution hardening, non-delegable child approval bubbling, epoch-bound independent verification wired to screenCheating, outer Lion JSON workflows + subagent worktrees, and HITL briefs/milestones in Mission Control — flipping 10/10 live probes with 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">security</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">ops</span><span class="blog-tag">workflows</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -187,8 +187,8 @@
         </a>
 <a class="blog-card" href="blog/autonomous-fleet-hardening.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>2 min read</span></div>
-          <h2 class="blog-card-title">Hardening Lion's Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics</h2>
-          <p class="blog-card-summary">Closing three real-world autonomous worker friction classes across Lion's worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.</p>
+          <h2 class="blog-card-title">Hardening Lion&#39;s Autonomous Fleet: Typecheck Gates, Cross-Worktree Logs &amp; Fleet State, and Merge-Queue Rejection Diagnostics</h2>
+          <p class="blog-card-summary">Closing three real-world autonomous worker friction classes across Lion&#39;s worker pool, speculative merge queue, and pure-Lion Mission Control — with 62/62 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -209,7 +209,7 @@
 <a class="blog-card" href="blog/autonomous-research-execution.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>5 min read</span></div>
           <h2 class="blog-card-title">Formally Verified Autonomous Research Execution: Dogfooding Lion Mission Control on PostHog/coherence</h2>
-          <p class="blog-card-summary">Upgrading Lion's autonomous research pipeline from a digest-staging stub to a kernel-verified, self-healing, adversarial-critique executor (research-runner execute + bun run ops) and dogfooding it live on PostHog/coherence — yielding 12/12 kernel-verified proofs, 4 counterexamples, 7 overturned assumptions, and 19 offline capability probes with 0 @lionlang/core LOC.</p>
+          <p class="blog-card-summary">Upgrading Lion&#39;s autonomous research pipeline from a digest-staging stub to a kernel-verified, self-healing, adversarial-critique executor (research-runner execute + bun run ops) and dogfooding it live on PostHog/coherence — yielding 12/12 kernel-verified proofs, 4 counterexamples, 7 overturned assumptions, and 19 offline capability probes with 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">autonomous</span><span class="blog-tag">formal-verification</span><span class="blog-tag">ops</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -223,14 +223,14 @@
 <a class="blog-card" href="blog/autonomous-research-mission-control.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>5 min read</span></div>
           <h2 class="blog-card-title">12-Gate Autonomous Research in Lion Mission Control — Dogfooded Live on DuoDiscover (arXiv:2610.17184)</h2>
-          <p class="blog-card-summary">Upgrading Lion's autonomous research runner and Mission Control (bun run ops) from empty digest scaffolding to an end-to-end 12-gate proof-building research engine (24/24 Lion proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified live by researching DuoDiscover (arXiv:2610.17184) to 12/12 gates on pass 1.</p>
+          <p class="blog-card-summary">Upgrading Lion&#39;s autonomous research runner and Mission Control (bun run ops) from empty digest scaffolding to an end-to-end 12-gate proof-building research engine (24/24 Lion proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified live by researching DuoDiscover (arXiv:2610.17184) to 12/12 gates on pass 1.</p>
           <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span><span class="blog-tag">agents</span><span class="blog-tag">duodiscover</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/autonomous-worker-queue-resilience.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Zero-Handholding Autonomous Workers: Fixing Twelve Systemic WAL, Worker, and Merge-Queue Defects at the Root</h2>
-          <p class="blog-card-summary">A full dogfood audit of Lion's autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).</p>
+          <p class="blog-card-summary">A full dogfood audit of Lion&#39;s autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).</p>
           <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">storage</span><span class="blog-tag">tla-plus</span><span class="blog-tag">policy</span><span class="blog-tag">calm</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -251,14 +251,14 @@
 <a class="blog-card" href="blog/duodiscover-live-fleet-and-ops.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>2 min read</span></div>
           <h2 class="blog-card-title">DuoDiscover Live in Production: Worker-Pool Fleet Briefings, Multi-Fidelity proc-eval, and Mission Control Telemetry</h2>
-          <p class="blog-card-summary">Activating DuoDiscover Stage 1+2 live inside Lion's autonomous worker pool (bun run worker), multi-fidelity GEPA procedure evaluator (bun run proc-eval --yardstick-category), and pure-Lion Mission Control (36/36 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified end-to-end with live browser QA and Gate-12 self-repair stress testing.</p>
+          <p class="blog-card-summary">Activating DuoDiscover Stage 1+2 live inside Lion&#39;s autonomous worker pool (bun run worker), multi-fidelity GEPA procedure evaluator (bun run proc-eval --yardstick-category), and pure-Lion Mission Control (36/36 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified end-to-end with live browser QA and Gate-12 self-repair stress testing.</p>
           <div class="blog-tags"><span class="blog-tag">duodiscover</span><span class="blog-tag">ops</span><span class="blog-tag">workers</span><span class="blog-tag">proc-eval</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/duodiscover-stage1-yardsticks.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery</h2>
-          <p class="blog-card-summary">Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.</p>
+          <p class="blog-card-summary">Turning Lion&#39;s autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.</p>
           <div class="blog-tags"><span class="blog-tag">duodiscover</span><span class="blog-tag">metrics</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">benchmarks</span><span class="blog-tag">evolution</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -286,7 +286,7 @@
 <a class="blog-card" href="blog/merge-queue-auto-conflict-resolver.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Closing the Autonomous Merge Loop: Bounded Conflict Auto-Resolution, Schema-Evolution WAL Preservation, and Always-On Merge Sweeping</h2>
-          <p class="blog-card-summary">Automated handwritten conflict resolution in bun run merge-queue (--auto-resolve-conflicts), schema-evolution relation preservation in the shared SQLite WAL Project DB, post-merge research probe replay, Mission Control's scheduled Merge Sweeper + one-click Auto-Resolve &amp; Merge, 6 new formal/TLA+ proofs, and an automated @lionlang/ui stylesheet/DOM oracle gate — with 0 @lionlang/core LOC.</p>
+          <p class="blog-card-summary">Automated handwritten conflict resolution in bun run merge-queue (--auto-resolve-conflicts), schema-evolution relation preservation in the shared SQLite WAL Project DB, post-merge research probe replay, Mission Control&#39;s scheduled Merge Sweeper + one-click Auto-Resolve &amp; Merge, 6 new formal/TLA+ proofs, and an automated @lionlang/ui stylesheet/DOM oracle gate — with 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">ops</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -300,7 +300,7 @@
 <a class="blog-card" href="blog/merge-reconciler-and-unattended-ops.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Crash-Safe Single-Command 24/7 Autonomy: Atomic Merge Settlement, Stuck-State Reconciliation, and Supervised Ops</h2>
-          <p class="blog-card-summary">Closing the last two durability gaps in Lion's autonomous Research + Worker + Merge-Queue loop: single-transaction merge settlement (settleMergeItemAndTaskAtomic), compute-slot-guarded crash recovery for stuck testing items and orphaned merging tasks (reconcileStuckMergeStates), and single-command 24/7 Mission Control supervision (bun run ops --autonomy) — with 0 @lionlang/core LOC, 4 new kernel-checked theorems, and 4 new TLA+ crash-recovery proofs.</p>
+          <p class="blog-card-summary">Closing the last two durability gaps in Lion&#39;s autonomous Research + Worker + Merge-Queue loop: single-transaction merge settlement (settleMergeItemAndTaskAtomic), compute-slot-guarded crash recovery for stuck testing items and orphaned merging tasks (reconcileStuckMergeStates), and single-command 24/7 Mission Control supervision (bun run ops --autonomy) — with 0 @lionlang/core LOC, 4 new kernel-checked theorems, and 4 new TLA+ crash-recovery proofs.</p>
           <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">tla-plus</span><span class="blog-tag">calm</span><span class="blog-tag">autonomy</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -349,7 +349,7 @@
 <a class="blog-card" href="blog/rex-supervision-and-shell-adapter-fix.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Eliminating 15s Timeout Drops and Dogfooding Gated Superlogical Rex Supervision Across Lion</h2>
-          <p class="blog-card-summary">How Lion formally fixed RexShellAdapter's 15s command timeout truncation and LION_* env stripping, verified safety/liveness/refinement in Lion formal-spec and TLA+ models, and dogfooded gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across workers, Mission Control, proc-eval, and @lionlang/agent with 0 @lionlang/core LOC.</p>
+          <p class="blog-card-summary">How Lion formally fixed RexShellAdapter&#39;s 15s command timeout truncation and LION_* env stripping, verified safety/liveness/refinement in Lion formal-spec and TLA+ models, and dogfooded gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across workers, Mission Control, proc-eval, and @lionlang/agent with 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">rex</span><span class="blog-tag">dogfooding</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">agents</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -376,7 +376,7 @@
         </a>
 <a class="blog-card" href="blog/worker-queue-qa-hardening.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
-          <h2 class="blog-card-title">Hardening Lion's Autonomous Worker Queue, Speculative Merge Queue, and Mission Control Through Live Dogfooding QA</h2>
+          <h2 class="blog-card-title">Hardening Lion&#39;s Autonomous Worker Queue, Speculative Merge Queue, and Mission Control Through Live Dogfooding QA</h2>
           <p class="blog-card-summary">Live browser QA and end-to-end autonomous dogfooding of bun run ops + bun run worker + bun run merge-queue: frontier gemini-4-neon-high defaults, live NDJSON tool-call streaming, fail-closed verification gates with bounded self-repair, generated-file-aware speculative batch merges, shared cross-worktree run reports, compact multi-column SVG DAG packing (4,234px -&gt; 1,233px), and 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">ops</span><span class="blog-tag">qa</span><span class="blog-tag">dogfooding</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
@@ -391,21 +391,21 @@
 <a class="blog-card" href="blog/eliminating-four-agent-friction-classes-permanently.html">
           <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Fixing Four Entire Problem Classes at the Root (Zero Point Patches)</h2>
-          <p class="blog-card-summary">How building @lionlang/rex and shipping Lion's multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.</p>
+          <p class="blog-card-summary">How building @lionlang/rex and shipping Lion&#39;s multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">compiler</span><span class="blog-tag">rex</span><span class="blog-tag">policy</span><span class="blog-tag">releases</span><span class="blog-tag">verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/endgame-object-store-grounding-vector-ann.html">
           <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion</h2>
-          <p class="blog-card-summary">Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.</p>
+          <p class="blog-card-summary">Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">storage</span><span class="blog-tag">vector-search</span><span class="blog-tag">grounding</span><span class="blog-tag">agents</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/formally-verified-codebase-quality-and-sub-30-extraction.html">
           <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Formally Proving Whole-Repo Quality in Lion: 87.28% Unified Pareto Health Across 10,380 Files and 397 Specs</h2>
-          <p class="blog-card-summary">How Lion's zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.</p>
+          <p class="blog-card-summary">How Lion&#39;s zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.</p>
           <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">formal-verification</span><span class="blog-tag">datalog</span><span class="blog-tag">cohesion</span><span class="blog-tag">self-hosting</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
@@ -419,7 +419,7 @@
 <a class="blog-card" href="blog/harness-as-a-language-without-fighting-python.html">
           <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Harness as a Language, Without Fighting Python</h2>
-          <p class="blog-card-summary">What we adopted from JAZ (arXiv:2609.26891v3) into Lion's agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.</p>
+          <p class="blog-card-summary">What we adopted from JAZ (arXiv:2609.26891v3) into Lion&#39;s agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">harness</span><span class="blog-tag">datalog</span><span class="blog-tag">evals</span><span class="blog-tag">jaz</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>

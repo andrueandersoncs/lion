@@ -98,7 +98,7 @@
       "begin",
       ["define", "cssTxt", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
       ["define", "domTxt", ["repo/read", ["quote", "packages/ui/src/dom.ts"]]],
-      ["define", "richTxt", ["repo/read", ["quote", "packages/ui/src/render-rich.ts"]]],
+      ["define", "richTxt", ["repo/read-closure", ["quote", "packages/ui/src/render-rich.ts"]]],
       [
         "cond",
         [

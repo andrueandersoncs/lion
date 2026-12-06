@@ -4,22 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Harness as a Language, Without Fighting Python — Lion Blog</title>
-    <meta name="description" content="What we adopted from JAZ (arXiv:2609.26891v3) into Lion's agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.">
+    <meta name="description" content="What we adopted from JAZ (arXiv:2609.26891v3) into Lion&#39;s agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/harness-as-a-language-without-fighting-python.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/harness-as-a-language-without-fighting-python.html">
     <meta property="og:title" content="Harness as a Language, Without Fighting Python">
-    <meta property="og:description" content="What we adopted from JAZ (arXiv:2609.26891v3) into Lion's agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.">
+    <meta property="og:description" content="What we adopted from JAZ (arXiv:2609.26891v3) into Lion&#39;s agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.">
     <meta property="article:published_time" content="2026-12-04">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Harness as a Language, Without Fighting Python">
-    <meta name="twitter:description" content="What we adopted from JAZ (arXiv:2609.26891v3) into Lion's agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.">
+    <meta name="twitter:description" content="What we adopted from JAZ (arXiv:2609.26891v3) into Lion&#39;s agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=8b100e0dbc">
+    <link rel="stylesheet" href="../styles.css?v=c2cf75919b">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=8b100e0dbc"></script>
+    <script type="module" src="../script.js?v=c2cf75919b"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/harness-as-a-language-without-fighting-python.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -135,7 +135,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">Harness as a Language, Without Fighting Python</h1>
-        <p class="blog-lead">What we adopted from JAZ (arXiv:2609.26891v3) into Lion's agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.</p>
+        <p class="blog-lead">What we adopted from JAZ (arXiv:2609.26891v3) into Lion&#39;s agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.</p>
         <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">harness</span><span class="blog-tag">datalog</span><span class="blog-tag">evals</span><span class="blog-tag">jaz</span></div>
         <div class="blog-share-bar">
@@ -153,7 +153,7 @@
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">All primitives composed in <code>@lionlang/agent</code> and <code>@lionlang/metrics</code></div></div>
 </div>
 <h2 id="what-jaz-got-right-and-how-it-maps-to-lion">What JAZ got right — and how it maps to Lion</h2>
-<p>Rather than bolting a second scripting language or Python runtime onto Lion, every JAZ architectural primitive mapped directly onto Lion's existing Datalog, <code>assuming</code>, and spec-extraction foundation:</p>
+<p>Rather than bolting a second scripting language or Python runtime onto Lion, every JAZ architectural primitive mapped directly onto Lion&#39;s existing Datalog, <code>assuming</code>, and spec-extraction foundation:</p>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Harness Capability</th><th>Lion Implementation</th><th>Verification Guarantee</th></tr></thead><tbody>
 <tr><td>Reified History &amp; Compaction</td><td>Conversation turns and compacted summaries live as queryable Datalog facts (<code>turn</code>, <code>episode_summary</code>) alongside lossless retrieval.</td><td>Agents retrieve buried facts after compaction instead of hallucinating from truncated prompts.</td></tr>
 <tr><td>Least-Privilege Subagents</td><td>Explicit <code>subagent_grant</code>, <code>subagent_spawn</code>, and <code>subagent_denied</code> Datalog facts enforce tool-scope attenuation and parallel execution.</td><td>A child subagent can never inherit capabilities outside its granted scope; denials are auditable.</td></tr>
@@ -170,7 +170,7 @@
 <tr><td><strong>CoW Meta-Opt (Live Candidate)</strong></td><td><code>claude-haiku-5-5</code></td><td><code>33.3%</code> → <code>0%</code> (regressed)</td><td>$0.0461 · <strong>Blocked by held-out gate</strong> · <code>persistedHelpers = []</code> · baseline preserved</td></tr>
 <tr><td><strong>CoW Meta-Opt (Live Candidate)</strong></td><td><code>claude-sonnet-5-5</code></td><td><code>33.3%</code> → <strong><code>100%</code></strong> (train &amp; held-out)</td><td>$0.1189 total run · <strong>Promoted</strong> <code>calc_billing_net</code> · <code>metaRunRowsCount = 1</code></td></tr>
 </tbody></table></div>
-<aside class="blog-callout"><div class="blog-callout-title">Why the rejected Haiku run matters as much as the Sonnet win</div><p>On live Claude Haiku, the model proposed a helper that dropped held-out pass rate from 33.3% down to 0%. Lion's copy-on-write held-out gate caught the regression immediately and kept the live database untouched (<code>persistedHelpers = []</code>). On Claude Sonnet, the exact same harness synthesized <code>calc_billing_net</code>, proved 100% train and 100% held-out accuracy, and promoted the reusable Lion helper automatically.</p></aside>
+<aside class="blog-callout"><div class="blog-callout-title">Why the rejected Haiku run matters as much as the Sonnet win</div><p>On live Claude Haiku, the model proposed a helper that dropped held-out pass rate from 33.3% down to 0%. Lion&#39;s copy-on-write held-out gate caught the regression immediately and kept the live database untouched (<code>persistedHelpers = []</code>). On Claude Sonnet, the exact same harness synthesized <code>calc_billing_net</code>, proved 100% train and 100% held-out accuracy, and promoted the reusable Lion helper automatically.</p></aside>
 <h2 id="what-else-shipped-across-stages-1-3">What else shipped across Stages 1–3</h2>
 <ul class="blog-list">
 <li><strong>Interactive TUI commands</strong> in <code>@lionlang/agent</code>: <code>/history</code>, <code>/compact</code>, <code>/replay</code>, <code>/export-atif</code>, <code>/subagents</code>, and <code>/meta</code> give live inspection and control over episodes, compaction, replay, and meta-optimization.</li>
@@ -187,15 +187,15 @@ bun run jaz-eval --provider dry-run
 bun run jaz-eval --provider claude --budget 2 --out /tmp/jaz-eval.json</code></pre></div></div>
 <p>Because harness grants and candidate helpers are plain Lion JSON, you can inspect and verify subagent capability attenuation directly in the logic layer with <code>assuming</code> and <code>why</code>:</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Least-privilege subagent grants + CoW assuming branch in Lion JSON</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "subagent_grant", ["agent", "tool"]],
-  ["relation", "can_invoke", ["agent", "tool"]],
-  ["rule", ["can_invoke", "?a", "?t"], ["subagent_grant", "?a", "?t"]],
-  ["fact", ["subagent_grant", "reader-1", "read_file"]],
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;subagent_grant&quot;, [&quot;agent&quot;, &quot;tool&quot;]],
+  [&quot;relation&quot;, &quot;can_invoke&quot;, [&quot;agent&quot;, &quot;tool&quot;]],
+  [&quot;rule&quot;, [&quot;can_invoke&quot;, &quot;?a&quot;, &quot;?t&quot;], [&quot;subagent_grant&quot;, &quot;?a&quot;, &quot;?t&quot;]],
+  [&quot;fact&quot;, [&quot;subagent_grant&quot;, &quot;reader-1&quot;, &quot;read_file&quot;]],
   [
-    "assuming",
-    ["fact", ["subagent_grant", "reader-1", "search_code"]],
-    ["query", ["can_invoke", "reader-1", "?tool"]]
+    &quot;assuming&quot;,
+    [&quot;fact&quot;, [&quot;subagent_grant&quot;, &quot;reader-1&quot;, &quot;search_code&quot;]],
+    [&quot;query&quot;, [&quot;can_invoke&quot;, &quot;reader-1&quot;, &quot;?tool&quot;]]
   ]
 ]</code></pre></div></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>

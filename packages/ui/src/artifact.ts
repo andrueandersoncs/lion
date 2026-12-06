@@ -5,6 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { escapeHtml, escapeInlineScript, escapeScriptPayload } from "./html.ts";
+
 export { exceedsShareUrlBudget, isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT, SHARE_LINK_MAX_BYTES } from "./share-contract-kernel.ts";
 
 export interface PublicArtifactVerificationBadge {
@@ -57,12 +59,6 @@ export interface StaticGraphArtifactOptions {
   readonly viewerScriptUrl?: string;
 }
 
-const escapeHtml = (text: string): string =>
-  ((((text.replaceAll("&", "&amp;")).replaceAll("<", "&lt;")).replaceAll(">", "&gt;")).replaceAll("\"", "&quot;")).replaceAll("'", "&#39;");
-
-const escapeScriptPayload = (text: string): string =>
-  (text.replaceAll("<", "\\u003c")).replaceAll(">", "\\u003e");
-
 const renderVerificationTag = (verification: PublicArtifactVerificationBadge | undefined): string => {
   if (!(verification)) {
     return "";
@@ -77,7 +73,7 @@ const renderVerificationTag = (verification: PublicArtifactVerificationBadge | u
 export const buildPublicArtifactHtml = (options: PublicArtifactOptions): string => {
   const theme = options.theme ?? "dark";
   const sourceJson = (typeof options.program) === "string" ? options.program : JSON.stringify(options.program, null, 2);
-  const runtimeTag = options.inlineRuntimeJs === undefined ? `<script type="module" src="${escapeHtml((options.runtimeScriptUrl ?? "./lion-artifact-runtime.js"))}"></script>` : `<script type="module">${options.inlineRuntimeJs.replaceAll("</script>", "<\\/script>")}</script>`;
+  const runtimeTag = options.inlineRuntimeJs === undefined ? `<script type="module" src="${escapeHtml((options.runtimeScriptUrl ?? "./lion-artifact-runtime.js"))}"></script>` : `<script type="module">${escapeInlineScript(options.inlineRuntimeJs)}</script>`;
   const leftNavLinks = ([(options.homeHref ? `<a class="is-brand" href="${escapeHtml(options.homeHref)}">[ ] Lion</a>` : ""), (options.galleryHref ? `<a href="${escapeHtml(options.galleryHref)}">&larr; All Lion Artifacts</a>` : ""), (options.docsHref ? `<a href="${escapeHtml(options.docsHref)}">Docs</a>` : "")]).filter(Boolean);
   const navBar = (leftNavLinks.length > 0) || options.studioHref ? `<nav class="lion-artifact-nav" aria-label="Artifact navigation">\n      <div class="lion-artifact-nav-group">${leftNavLinks.join("\n        ")}</div>\n      ${options.studioHref ? `<a class="is-studio" href="${escapeHtml(options.studioHref)}">Open in Live Studio &rarr;</a>` : ""}\n    </nav>` : "";
   const verificationTag = renderVerificationTag(options.verification);
@@ -91,7 +87,7 @@ export const buildHostedFragmentViewerHtml = (options: HostedFragmentViewerOptio
   const hasEmb = !(((options.embeddedPayload) === undefined));
   const embTag = hasEmb ? `<script id="lion-static-payload" type="application/json">${escapeScriptPayload(JSON.stringify(options.embeddedPayload))}</script>` : "";
   const inlineJs = options.inlineViewerJs;
-  const scriptTag = !(((inlineJs) === undefined)) ? `<script>${inlineJs.replaceAll("</script>", "<\\/script>")}</script>` : `<script src="${escapeHtml((options.viewerScriptUrl ?? "./static-viewer.js"))}"></script>`;
+  const scriptTag = !(((inlineJs) === undefined)) ? `<script>${escapeInlineScript(inlineJs)}</script>` : `<script src="${escapeHtml((options.viewerScriptUrl ?? "./static-viewer.js"))}"></script>`;
   return `<!doctype html>\n<html lang="en" data-lion-theme="${theme}">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${escapeHtml(title)}</title>\n  <style>${SHELL_CSS}\n${FRAGMENT_VIEWER_CSS}</style>\n</head>\n<body>\n  <main id="lion-viewer-root" class="lion-fv-shell" data-lion-theme="${theme}" data-deflate-raw="DecompressionStream">Loading Lion viewer…</main>\n  ${embTag}\n  ${scriptTag}\n</body>\n</html>\n`;
 };
 

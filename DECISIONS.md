@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 605 questions have been decided, 361 records explain them, and of what the records assert, 1879 hold when Lion is run, 0 are broken, 779 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 606 questions have been decided, 362 records explain them, and of what the records assert, 1884 hold when Lion is run, 0 are broken, 780 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -610,6 +610,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`eventcatalog-stage1-adoptions-design`](#eventcatalog-stage1-adoptions-design) | `eventcatalog-stage1-outer-package-adoptions` | [EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes](#eventcatalog-stage1-adoptions) |
 | 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
+| 2026-12-05 | [`dom-free-ui-html-viewport-and-site-chrome-consolidation`](#dom-free-ui-html-viewport-and-site-chrome-consolidation) | `dom-free-ui-html-viewport-and-site-chrome` | [Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace](#dom-free-ui-html-viewport-and-site-chrome) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15236,6 +15237,40 @@ Recorded 2026-12-05 in `history/notes/metrics-root-policy-acyclicity.json`.
 - Holds when Lion is run: rule `metrics-root-never-imports-metrics-policy` holds. "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy"
 - Holds when Lion is run: rule `metrics-component-acyclicity-policy-gate` holds. "Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts)"
 - Holds when Lion is run: rule `metrics-component-acyclicity-blog-published` holds. "Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/"
+
+<a id="dom-free-ui-html-viewport-and-site-chrome-consolidation"></a>
+
+## dom-free-ui-html-viewport-and-site-chrome-consolidation
+
+Now: `dom-free-ui-html-viewport-and-site-chrome`.
+
+- 2026-12-05 `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome` over `duplicated-ui-html-viewport-and-chrome`, `node-imports-browser-vdom`: "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock" (`dom-free-ui-html-viewport-and-site-chrome.json`)
+
+<a id="dom-free-ui-html-viewport-and-site-chrome"></a>
+
+### Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace
+
+Recorded 2026-12-05 in `history/notes/dom-free-ui-html-viewport-and-site-chrome.json`.
+
+**Context.** Pillar 9 of the code-redundancy architectural audit (research/runs/code-redundancy/report.md) identified Type-3/Type-4 duplication across @lionlang/ui, @lionlang/repl, @lionlang/rex, @lionlang/site-runtime, and @lionlang/cli: multiple HTML and script-JSON escapers, 3 independent pan/zoom Custom Elements and geometry kernels, separate graph layout pipelines in render-rich.ts and geometry-scene.ts, imperative DOM assembly in static-viewer.ts, partial 15-kind static HTML rendering in compile.ts, duplicated proof certificate inspection, #deflate-raw share codecs, Worker RPC formatting, site chrome, globToRegExp/decodeEntities/slugifyHeading/moldable-inspector helpers, and a tracked 106,756-byte orphan packages/repl/bun.lock.
+
+**Decision.** Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock.
+
+**Consequences.** Collapses HTML/script-JSON escapers onto DOM-free @lionlang/ui/html, unifies all 3 pan/zoom Custom Elements on @lionlang/ui/viewport-kernel + viewport-controller with formal proofs and TLA+ protocol verification, backs static-viewer.ts (zero @lionlang/core or effect imports) and compile.ts (all 45 UI_KINDS) with VDOM IR and unified layoutGraph, shares inspectProofCertificate, share-codec, worker-rpc (preserving CLI load/run aliases), and site chrome, and deletes orphan packages/repl/bun.lock.
+
+**Alternatives considered.**
+
+- Keep per-package HTML escapers, separate Custom Element pan/zoom controllers, and hand-rolled static-viewer/compile HTML strings. Leaves 7 HTML escapers, 5 script-JSON escapers, 3 diverging pan/zoom Custom Elements, 30 unsupported UI_KINDS in compile.ts, duplicated proof/share/worker/chrome code, and the tracked 106 KiB orphan packages/repl/bun.lock.
+- Import @lionlang/ui/vdom directly from Node-only packages. Violates dom-boundary-hygiene.ts because vdom.ts includes browser patchDom; extracting pure DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths preserves strict browser/Node separation.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: rule `dom-free-ui-html-viewport-and-site-chrome-invariant` holds. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `dom-free-ui-html-single-source` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-viewport-kernel-and-controller` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-layout-graph-and-vdom-viewer-compile` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `shared-proof-share-worker-and-site-chrome` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

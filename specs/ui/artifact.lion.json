@@ -33,116 +33,6 @@
   ],
   "functions": [
     {
-      "name": "escapeHtml",
-      "export": false,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                ".call",
-                "text",
-                "replaceAll",
-                [
-                  "quote",
-                  "&"
-                ],
-                [
-                  "quote",
-                  "&amp;"
-                ]
-              ],
-              "replaceAll",
-              [
-                "quote",
-                "<"
-              ],
-              [
-                "quote",
-                "&lt;"
-              ]
-            ],
-            "replaceAll",
-            [
-              "quote",
-              ">"
-            ],
-            [
-              "quote",
-              "&gt;"
-            ]
-          ],
-          "replaceAll",
-          [
-            "quote",
-            "\""
-          ],
-          [
-            "quote",
-            "&quot;"
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          "'"
-        ],
-        [
-          "quote",
-          "&#39;"
-        ]
-      ]
-    },
-    {
-      "name": "escapeScriptPayload",
-      "export": false,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          "text",
-          "replaceAll",
-          [
-            "quote",
-            "<"
-          ],
-          [
-            "quote",
-            "\\u003c"
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          ">"
-        ],
-        [
-          "quote",
-          "\\u003e"
-        ]
-      ]
-    },
-    {
       "name": "renderVerificationTag",
       "export": false,
       "params": [
@@ -454,20 +344,11 @@
                   "<script type=\"module\">"
                 ],
                 [
-                  ".call",
+                  "escapeInlineScript",
                   [
                     ".",
                     "options",
                     "inlineRuntimeJs"
-                  ],
-                  "replaceAll",
-                  [
-                    "quote",
-                    "</script>"
-                  ],
-                  [
-                    "quote",
-                    "<\\/script>"
                   ]
                 ],
                 [
@@ -962,17 +843,8 @@
                   "<script>"
                 ],
                 [
-                  ".call",
-                  "inlineJs",
-                  "replaceAll",
-                  [
-                    "quote",
-                    "</script>"
-                  ],
-                  [
-                    "quote",
-                    "<\\/script>"
-                  ]
+                  "escapeInlineScript",
+                  "inlineJs"
                 ],
                 [
                   "quote",
@@ -1198,6 +1070,16 @@
         "exceedsShareUrlBudget",
         "isShareableFormatVersion",
         "isValidShareWord"
+      ]
+    }
+  ],
+  "imports": [
+    {
+      "from": "./html.ts",
+      "names": [
+        "escapeHtml",
+        "escapeInlineScript",
+        "escapeScriptPayload"
       ]
     }
   ]

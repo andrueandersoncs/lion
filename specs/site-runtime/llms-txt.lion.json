@@ -108,103 +108,6 @@
   ],
   "functions": [
     {
-      "name": "decodeEntities",
-      "export": false,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                ".call",
-                [
-                  ".call",
-                  [
-                    ".call",
-                    "text",
-                    "replaceAll",
-                    [
-                      "quote",
-                      "&lt;"
-                    ],
-                    [
-                      "quote",
-                      "<"
-                    ]
-                  ],
-                  "replaceAll",
-                  [
-                    "quote",
-                    "&gt;"
-                  ],
-                  [
-                    "quote",
-                    ">"
-                  ]
-                ],
-                "replaceAll",
-                [
-                  "quote",
-                  "&quot;"
-                ],
-                [
-                  "quote",
-                  "\""
-                ]
-              ],
-              "replaceAll",
-              [
-                "quote",
-                "&#39;"
-              ],
-              [
-                "quote",
-                "'"
-              ]
-            ],
-            "replaceAll",
-            [
-              "quote",
-              "&apos;"
-            ],
-            [
-              "quote",
-              "'"
-            ]
-          ],
-          "replaceAll",
-          [
-            "quote",
-            "&nbsp;"
-          ],
-          [
-            "quote",
-            " "
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          "&amp;"
-        ],
-        [
-          "quote",
-          "&"
-        ]
-      ]
-    },
-    {
       "name": "dedent",
       "export": false,
       "params": [
@@ -431,7 +334,7 @@
                   "define",
                   "target",
                   [
-                    "decodeEntities",
+                    "decodeHtmlEntities",
                     "href"
                   ]
                 ],
@@ -524,7 +427,7 @@
                   "`"
                 ],
                 [
-                  "decodeEntities",
+                  "decodeHtmlEntities",
                   [
                     ".call",
                     "inner",
@@ -675,7 +578,7 @@
             [
               ".call",
               [
-                "decodeEntities",
+                "decodeHtmlEntities",
                 "out"
               ],
               "replace",
@@ -1581,7 +1484,7 @@
                     [
                       "dedent",
                       [
-                        "decodeEntities",
+                        "decodeHtmlEntities",
                         "code"
                       ]
                     ]
@@ -1802,7 +1705,7 @@
                   [
                     "dedent",
                     [
-                      "decodeEntities",
+                      "decodeHtmlEntities",
                       "code"
                     ]
                   ]
@@ -2218,7 +2121,7 @@
           "set!",
           "out",
           [
-            "decodeEntities",
+            "decodeHtmlEntities",
             "out"
           ]
         ],
@@ -2725,5 +2628,13 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "imports": [
+    {
+      "from": "@lionlang/ui/html",
+      "names": [
+        "decodeHtmlEntities"
+      ]
+    }
+  ]
 }
