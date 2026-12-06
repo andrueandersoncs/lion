@@ -510,6 +510,16 @@
               ]
             ],
             [
+              "if",
+              ["=", "head", ["quote", "set-prop!"]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"],
+                ["collectFromExpr", ["index", "node", 3], "out", "dynamicTypes"],
+                ["return"]
+              ]
+            ],
+            [
               "for-range",
               "i",
               0,
