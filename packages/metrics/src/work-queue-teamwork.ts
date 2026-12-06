@@ -133,12 +133,15 @@ export const queryRows = async (session: LionRuntimeSession, program: unknown): 
   return (res.value ?? []) as readonly Record<string, unknown>[];
 };
 
-/** Appends a typed coordination post to the CALM work/board_post feed (enforced <= 64 posts per task by kernel invariant). */
-export const postBoardMessage = async (session: LionRuntimeSession, post: WorkBoardPostInput): Promise<number> => {
-  const ts = post.createdMs ?? Date.now();
-  const res = await Effect.runPromise(session.commit(["fact", ["work/board_post", qStr(post.postId), qStr(post.taskId), qStr(post.author), qStr(post.kind), qStr(post.body), ts]]));
+/** Commits a single work/* fact expression and returns the updated database revision. */
+export const commitFactRev = async (session: LionRuntimeSession, fact: readonly unknown[]): Promise<number> => {
+  const res = await Effect.runPromise(session.commit(["fact", fact]));
   return Number((res.revision ?? session.revision));
 };
+
+/** Appends a typed coordination post to the CALM work/board_post feed (enforced <= 64 posts per task by kernel invariant). */
+export const postBoardMessage = async (session: LionRuntimeSession, post: WorkBoardPostInput): Promise<number> =>
+  commitFactRev(session, ["work/board_post", qStr(post.postId), qStr(post.taskId), qStr(post.author), qStr(post.kind), qStr(post.body), (post.createdMs ?? Date.now())]);
 
 /** Queries append-only work/board_post facts ordered newest-first, optionally filtered by taskId. */
 export const queryBoardPosts = async (session: LionRuntimeSession, taskId?: string): Promise<readonly WorkBoardPostRow[]> => {
@@ -157,11 +160,8 @@ export const queryStalledTasks = async (session: LionRuntimeSession, nowMs?: num
 };
 
 /** Records an independent post-implementation work/verification_gate fact (distinct verifier, evidence hash, cheating flags, integrity mode). */
-export const recordVerificationGate = async (session: LionRuntimeSession, gate: WorkVerificationGateInput): Promise<number> => {
-  const ts = gate.verifiedMs ?? Date.now();
-  const res = await Effect.runPromise(session.commit(["fact", ["work/verification_gate", qStr(gate.taskId), gate.epoch, qStr(gate.verifierId), qStr(gate.verifierModel), qStr(gate.verdict), qStr(gate.evidenceHash), gate.cheatingFlags, qStr(gate.integrityMode), ts]]));
-  return Number((res.revision ?? session.revision));
-};
+export const recordVerificationGate = async (session: LionRuntimeSession, gate: WorkVerificationGateInput): Promise<number> =>
+  commitFactRev(session, ["work/verification_gate", qStr(gate.taskId), gate.epoch, qStr(gate.verifierId), qStr(gate.verifierModel), qStr(gate.verdict), qStr(gate.evidenceHash), gate.cheatingFlags, qStr(gate.integrityMode), (gate.verifiedMs ?? Date.now())]);
 
 /** Queries recorded work/verification_gate facts ordered newest-first, optionally filtered by taskId. */
 export const queryVerificationGates = async (session: LionRuntimeSession, taskId?: string): Promise<readonly WorkVerificationGateRow[]> => {
@@ -171,11 +171,8 @@ export const queryVerificationGates = async (session: LionRuntimeSession, taskId
 };
 
 /** Records or updates a HITL work/brief scoping artifact with objective acceptance command. */
-export const recordWorkBrief = async (session: LionRuntimeSession, brief: WorkBriefInput): Promise<number> => {
-  const ts = brief.updatedMs ?? Date.now();
-  const res = await Effect.runPromise(session.commit(["fact", ["work/brief", qStr(brief.briefId), qStr(brief.taskId), qStr(brief.scopeSummary), qStr(brief.acceptanceCmd), qStr((brief.status ?? "draft")), qStr((brief.approvedBy ?? "")), ts]]));
-  return Number((res.revision ?? session.revision));
-};
+export const recordWorkBrief = async (session: LionRuntimeSession, brief: WorkBriefInput): Promise<number> =>
+  commitFactRev(session, ["work/brief", qStr(brief.briefId), qStr(brief.taskId), qStr(brief.scopeSummary), qStr(brief.acceptanceCmd), qStr((brief.status ?? "draft")), qStr((brief.approvedBy ?? "")), (brief.updatedMs ?? Date.now())]);
 
 /** One-click HITL approval (or rejection) of an existing work/brief scoping artifact. */
 export const approveWorkBrief = async (session: LionRuntimeSession, briefId: string, approvedBy: string, decision: "approved" | "rejected" = "approved"): Promise<number> => {
@@ -195,11 +192,8 @@ export const queryWorkBriefs = async (session: LionRuntimeSession, taskId?: stri
 };
 
 /** Records a structured clean-context work/milestone handoff anchored to exact git SHA and open obligations. */
-export const recordWorkMilestone = async (session: LionRuntimeSession, milestone: WorkMilestoneInput): Promise<number> => {
-  const ts = milestone.createdMs ?? Date.now();
-  const res = await Effect.runPromise(session.commit(["fact", ["work/milestone", qStr(milestone.milestoneId), qStr(milestone.taskId), milestone.epoch, qStr(milestone.gitSha), qStr(milestone.summary), qStr(milestone.openObligations), ts]]));
-  return Number((res.revision ?? session.revision));
-};
+export const recordWorkMilestone = async (session: LionRuntimeSession, milestone: WorkMilestoneInput): Promise<number> =>
+  commitFactRev(session, ["work/milestone", qStr(milestone.milestoneId), qStr(milestone.taskId), milestone.epoch, qStr(milestone.gitSha), qStr(milestone.summary), qStr(milestone.openObligations), (milestone.createdMs ?? Date.now())]);
 
 /** Queries structured work/milestone handoff facts ordered newest-first, optionally filtered by taskId. */
 export const queryWorkMilestones = async (session: LionRuntimeSession, taskId?: string): Promise<readonly WorkMilestoneRow[]> => {
@@ -221,11 +215,8 @@ export const buildMilestoneHandoffContext = (brief: WorkBriefRow | undefined, mi
 };
 
 /** Records a bubbled child subagent approval request in work/child_approval_request for non-delegable human operator decision. */
-export const recordChildApprovalRequest = async (session: LionRuntimeSession, req: WorkChildApprovalRequestInput): Promise<number> => {
-  const ts = req.requestedMs ?? Date.now();
-  const res = await Effect.runPromise(session.commit(["fact", ["work/child_approval_request", qStr(req.requestId), qStr(req.taskId), qStr(req.childRunId), qStr(req.callId), qStr(req.toolName), qStr(req.argsJson), ts]]));
-  return Number((res.revision ?? session.revision));
-};
+export const recordChildApprovalRequest = async (session: LionRuntimeSession, req: WorkChildApprovalRequestInput): Promise<number> =>
+  commitFactRev(session, ["work/child_approval_request", qStr(req.requestId), qStr(req.taskId), qStr(req.childRunId), qStr(req.callId), qStr(req.toolName), qStr(req.argsJson), (req.requestedMs ?? Date.now())]);
 
 /** Records a non-delegable human operator approval or denial decision for a bubbled child approval request (rejects self-approval and unknown requests). */
 export const decideWorkChildApproval = async (session: LionRuntimeSession, requestId: string, decision: "approve" | "deny", decidedBy: string, note = ""): Promise<number> => {

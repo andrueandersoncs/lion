@@ -19,6 +19,7 @@
  * - [prove] shouldFlagUnusedPrivateType never flags public or referenced interface/type declarations (proved: true, proof/valid?: true)
  * - [prove] shouldFlagUnusedPrivateType flags unreferenced private: plain, generic, and _-prefixed keys and ignores empty private: keys (proved: true, proof/valid?: true)
  * - [invariant] unified 4-kind private liveness fixpoint preserves monotonic bounds and per-kind symbol partitions (proved: true, proof/valid?: true)
+ * - [prove] genericValuePrefix and genericTypeArgSuffix strictly partition value prefixes from generic type arguments at `<` without masking (proved: true, proof/valid?: true)
  */
 
 /** Trims an import or export specifier and strips a leading `type ` modifier if present. */
@@ -124,3 +125,30 @@ export const isImplicitOwnGetOp = (head: string, dynamicTypes: boolean, formLeng
 /** Advances the monotonic liveness fixpoint counter by 1 when below total symbols, clamping at total. */
 export const nextFixpointLiveCount = (live: number, total: number): number =>
   live < total ? (live + 1) : live;
+
+/** Extracts the root identifier prefix before the first `.` when `.` appears after index 0 (e.g. `Foo` from `Foo.bar`), or `""` when no non-empty dotted root prefix exists. */
+export const extractDottedRootPrefix = (raw: string): string => {
+  const dotIdx = (raw).indexOf(".");
+  if (dotIdx > 0) {
+    return (raw).slice(0, dotIdx);
+  }
+  return "";
+};
+
+/** Extracts the trimmed value/callee prefix before `<` from a potentially generic call head or callee string (e.g. `ns.fn` from `ns.fn<T>`), returning the trimmed input when no `<` is present. */
+export const genericValuePrefix = (raw: string): string => {
+  const ltIdx = (raw).indexOf("<");
+  if (ltIdx >= 0) {
+    return ((raw).slice(0, ltIdx)).trim();
+  }
+  return (raw).trim();
+};
+
+/** Extracts the trailing generic type-argument slice starting at the first `<` (e.g. `<A, B>` from `map<A, B>`), returning `""` when no `<` is present so leading method/callee names never leak into type-argument tokenization. */
+export const genericTypeArgSuffix = (raw: string): string => {
+  const ltIdx = (raw).indexOf("<");
+  if (ltIdx >= 0) {
+    return (raw).slice(ltIdx);
+  }
+  return "";
+};

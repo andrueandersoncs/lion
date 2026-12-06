@@ -1,0 +1,85 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep autonomous research stopping at a staged branch awaiting manual human review with an unstructured prompt-only critique pass and no semantic task deduplication",
+      "rejected": "Forces manual review bottlenecks, leaves zombie merged research/auto/* branches displayed as staged in Mission Control, splits research reports across worktrees, and allows duplicate or unreviewed candidates into work/task."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion",
+      "says": {
+        "area": "metrics",
+        "because": "Autonomous research should rigorously self-review against an explicit JSON verdict rubric and live queue context, land verified 12/12 runs automatically on main, prune merged research branches, and auto-enqueue deduplicated tasks into work/task with zero @lionlang/core LOC",
+        "chose": "fail-closed-self-review-auto-land-and-queue",
+        "decision": "research-self-review-and-auto-queue-design",
+        "over": [
+          "manual-staged-research-review"
+        ]
+      }
+    },
+    {
+      "quote": "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-self-review-verdict-and-fail-closed-gate",
+            "is": "supported"
+          },
+          {
+            "behavior": "research-semantic-dedup-and-post-merge-cleanup",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-no-staging-ui-and-self-review-visibility",
+            "is": "supported"
+          },
+          {
+            "behavior": "research-self-review-formal-and-tla-proofs",
+            "is": "supported"
+          }
+        ],
+        "rule": "research-self-review-and-auto-queue-invariant",
+        "statement": "Autonomous research enforces a fail-closed structured review.json self-review verdict before auto-landing onto main and auto-enqueueing semantically deduplicated tasks into work/task, with shared cross-worktree reports, automatic merged-branch pruning, accurate Mission Control UX, and verified SMT + TLA+ proofs."
+      }
+    },
+    {
+      "quote": "enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-self-review-verdict-and-fail-closed-gate",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-semantic-dedup-and-post-merge-cleanup",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-no-staging-ui-and-self-review-visibility",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-self-review-formal-and-tla-proofs",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "The autonomous research pipeline will enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks, deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically, remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts, and prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples.",
+  "context": "Even with charter.json allowAutoMergeToMain=true and autoPromoteToQueue=true, the autonomous research pipeline still looked and behaved like a manual staging workflow: its adversarial review prompt produced no machine-verifiable verdict or fail-closed rejection gate, research run reports lived in worktree-local .cache/research-runs/ with phase hardcoded to staged, merged research/auto/* branches were never pruned and remained displayed as Staged Research Branches in Mission Control alongside stale copy claiming auto-merge to main stays disabled, and auto-promotion lacked semantic deduplication against existing work/task rows.",
+  "decision": "We will replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion while keeping @lionlang/core at zero non-test LOC changes.",
+  "title": "Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion"
+}

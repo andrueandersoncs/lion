@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 636 questions have been decided, 392 records explain them, and of what the records assert, 2035 hold when Lion is run, 0 are broken, 811 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 640 questions have been decided, 396 records explain them, and of what the records assert, 2053 hold when Lion is run, 0 are broken, 815 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -640,7 +640,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`prod-db-test-guard-and-merge-hygiene-design`](#prod-db-test-guard-and-merge-hygiene-design) | `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` | [Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning](#prod-db-test-guard-and-merge-hygiene) |
 | 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
+| 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
+| 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
+| 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
+| 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
 | 2026-12-06 | [`agent-trace-memory-stage8-design`](#agent-trace-memory-stage8-design) | `stage8-spec-guard-parallel-tools-and-live-ops-eval-loop` | [Stage 8: Unresolved-constant spec guard, ceiling relief, verified parallel read tool batching, default --runner lion dogfooding, and live Mission Control jaz-eval staging](#agent-trace-memory-stage8) |
 
 <a id="program-representation"></a>
@@ -16260,7 +16264,7 @@ Recorded 2026-12-06 in `history/notes/lion-agent-cli-context-and-step-preservati
 
 **Decision.** Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (clampDogfoodMaxTurns, clampDogfoodBudgetCents, computeDogfoodReconcileMaxSteps), lossless formatCliModelPromptBody and buildFallbackCompactionSummary plus semantic CLI summarize in specs/agent/models.lion.json, and self-repair logging/board forwarding in specs/metrics/worker-cli.lion.json. Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks.
 
-**Consequences.** Eliminates the entire CLI-adapter context-amnesia and step-truncation failure class across bun run worker --runner lion, lion-agent -p, and self-repair passes. Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix.
+**Consequences.** Eliminates the entire CLI-adapter context-amnesia and step-truncation failure class across bun run worker --runner lion, lion-agent -p, and self-repair passes. We also scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB so parallel 5-6 tool waves per turn never hit the old 100-tool-call discovery ceiling. Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix.
 
 **Alternatives considered.**
 
@@ -16272,6 +16276,75 @@ Recorded 2026-12-06 in `history/notes/lion-agent-cli-context-and-step-preservati
 - Holds when Lion is run: rule `lion-agent-cli-context-and-step-preservation-invariant` holds. "Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks."
 - Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds"
 - Holds when Lion is run: `lion-agent-dogfood-formal-and-tla-verified` is `supported`. "Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix."
+- Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB"
+
+<a id="unified-queue-selective-qa-and-intent-alignment-design"></a>
+
+## unified-queue-selective-qa-and-intent-alignment-design
+
+Now: `unified-single-queue-selective-qa-and-measurable-intent-alignment`.
+
+- 2026-12-06 `unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment` over `separate-user-facing-merge-tab-without-qa-or-alignment`, `manual-qa-on-all-internal-tasks`: "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs." (`unified-queue-selective-qa-and-intent-alignment.json`)
+
+<a id="unified-queue-selective-qa-and-intent-alignment"></a>
+
+### Unified single-queue lifecycle, selective live QA, and measurable intent alignment
+
+Recorded 2026-12-06 in `history/notes/unified-queue-selective-qa-and-intent-alignment.json`.
+
+**Context.** Exposing serialized branch landing as a separate user-facing Speculative Merge Queue tab split each task across two state machines (work/task and work/merge_item) while marking merged tasks done before live manual QA. Operators want minimal human intervention (only UI, user-facing, and CLI tasks pausing for live QA) combined with maximal, objectively measurable alignment with their understanding and intention.
+
+**Decision.** Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs. Specifically: ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal. ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics. Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab. Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness.
+
+**Consequences.** Operators manage one unified Work Queue across 6 Mission Control tabs instead of juggling separate Queue and Merge tabs. Internal core/policy/compiler/research tasks complete autonomously on merge with zero human intervention, while UI, user-facing, and CLI tasks land on main and pause in awaiting_qa for 1-click live QA signoff or structured misalignment feedback (wrong_intent, mental_model_gap, defect_regression, overengineered_scope). Intent Alignment %, First-Pass Live QA %, Mental-Model Clarity %, Autonomy Rate %, and Interventions per Landed Task are computed honestly from conductor-only Project DB facts, while living User Principles feed directly back into autonomous worker prompts. Zero LOC changes in @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep a separate user-facing Speculative Merge Queue tab and mark all merged tasks done without live QA. Splits every work item across two state machines (work/task and work/merge_item), leaks internal merge mechanics into the UI, and marks UI/CLI changes done before live manual QA.
+- Require manual QA signoff on every queued task regardless of surface. Maximizes human bottleneck on internal core, compiler, policy, test, and research tasks, violating minimal human intervention.
+- Use an ungrounded LLM vibe score for alignment without human ground truth. Gameable and opaque; alignment with human understanding and intention must be derived honestly from ground-truth QA verdicts, decision concordance, mental-model clarity, and recorded intent signals, reporting unmeasured when n=0.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment`. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
+- Holds when Lion is run: `ops-selective-qa-and-alignment-kernel` is `supported`. "ops-kernel exports verified classifyQaSurfaceFromPath, taskRequiresManualQa, postMergeTaskStatus, computeAlignmentScorePct, computeAutonomyRatePct, and alignmentMisalignmentWeight while policy/work-queue.json and mcp-repo.ts enforce conductor-only ACL on work/qa_review, work/user_principle, and work/intent_signal."
+- Holds when Lion is run: `ops-alignment-module-and-selective-landing` is `supported`. "ops-alignment, work-queue, merge-queue-cli, and worker-cli-helpers route UI/user-facing/CLI merges into awaiting_qa, auto-complete internal merges to done, persist human QA approve/fail verdicts with structured mismatch kinds, inject active user principles into worker prompts, and compute grounded alignment and autonomy metrics."
+- Holds when Lion is run: `ops-single-queue-ui-no-merge-tab` is `supported`. "Mission Control removes the separate top-level Merge tab (aliasing legacy merge requests to queue), surfaces Alignment & Autonomy plus editable User Principles on Overview, and unifies Awaiting Live QA, queue tasks, and background landing controls on the Queue tab."
+- Holds when Lion is run: `ops-selective-qa-formal-tla-and-docs` is `supported`. "Mission Control formal-spec, tla-model, Mission Control docs, and the technical blog post formally verify selective QA gating, alignment score honesty and monotonicity, human-only QA non-forgery, and TLA+ safety, negative BMC, and liveness."
+- Holds when Lion is run: rule `unified-queue-selective-qa-and-intent-alignment-invariant` holds. "Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs."
+
+<a id="research-self-review-and-auto-queue-design"></a>
+
+## research-self-review-and-auto-queue-design
+
+Now: `fail-closed-self-review-auto-land-and-queue`.
+
+- 2026-12-06 `research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue` over `manual-staged-research-review`: "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion" (`research-self-review-and-auto-queue.json`)
+
+<a id="research-self-review-and-auto-queue"></a>
+
+### Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion
+
+Recorded 2026-12-06 in `history/notes/research-self-review-and-auto-queue.json`.
+
+**Context.** Even with charter.json allowAutoMergeToMain=true and autoPromoteToQueue=true, the autonomous research pipeline still looked and behaved like a manual staging workflow: its adversarial review prompt produced no machine-verifiable verdict or fail-closed rejection gate, research run reports lived in worktree-local .cache/research-runs/ with phase hardcoded to staged, merged research/auto/* branches were never pruned and remained displayed as Staged Research Branches in Mission Control alongside stale copy claiming auto-merge to main stays disabled, and auto-promotion lacked semantic deduplication against existing work/task rows.
+
+**Decision.** We will replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion while keeping @lionlang/core at zero non-test LOC changes.
+
+**Consequences.** The autonomous research pipeline will enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks, deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically, remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts, and prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples.
+
+**Alternatives considered.**
+
+- Keep autonomous research stopping at a staged branch awaiting manual human review with an unstructured prompt-only critique pass and no semantic task deduplication. Forces manual review bottlenecks, leaves zombie merged research/auto/* branches displayed as staged in Mission Control, splits research reports across worktrees, and allows duplicate or unreviewed candidates into work/task.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue`. "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion"
+- Holds when Lion is run: rule `research-self-review-and-auto-queue-invariant` holds. "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion"
+- Holds when Lion is run: `research-self-review-verdict-and-fail-closed-gate` is `supported`. "enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks"
+- Holds when Lion is run: `research-semantic-dedup-and-post-merge-cleanup` is `supported`. "deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically"
+- Holds when Lion is run: `ops-no-staging-ui-and-self-review-visibility` is `supported`. "remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts"
+- Holds when Lion is run: `research-self-review-formal-and-tla-proofs` is `supported`. "prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples"
 
 <a id="agent-trace-memory-stage7-design"></a>
 
@@ -16313,6 +16386,70 @@ Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage7.json`.
 - Holds when Lion is run: `metrics-zero-claude-runner-paths` is `supported`. "specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches."
 - Holds when Lion is run: rule `metrics-four-near-ceiling-files-under-850-rule` holds. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
 - Holds when Lion is run: `metrics-four-near-ceiling-files-trimmed-below-850` is `supported`. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
+
+<a id="gradual-enrichment-dynamic-documents-design"></a>
+
+## gradual-enrichment-dynamic-documents-design
+
+Now: `editable-suggestion-gradual-enrichment`.
+
+- 2026-12-06 `gradual-enrichment-dynamic-documents-design`: `editable-suggestion-gradual-enrichment` over `core-embedded-prose-parsing`, `silent-auto-commit-extraction`: "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes." (`gradual-enrichment-dynamic-documents.json`)
+
+<a id="gradual-enrichment-dynamic-documents"></a>
+
+### Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl
+
+Recorded 2026-12-06 in `history/notes/gradual-enrichment-dynamic-documents.json`.
+
+**Context.** Our moldable-ux research run identified Ink & Switch's Potluck gradual-enrichment dynamic document workflow (live pattern searches, formulas, and inline computed annotations) as a Stage-1 UX adoption for @lionlang/ui and @lionlang/repl, gated on mux-c-text-parsing-ambiguity so extracted facts remain editable structured suggestions and committed Lion JSON programs stay exact and deterministic.
+
+**Decision.** Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.
+
+**Consequences.** Promotes moldable-ux research candidate gradual-enrichment-dynamic-documents to built status (flipping live capability probe cap-mux-dynamic-document-annotations automatically) with zero @lionlang/core changes, formally verified @lionlang/ui lowering, editable-suggestion ambiguity gating, Lion formal-spec and TLA+ models, and property-based test coverage.
+
+**Alternatives considered.**
+
+- Add fuzzy natural-language parsing directly into @lionlang/core evaluation primitives. Violates Lion's core minimality and exact deterministic JSON-Lisp invariants; our moldable-ux research explicitly requires 0 @lionlang/core LOC and marks text parsing ambiguity as an inherent limit.
+- Auto-commit regex-extracted facts silently into the active Lion document without suggestion review. Fails the mux-c-text-parsing-ambiguity mitigation from Potluck research by allowing ambiguous or overlapping prose matches to corrupt exact deterministic Lion JSON programs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `gradual-enrichment-dynamic-documents-design`: `editable-suggestion-gradual-enrichment`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: rule `gradual-enrichment-dynamic-documents-invariant` holds. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-kernel-safety` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-ui-engine` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-repl-wiring` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-formal-and-tla-models` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+
+<a id="unify-spec-expr-ref-walker-design"></a>
+
+## unify-spec-expr-ref-walker-design
+
+Now: `single-shared-spec-expr-refs-walker`.
+
+- 2026-12-06 `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker` over `three-way-walker-patches`: "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json." (`unify-spec-expr-ref-walker.json`)
+
+<a id="unify-spec-expr-ref-walker"></a>
+
+### Unify spec expression reference walker across unused-symbol analyzers
+
+Recorded 2026-12-06 in `history/notes/unify-spec-expr-ref-walker.json`.
+
+**Context.** Three specs (spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types) each maintained a copy-pasted ~220-line AST reference walker, causing recurring drift on generic .call/ts/opt-mcall method slicing, generic call-head slicing before typeOut, and ts/raw/type/expr/stmt tokenization.
+
+**Decision.** We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json. spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization.
+
+**Consequences.** Eliminates three-way AST-walker drift permanently, cuts 520 net lines of generated TypeScript across the spec-unused modules with 0 @lionlang/core LOC, closes five open follow-up tasks in one unified change, and certifies generic `<` slicing with kernel theorems, TLA+ checks, and property-based tests.
+
+**Alternatives considered.**
+
+- Patch generic slicing and ts/raw tokenization independently in each of the three copy-pasted AST walkers. Leaves ~520 lines of duplicated expression-walker logic across three specs so every new Lion Spec DSL form drifts again.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker`. "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json."
+- Holds when Lion is run: rule `unify-spec-expr-ref-walker-invariant` holds. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
+- Holds when Lion is run: `unify-spec-expr-ref-walker-ready` is `supported`. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
 
 <a id="agent-trace-memory-stage8-design"></a>
 

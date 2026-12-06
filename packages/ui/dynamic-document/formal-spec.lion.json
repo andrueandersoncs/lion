@@ -1,0 +1,198 @@
+[
+  "begin",
+  [
+    "define",
+    "uncommitted_gap",
+    [
+      "lambda",
+      ["total_extracted", "committed_facts"],
+      ["number/subtract", "total_extracted", "committed_facts"]
+    ]
+  ],
+  [
+    "define",
+    "zero_unreviewed_commit_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?safe_acc", "?edited", "?unreviewed", "?rejected"],
+          [
+            "and",
+            ["schema/fits?", "?safe_acc", "value/integer?"],
+            ["schema/fits?", "?edited", "value/integer?"],
+            ["schema/fits?", "?unreviewed", "value/integer?"],
+            ["schema/fits?", "?rejected", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?safe_acc", 0],
+            ["number/greaterThanOrEqualTo", "?edited", 0],
+            ["number/greaterThanOrEqualTo", "?unreviewed", 0],
+            ["number/greaterThanOrEqualTo", "?rejected", 0],
+            [
+              "number/greaterThan",
+              ["number/add", "?safe_acc", "?edited"],
+              [
+                "number/add",
+                ["number/add", "?safe_acc", "?edited"],
+                ["number/add", "?unreviewed", "?rejected"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ambiguity_gate_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "overlaps", 0],
+            ["number/greaterThanOrEqualTo", "duplicates", 0],
+            ["number/greaterThanOrEqualTo", "warnings", 0],
+            [
+              "number/greaterThan",
+              ["number/add", "overlaps", ["number/add", "duplicates", "warnings"]],
+              0
+            ],
+            ["=", "is_edited", 0],
+            ["=", "auto_commit_allowed", "is_edited"],
+            ["=", "auto_commit_allowed", 1]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "auto_commit_allowed": "int",
+            "duplicates": "int",
+            "is_edited": "int",
+            "overlaps": "int",
+            "warnings": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "span_symmetry_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/lessThan", "a_start", "a_end"],
+            ["number/lessThan", "b_start", "b_end"],
+            ["number/lessThan", "a_start", "b_end"],
+            ["number/lessThan", "b_start", "a_end"],
+            [
+              "or",
+              ["number/greaterThanOrEqualTo", "b_start", "a_end"],
+              ["number/greaterThanOrEqualTo", "a_start", "b_end"]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "a_end": "int",
+            "a_start": "int",
+            "b_end": "int",
+            "b_start": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "uncommitted_gap_bounds",
+    [
+      "proof/bounds",
+      ["uncommitted_gap", "?total", "?committed"],
+      [
+        "and",
+        ["schema/fits?", "?total", "value/integer?"],
+        ["schema/fits?", "?committed", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?total", 1],
+        ["number/lessThanOrEqualTo", "?total", 200],
+        ["number/greaterThanOrEqualTo", "?committed", 0],
+        ["number/lessThanOrEqualTo", "?committed", "?total"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "uncommitted_gap_bounds_valid",
+    ["proof/valid?", "uncommitted_gap_bounds", { "atLeast": 0, "atMost": 200 }]
+  ],
+  [
+    "define",
+    "zero_core_loc_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?core_loc_delta"],
+          [
+            "and",
+            ["schema/fits?", "?core_loc_delta", "value/integer?"],
+            ["=", "?core_loc_delta", 0],
+            ["not", ["=", "?core_loc_delta", 0]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "all_valid": [
+      "and",
+      ["proof/valid?", "zero_unreviewed_commit_proof"],
+      ["proof/valid?", "ambiguity_gate_smt"],
+      ["proof/valid?", "span_symmetry_smt"],
+      "uncommitted_gap_bounds_valid",
+      ["proof/valid?", "zero_core_loc_proof"]
+    ],
+    "ambiguity_gate_proved": ["object/get", "ambiguity_gate_smt", "proved"],
+    "span_symmetry_proved": ["object/get", "span_symmetry_smt", "proved"],
+    "uncommitted_gap_bounded": "uncommitted_gap_bounds_valid",
+    "checks": [
+      "array/make",
+      {
+        "holds": ["object/get", "zero_unreviewed_commit_proof", "proved"],
+        "name": ["quote", "zero_unreviewed_commit_proof"],
+        "valid": ["proof/valid?", "zero_unreviewed_commit_proof"]
+      },
+      {
+        "holds": ["object/get", "ambiguity_gate_smt", "proved"],
+        "name": ["quote", "ambiguity_gate_smt"],
+        "valid": ["proof/valid?", "ambiguity_gate_smt"]
+      },
+      {
+        "holds": ["object/get", "span_symmetry_smt", "proved"],
+        "name": ["quote", "span_symmetry_smt"],
+        "valid": ["proof/valid?", "span_symmetry_smt"]
+      },
+      {
+        "holds": "uncommitted_gap_bounds_valid",
+        "name": ["quote", "uncommitted_gap_bounds"],
+        "valid": "uncommitted_gap_bounds_valid"
+      },
+      {
+        "holds": ["object/get", "zero_core_loc_proof", "proved"],
+        "name": ["quote", "zero_core_loc_proof"],
+        "valid": ["proof/valid?", "zero_core_loc_proof"]
+      }
+    ]
+  }
+]

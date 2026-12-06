@@ -1,0 +1,234 @@
+[
+  {
+    "area": "metrics",
+    "case": "ops-selective-qa-and-alignment-kernel",
+    "program": [
+      "begin",
+      ["define", "k", ["repo/read", ["quote", "specs/metrics/ops-kernel.lion.json"]]],
+      ["define", "ts", ["repo/read", ["quote", "packages/metrics/src/ops-kernel.ts"]]],
+      ["define", "wq", ["repo/read", ["quote", "policy/work-queue.json"]]],
+      ["define", "mcp", ["repo/read", ["quote", "packages/metrics/src/mcp-repo.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "k",
+              [
+                "quote",
+                [
+                  "classifyQaSurfaceFromPath",
+                  "taskRequiresManualQa",
+                  "postMergeTaskStatus",
+                  "computeAlignmentScorePct",
+                  "computeAutonomyRatePct",
+                  "alignmentMisalignmentWeight",
+                  "approve-qa",
+                  "fail-qa",
+                  "record-intent-signal",
+                  "add-user-principle"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "ts",
+              [
+                "quote",
+                [
+                  "classifyQaSurfaceFromPath",
+                  "taskRequiresManualQa",
+                  "computeAlignmentScorePct",
+                  "computeAutonomyRatePct"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "wq",
+              [
+                "quote",
+                [
+                  "work/qa_gate",
+                  "work/qa_review",
+                  "work/qa_pending",
+                  "work/user_principle",
+                  "work/intent_signal"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "mcp",
+              [
+                "quote",
+                [
+                  "work/qa_review",
+                  "work/user_principle",
+                  "work/intent_signal"
+                ]
+              ]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-alignment-module-and-selective-landing",
+    "program": [
+      "begin",
+      ["define", "afiles", ["repo/files", ["quote", "packages/metrics/src/ops-alignment.ts"]]],
+      ["define", "wq", ["repo/read", ["quote", "packages/metrics/src/work-queue.ts"]]],
+      ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
+      ["define", "wh", ["repo/read", ["quote", "packages/metrics/src/worker-cli-helpers.ts"]]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "afiles"], 0],
+          [
+            "begin",
+            ["define", "al", ["repo/read", ["quote", "packages/metrics/src/ops-alignment.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "repo/includes-tokens?",
+                    "al",
+                    [
+                      "quote",
+                      [
+                        "classifyBranchQaSurface",
+                        "approveTaskQa",
+                        "failTaskQa",
+                        "collectOpsAlignmentSnapshot",
+                        "formatActivePrinciplesPromptBlock"
+                      ]
+                    ]
+                  ],
+                  [
+                    "repo/includes-tokens?",
+                    "wq",
+                    ["quote", ["awaiting_qa", "work/qa_gate"]]
+                  ],
+                  [
+                    "repo/includes-tokens?",
+                    "mq",
+                    ["quote", ["settleMergedItemWithSelectiveQa"]]
+                  ],
+                  [
+                    "repo/includes-tokens?",
+                    "wh",
+                    ["quote", ["formatActivePrinciplesPromptBlock"]]
+                  ]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-single-queue-ui-no-merge-tab",
+    "program": [
+      "begin",
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "ui", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "app",
+              [
+                "quote",
+                [
+                  "ops-alignment-card",
+                  "ops-principles-card",
+                  "ops-qa-pending-card",
+                  "approve-qa",
+                  "fail-qa",
+                  "wrong_intent",
+                  "mental_model_gap"
+                ]
+              ]
+            ],
+            ["boolean/not", ["string/includes", "app", ["quote", "\"ops-tab-merge\""]]],
+            [
+              "repo/includes-tokens?",
+              "ui",
+              ["quote", ["qaMismatchKind", "principleTitle"]]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-selective-qa-formal-tla-and-docs",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
+      ["define", "t", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      ["define", "doc", ["repo/read", ["quote", "docs-model/pages/how-to/mission-control.json"]]],
+      ["define", "blogs", ["repo/files", ["quote", "docs-model/blog/unified-queue-selective-qa-and-intent-alignment.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "f",
+              [
+                "quote",
+                [
+                  "selective_qa_gate_soundness",
+                  "alignment_score_honesty_and_monotonicity",
+                  "qa_review_non_forgery_smt"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "t",
+              [
+                "quote",
+                [
+                  "single_queue_selective_qa_safety",
+                  "ui_task_skip_qa_bug_bmc",
+                  "selective_qa_liveness"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "doc",
+              ["quote", ["awaiting_qa", "Intent Alignment"]]
+            ],
+            ["number/greaterThan", ["array/length", "blogs"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -49,6 +49,7 @@
         ["quote", "packages/metrics/src/hot-reload.ts"],
         ["quote", "packages/metrics/src/merge-queue-cli.ts"],
         ["quote", "packages/metrics/src/merge-queue-recovery.ts"],
+        ["quote", "packages/metrics/src/ops-alignment.ts"],
         ["quote", "packages/metrics/src/ops-conductor.ts"],
         ["quote", "packages/metrics/src/ops-kernel.ts"],
         ["quote", "packages/metrics/src/ops-server.ts"],

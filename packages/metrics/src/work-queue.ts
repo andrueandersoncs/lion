@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { effectiveSchedulePriority, taskSchedulePriorityBucket } from "./worker-procedure-kernel.ts";
 import { classifyWorkTaskLane, computeWorkTaskRank } from "./ops-kernel.ts";
-import { qStr, queryRows } from "./work-queue-teamwork.ts";
+import { commitFactRev, qStr, queryRows } from "./work-queue-teamwork.ts";
 
 export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-teamwork.ts";
 
@@ -147,7 +147,10 @@ export interface WorkMergeSettleRequest {
   readonly id: string;
   readonly maxAttempts?: number | undefined;
   readonly outcome: "merged" | "rejected";
+  readonly qaSurface?: string | undefined;
+  readonly qaTouchedSummary?: string | undefined;
   readonly reason?: string | undefined;
+  readonly requiresManualQa?: boolean | undefined;
 }
 
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
@@ -446,7 +449,7 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
-  if (taskRow === undefined) {
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
     return baseRev;
   }
   const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
@@ -468,7 +471,7 @@ export const reopenOrQuarantineWorkTask = async (session: LionRuntimeSession, re
   const nextStatus = quarantined ? "quarantined" : "open";
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
-  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
     return { "quarantined": false, "revision": baseRev };
   }
   const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
@@ -513,14 +516,19 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
           const curStatus = String((taskRow.status ?? ""));
           if (req.outcome === "merged") {
             {
-              nextTaskStatus = "done";
+              const needsQa = req.requiresManualQa === true;
+              nextTaskStatus = needsQa ? "awaiting_qa" : "done";
               const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
               for (const lock of locks) {
                 forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
               }
-              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]);
+              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextTaskStatus), Number((taskRow.created ?? 0))]);
+              if (!(session.database.relations.has("work/qa_gate"))) {
+                forms.push(["relation", "work/qa_gate", ["task_id", "epoch", "commit_sha", "surface", "touched_summary", "mode", "landed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
+              }
+              facts.push(["work/qa_gate", qStr(taskId), req.epoch, qStr(req.headSha), qStr((req.qaSurface ?? "internal")), qStr(((req.qaTouchedSummary ?? "")).slice(0, 400)), qStr((needsQa ? "manual_qa" : "auto_done")), Date.now()]);
             }
-          } else if (curStatus !== "done") {
+          } else if ((curStatus !== "done") && (curStatus !== "awaiting_qa")) {
             {
               const maxAtt = (req.maxAttempts ?? 3) > 0 ? (req.maxAttempts ?? 3) : 3;
               const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
@@ -566,16 +574,12 @@ export const releaseWorkLease = async (session: LionRuntimeSession, req: WorkCom
   transitionOwnedTask(session, req, "open", true);
 
 /** Appends a work/friction_event fact for AFI/HFI procedure tracking. */
-export const recordWorkFriction = async (session: LionRuntimeSession, event: WorkFrictionInput): Promise<number> => {
-  const res = await Effect.runPromise(session.commit(["fact", ["work/friction_event", qStr(event.id), qStr(event.agentId), qStr(event.source), qStr(event.category), qStr(event.summary), event.turn]]));
-  return Number((res.revision ?? session.revision));
-};
+export const recordWorkFriction = async (session: LionRuntimeSession, event: WorkFrictionInput): Promise<number> =>
+  commitFactRev(session, ["work/friction_event", qStr(event.id), qStr(event.agentId), qStr(event.source), qStr(event.category), qStr(event.summary), event.turn]);
 
 /** Records a per-run work/telemetry fact for GEPA procedure evaluation. */
-export const recordWorkTelemetry = async (session: LionRuntimeSession, telemetry: WorkTelemetryInput): Promise<number> => {
-  const res = await Effect.runPromise(session.commit(["fact", ["work/telemetry", qStr(telemetry.runId), qStr(telemetry.agentId), qStr(telemetry.magnitude), telemetry.turns, telemetry.tokens, telemetry.costUsd, telemetry.afi, telemetry.hfi, telemetry.passed]]));
-  return Number((res.revision ?? session.revision));
-};
+export const recordWorkTelemetry = async (session: LionRuntimeSession, telemetry: WorkTelemetryInput): Promise<number> =>
+  commitFactRev(session, ["work/telemetry", qStr(telemetry.runId), qStr(telemetry.agentId), qStr(telemetry.magnitude), telemetry.turns, telemetry.tokens, telemetry.costUsd, telemetry.afi, telemetry.hfi, telemetry.passed]);
 
 const MERGE_STATUS_RANK_TABLE: Readonly<Record<string, number>> = {
   "merged": 2,
@@ -739,7 +743,5 @@ export const pruneOrphanMergeRejections = async (session: LionRuntimeSession): P
 };
 
 /** Records a live worker process heartbeat (agentId, taskId, epoch, pid, branch, phase, updatedAtMs) in the shared SQLite Project DB. */
-export const recordWorkerHeartbeat = async (session: LionRuntimeSession, hb: WorkWorkerHeartbeatInput): Promise<number> => {
-  const res = await Effect.runPromise(session.commit(["fact", ["work/worker_heartbeat", qStr(hb.agentId), qStr(hb.taskId), hb.epoch, hb.pid, qStr(hb.branch), qStr(hb.phase), (hb.updatedAtMs ?? Date.now())]]));
-  return Number((res.revision ?? session.revision));
-};
+export const recordWorkerHeartbeat = async (session: LionRuntimeSession, hb: WorkWorkerHeartbeatInput): Promise<number> =>
+  commitFactRev(session, ["work/worker_heartbeat", qStr(hb.agentId), qStr(hb.taskId), hb.epoch, hb.pid, qStr(hb.branch), qStr(hb.phase), (hb.updatedAtMs ?? Date.now())]);

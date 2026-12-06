@@ -128,6 +128,42 @@
         ["quote", "/report.md)"],
         ["inferScopeTagsForCandidate", "candidateId", "summary"]
       ]
+    },
+    {
+      "name": "computeJaccardPermille",
+      "doc": "Computes exact integer Jaccard overlap in permille [0, 1000] from shared and union token counts, returning 0 on empty unions and clamping overflows safely.",
+      "params": [
+        ["sharedCount", "number"],
+        ["unionCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["or", ["number/lessThanOrEqualTo", "unionCount", 0], ["number/lessThanOrEqualTo", "sharedCount", 0]], 0],
+        [["number/greaterThanOrEqualTo", "sharedCount", "unionCount"], 1000],
+        ["else", ["number/floor", ["number/divide", ["number/multiply", "sharedCount", 1000], "unionCount"]]]
+      ]
+    },
+    {
+      "name": "isSemanticallyDuplicateTask",
+      "doc": "Fail-closed semantic task deduplication predicate: flags a candidate as overlapping an existing work/task iff they share >= 3 meaningful tokens and their Jaccard overlap permille >= thresholdPermille (default 720).",
+      "params": [
+        ["sharedTokens", "number"],
+        ["leftTokens", "number"],
+        ["rightTokens", "number"],
+        ["thresholdPermille", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "unionCount", ["number/subtract", ["number/add", "leftTokens", "rightTokens"], "sharedTokens"]],
+        [
+          "and",
+          ["number/greaterThanOrEqualTo", "sharedTokens", 3],
+          ["number/greaterThan", "unionCount", 0],
+          ["number/greaterThanOrEqualTo", ["computeJaccardPermille", "sharedTokens", "unionCount"], "thresholdPermille"]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -185,6 +221,20 @@
         ["=", ["shouldSelectRoadmapCandidate", 2, false, true, false, false], true],
         ["=", ["shouldSelectRoadmapCandidate", 2, false, true, true, true], true],
         ["=", ["shouldSelectRoadmapCandidate", 1, false, true, true, false], false]
+      ]
+    },
+    {
+      "name": "computeJaccardPermille stays bounded in [0, 1000] and isSemanticallyDuplicateTask prevents false positives on <3 shared tokens while catching >=720 permille overlaps",
+      "goal": [
+        "and",
+        ["=", ["computeJaccardPermille", 0, 10], 0],
+        ["=", ["computeJaccardPermille", 5, 0], 0],
+        ["=", ["computeJaccardPermille", 5, 5], 1000],
+        ["=", ["computeJaccardPermille", 4, 5], 800],
+        ["=", ["computeJaccardPermille", 3, 5], 600],
+        ["=", ["isSemanticallyDuplicateTask", 2, 2, 2, 720], false],
+        ["=", ["isSemanticallyDuplicateTask", 4, 5, 4, 720], true],
+        ["=", ["isSemanticallyDuplicateTask", 3, 6, 5, 720], false]
       ]
     }
   ]

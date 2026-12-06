@@ -1,0 +1,407 @@
+{
+  "module": "metrics-spec-expr-refs",
+  "target": "packages/metrics/src/spec-expr-refs.ts",
+  "tier": "compiled-module",
+  "description": "Single shared zero-I/O Lion spec expression and type reference walker reused across spec-unused-symbols, policy/spec-unused-imports-constants, and policy/spec-unused-private-types to eliminate AST-handling drift. Strictly separates value vs type references (pass the same Set for both when scanning combined scopes), slices generic call heads and method names at `<` via kernel-verified helpers so value/method names never mask unused types or local symbols, and tokenizes ts/raw, ts/type, ts/expr, and ts/stmt payloads uniformly.",
+  "imports": [
+    {
+      "from": "./spec-unused-symbols-kernel.ts",
+      "fromSpec": "specs/metrics/spec-unused-symbols-kernel.lion.json",
+      "names": [
+        "extractDottedRootPrefix",
+        "genericTypeArgSuffix",
+        "genericValuePrefix",
+        "isImplicitEffectOp",
+        "isImplicitOwnGetOp"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "IDENT_TOKEN_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "[A-Za-z_$][A-Za-z0-9_$]*", "g"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectTypeStringIdents",
+      "export": true,
+      "doc": "Extracts all TypeScript identifier tokens from a type string or array of type strings into `out`.",
+      "params": [
+        ["raw", "unknown"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["value/string?", "raw"],
+          [
+            "begin",
+            ["define", "matches", [".call", ["as", "raw", "string"], "match", "IDENT_TOKEN_RE"]],
+            ["if", ["value/null?", "matches"], ["return"]],
+            ["for-of", "tok", "matches", ["set/add!", "out", "tok"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/array?", "raw"],
+          ["for-of", "item", "raw", ["collectTypeStringIdents", "item", "out"]]
+        ]
+      ]
+    },
+    {
+      "name": "collectValueIdentRef",
+      "export": true,
+      "doc": "Records a value identifier string and its dotted root prefix (e.g. `Foo` from `Foo.bar`) in `out`.",
+      "params": [
+        ["raw", "string"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set/add!", "out", "raw"],
+        ["define", "root", ["extractDottedRootPrefix", "raw"]],
+        ["if", ["number/greaterThan", [".", "root", "length"], 0], ["set/add!", "out", "root"]]
+      ]
+    },
+    {
+      "name": "collectGenericCalleeRefs",
+      "export": true,
+      "doc": "Splits a potentially generic value/callee string (e.g. `ns.invoke<A, B>` or `Map<K, V>`) at `<`, recording only the trimmed value prefix in `valOut` and only the `<...>` type-argument slice in `typeOut`.",
+      "params": [
+        ["raw", "string"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "typeSuffix", ["genericTypeArgSuffix", "raw"]],
+        [
+          "if",
+          ["number/greaterThan", [".", "typeSuffix", "length"], 0],
+          [
+            "begin",
+            ["define", "valPrefix", ["genericValuePrefix", "raw"]],
+            ["if", ["number/greaterThan", [".", "valPrefix", "length"], 0], ["collectValueIdentRef", "valPrefix", "valOut"]],
+            ["collectTypeStringIdents", "typeSuffix", "typeOut"],
+            ["return"]
+          ]
+        ],
+        ["collectValueIdentRef", "raw", "valOut"]
+      ]
+    },
+    {
+      "name": "collectSpecParamListRefs",
+      "export": true,
+      "doc": "Walks a Lion spec function/method/lambda parameter list (skipping `destr` entries), collecting parameter type annotations into `typeOut` and default expressions into `(valOut, typeOut)`.",
+      "params": [
+        ["params", "unknown"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"],
+        ["dynamicTypes", "boolean", false]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/array?", "params"]], ["return"]],
+        [
+          "for-of",
+          "entry",
+          "params",
+          [
+            "if",
+            ["and", ["value/array?", "entry"], ["not", ["value/equals?", ["index", "entry", 0], ["quote", "destr"]]]],
+            [
+              "block",
+              ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2], ["collectTypeStringIdents", ["index", "entry", 1], "typeOut"]],
+              ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3], ["collectSpecExprRefs", ["index", "entry", 2], "valOut", "typeOut", "dynamicTypes"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectSpecObjectSpreadEntries",
+      "export": false,
+      "params": [
+        ["entries", "readonly unknown[]"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "entry",
+        "entries",
+        [
+          "if",
+          ["and", ["value/array?", "entry"], ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2], ["value/string?", ["index", "entry", 0]]],
+          [
+            "block",
+            ["define", "tag", ["as", ["index", "entry", 0], "string"]],
+            [
+              "if",
+              ["or", ["value/equals?", "tag", ["quote", "kv"]], ["value/equals?", "tag", ["quote", "prop"]], ["value/equals?", "tag", ["quote", "getter"]]],
+              ["begin", ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3], ["collectSpecExprRefs", ["index", "entry", 2], "valOut", "typeOut", "dynamicTypes"]], ["continue"]]
+            ],
+            [
+              "if",
+              ["or", ["value/equals?", "tag", ["quote", "when"]], ["value/equals?", "tag", ["quote", "unless"]]],
+              ["begin", ["collectSpecExprRefs", ["index", "entry", 1], "valOut", "typeOut", "dynamicTypes"], ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 4], ["collectSpecExprRefs", ["index", "entry", 3], "valOut", "typeOut", "dynamicTypes"]], ["continue"]]
+            ],
+            [
+              "if",
+              ["value/equals?", "tag", ["quote", "computed"]],
+              ["begin", ["collectSpecExprRefs", ["index", "entry", 1], "valOut", "typeOut", "dynamicTypes"], ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3], ["collectSpecExprRefs", ["index", "entry", 2], "valOut", "typeOut", "dynamicTypes"]], ["continue"]]
+            ],
+            [
+              "if",
+              ["value/equals?", "tag", ["quote", "..."]],
+              ["begin", ["collectSpecExprRefs", ["index", "entry", 1], "valOut", "typeOut", "dynamicTypes"], ["continue"]]
+            ],
+            ["collectSpecExprRefs", "entry", "valOut", "typeOut", "dynamicTypes"]
+          ],
+          ["collectSpecExprRefs", "entry", "valOut", "typeOut", "dynamicTypes"]
+        ]
+      ]
+    },
+    {
+      "name": "collectSpecExprRefs",
+      "export": true,
+      "doc": "Walks any Lion spec expression AST node, recording value references in `valOut` and type-position references in `typeOut` (pass the same Set for both when analyzing combined value/type scopes). Handles compiler-implicit Effect/ownGet, ts/raw/type/expr/stmt tokenization, sliced generic call heads and method type arguments, object/spread, lambdas, destructuring, loops, try/catch/finally, and property-skipping forms uniformly.",
+      "params": [
+        ["node", "unknown"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"],
+        ["dynamicTypes", "boolean", false]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/string?", "node"], ["begin", ["collectValueIdentRef", ["as", "node", "string"], "valOut"], ["return"]]],
+        [
+          "if",
+          ["value/array?", "node"],
+          [
+            "block",
+            ["if", ["=", [".", "node", "length"], 0], ["return"]],
+            ["define", "head", ["index", "node", 0]],
+            ["if", ["or", ["value/equals?", "head", ["quote", "quote"]], ["value/equals?", "head", ["quote", "regex"]]], ["return"]],
+            [
+              "if",
+              ["value/string?", "head"],
+              [
+                "block",
+                ["define", "headStr", ["as", "head", "string"]],
+                ["if", ["isImplicitEffectOp", "headStr"], ["set/add!", "valOut", ["quote", "Effect"]]],
+                ["if", ["isImplicitOwnGetOp", "headStr", "dynamicTypes", [".", "node", "length"]], ["set/add!", "valOut", ["quote", "ownGet"]]],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "ts/raw"]], ["value/equals?", "headStr", ["quote", "ts/type"]], ["value/equals?", "headStr", ["quote", "ts/expr"]], ["value/equals?", "headStr", ["quote", "ts/stmt"]]],
+                  [
+                    "begin",
+                    [
+                      "for-range",
+                      "i",
+                      1,
+                      [".", "node", "length"],
+                      [
+                        "if",
+                        ["value/string?", ["index", "node", "i"]],
+                        [
+                          "begin",
+                          ["collectTypeStringIdents", ["index", "node", "i"], "typeOut"],
+                          ["if", ["!=", "valOut", "typeOut"], ["collectTypeStringIdents", ["index", "node", "i"], "valOut"]]
+                        ],
+                        ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]
+                      ]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "as"]], ["value/equals?", "headStr", ["quote", "ts/satisfies"]]],
+                  ["begin", ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"], ["collectTypeStringIdents", ["index", "node", 2], "typeOut"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "ts/call-t"]], ["value/equals?", "headStr", ["quote", "ts/inst"]]],
+                  [
+                    "begin",
+                    ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"],
+                    ["collectTypeStringIdents", ["index", "node", 2], "typeOut"],
+                    ["for-range", "i", 3, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "ts/call"]], ["value/equals?", "headStr", ["quote", "ts/opt-call"]], ["value/equals?", "headStr", ["quote", "new"]], ["value/equals?", "headStr", ["quote", "global"]]],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      ["value/string?", ["index", "node", 1]],
+                      ["collectGenericCalleeRefs", ["as", ["index", "node", 1], "string"], "valOut", "typeOut"],
+                      ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"]
+                    ],
+                    ["for-range", "i", 2, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "map/new"]], ["value/equals?", "headStr", ["quote", "set/new"]], ["value/equals?", "headStr", ["quote", "weakmap/new"]]],
+                  [
+                    "begin",
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 2], ["collectTypeStringIdents", ["index", "node", 1], "typeOut"]],
+                    ["for-range", "i", 2, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "map/from"]], ["value/equals?", "headStr", ["quote", "set/from"]]],
+                  [
+                    "begin",
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 2], ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"]],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 3], ["collectTypeStringIdents", ["index", "node", 2], "typeOut"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "instanceof"]],
+                  [
+                    "begin",
+                    ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"],
+                    [
+                      "if",
+                      ["value/string?", ["index", "node", 2]],
+                      ["collectGenericCalleeRefs", ["as", ["index", "node", 2], "string"], "valOut", "typeOut"],
+                      ["collectSpecExprRefs", ["index", "node", 2], "valOut", "typeOut", "dynamicTypes"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "."]], ["value/equals?", "headStr", ["quote", "?."]]],
+                  ["begin", ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", ".call"]], ["value/equals?", "headStr", ["quote", "ts/opt-mcall"]]],
+                  [
+                    "begin",
+                    ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"],
+                    [
+                      "if",
+                      ["value/string?", ["index", "node", 2]],
+                      [
+                        "begin",
+                        ["define", "mTypeSuffix", ["genericTypeArgSuffix", ["as", ["index", "node", 2], "string"]]],
+                        ["if", ["number/greaterThan", [".", "mTypeSuffix", "length"], 0], ["collectTypeStringIdents", "mTypeSuffix", "typeOut"]]
+                      ]
+                    ],
+                    ["for-range", "i", 3, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "set-prop!"]],
+                  ["begin", ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"], ["collectSpecExprRefs", ["index", "node", 3], "valOut", "typeOut", "dynamicTypes"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "object/spread"]],
+                  ["begin", ["collectSpecObjectSpreadEntries", [".call", "node", "slice", 1], "valOut", "typeOut", "dynamicTypes"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "let-decl"]],
+                  ["begin", ["collectTypeStringIdents", ["index", "node", 2], "typeOut"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "define"]], ["value/equals?", "headStr", ["quote", "let"]]],
+                  [
+                    "begin",
+                    ["collectSpecExprRefs", ["index", "node", 2], "valOut", "typeOut", "dynamicTypes"],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 4], ["collectTypeStringIdents", ["index", "node", 3], "typeOut"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "define-destr"]], ["value/equals?", "headStr", ["quote", "let-destr"]]],
+                  [
+                    "begin",
+                    ["collectSpecExprRefs", ["index", "node", 3], "valOut", "typeOut", "dynamicTypes"],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 5], ["collectTypeStringIdents", ["index", "node", 4], "typeOut"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "lambda"]], ["value/equals?", "headStr", ["quote", "ts/async-lambda"]], ["value/equals?", "headStr", ["quote", "ts/fn"]], ["value/equals?", "headStr", ["quote", "ts/gen"]]],
+                  [
+                    "begin",
+                    ["collectSpecParamListRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"],
+                    ["collectSpecExprRefs", ["index", "node", 2], "valOut", "typeOut", "dynamicTypes"],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 4], ["collectTypeStringIdents", ["index", "node", 3], "typeOut"]],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 6], ["collectTypeStringIdents", ["index", "node", 5], "typeOut"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "for-of"]], ["value/equals?", "headStr", ["quote", "for-await"]], ["value/equals?", "headStr", ["quote", "for-range"]]],
+                  ["begin", ["for-range", "i", 2, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]], ["return"]]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "try"]],
+                  [
+                    "begin",
+                    ["collectSpecExprRefs", ["index", "node", 1], "valOut", "typeOut", "dynamicTypes"],
+                    ["for-range", "i", 3, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                ["if", ["not", ["isImplicitEffectOp", "headStr"]], ["collectGenericCalleeRefs", "headStr", "valOut", "typeOut"]],
+                ["for-range", "i", 1, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]],
+                ["return"]
+              ]
+            ],
+            ["for-range", "i", 0, [".", "node", "length"], ["collectSpecExprRefs", ["index", "node", "i"], "valOut", "typeOut", "dynamicTypes"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/object?", "node"],
+          ["for-of", "val", ["object/values", ["as", "node", "Record<string, unknown>"]], ["collectSpecExprRefs", "val", "valOut", "typeOut", "dynamicTypes"]]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

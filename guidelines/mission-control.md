@@ -26,7 +26,7 @@ bun run ops --once-snapshot --json       # print one live snapshot and exit
 | **Expired leases & 0-commit orphan branches** | **Yes (always)** | `advanceWorkClock` + orphan branch pruning on every 2.5s tick |
 | **Queue-draining worker waves** | **Yes (default ON)** | `shouldAutoDrainWorkers` + `computeAutoDrainSlots` (30s cooldown, non-overlapping, respects external alive workers & `Concurrency` cap); toggle **Auto-drain open queue** on **Workers** tab or pass `--no-auto-drain` |
 | **Stuck merge & orphan recovery** | **Yes (always)** | `reconcileMergeQueueInRepo` (compute-slot-guarded) settles post-CAS crashes, re-queues live testing crashes, and reopens orphaned merging tasks on every idle tick |
-| **Speculative merge-queue landing** | **Yes (default ON)** | `shouldAutoLandMergeQueue` (30s cooldown) -> `bun run merge-queue --drain-all --auto-resolve-conflicts` with atomic `settleMergeItemAndTaskAtomic`; toggle **Auto-land queued branches** on **Merge** tab |
+| **Background branch landing & selective QA** | **Yes (default ON)** | `shouldAutoLandMergeQueue` (30s cooldown) -> `settleMergedItemWithSelectiveQa` routes UI/user-facing/CLI merges into `awaiting_qa` and auto-completes internal merges to `done`; toggle **Auto-land queued branches** on **Queue** tab |
 | **Research → Work Queue & Merge Queue** | **Yes (on 12/12 pass)** | `research/charter.json` (`autoPromoteToQueue: true`, `allowAutoMergeToMain: true`) gated by `shouldAutoPromoteResearchRun` and `canAutoLandResearchBranch` |
 | **Scheduled autonomous research** | **Opt-in (Off by default)** | `shouldTriggerScheduledResearch` (charter budget-capped); enable `30m` / `60m` / `6h` on **Researchers** tab |
 
@@ -39,15 +39,16 @@ bun run ops --once-snapshot --json       # print one live snapshot and exit
 
 ## 4. The 6 Mission Control Tabs
 
-1. **Overview**: Live KPIs, active local + external worker table, recent run summaries, Coordination Board & Stall Watchdog, HITL Campaign Briefs, and 1-click **Trace Memory & Proposals** curation.
-2. **Queue**: Enqueue tasks with `blockedBy` DAG edges, inspect the dependency graph, trigger per-task **Run**, and inspect `work/scope_lock`s.
+1. **Overview**: **Intent Alignment & Autonomy** dashboard (Intent Alignment %, Autonomy Rate %, First-Pass Live QA %, Mental-Model Clarity %, 1-click alignment signals), editable **User Principles** injected into every autonomous worker prompt, live KPIs, active local + external workers, and 1-click **Trace Memory & Proposals** curation.
+2. **Queue**: Unified single-queue lifecycle (`open` -> `claimed` -> `landing` -> `awaiting_qa` -> `done`), top **Awaiting Live Manual QA** card (strictly UI/user-facing/CLI tasks on `main`, with 1-click **Approve QA** and structured **Fail QA** reopen), DAG graph, unified task table with `QA Gate` badges, **Enqueue Task**, bubbled child approvals, and compact **Background Landing Automation** controls (legacy `#merge` redirects here).
 3. **Workers**: Monitor **Active Workers** + streaming logs, toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slots, release leases, retry/archive run reports, and review **Friction Events**.
 4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox**, track charter budget & optional schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and promote open **Adoption Roadmap** items.
-5. **Merge**: Toggle **Auto-land queued branches**, drain or dry-run the speculative merge queue, inspect rejection details (`conflict (retryable)` with **Auto-Resolve & Merge** vs muted `already landed` / `closed (gone)`), click **Prune Closed** to retract historical non-actionable rows, and monitor any pending `research/auto/*` or `worker/*` branches awaiting automatic integration.
-6. **Proofs**: Inspect all 75+ live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`).
+5. **Board**: Shared Lion LogicDatabase messaging board (`board/*`) with Datalog inbox, contradiction tracking, and interactive Datalog/SMT/Proof workbench.
+6. **Proofs**: Inspect all 156 live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`) plus change-gated self-eval.
 
-## 5. Speculative Merge Queue Rejection Dispositions
+## 5. Selective Live QA & Intent Alignment Measurement
 
-- `classifyRejectedMergeItem` (`specs/metrics/ops-kernel.lion.json`) gates **Auto-Resolve & Merge** strictly to `conflict (retryable)` rows: `status === "rejected"`, managed `worker/*` or `research/auto/*` branch, branch still exists in git with `commitsAhead > 0`, and no sibling `merged` row exists for the same branch.
-- Historical deleted (`closed (gone)`) and zero-ahead/superseded (`already landed`) rows never render **Auto-Resolve & Merge** and can be cleared safely via **Prune Closed** (`prune-closed-merge-items`).
-- `bun run merge-queue --branches <branch>` reuses existing `work/merge_item` IDs instead of spawning duplicate `branch:<name>` rows, marks sibling rows `merged` and closes matching `reconcile-*-r*` tasks on merge, and skips enqueuing reconcile tasks when the parent task is already `done`.
+- `classifyQaSurfaceFromPath` (`specs/metrics/ops-kernel.lion.json`) routes UI (`packages/ui/`, `packages/repl/`, `packages/metrics/ops/`), CLI (`packages/cli/`, `packages/rex/`), and user-facing (`packages/site-runtime/`) commits into `awaiting_qa` upon landing on `main`, while internal core, policy, compiler, test, doc, and research tasks auto-complete directly to `done` with zero human intervention (`[qa:auto]` / `[qa:manual]` overrides supported).
+- `work/qa_review`, `work/user_principle`, and `work/intent_signal` are restricted strictly to `CONDUCTOR_WRITABLE_RELATIONS` (`mcp-repo.ts`) — autonomous workers can never self-approve live QA or forge alignment metrics.
+- `computeAlignmentScorePct` returns `-1` (`Unmeasured`) when `n = 0` (never faking 100%), weights `wrong_intent` and `mental_model_gap` at 2× routine defects, and tracks **Autonomy Rate** and **Interventions per Landed Task** side-by-side.
+- In **Background Landing Automation**, `classifyRejectedMergeItem` still gates **Auto-Resolve & Merge** strictly to live `conflict (retryable)` branches (`ahead > 0`) and clears historical closed/landed rows safely via **Prune Closed**.

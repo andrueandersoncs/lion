@@ -110,44 +110,24 @@
       ]
     },
     {
-      "name": "postBoardMessage",
-      "doc": "Appends a typed coordination post to the CALM work/board_post feed (enforced <= 64 posts per task by kernel invariant).",
+      "name": "commitFactRev",
+      "doc": "Commits a single work/* fact expression and returns the updated database revision.",
       "export": true,
       "async": true,
-      "runtimeOnly": true,
       "params": [
         [
           "session",
           "LionRuntimeSession"
         ],
         [
-          "post",
-          "WorkBoardPostInput"
+          "fact",
+          "readonly unknown[]"
         ]
       ],
       "returns": "Promise<number>",
+      "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "ts",
-          [
-            "??",
-            [
-              ".",
-              "post",
-              "createdMs"
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Date"
-              ],
-              "now"
-            ]
-          ]
-        ],
         [
           "define",
           "res",
@@ -167,54 +147,7 @@
                     "quote",
                     "fact"
                   ],
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "work/board_post"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "post",
-                        "postId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "post",
-                        "taskId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "post",
-                        "author"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "post",
-                        "kind"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "post",
-                        "body"
-                      ]
-                    ],
-                    "ts"
-                  ]
+                  "fact"
                 ]
               ]
             ]
@@ -240,6 +173,91 @@
                 "session",
                 "revision"
               ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "postBoardMessage",
+      "doc": "Appends a typed coordination post to the CALM work/board_post feed (enforced <= 64 posts per task by kernel invariant).",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "post",
+          "WorkBoardPostInput"
+        ]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "commitFactRev",
+        "session",
+        [
+          "array/make",
+          [
+            "quote",
+            "work/board_post"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "post",
+              "postId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "post",
+              "taskId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "post",
+              "author"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "post",
+              "kind"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "post",
+              "body"
+            ]
+          ],
+          [
+            "??",
+            [
+              ".",
+              "post",
+              "createdMs"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
             ]
           ]
         ]
@@ -750,10 +768,72 @@
       ],
       "returns": "Promise<number>",
       "body": [
-        "begin",
+        "commitFactRev",
+        "session",
         [
-          "define",
-          "ts",
+          "array/make",
+          [
+            "quote",
+            "work/verification_gate"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "gate",
+              "taskId"
+            ]
+          ],
+          [
+            ".",
+            "gate",
+            "epoch"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "gate",
+              "verifierId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "gate",
+              "verifierModel"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "gate",
+              "verdict"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "gate",
+              "evidenceHash"
+            ]
+          ],
+          [
+            ".",
+            "gate",
+            "cheatingFlags"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "gate",
+              "integrityMode"
+            ]
+          ],
           [
             "??",
             [
@@ -768,119 +848,6 @@
                 "Date"
               ],
               "now"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "res",
-          [
-            "ts/await",
-            [
-              ".call",
-              "Effect",
-              "runPromise",
-              [
-                ".call",
-                "session",
-                "commit",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "fact"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "work/verification_gate"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "gate",
-                        "taskId"
-                      ]
-                    ],
-                    [
-                      ".",
-                      "gate",
-                      "epoch"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "gate",
-                        "verifierId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "gate",
-                        "verifierModel"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "gate",
-                        "verdict"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "gate",
-                        "evidenceHash"
-                      ]
-                    ],
-                    [
-                      ".",
-                      "gate",
-                      "cheatingFlags"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "gate",
-                        "integrityMode"
-                      ]
-                    ],
-                    "ts"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "ts/call",
-            [
-              "global",
-              "Number"
-            ],
-            [
-              "??",
-              [
-                ".",
-                "res",
-                "revision"
-              ],
-              [
-                ".",
-                "session",
-                "revision"
-              ]
             ]
           ]
         ]
@@ -1267,10 +1234,76 @@
       ],
       "returns": "Promise<number>",
       "body": [
-        "begin",
+        "commitFactRev",
+        "session",
         [
-          "define",
-          "ts",
+          "array/make",
+          [
+            "quote",
+            "work/brief"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "brief",
+              "briefId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "brief",
+              "taskId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "brief",
+              "scopeSummary"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "brief",
+              "acceptanceCmd"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              "??",
+              [
+                ".",
+                "brief",
+                "status"
+              ],
+              [
+                "quote",
+                "draft"
+              ]
+            ]
+          ],
+          [
+            "qStr",
+            [
+              "??",
+              [
+                ".",
+                "brief",
+                "approvedBy"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ],
           [
             "??",
             [
@@ -1285,123 +1318,6 @@
                 "Date"
               ],
               "now"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "res",
-          [
-            "ts/await",
-            [
-              ".call",
-              "Effect",
-              "runPromise",
-              [
-                ".call",
-                "session",
-                "commit",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "fact"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "work/brief"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "brief",
-                        "briefId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "brief",
-                        "taskId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "brief",
-                        "scopeSummary"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "brief",
-                        "acceptanceCmd"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "brief",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "draft"
-                        ]
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "brief",
-                          "approvedBy"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ],
-                    "ts"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "ts/call",
-            [
-              "global",
-              "Number"
-            ],
-            [
-              "??",
-              [
-                ".",
-                "res",
-                "revision"
-              ],
-              [
-                ".",
-                "session",
-                "revision"
-              ]
             ]
           ]
         ]
@@ -1932,10 +1848,59 @@
       ],
       "returns": "Promise<number>",
       "body": [
-        "begin",
+        "commitFactRev",
+        "session",
         [
-          "define",
-          "ts",
+          "array/make",
+          [
+            "quote",
+            "work/milestone"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "milestone",
+              "milestoneId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "milestone",
+              "taskId"
+            ]
+          ],
+          [
+            ".",
+            "milestone",
+            "epoch"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "milestone",
+              "gitSha"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "milestone",
+              "summary"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "milestone",
+              "openObligations"
+            ]
+          ],
           [
             "??",
             [
@@ -1950,106 +1915,6 @@
                 "Date"
               ],
               "now"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "res",
-          [
-            "ts/await",
-            [
-              ".call",
-              "Effect",
-              "runPromise",
-              [
-                ".call",
-                "session",
-                "commit",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "fact"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "work/milestone"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "milestone",
-                        "milestoneId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "milestone",
-                        "taskId"
-                      ]
-                    ],
-                    [
-                      ".",
-                      "milestone",
-                      "epoch"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "milestone",
-                        "gitSha"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "milestone",
-                        "summary"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "milestone",
-                        "openObligations"
-                      ]
-                    ],
-                    "ts"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "ts/call",
-            [
-              "global",
-              "Number"
-            ],
-            [
-              "??",
-              [
-                ".",
-                "res",
-                "revision"
-              ],
-              [
-                ".",
-                "session",
-                "revision"
-              ]
             ]
           ]
         ]
@@ -2576,10 +2441,62 @@
       ],
       "returns": "Promise<number>",
       "body": [
-        "begin",
+        "commitFactRev",
+        "session",
         [
-          "define",
-          "ts",
+          "array/make",
+          [
+            "quote",
+            "work/child_approval_request"
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "req",
+              "requestId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "req",
+              "taskId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "req",
+              "childRunId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "req",
+              "callId"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "req",
+              "toolName"
+            ]
+          ],
+          [
+            "qStr",
+            [
+              ".",
+              "req",
+              "argsJson"
+            ]
+          ],
           [
             "??",
             [
@@ -2594,109 +2511,6 @@
                 "Date"
               ],
               "now"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "res",
-          [
-            "ts/await",
-            [
-              ".call",
-              "Effect",
-              "runPromise",
-              [
-                ".call",
-                "session",
-                "commit",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "fact"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "work/child_approval_request"
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "req",
-                        "requestId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "req",
-                        "taskId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "req",
-                        "childRunId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "req",
-                        "callId"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "req",
-                        "toolName"
-                      ]
-                    ],
-                    [
-                      "qStr",
-                      [
-                        ".",
-                        "req",
-                        "argsJson"
-                      ]
-                    ],
-                    "ts"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "ts/call",
-            [
-              "global",
-              "Number"
-            ],
-            [
-              "??",
-              [
-                ".",
-                "res",
-                "revision"
-              ],
-              [
-                ".",
-                "session",
-                "revision"
-              ]
             ]
           ]
         ]

@@ -176,6 +176,15 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
       return;
     }
   }
+  if (head === "try-finally") {
+    {
+      walkConstReassignments(expr[1], constSet, where, errors);
+      if (expr.length >= 3) {
+        walkConstReassignments(expr[2], constSet, where, errors);
+      }
+      return;
+    }
+  }
   if (head === "switch") {
     {
       walkConstReassignments(expr[1], constSet, where, errors);
