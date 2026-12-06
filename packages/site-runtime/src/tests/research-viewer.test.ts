@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { createUiSession } from "@lionlang/ui";
+import { createUiSession } from "@lionlang/ui/session";
 import type { UiNode } from "@lionlang/ui/types";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";

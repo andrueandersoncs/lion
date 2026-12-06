@@ -37,7 +37,7 @@
     ["anchor","@lionlang/site-runtime->@lionlang/ui","packages/site-runtime/build-artifacts.ts","} from \"@lionlang/ui/artifact\";"],
     ["anchor","@lionlang/site-runtime","packages/site-runtime/package.json","\"name\": \"@lionlang/site-runtime\","],
     ["anchor","@lionlang/typesafe-ai","packages/typesafe-ai/package.json","\"name\": \"@lionlang/typesafe-ai\","],
-    ["anchor","@lionlang/ui->@lionlang/core","packages/ui/src/index.ts","import { run } from \"@lionlang/core/evaluation/evaluate\";"],
+    ["anchor","@lionlang/ui->@lionlang/core","packages/ui/src/session.ts","import { run } from \"@lionlang/core/evaluation/evaluate\";"],
     ["anchor","@lionlang/ui","packages/ui/package.json","\"name\": \"@lionlang/ui\","]
   ]
 ]

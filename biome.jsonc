@@ -626,6 +626,7 @@
       "!packages/ui/src/oracle.ts",
       "!packages/ui/src/proof-inspect.ts",
       "!packages/ui/src/render-rich.ts",
+      "!packages/ui/src/session.ts",
       "!packages/ui/src/share-codec.ts",
       "!packages/ui/src/share-contract-kernel.ts",
       "!packages/ui/src/skills.ts",

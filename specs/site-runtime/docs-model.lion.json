@@ -3977,7 +3977,7 @@
       ]
     },
     {
-      "from": "@lionlang/ui",
+      "from": "@lionlang/ui/bindings",
       "names": [
         "makeUiBindings"
       ]

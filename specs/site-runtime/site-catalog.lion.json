@@ -5,7 +5,7 @@
   "description": "Shared site catalog and navigation chrome for lionlang.dev.",
   "imports": [
     {
-      "from": "@lionlang/ui",
+      "from": "@lionlang/ui/bindings",
       "names": [
         "makeUiBindings"
       ]
