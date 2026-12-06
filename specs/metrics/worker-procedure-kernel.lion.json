@@ -265,6 +265,46 @@
         ["number/lessThanOrEqualTo", "maxResolves", 2],
         ["number/lessThan", "attempt", "maxResolves"]
       ]
+    },
+    {
+      "name": "shouldRunCasConflictResolve",
+      "doc": "Returns true iff a single-branch CAS-race re-validation hit a conflict within the shared bounded conflict budget (0 <= totalAttempts < maxResolves <= 2) and bounded CAS retry cap (1 <= casTry <= maxCasTries <= 3).",
+      "params": [
+        ["hasConflict", "boolean"],
+        ["isSingleBatch", "boolean"],
+        ["totalAttempts", "number"],
+        ["maxResolves", "number"],
+        ["casTry", "number"],
+        ["maxCasTries", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isSingleBatch",
+        ["shouldRunConflictResolve", "hasConflict", "totalAttempts", "maxResolves"],
+        ["number/greaterThanOrEqualTo", "casTry", 1],
+        ["number/greaterThanOrEqualTo", "maxCasTries", 1],
+        ["number/lessThanOrEqualTo", "maxCasTries", 3],
+        ["number/lessThanOrEqualTo", "casTry", "maxCasTries"]
+      ]
+    },
+    {
+      "name": "shouldPruneOrphanWorkerBranch",
+      "doc": "Fail-closed orphan worker-branch prune predicate: only prunes local worker/* branches not checked out in any active worktree that are already merged into target, belong to a done task, or are superseded by a higher-epoch branch.",
+      "params": [
+        ["isWorkerBranch", "boolean"],
+        ["hasActiveWorktree", "boolean"],
+        ["isMergedIntoTarget", "boolean"],
+        ["isTaskDone", "boolean"],
+        ["isSupersededEpoch", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isWorkerBranch",
+        ["not", "hasActiveWorktree"],
+        ["or", "isMergedIntoTarget", "isTaskDone", "isSupersededEpoch"]
+      ]
     }
   ],
   "theorems": [
@@ -462,6 +502,45 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "shouldRunCasConflictResolve enforces single-batch, shared <= 2 conflict bound, and <= 3 CAS retries",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m", "?c", "?mc"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?mc", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldRunCasConflictResolve", false, true, "?a", "?m", "?c", "?mc"], true],
+              ["=", ["shouldRunCasConflictResolve", true, false, "?a", "?m", "?c", "?mc"], true],
+              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
+              ["and", ["number/greaterThan", "?m", 2], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
+              ["and", ["number/lessThanOrEqualTo", "?c", 0], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
+              ["and", ["number/greaterThan", "?c", "?mc"], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]],
+              ["and", ["number/greaterThan", "?mc", 3], ["=", ["shouldRunCasConflictResolve", true, true, "?a", "?m", "?c", "?mc"], true]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldPruneOrphanWorkerBranch never prunes non-worker or active-worktree branches and preserves unmerged active epochs",
+      "goal": [
+        "and",
+        ["=", ["shouldPruneOrphanWorkerBranch", false, false, true, true, true], false],
+        ["=", ["shouldPruneOrphanWorkerBranch", true, true, true, true, true], false],
+        ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, false, false], false],
+        ["=", ["shouldPruneOrphanWorkerBranch", true, false, true, false, false], true],
+        ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, true, false], true],
+        ["=", ["shouldPruneOrphanWorkerBranch", true, false, false, false, true], true]
       ]
     }
   ]

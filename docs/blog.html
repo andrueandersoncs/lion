@@ -297,6 +297,13 @@
           <div class="blog-tags"><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">ops</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/merge-queue-cas-conflict-resolver.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Eliminating CAS-Race Merge Stalls: Shared Conflict Budgets, Atomic Update-Ref Retries, and Safe Orphan Branch Pruning</h2>
+          <p class="blog-card-summary">Raises default merge-queue conflict resolution budget to the formally proved &lt;= 2 ceiling across initial merges and &lt;= 3 CAS retries, folds git update-ref compare-and-swap into the bounded retry loop, auto-closes stale reconcile tasks for done work, and prunes safe non-worktree worker/* branches with 6 new Lion formal and TLA+ proofs — 0 LOC in @lionlang/core.</p>
+          <div class="blog-tags"><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/merge-queue-lock-and-test-isolation.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Formally Verified Merge-Queue Locking, Stranded-Row Recovery, and Cross-Repo Project DB Isolation</h2>
