@@ -136,7 +136,8 @@
         "formatRegenFailedReason",
         "generatedPathsOf",
         "isGeneratedPath",
-        "resolveFrictionConflictsInRepo"
+        "resolveFrictionConflictsInRepo",
+        "shouldRunBatchRegen"
       ]
     },
     {
@@ -217,7 +218,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --changed && bun run docs && bun run history write"
+        "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"
       ]
     },
     {
@@ -3918,6 +3919,133 @@
         ],
         [
           "define",
+          "diffRes",
+          [
+            "if",
+            "isLionRepo",
+            [
+              "gitExec",
+              "wtDir",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "diff"
+                ],
+                [
+                  "quote",
+                  "--name-only"
+                ],
+                "baseSha",
+                [
+                  "quote",
+                  "HEAD"
+                ]
+              ]
+            ],
+            {
+              "ok": false,
+              "stderr": [
+                "quote",
+                ""
+              ],
+              "stdout": [
+                "quote",
+                ""
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "mergedChangedPaths",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".",
+                "diffRes",
+                "ok"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "diffRes",
+                    "stdout"
+                  ],
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "diffRes",
+                    "stdout"
+                  ],
+                  "split",
+                  [
+                    "quote",
+                    "\n"
+                  ]
+                ],
+                "map",
+                [
+                  "ts/fn",
+                  [
+                    [
+                      "l",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "l",
+                    "trim"
+                  ]
+                ]
+              ],
+              "filter",
+              [
+                "ts/fn",
+                [
+                  [
+                    "l",
+                    "string"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "l",
+                    "length"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "string[]"
+            ]
+          ]
+        ],
+        [
+          "define",
           "effectiveRegenCmd",
           [
             "if",
@@ -3940,21 +4068,15 @@
             [
               "if",
               [
-                "and",
+                "shouldRunBatchRegen",
                 "isLionRepo",
+                "needsGeneratedRegen",
                 [
-                  "or",
-                  "needsGeneratedRegen",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "batch",
-                      "length"
-                    ],
-                    1
-                  ]
-                ]
+                  ".",
+                  "batch",
+                  "length"
+                ],
+                "mergedChangedPaths"
               ],
               "DEFAULT_MERGE_REGEN_CMD",
               [
@@ -10645,7 +10767,9 @@
       "from": "./regen.ts",
       "names": [
         "extractFailureDiagnostic",
-        "formatRegenFailedReason"
+        "formatRegenFailedReason",
+        "isCapabilityAtlasTriggerPath",
+        "shouldRunBatchRegen"
       ]
     }
   ]
