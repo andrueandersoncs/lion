@@ -326,6 +326,18 @@
                 "quote",
                 "let"
               ]
+            ],
+            [
+              "value/equals?",
+              [
+                "index",
+                "item",
+                0
+              ],
+              [
+                "quote",
+                "let-decl"
+              ]
             ]
           ],
           [
@@ -1578,7 +1590,7 @@
     },
     {
       "name": "applyDeclToConstScope",
-      "export": false,
+      "export": true,
       "params": [
         [
           "st",
@@ -1688,32 +1700,8 @@
               "for-of",
               "bn",
               [
-                "cond",
-                [
-                  [
-                    "value/equals?",
-                    "sh",
-                    [
-                      "quote",
-                      "let-decl"
-                    ]
-                  ],
-                  [
-                    "extractBoundNames",
-                    [
-                      "index",
-                      "st",
-                      1
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "bindingsFromDecl",
-                    "st"
-                  ]
-                ]
+                "bindingsFromDecl",
+                "st"
               ],
               [
                 ".call",

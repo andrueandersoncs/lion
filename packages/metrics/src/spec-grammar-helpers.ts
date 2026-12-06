@@ -37,7 +37,7 @@ export const bindingsFromDecl = (item: unknown): readonly string[] => {
   if (!(Array.isArray(item)) || (item.length < 2)) {
     return [];
   }
-  if ((item[0] === "define") || (item[0] === "let")) {
+  if ((item[0] === "define") || (item[0] === "let") || (item[0] === "let-decl")) {
     return extractBoundNames(item[1]);
   }
   if (((item[0] === "define-destr") || (item[0] === "let-destr")) && Array.isArray(item[2])) {
@@ -203,7 +203,7 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
   }
 };
 
-const applyDeclToConstScope = (st: unknown, scoped: Set<string>): void => {
+export const applyDeclToConstScope = (st: unknown, scoped: Set<string>): void => {
   if (!(Array.isArray(st))) {
     return;
   }
@@ -213,7 +213,7 @@ const applyDeclToConstScope = (st: unknown, scoped: Set<string>): void => {
       scoped.add(bn);
     }
   } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
-    for (const bn of sh === "let-decl" ? extractBoundNames(st[1]) : bindingsFromDecl(st)) {
+    for (const bn of bindingsFromDecl(st)) {
       scoped.delete(bn);
     }
   }
