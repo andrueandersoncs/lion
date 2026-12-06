@@ -1,0 +1,121 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "merge-reconciler-and-unattended-ops",
+      "2026-12-05",
+      "Crash-Safe Single-Command 24/7 Autonomy: Atomic Merge Settlement, Stuck-State Reconciliation, and Supervised Ops",
+      "Closing the last two durability gaps in Lion's autonomous Research + Worker + Merge-Queue loop: single-transaction merge settlement (settleMergeItemAndTaskAtomic), compute-slot-guarded crash recovery for stuck testing items and orphaned merging tasks (reconcileStuckMergeStates), and single-command 24/7 Mission Control supervision (bun run ops --autonomy) — with 0 @lionlang/core LOC, 4 new kernel-checked theorems, and 4 new TLA+ crash-recovery proofs.",
+      [
+        "quote",
+        ["ops", "merge-queue", "workers", "tla-plus", "calm", "autonomy"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Running Lion's autonomous worker pool and speculative merge queue under real multi-worktree contention revealed two subtle distributed crash-recovery hazards that prevented truly unattended 24/7 operation:",
+              "1. **Split-brain rejection stranding**: `merge-queue-cli` previously wrote `work/merge_item = \"rejected\"` in one SQLite WAL transaction and transitioned `work/task` (`open` or `quarantined`) in a second transaction. If the second write hit a WAL fence or crashed, the merge item was marked `rejected` while the task stayed permanently stranded in `merging`.",
+              "2. **Crashed `\"testing\"` / `\"bisected\"` zombies and missing worker supervision**: If a merge-queue runner was killed mid-validation, its `work/merge_item` stayed in `\"testing\"` forever (never retried), and operators still had to launch `bun run ops` and `bun run worker --watch` in separate terminals."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Zero changes to @lionlang/core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "New Spec Theorems",
+                "note": "Reconciler + auto-worker kernel proofs",
+                "value": "+4 proved"
+              },
+              {
+                "label": "New TLA+ Checks",
+                "note": "Invariant, neg BMC, WF liveness, refinement",
+                "value": "+4 verified"
+              },
+              {
+                "label": "Launch Command",
+                "note": "Research + Workers + Reconciler + Merge Queue",
+                "value": "1 command"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Single-Transaction Atomic Merge Settlement"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/work-queue.lion.json` now exports `settleMergeItemAndTaskAtomic(session, req)`, which settles both `work/merge_item` and its owning `work/task` inside a single `session.commit` transaction (retracting `work/scope_lock`, expiring `work/lease` at a monotonic epoch while preserving the Kleppmann lease holder, and logging `work/friction_event` on rejection).",
+              "In `specs/metrics/merge-queue.lion.json`, `MergeCycleOptions.atomicSettlement: true` skips the redundant non-atomic `recordStatus` call so `merge-queue-cli` settles every merged, rejected, and stale branch atomically — eliminating the split-brain rejection window completely."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Compute-Slot-Guarded Stuck-State Reconciler"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "To heal crashes mid-merge (or legacy split-brain rows) without interfering with any live merge runner, `specs/metrics/compute-slots.lion.json` adds `countActiveLabeledComputeSlots(slotDir, \"merge-queue\")` and `specs/metrics/merge-queue.lion.json` adds two formally proved pure classifiers (`classifyStuckMergeItem` and `classifyOrphanMergingTask`) plus `reconcileStuckMergeStates`:",
+              "- **Active runner guard**: Whenever any live `merge-queue` compute slot is active, both classifiers return `\"keep\"` (kernel-proved universal theorem).",
+              "- **Post-CAS crash recovery**: If a stuck `\"testing\"`/`\"bisected\"` branch is already an ancestor of `main` (`git merge-base --is-ancestor`), the reconciler atomically settles it as `merged` and marks its task `done`.",
+              "- **Pre-CAS crash recovery**: If the branch still exists unmerged, the reconciler re-queues it to `\"queued\"`; if the branch was already deleted, it settles `rejected` and reopens or quarantines the task.",
+              "- **Orphaned `\"merging\"` task recovery**: Any task left in `\"merging\"` with no active `\"queued\"`/`\"testing\"`/`\"bisected\"` merge item is automatically settled `done` (if landed) or reopened/quarantined (if unlanded).",
+              "`reconcileMergeQueueInRepo` runs automatically at the start of `bun run merge-queue` and on every idle `bun run ops` background tick (fast read-only skip when clean)."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Single-Command 24/7 Autonomy in Mission Control"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`bun run ops` now accepts `--autonomy`, `--auto-workers <N>`, `--worker-run <slug>`, and `--research-interval <min>`, unified directly onto Mission Control's single bounded auto-drain wave engine (`clampAutoWorkerCount`, `shouldAutoDrainWorkers`, and `computeAutoDrainSlots` in `specs/metrics/ops-kernel.lion.json`, respecting live external CLI workers and 30-second wave cooldowns)."
+            ]
+          },
+          {
+            "code": "# One command for full 24/7 unattended autonomy (research + workers + reconciler + merge queue)\nbun run ops --autonomy\n\n# Focused 24/7 autonomy scoped to a specific roadmap run with 2 concurrent workers\nbun run ops --autonomy --auto-workers 2 --worker-run code-redundancy\n\n# One-shot stuck-state reconcile + conflict-resolving merge drain\nbun run merge-queue --drain-all --auto-resolve-conflicts --json",
+            "kind": "code",
+            "label": "Single-command 24/7 autonomy via Lion Mission Control",
+            "lang": "bash"
+          },
+          {
+            "kind": "callout",
+            "text": "Four new TLA+ behavioral checks (`merge_crash_recovery_safety`, negative `split_brain_reject_strand_bug_bmc`, `merge_crash_recovery_liveness` under `wf`, and `merge_crash_recovery_refines_settlement`) plus expanded fail-closed checks in `policy/invariants/worker-autonomy-guards.json` permanently guard every transition.",
+            "title": "Formal TLA+ Crash-Recovery Proofs & Policy Gate",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Compute-slot liveness horizon**: `countActiveLabeledComputeSlots` relies on OS PID liveness (`process.kill(pid, 0)`) and the slot stale TTL (`staleMs`); a dead merge runner recovers immediately once its PID exits.",
+              "**Branch naming convention for orphan matching**: `reconcileStuckMergeStates` links tasks to merge items by `worker/<taskId>-e<epoch>` branch prefix (matching `worker-cli.ts`), so manually created ad-hoc branches outside that convention remain untouched unless explicitly passed via `--branches`.",
+              "**Bounded wave cooldown & external worker awareness**: `shouldAutoDrainWorkers` and `computeAutoDrainSlots` enforce a 30-second cooldown between bounded `--once` worker waves and count live external CLI workers toward concurrency headroom so Mission Control never spawns overlapping storms.",
+              "**Zero `@lionlang/core` footprint**: All reconciliation, settlement, and supervision primitives live strictly in `@lionlang/metrics` specs above the existing CALM SQLite WAL engine."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

@@ -1,0 +1,424 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "comprehensiveness_proof",
+      "high-friction-area",
+      24,
+      24,
+      "research/probes/hfa-comprehensiveness-proof.json"
+    ],
+
+    [
+      "candidate",
+      "hfa-variadic-nullish-and-interop-arity-guard",
+      "Variadic nullish coalescing folding and exhaustive fixed-arity interop validation in the Lion spec compiler eliminating all 6 live 3-arg ?? silent drops"
+    ],
+    [
+      "candidate",
+      "hfa-boundary-universal-redaction-and-fail-closed-telemetry",
+      "Boundary-universal unconditional explicit-secret/nonce redaction in buildDiagnosticBundle plus fail-closed post-reconciliation dogfood-runner telemetry"
+    ],
+    [
+      "candidate",
+      "hfa-unified-ai-cli-contract-kernel",
+      "Single verified specs/agent/cli-contract-kernel.lion.json for agy and claude flags, effort mutual exclusion, and hermetic strict-MCP isolation audited by policy across @lionlang/agent and @lionlang/metrics"
+    ],
+    [
+      "candidate",
+      "hfa-typed-friction-closure-and-domain-routing-gate",
+      "Typed friction-class closure invariant distinguishing point fixes from structural policy/compiler invariants when an area reaches >= 4 lessons, plus accurate ai domain routing in research-pull-kernel"
+    ],
+    [
+      "candidate",
+      "hfa-boundary-contract-fuzzing-and-mutation-suite",
+      "Property-based boundary contract fuzzing and mutation anchors over unified AI CLI flags, unconditional numeric-nonce redaction, ATIF export fidelity, and fail-closed telemetry"
+    ],
+    [
+      "candidate",
+      "hfa-existing-spec-grammar-and-agent-host-id-disambiguation",
+      "Existing Lion spec-grammar-rules AST validator, modular external-cli-contracts policy engine, and host-universal AgentHost tool-call ID disambiguation (#t2-1)"
+    ],
+    [
+      "candidate",
+      "hfa-permissive-silent-truncation-spec-compiler",
+      "Permissive spec compiler and heuristic secret filter silently dropping excess interop arguments or short numeric secrets without hard compile or boundary errors"
+    ],
+    [
+      "candidate",
+      "hfa-per-adapter-duplicated-cli-and-redaction-shims",
+      "Per-adapter duplicated agy/claude CLI flag builders and standalone unused redaction helpers maintained separately across models.ts, agent-runner.ts, jaz-eval-cli.ts, and diagnostics.ts"
+    ],
+    [
+      "candidate",
+      "hfa-external-cli-and-redaction-in-core",
+      "Embed external AI CLI flag probing, subprocess isolation, and host diagnostic file redaction directly inside @lionlang/core"
+    ],
+
+    ["weighed_in", "hfa-variadic-nullish-and-interop-arity-guard", "high-friction-area"],
+    ["weighed_in", "hfa-boundary-universal-redaction-and-fail-closed-telemetry", "high-friction-area"],
+    ["weighed_in", "hfa-unified-ai-cli-contract-kernel", "high-friction-area"],
+    ["weighed_in", "hfa-typed-friction-closure-and-domain-routing-gate", "high-friction-area"],
+    ["weighed_in", "hfa-boundary-contract-fuzzing-and-mutation-suite", "high-friction-area"],
+    ["weighed_in", "hfa-existing-spec-grammar-and-agent-host-id-disambiguation", "high-friction-area"],
+    ["weighed_in", "hfa-permissive-silent-truncation-spec-compiler", "high-friction-area"],
+    ["weighed_in", "hfa-per-adapter-duplicated-cli-and-redaction-shims", "high-friction-area"],
+    ["weighed_in", "hfa-external-cli-and-redaction-in-core", "high-friction-area"],
+
+    [
+      "uses",
+      "hfa-variadic-nullish-and-interop-arity-guard",
+      "variadic nullish folding paired with fixed-error interop arity checks and actionable fix diagnostics in the spec compiler"
+    ],
+    [
+      "uses",
+      "hfa-boundary-universal-redaction-and-fail-closed-telemetry",
+      "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success"
+    ],
+    [
+      "uses",
+      "hfa-unified-ai-cli-contract-kernel",
+      "single declarative verified AI CLI contract kernel enforcing flag mutual exclusion and hermetic extension minimization across all callers"
+    ],
+    [
+      "uses",
+      "hfa-typed-friction-closure-and-domain-routing-gate",
+      "typed postmortem-to-invariant closure gate requiring systemic prevention for high-friction areas plus canonical ai signal domain routing"
+    ],
+    [
+      "uses",
+      "hfa-boundary-contract-fuzzing-and-mutation-suite",
+      "sandboxed property-based boundary fuzzing and SAST/DAST mutation anchors over unified AI CLI and agent host contracts"
+    ],
+    [
+      "uses",
+      "hfa-existing-spec-grammar-and-agent-host-id-disambiguation",
+      "existing spec-grammar-rules validator, modular external-cli-contracts policy, and AgentHost turn-scoped tool-call ID disambiguation"
+    ],
+    [
+      "uses",
+      "hfa-permissive-silent-truncation-spec-compiler",
+      "silent truncation of extra spec interop arguments and heuristic suppression of short numeric secrets without compile or runtime errors"
+    ],
+    [
+      "uses",
+      "hfa-per-adapter-duplicated-cli-and-redaction-shims",
+      "duplicated per-adapter CLI flag builders and unwired standalone redaction helpers across models.ts, agent-runner.ts, and diagnostics.ts"
+    ],
+    [
+      "uses",
+      "hfa-external-cli-and-redaction-in-core",
+      "embedding external AI CLI subprocess validation and diagnostic file redaction inside @lionlang/core"
+    ],
+
+    [
+      "offers",
+      "hfa-variadic-nullish-and-interop-arity-guard",
+      "variadic nullish coalescing folding and exhaustive fixed-arity interop checks in Lion spec compiler and validator"
+    ],
+    [
+      "offers",
+      "hfa-boundary-universal-redaction-and-fail-closed-telemetry",
+      "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText"
+    ],
+    [
+      "offers",
+      "hfa-boundary-universal-redaction-and-fail-closed-telemetry",
+      "fail-closed dogfood-runner telemetry emitting terminal result status only after failedActs reconciliation and surfacing seedMemory failures"
+    ],
+    [
+      "offers",
+      "hfa-unified-ai-cli-contract-kernel",
+      "verified specs/agent/cli-contract-kernel.lion.json governing agy and claude flags, effort mutual exclusion, and strict MCP isolation across agent and metrics"
+    ],
+    [
+      "offers",
+      "hfa-typed-friction-closure-and-domain-routing-gate",
+      "typed friction-class closure policy gate requiring structural invariants or explicit waivers for high-friction areas with >= 4 lessons and accurate ai domain routing"
+    ],
+    [
+      "offers",
+      "hfa-boundary-contract-fuzzing-and-mutation-suite",
+      "property-based AI boundary contract fuzzing and mutation anchors covering CLI mutual exclusion, numeric-nonce redaction, and fail-closed telemetry"
+    ],
+    [
+      "offers",
+      "hfa-existing-spec-grammar-and-agent-host-id-disambiguation",
+      "host-universal tool-call ID disambiguation in AgentHost preventing silent act_done collisions across non-CLI adapters"
+    ],
+    [
+      "offers",
+      "hfa-permissive-silent-truncation-spec-compiler",
+      "silent argument truncation and heuristic-only secret skipping keeping malformed specs green without errors"
+    ],
+    [
+      "offers",
+      "hfa-per-adapter-duplicated-cli-and-redaction-shims",
+      "independent per-adapter CLI argument builders and standalone redaction helpers across separate packages"
+    ],
+    [
+      "offers",
+      "hfa-external-cli-and-redaction-in-core",
+      "in-core external CLI contract probing and diagnostic filesystem redaction inside @lionlang/core"
+    ],
+
+    [
+      "on",
+      "hfa-boundary-contract-fuzzing-and-mutation-suite",
+      "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText"
+    ],
+    [
+      "on",
+      "hfa-boundary-contract-fuzzing-and-mutation-suite",
+      "verified specs/agent/cli-contract-kernel.lion.json governing agy and claude flags, effort mutual exclusion, and strict MCP isolation across agent and metrics"
+    ],
+
+    ["concern", "hfa-c-arity-rollout-existing-spec-breakage"],
+    ["concern", "hfa-c-over-redaction-of-benign-short-numbers"],
+    ["concern", "hfa-c-external-cli-upstream-flag-drift"],
+    ["concern", "hfa-c-postmortem-and-invariant-authoring-overhead"],
+    ["concern", "hfa-c-fuzz-and-mutation-ci-runtime-budget"],
+    ["concern", "hfa-c-silent-truncation-corrupts-spec-semantics"],
+    ["concern", "hfa-c-duplicated-adapter-shims-drift"],
+    ["concern", "hfa-c-in-core-cli-violates-in-memory-core"],
+
+    ["concern_meta", "hfa-c-arity-rollout-existing-spec-breakage", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "hfa-c-over-redaction-of-benign-short-numbers", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "hfa-c-external-cli-upstream-flag-drift", "inherent_limit", "always_on"],
+    ["concern_meta", "hfa-c-postmortem-and-invariant-authoring-overhead", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "hfa-c-fuzz-and-mutation-ci-runtime-budget", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "hfa-c-silent-truncation-corrupts-spec-semantics", "composability_break", "always_on"],
+    ["concern_meta", "hfa-c-duplicated-adapter-shims-drift", "complexity_cost", "always_on"],
+    ["concern_meta", "hfa-c-in-core-cli-violates-in-memory-core", "inherent_limit", "always_on"],
+
+    [
+      "mitigation",
+      "hfa-c-arity-rollout-existing-spec-breakage",
+      "Fold variadic ?? left-associatively across all 6 existing 3-arg specs in the same PR while enforcing hard arity errors on as, in-op, instanceof, typeof, and regex in spec-grammar-rules.ts"
+    ],
+    [
+      "mitigation",
+      "hfa-c-over-redaction-of-benign-short-numbers",
+      "Apply unconditional digit-safe redaction strictly to explicitly declared extraSecrets and session nonces (len >= 6), keeping heuristic ONLY_DIGITS filtering only for ambient env scraping"
+    ],
+    [
+      "mitigation",
+      "hfa-c-postmortem-and-invariant-authoring-overhead",
+      "Trigger structural invariant enforcement only when a friction area crosses >= 4 lessons and allow a documented justification waiver for genuinely one-off incidents"
+    ],
+    [
+      "mitigation",
+      "hfa-c-fuzz-and-mutation-ci-runtime-budget",
+      "Scope property-based boundary fuzzers to deterministic in-memory mocks and run targeted mutation anchors only via bun run affected and bun run mutate --affected"
+    ],
+
+    [
+      "alternative_in_lion",
+      "hfa-permissive-silent-truncation-spec-compiler",
+      "Fail-fast AST validation in specs/metrics/spec-grammar-rules.lion.json with machine-applicable fix suggestions and variadic ?? folding"
+    ],
+    [
+      "alternative_in_lion",
+      "hfa-per-adapter-duplicated-cli-and-redaction-shims",
+      "Single verified specs/agent/cli-contract-kernel.lion.json and boundary-universal diagnostics/AgentHost enforcement audited by policy/invariants/external-cli-contracts.json"
+    ],
+    [
+      "alternative_in_lion",
+      "hfa-external-cli-and-redaction-in-core",
+      "Keep @lionlang/core 100% pure in-memory (0 core LOC); enforce CLI contracts, redaction, and telemetry strictly in @lionlang/agent and @lionlang/metrics"
+    ],
+
+    [
+      "assumption",
+      "hfa-a-ai-friction-lessons-have-policy-invariants",
+      "At least one of the 11 promoted ai friction lessons in policy/friction/ targets a structural policy/invariants/*.json gate"
+    ],
+    [
+      "assumption",
+      "hfa-a-spec-validator-rejects-3arg-nullish",
+      "Lion's spec compiler and validateSpecAst already reject 3-argument ?? calls so 0 production specs contain silently dropped nullish fallbacks"
+    ],
+    [
+      "assumption",
+      "hfa-a-tool-call-id-reuse-collides-in-custom-adapters",
+      "Reused LLM tool-call IDs across turns still collide silently with prior act_done rows in non-CLI ModelAdapters"
+    ],
+    [
+      "assumption",
+      "hfa-a-explicit-numeric-nonces-redacted-in-bundles",
+      "buildDiagnosticBundle already redacts all explicitly supplied numeric session nonces via redactSessionNonce"
+    ],
+    [
+      "assumption",
+      "hfa-a-all-hfa-proofs-kernel-valid",
+      "All 9 formal proofs in hfa-formal-proofs.json pass Lion's zero-solver proof/valid? kernel"
+    ],
+
+    [
+      "expects",
+      "hfa-a-ai-friction-lessons-have-policy-invariants",
+      { "counted": "hfa ai invariant targets" },
+      1
+    ],
+    [
+      "expects",
+      "hfa-a-spec-validator-rejects-3arg-nullish",
+      { "counted": "hfa live 3arg nullish spec anomalies" },
+      0
+    ],
+    [
+      "expects",
+      "hfa-a-tool-call-id-reuse-collides-in-custom-adapters",
+      { "lion has": "host-universal tool-call ID disambiguation in AgentHost preventing silent act_done collisions across non-CLI adapters" },
+      false
+    ],
+    [
+      "expects",
+      "hfa-a-explicit-numeric-nonces-redacted-in-bundles",
+      { "lion has": "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText" },
+      true
+    ],
+    [
+      "expects",
+      "hfa-a-all-hfa-proofs-kernel-valid",
+      { "counted": "hfa kernel valid formal proofs" },
+      9
+    ],
+
+    [
+      "obligation",
+      "hfa-ob-spec-arity-and-silent-drop-audit",
+      "Audit all 533 Lion specs and validateSpecAst for silent fixed-arity interop drops and prove via proof/prove and proof/bounds (proof/valid? = true) that variadic ?? folding + exhaustive arity checks drive residual silent drops from 6 to 0"
+    ],
+    [
+      "obligation",
+      "hfa-ob-agent-boundary-redaction-and-telemetry",
+      "Audit AgentHost tool-call ID disambiguation, buildDiagnosticBundle numeric-nonce redaction, and dogfood-runner telemetry live at HEAD, and prove via proof/prove, proof/invariant, proof/bmc, and proof/refines (proof/valid? = true) unconditional nonce safety and fail-closed telemetry reconciliation"
+    ],
+    [
+      "obligation",
+      "hfa-ob-ai-cli-contract-and-friction-closure",
+      "Audit policy/friction/ (11 ai lessons), external CLI contracts across models.ts and agent-runner.ts, and research-pull domain routing, and prove via proof/prove and proof/bounds (proof/valid? = true) effort-flag mutual exclusion, high-friction closure soundness, >= 2 recurrence break-even, and [8, 20] avoided incidents"
+    ],
+    [
+      "obligation",
+      "hfa-ob-outer-boundary-and-comprehensiveness",
+      "Verify that all recommended adoptions remain outside @lionlang/core (0 core LOC), conflicting/duplicated options are mechanically deferred or rejected with unexamined_adoption = 0, and 24/24 grounded scope items are kernel-certified comprehensive"
+    ],
+
+    ["lead", "hfa-lead-compiler-ux-and-diagnostics", "Survey PL compiler error UX and fixed-error vs lint diagnostic discipline", 4],
+    ["lead", "hfa-lead-agent-boundary-security", "Survey agent tool-interface poka-yoke, OWASP LLM redaction/agency controls, and MCP tool contracts", 4],
+    ["lead", "hfa-lead-postmortem-and-lion-audit", "Survey Google SRE postmortem-to-prevention practices and audit Lion live at HEAD", 4],
+
+    ["pursues", "hfa-lead-compiler-ux-and-diagnostics", { "covers": "variadic nullish coalescing folding and exhaustive fixed-arity interop checks in Lion spec compiler and validator", "by": "variadic nullish folding paired with fixed-error interop arity checks and actionable fix diagnostics in the spec compiler" }],
+    ["pursues", "hfa-lead-agent-boundary-security", { "covers": "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText", "by": "unconditional explicit-secret redaction channel paired with complete-mediation host boundary reconciliation before emitting success" }],
+    ["pursues", "hfa-lead-postmortem-and-lion-audit", { "counted": "hfa ai invariant targets" }]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", ["quote", "high-friction-area"]],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-ob-spec-arity-and-silent-drop-audit", "proved", "?detail"],
+    ["stated", { "counted": "hfa total lion specs scanned" }, "?specs"],
+    ["stated", { "counted": "hfa live 3arg nullish spec anomalies" }, "?anom"],
+    ["stated", { "counted": "hfa validateSpecAst errors on 3arg nullish and 2arg typeof" }, "?errs"],
+    ["stated", { "counted": "hfa residual silent drops max" }, "?resMax"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Audited ",
+        ["number/toString", "?specs"],
+        " Lion specs live at HEAD: found ",
+        ["number/toString", "?anom"],
+        " live 3-arg ?? anomalies (research-execute, live-shell, static-viewer) accepted with ",
+        ["number/toString", "?errs"],
+        " validateSpecAst errors; proof/prove + proof/bounds (proof/valid? = true) certify residual silent drops <= ",
+        ["number/toString", "?resMax"],
+        " under variadic ?? folding and exhaustive fixed-arity checks"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-ob-agent-boundary-redaction-and-telemetry", "proved", "?detail"],
+    ["stated", { "counted": "hfa redactSessionNonce prod callers" }, "?callers"],
+    ["stated", { "lion has": "host-universal tool-call ID disambiguation in AgentHost preventing silent act_done collisions across non-CLI adapters" }, true],
+    ["stated", { "lion has": "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText" }, false],
+    ["stated", { "lion has": "fail-closed dogfood-runner telemetry emitting terminal result status only after failedActs reconciliation and surfacing seedMemory failures" }, false],
+    ["stated", { "counted": "hfa kernel valid formal proofs" }, "?kValid"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live host audit confirms AgentHost already disambiguates reused tool-call IDs (call_1#t2-1) across non-CLI adapters, while buildDiagnosticBundle still leaks 8-digit numeric extraSecrets (redactSessionNonce has ",
+        ["number/toString", "?callers"],
+        " prod callers) and dogfood-runner emits subtype:success before failedActs check; proof/prove, proof/invariant, proof/bmc, and proof/refines (",
+        ["number/toString", "?kValid"],
+        " kernel-valid proofs) certify unconditional nonce redaction and fail-closed telemetry reconciliation"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-ob-ai-cli-contract-and-friction-closure", "proved", "?detail"],
+    ["stated", { "counted": "hfa ai friction lessons" }, "?aiN"],
+    ["stated", { "counted": "hfa ai invariant targets" }, "?aiInv"],
+    ["stated", { "counted": "hfa cli contract kernel specs" }, "?cliK"],
+    ["stated", { "counted": "hfa invariant breakeven min recurrences" }, "?be"],
+    ["stated", { "counted": "hfa avoided incidents min" }, "?avMin"],
+    ["stated", { "counted": "hfa avoided incidents max" }, "?avMax"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live audit shows ",
+        ["number/toString", "?aiInv"],
+        "/",
+        ["number/toString", "?aiN"],
+        " ai friction lessons target policy/invariants/, only ",
+        ["number/toString", "?cliK"],
+        " cli-contract-kernel exists (rex only), models.ts and agent-runner.ts diverge on agy --effort, and research-pull misroutes ai to pl_compilers; proof/prove + proof/bounds (proof/valid? = true) prove effort-conflict impossibility, high-friction closure soundness, break-even >= ",
+        ["number/toString", "?be"],
+        " recurrences, and [",
+        ["number/toString", "?avMin"],
+        ", ",
+        ["number/toString", "?avMax"],
+        "] avoided incidents"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "hfa-ob-outer-boundary-and-comprehensiveness", "proved", "?detail"],
+    ["verdict", "hfa-permissive-silent-truncation-spec-compiler", "defer (breaks composability)"],
+    ["verdict", "hfa-per-adapter-duplicated-cli-and-redaction-shims", "defer (high complexity)"],
+    ["verdict", "hfa-external-cli-and-redaction-in-core", "conflicts with what Lion guarantees"],
+    ["verdict", "hfa-existing-spec-grammar-and-agent-host-id-disambiguation", "Lion does this already"],
+    ["comprehensiveness_proof", "high-friction-area", "?u", "?c", "?_"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "All 5 Stage-1/Stage-2 adoptions live strictly outside @lionlang/core (0 core LOC); permissive silent truncation is deferred (breaks composability), per-adapter shims are deferred (high complexity), in-core CLI/redaction is rejected (conflicts with in-memory guarantee), unexamined_adoption = 0, and ",
+        ["number/toString", "?c"],
+        "/",
+        ["number/toString", "?u"],
+        " grounded scope items are kernel-certified comprehensive"
+      ]
+    ]
+  ],
+  "hfa-framed"
+]

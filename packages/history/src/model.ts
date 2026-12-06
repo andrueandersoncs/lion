@@ -5,13 +5,14 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { formatSnapshot, saveDatabase } from "@lionlang/core/logic/snapshot";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import { writeHistoryFileAtomic } from "./cache.ts";
 import { publishedOf, readHistory } from "./git.ts";
 import { writeObservations } from "./probes.ts";
 import { claimsOf, DOCS, type Entry, type Notes, readEntries, REPOSITORY } from "./record.ts";
@@ -59,19 +60,22 @@ const readJson = (path: string): unknown =>
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-const clearSteps = (steps: string) => {
+export const pruneStaleSteps = (steps: string, keep: ReadonlySet<string>): readonly string[] => {
+  const removed = [] as string[];
   for (const name of readdirSync(steps)) {
     {
-      if (name.endsWith(".json") && !(SOURCE.test(name))) {
+      if ((name.endsWith(".json") && !(SOURCE.test(name))) && !(keep.has(name))) {
         {
-          rmSync(join(steps, name));
+          rmSync(join(steps, name), { "force": true });
+          removed.push(name);
         }
       }
     }
   }
+  return removed;
 };
 
-const writeNoteSteps = (repository: string, root: string, scripts: Scripts, textOf: (source: string) => string | undefined, unsaid: ReadonlySet<string>) => {
+const writeNoteSteps = (repository: string, root: string, scripts: Scripts, textOf: (source: string) => string | undefined, unsaid: ReadonlySet<string>, writtenSteps: Set<string>) => {
   const problems = [] as string[];
   for (const name of (readdirSync(join(root, "notes"))).sort()) {
     {
@@ -85,7 +89,8 @@ const writeNoteSteps = (repository: string, root: string, scripts: Scripts, text
       problems.push(...(found.map(((problem) => `${name}: ${problem}`))));
       if (found.length === 0) {
         {
-          writeFileSync(join(root, "steps", name), `${JSON.stringify(scripts.stepOf(notes))}\n`);
+          writeHistoryFileAtomic(join(root, "steps", name), `${JSON.stringify(scripts.stepOf(notes))}\n`);
+          writtenSteps.add(name);
         }
       }
     }
@@ -131,17 +136,19 @@ const docTexts = (repository: string) =>
 const writeFindingsStep = (root: string) => {
   const listed = (name: string) => existsSync(join(root, name)) ? (readJson(join(root, name)) as Finding[]) : [];
   const fact = (relation: string, finding: Finding, words: string) => ["fact", [relation, ["quote", finding.assumption], ["quote", finding.witness], ["quote", words]]];
-  return writeFileSync(join(root, "steps", "30-findings.json"), `${JSON.stringify(["begin", ...((listed("accepted.json")).map(((finding) => fact("accepted", finding, (finding.reason ?? ""))))), ...((listed("known.json")).map(((finding) => fact("known", finding, (finding.note ?? ""))))), "findings"])}\n`);
+  return writeHistoryFileAtomic(join(root, "steps", "30-findings.json"), `${JSON.stringify(["begin", ...((listed("accepted.json")).map(((finding) => fact("accepted", finding, (finding.reason ?? ""))))), ...((listed("known.json")).map(((finding) => fact("known", finding, (finding.note ?? ""))))), "findings"])}\n`);
 };
 
-const expandSteps = (repository: string, steps: string, scripts: Scripts) => {
+const expandSteps = (repository: string, steps: string, scripts: Scripts, writtenSteps: Set<string>) => {
   const helper = (name: string) => readJson(join(repository, SKILL, "assets", `${name}.json`));
   const helpers = { "utc-minutes": helper("utc-minutes"), "utc-text": helper("utc-text") };
   for (const name of readdirSync(steps)) {
     {
       if (SOURCE.test(name)) {
         {
-          writeFileSync(join(steps, name.replace(SOURCE, ".json")), `${JSON.stringify(scripts.expanded(readJson(join(steps, name)), helpers))}\n`);
+          const target = name.replace(SOURCE, ".json");
+          writeHistoryFileAtomic(join(steps, target), `${JSON.stringify(scripts.expanded(readJson(join(steps, name)), helpers))}\n`);
+          writtenSteps.add(target);
         }
       }
     }
@@ -174,14 +181,13 @@ const splitStepProgram = (name: string, program: unknown, deferredInvariants: { 
   return body.length > 0 ? ["begin", ...(body)] : undefined;
 };
 
-const runSteps = (steps: string, database: LogicDatabase) =>
+const runSteps = (steps: string, database: LogicDatabase, files: readonly string[]) =>
   Effect.gen(function* () {
   const ran = [] as string[];
   const deferredInvariants = [] as {
       readonly form: unknown;
       readonly name: string;
     }[];
-  const files = ((readdirSync(steps)).filter(((file) => file.endsWith(".json") && !(SOURCE.test(file))))).sort();
   for (const name of files) {
     {
       const program = splitStepProgram(name, readJson(join(steps, name)), deferredInvariants);
@@ -208,25 +214,26 @@ export const buildModel = (repository: string = REPOSITORY, folder: string = RES
   const root = join(repository, folder);
   const steps = join(root, "steps");
   mkdirSync(steps, { "recursive": true });
-  clearSteps(steps);
   const scripts = yield* Effect.promise((() => skillScripts(repository)));
   const unsaid = unsaidClaims(readEntries(repository, "history"), docTexts(repository), scripts.problemsOf);
   writeCommitSources(repository, folder, ((claim) => !(unsaid.has(claim.id))));
   const __d3 = (readHistory(repository, "history")).commits;
   const head = __d3[0];
   const observed = yield* writeObservations(repository, (head === undefined ? 0 : publishedOf(head)), folder);
-  copyFileSync(join(repository, SKILL, "assets", "core.json"), join(steps, "00-core.json"));
+  writeHistoryFileAtomic(join(steps, "00-core.json"), readFileSync(join(repository, SKILL, "assets", "core.json"), "utf8"));
   const textOf = (source: string) => {
   const file = join(root, "sources", `${source}.txt`);
   return existsSync(file) ? readFileSync(file, "utf8") : undefined;
 };
-  const problems = [...(observed.problems), ...(writeNoteSteps(repository, root, scripts, textOf, unsaid))];
+  const writtenSteps = new Set<string>(["00-core.json", "03-record.json", "30-findings.json"]);
+  const problems = [...(observed.problems), ...(writeNoteSteps(repository, root, scripts, textOf, unsaid, writtenSteps))];
   writeFindingsStep(root);
-  expandSteps(repository, steps, scripts);
+  expandSteps(repository, steps, scripts, writtenSteps);
+  pruneStaleSteps(steps, writtenSteps);
   const database = new LogicDatabase();
-  const ran = yield* runSteps(steps, database);
+  const ran = yield* runSteps(steps, database, ([...(writtenSteps)]).sort());
   const saved = yield* saveDatabase(database);
-  writeFileSync(join(root, "model.json"), formatSnapshot((saved as unknown[])));
+  writeHistoryFileAtomic(join(root, "model.json"), formatSnapshot((saved as unknown[])));
   return { database, problems, "steps": ran, "unsaid": ([...(unsaid)]).sort() } satisfies Built;
 });
 

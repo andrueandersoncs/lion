@@ -18,6 +18,7 @@ import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
+import type { OpsBoardEvalResult } from "./ops-board.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { resolveGitSha } from "./merge-queue-cli.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
@@ -36,9 +37,23 @@ export interface OpsAutonomyState {
   readonly lastTriggeredAtMs: number;
   readonly mergeSweepIntervalMin: number;
   readonly researchIntervalMin: number;
+  readonly workerRunFilter: string;
 }
 
 export interface OpsDraftState {
+  readonly boardAuthor: string;
+  readonly boardBody: string;
+  readonly boardChannel: string;
+  readonly boardChannelFilter: string;
+  readonly boardClaimTopic: string;
+  readonly boardEvalQuery: string;
+  readonly boardKind: string;
+  readonly boardMentions: string;
+  readonly boardPath: string;
+  readonly boardProofProgram: string;
+  readonly boardReplyTo: string;
+  readonly boardRequireProof: boolean;
+  readonly boardTaskId: string;
   readonly boardDraftBody?: string | undefined;
   readonly boardDraftTaskId?: string | undefined;
   readonly inboxDomain: string;
@@ -78,7 +93,8 @@ export interface OpsProofCheckResult {
 }
 
 export interface OpsUiState {
-  readonly activeTab: "merge" | "overview" | "proofs" | "queue" | "researchers" | "workers";
+  readonly activeTab: "board" | "merge" | "overview" | "proofs" | "queue" | "researchers" | "workers";
+  readonly boardEvalResult?: OpsBoardEvalResult | undefined;
   readonly autonomy: OpsAutonomyState;
   readonly drafts: OpsDraftState;
   readonly roadmapLoading: boolean;
@@ -123,7 +139,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -226,6 +242,12 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
     factStmts.push(["fact", ["ops/proof_check", ["quote", pr.name], ["quote", pr.kind], pr.holds, pr.valid, ["quote", pr.detail]]]);
   }
   factStmts.push(["fact", ["ops/budget", snap.budget.spentTodayCents, snap.budget.dailyCapCents, snap.budget.spentWeekCents, snap.budget.weeklyCapCents]]);
+  for (const bm of snap.board?.messages ?? []) {
+    factStmts.push(["fact", ["ops/board_message", ["quote", bm.id], ["quote", bm.channel], ["quote", bm.kind], bm.resolved, ((bm.proof !== undefined) && bm.proof.holds && bm.proof.valid)]]);
+  }
+  for (const bc of snap.board?.contradictions ?? []) {
+    factStmts.push(["fact", ["ops/board_contradiction", ["quote", bc.idA], ["quote", bc.idB], bc.unresolved]]);
+  }
   const head = appProg.slice(0, -1);
   const tail = appProg[(appProg.length - 1)];
   const fullProg = (head.concat(factStmts)).concat([tail]);
@@ -255,7 +277,7 @@ export const parseOpsQueryTab = (rawUrl: string): OpsUiState["activeTab"] | unde
         return undefined;
       }
       const s = (rawTab.trim()).toLowerCase();
-      if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
+      if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
         return s as OpsUiState["activeTab"];
       }
       return undefined;
@@ -461,7 +483,7 @@ export const normalizeOpsTabValue = (raw: unknown): OpsUiState["activeTab"] | un
     return undefined;
   }
   const s = (raw.trim()).toLowerCase();
-  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
+  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
     return s as OpsUiState["activeTab"];
   }
   return undefined;
@@ -540,7 +562,8 @@ export const writeOpsSseHandshake = (res: ServerResponse, clientTab: OpsUiState[
 export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["activeTab"] | undefined, currentTab: OpsUiState["activeTab"]): { readonly responseTab: OpsUiState["activeTab"]; readonly showToast: boolean } => {
   const showToast = (actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "clear-toast");
   const jumpsToWorkers = (actType === "select-run") || (actType === "select-process") || (actType === "select-live-worker") || (actType === "start-worker") || (actType === "retry-run") || (actType === "run-research-cycle") || (actType === "run-inbox-research") || (actType === "auto-resolve-branch");
-  const responseTab = actType === "set-tab" ? currentTab : (jumpsToWorkers ? "workers" : (actType === "select-research-run" ? "researchers" : (queryTab ?? currentTab)));
+  const jumpsToBoard = actType.startsWith("board-");
+  const responseTab = actType === "set-tab" ? currentTab : (jumpsToWorkers ? "workers" : (jumpsToBoard ? "board" : (actType === "select-research-run" ? "researchers" : (queryTab ?? currentTab))));
   return { responseTab, showToast };
 };
 
@@ -654,11 +677,15 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
 };
 
 /** Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop. */
-export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined, workerRunFilter: string = ""): string[] => {
   const explicitTask = ((d.workerTaskFilter ?? "")).trim();
+  const rf = workerRunFilter.trim();
   const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
+  }
+  if (rf.length > 0) {
+    cmdArgs.push("--run", rf);
   }
   if (explicitTask.length > 0) {
     cmdArgs.push("--task", explicitTask);

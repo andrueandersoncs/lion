@@ -9,7 +9,10 @@
       "names": [
         "existsSync",
         "mkdirSync",
-        "statSync"
+        "readFileSync",
+        "statSync",
+        "unlinkSync",
+        "writeFileSync"
       ]
     },
     {
@@ -53,7 +56,11 @@
       "from": "./merge-queue-lock-kernel.ts",
       "names": [
         "computeSharedQueueBackoffMs",
-        "SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS"
+        "computeWriteLockWaitMs",
+        "decideWriteLockAction",
+        "SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS",
+        "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS",
+        "SHARED_QUEUE_WRITE_LOCK_STALE_MS"
       ]
     },
     {
@@ -717,8 +724,208 @@
       ]
     },
     {
+      "name": "isProcessAlive",
+      "doc": "Returns true iff a POSIX PID is currently alive (kill(pid, 0) succeeds or returns EPERM).",
+      "export": true,
+      "params": [
+        ["pid", "number"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Number"], "isInteger", "pid"]],
+            ["number/lessThanOrEqualTo", "pid", 0]
+          ],
+          ["return", false]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [".call", ["global", "process"], "kill", "pid", 0],
+            ["return", true]
+          ],
+          "err",
+          [
+            "return",
+            [
+              "=",
+              ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"],
+              ["quote", "EPERM"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "acquireSharedWriteLock",
+      "export": false,
+      "async": true,
+      "params": [
+        ["lockPath", "string"],
+        ["staleMs", "number", "SHARED_QUEUE_WRITE_LOCK_STALE_MS"],
+        ["maxWaitMs", "number", "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS"]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["mkdirSync", ["dirname", "lockPath"], { "recursive": true }],
+        ["define", "startedWaitMs", [".call", ["global", "Date"], "now"]],
+        ["let", "attempt", 0, "number"],
+        [
+          "while",
+          true,
+          [
+            "try",
+            [
+              "begin",
+              [
+                "writeFileSync",
+                "lockPath",
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  {
+                    "pid": [".", ["global", "process"], "pid"],
+                    "startedAtMs": [".call", ["global", "Date"], "now"]
+                  }
+                ],
+                { "encoding": ["quote", "utf8"], "flag": ["quote", "wx"] }
+              ],
+              ["return", true]
+            ],
+            "err",
+            [
+              "begin",
+              [
+                "define",
+                "errCode",
+                ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"]
+              ],
+              [
+                "if",
+                ["not", ["=", "errCode", ["quote", "EEXIST"]]],
+                ["return", false]
+              ],
+              ["let", "ownerPid", -1, "number"],
+              ["let", "ownerStartedAtMs", 0, "number"],
+              ["let", "lockExists", true, "boolean"],
+              [
+                "try",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "parsed",
+                    [
+                      "as",
+                      [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+                      "{ readonly pid?: unknown; readonly startedAtMs?: unknown }"
+                    ]
+                  ],
+                  ["define", "rawPid", ["ts/call", ["global", "Number"], [".", "parsed", "pid"]]],
+                  ["define", "rawStart", ["ts/call", ["global", "Number"], [".", "parsed", "startedAtMs"]]],
+                  ["if", [".call", ["global", "Number"], "isInteger", "rawPid"], ["set!", "ownerPid", "rawPid"]],
+                  ["if", [".call", ["global", "Number"], "isFinite", "rawStart"], ["set!", "ownerStartedAtMs", "rawStart"]]
+                ],
+                "readErr",
+                [
+                  "if",
+                  ["=", ["?.", ["as", "readErr", "{ readonly code?: string } | undefined"], "code"], ["quote", "ENOENT"]],
+                  ["set!", "lockExists", false]
+                ]
+              ],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              [
+                "define",
+                "ageMs",
+                ["if", ["number/greaterThan", "ownerStartedAtMs", 0], ["number/max", 0, ["number/subtract", "nowMs", "ownerStartedAtMs"]], "staleMs"]
+              ],
+              ["define", "waitedMs", ["number/max", 0, ["number/subtract", "nowMs", "startedWaitMs"]]],
+              [
+                "define",
+                "action",
+                ["decideWriteLockAction", "lockExists", ["isProcessAlive", "ownerPid"], "ageMs", "staleMs", "waitedMs", "maxWaitMs"]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "timeout_proceed"]],
+                ["return", false]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "reclaim_stale"]],
+                [
+                  "block",
+                  ["try", ["unlinkSync", "lockPath"], "uErr", ["undefined"]],
+                  ["assign", "attempt", "+=", 1],
+                  ["continue"]
+                ]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "wait"]],
+                [
+                  "ts/await",
+                  [
+                    "sleepWatchMs",
+                    [
+                      "computeWriteLockWaitMs",
+                      "attempt",
+                      ["number/floor", ["number/multiply", [".call", ["global", "Math"], "random"], 50]]
+                    ]
+                  ]
+                ]
+              ],
+              ["assign", "attempt", "+=", 1]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "releasePidLockFile",
+      "doc": "Releases a PID-stamped JSON advisory lock file iff the current process still owns it.",
+      "export": true,
+      "params": [
+        ["lockPath", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "begin",
+          [
+            "define",
+            "parsed",
+            [
+              "as",
+              [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+              "{ readonly pid?: unknown }"
+            ]
+          ],
+          [
+            "if",
+            ["=", [".", "parsed", "pid"], [".", ["global", "process"], "pid"]],
+            ["unlinkSync", "lockPath"]
+          ]
+        ],
+        "err",
+        ["undefined"]
+      ]
+    },
+    {
       "name": "withSharedQueueRetry",
-      "doc": "Executes a writable shared-SQLite queue action with bounded retry on transient multi-process writer-epoch fencing or CAS contention.",
+      "doc": "Executes a writable shared-SQLite queue action serialized across processes via a short-TTL PID-stamped .write.lock and bounded retry on transient writer-epoch fencing or CAS contention.",
       "export": true,
       "async": true,
       "typeParams": "T",
@@ -746,15 +953,18 @@
       "body": [
         "begin",
         ["define", "storeKey", ["resolveSharedProjectDbPath", "repoRoot", "overrideStorePath"]],
+        ["define", "writeLockPath", ["template", "storeKey", ["quote", ".write.lock"]]],
         ["define", "prev", ["??", [".call", "SHARED_STORE_CHAINS", "get", "storeKey"], [".call", ["global", "Promise"], "resolve"]]],
         ["let", "release", ["lambda", [], ["undefined"]], "() => void"],
         ["define", "gate", ["new", "Promise", ["lambda", ["r"], ["set!", "release", ["lambda", [], ["ts/call", "r", ["undefined"]]]]]]],
         [".call", "SHARED_STORE_CHAINS", "set", "storeKey", [".call", "prev", "then", ["lambda", [], "gate"]]],
         ["ts/await", "prev"],
+        ["let", "heldWriteLock", false, "boolean"],
         [
           "try",
           [
             "begin",
+            ["set!", "heldWriteLock", ["ts/await", ["acquireSharedWriteLock", "writeLockPath"]]],
             [
               "let",
               "lastErr",
@@ -809,6 +1019,7 @@
                     "handle",
                     "close"
                   ],
+                  ["if", "heldWriteLock", ["releasePidLockFile", "writeLockPath"]],
                   ["ts/call", "release"],
                   [
                     "return",
@@ -903,6 +1114,7 @@
           "outerErr",
           [
             "block",
+            ["if", "heldWriteLock", ["releasePidLockFile", "writeLockPath"]],
             ["ts/call", "release"],
             ["throw", "outerErr"]
           ]

@@ -11,14 +11,14 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 154 of its 164 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (540 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 154 of its 164 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (565 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
 
 ## Unified Project Database & Operating Procedure (Required)
 
-Every task starts by grounding in Lion's namespaced **Unified Project Database** (`hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`; `improvement/` judge stays isolated on pinned published Lion CLI). Read [Operating Procedure](guidelines/operating-procedure.md#operating-procedure) in full for Datalog cookbooks, magnitude tiers (`XS`/`S`/`M`/`L`/`P-N`), and parallel multi-agent coordination:
+Every task starts by grounding in Lion's namespaced **Unified Project Database** (`hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `board/*`, `eval/*`; `improvement/` judge stays isolated on pinned published Lion CLI). Read [Operating Procedure](guidelines/operating-procedure.md#operating-procedure) in full for Datalog cookbooks, magnitude tiers (`XS`/`S`/`M`/`L`/`P-N`), and parallel multi-agent coordination:
 1. **Prime & Preflight**: Run `bun run project:prime --fast --files <targets>` (or full without `--fast`) and query `work/preflight` before editing to surface spec-generated files, standing rules, friction traps, active peer `work/scope_lock`s, `Quick test cmd`, `Spec outline`, and `Spec DSL tip`.
 2. **Claim & Observe**: Record `work/task`, `work/lease` (Kleppmann `was`-fenced monotonic epoch), `work/scope_lock` (`read`/`write`), and `work/observation` (file hashes) in the Project DB; re-check `work/stale_observation` before acting on earlier assumptions.
 3. **Plan in Lion**: For `M`/`L`/`P-N` changes, reify the plan via `bun run history new-note <topic> [--friction]` and verify `bun run history plan <topic>` starts `[TODO]` and finishes `plan_complete`.
@@ -70,8 +70,9 @@ bun install --frozen-lockfile && bun run prepare       # fresh worktree install 
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight
 bun run queue <enqueue|claim|complete|status|watch|compact> # live CALM work queue, WAL compact & swarm watch
 bun run worker [--concurrency N --run <slug> --watch --drain-merge-queue --rex] # parallel worktree pool + Rex OSC 7501
-bun run ops [--port 3040 --with-roadmap --once-snapshot --rex] # Mission Control loopback HTTP+SSE UI & API
-bun run merge-queue [--branches b1,b2] [--drain-all] [--dry-run] # speculative git-worktree batch merge conductor
+bun run ops [--port 3040 --autonomy --auto-workers N --worker-run <slug> --research-interval <m> --rex] # Mission Control 24/7 UI & API
+bun run board <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board (Datalog/SMT/proofs)
+bun run merge-queue [--branches b1,b2] [--drain-all --auto-resolve-conflicts] [--dry-run] # speculative atomic batch merge conductor
 bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)
 bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
 bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen

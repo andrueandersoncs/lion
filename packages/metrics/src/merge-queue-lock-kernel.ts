@@ -10,13 +10,24 @@
  * - [prove] Genuine bare repositories are never auto-healed while corrupted working checkouts are healed (proved: true, proof/valid?: true)
  * - [prove] shouldUseEnvProjectDb isolates unrelated temp git repos while honoring linked worktrees and repo-local overrides (proved: true, proof/valid?: true)
  * - [prove] computeSharedQueueBackoffMs stays strictly within [35, 650] ms across negative, nominal, and saturating inputs (proved: true, proof/valid?: true)
+ * - [prove] decideWriteLockAction enforces mutual exclusion, dead-PID reclaim, and bounded wait liveness (proved: true, proof/valid?: true)
+ * - [prove] computeWriteLockWaitMs stays strictly within [25, 250] ms across negative, nominal, and saturating inputs (proved: true, proof/valid?: true)
+ * - [prove] classifyMergeCommitFailure partitions single-item rejection vs multi-item batch bisection (proved: true, proof/valid?: true)
  */
+
+export type MergeCommitFailureAction = "reject_single" | "bisect_batch";
 
 export type MergeLockDecision = "acquire" | "reclaim_stale" | "skip_busy";
 
 export type StrandedTestingDecision = "requeue" | "mark_merged" | "mark_rejected";
 
+export type WriteLockDecision = "acquire" | "reclaim_stale" | "wait" | "timeout_proceed";
+
 export const MERGE_QUEUE_LOCK_STALE_MS: number = 1_800_000;
+
+export const SHARED_QUEUE_WRITE_LOCK_STALE_MS: number = 60_000;
+
+export const SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS: number = 30_000;
 
 export const SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS: number = 12;
 
@@ -84,3 +95,33 @@ export const computeSharedQueueBackoffMs = (attempt: number, jitterMs: number): 
   const clampedJitter = jitterMs < 0 ? 0 : (jitterMs > 50 ? 50 : jitterMs);
   return clampedBase + clampedJitter;
 };
+
+/** Decides whether a shared SQLite WAL writer should acquire .write.lock, reclaim a dead-PID/expired lock, wait briefly, or proceed after bounded maxWaitMs (preventing deadlock). */
+export const decideWriteLockAction = (lockExists: boolean, ownerPidAlive: boolean, lockAgeMs: number, staleThresholdMs: number, waitedMs: number, maxWaitMs: number): WriteLockDecision => {
+  if (!(lockExists)) {
+    return "acquire";
+  }
+  if (!(ownerPidAlive)) {
+    return "reclaim_stale";
+  }
+  if ((staleThresholdMs > 0) && (lockAgeMs >= staleThresholdMs)) {
+    return "reclaim_stale";
+  }
+  if (waitedMs >= maxWaitMs) {
+    return "timeout_proceed";
+  }
+  return "wait";
+};
+
+/** Computes bounded jittered wait slice in [25, 250] ms while spinning on cross-process .write.lock. */
+export const computeWriteLockWaitMs = (attempt: number, jitterMs: number): number => {
+  const safeAttempt = attempt > 0 ? attempt : 0;
+  const rawBase = 25 * (safeAttempt + 1);
+  const clampedBase = rawBase > 200 ? 200 : rawBase;
+  const clampedJitter = jitterMs < 0 ? 0 : (jitterMs > 50 ? 50 : jitterMs);
+  return clampedBase + clampedJitter;
+};
+
+/** Routes a failed onBatchMerged CAS-race commit either to single-item rejection (batchLength <= 1) or batch bisection (batchLength >= 2) so no item ever strands in [testing]. */
+export const classifyMergeCommitFailure = (batchLength: number): MergeCommitFailureAction =>
+  batchLength <= 1 ? "reject_single" : "bisect_batch";

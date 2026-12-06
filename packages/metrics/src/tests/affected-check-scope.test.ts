@@ -8,9 +8,11 @@ import {
   matchesCheckScope,
   medianNumber,
   resolveCheckScopeFiles,
+  selectCheckMutations,
   sumSeconds,
 } from "../affected-check-scope.ts";
 import { cleanGitEnv } from "../git-env.ts";
+import { MUTATIONS } from "../mutations.ts";
 
 const slugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{2,10}$/))
@@ -122,13 +124,70 @@ describe("affected --check --changed / --only scoping", () => {
   );
 
   it.prop(
-    "bun run affected --check --only <outer-file> completes fast with 0 scoped mutations",
+    "selectCheckMutations against live MUTATIONS scopes mutated files (including packages/agent/src/runtime.ts) non-emptily and arbitrary unmutated sentinels to empty",
     {
-      _seed: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ maximum: 2, minimum: 1 }))
+      fileSlug: slugArb,
+      mutationIndex: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 1000, minimum: 0 }))
       ),
+      pkgSlug: slugArb,
     },
-    () => {
+    ({ fileSlug, mutationIndex, pkgSlug }) => {
+      const sentinelPath = `packages/${pkgSlug}/src/nonexistent-unmutated-sentinel-${fileSlug}.ts`;
+      expect(
+        selectCheckMutations(
+          { changed: false, check: true, only: sentinelPath },
+          MUTATIONS,
+          () => []
+        )
+      ).toEqual([]);
+
+      // packages/agent/src/runtime.ts now carries registered mutations and must not be treated as an unmutated outer-file fixture.
+      const agentRuntimePath = "packages/agent/src/runtime.ts";
+      const agentRuntimeScoped = selectCheckMutations(
+        { changed: false, check: true, only: agentRuntimePath },
+        MUTATIONS,
+        () => []
+      );
+      expect(agentRuntimeScoped.length).toBeGreaterThanOrEqual(1);
+      expect(agentRuntimeScoped.every((m) => m.file === agentRuntimePath)).toBe(
+        true
+      );
+
+      const sampledTarget =
+        MUTATIONS[mutationIndex % MUTATIONS.length]?.file ?? agentRuntimePath;
+      const expectedForTarget = MUTATIONS.filter(
+        (m) => m.file === sampledTarget
+      );
+      expect(
+        selectCheckMutations(
+          {
+            changed: false,
+            check: true,
+            only: `${sampledTarget},${sentinelPath}`,
+          },
+          MUTATIONS,
+          () => []
+        )
+      ).toEqual(expectedForTarget);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "bun run affected --check --only <unmutated-outer-file> completes fast with 0 scoped mutations",
+    {
+      sentinelSlug: slugArb,
+    },
+    ({ sentinelSlug }) => {
+      const unmutatedFixture = `packages/metrics/src/nonexistent-unmutated-sentinel-${sentinelSlug}.ts`;
+      expect(
+        selectCheckMutations(
+          { changed: false, check: true, only: unmutatedFixture },
+          MUTATIONS,
+          () => []
+        )
+      ).toEqual([]);
       const ran = spawnSync(
         "bun",
         [
@@ -136,7 +195,7 @@ describe("affected --check --changed / --only scoping", () => {
           "packages/metrics/affected.ts",
           "--check",
           "--only",
-          "packages/metrics/src/nonexistent-unmutated-sentinel.ts",
+          unmutatedFixture,
         ],
         { cwd: REPO_ROOT, encoding: "utf8", env: cleanGitEnv() }
       );

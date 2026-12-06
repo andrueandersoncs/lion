@@ -1,0 +1,125 @@
+{
+  "module": "metrics-policy-component-boundaries",
+  "target": "packages/metrics/src/policy/component-boundaries.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy collector enforcing component-level public file_exposed boundaries and shrink-only intra-package component cycle baselines from .lion/model.json while keeping gravity-well and CNM split-cluster cohesion diagnostics strictly advisory.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "../component-cohesion.ts",
+      "names": [
+        "analyzeComponentCohesion",
+        "extractCycleBaselineFromModel",
+        "extractExposedFilesFromModel"
+      ]
+    },
+    {
+      "from": "../quality-analysis.ts",
+      "names": ["analyzeTypeScriptCorpus"]
+    },
+    {
+      "from": "../quality-inventory.ts",
+      "names": ["listNonTestPackageTs"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "componentBoundariesExtension",
+      "export": true,
+      "afterFunctions": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectComponentBoundariesAtoms", "repoRoot"]],
+        "formatHint": "formatComponentBoundariesHint",
+        "name": ["quote", "component-boundaries"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectComponentBoundariesAtoms",
+      "export": true,
+      "doc": "Collects component_surface_violation, component_new_cycle, and component_stale_cycle_baseline Lion fact atoms from .lion/model.json and the non-test workspace runtime import graph.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "root", ["resolve", "repoRoot"]],
+        ["define", "modelPath", ["join", "root", ["quote", ".lion"], ["quote", "model.json"]]],
+        ["if", ["not", ["existsSync", "modelPath"]], ["return", "atoms"]],
+        ["let", "modelJson", ["undefined"], "unknown"],
+        [
+          "try",
+          ["set!", "modelJson", [".call", ["global", "JSON"], "parse", ["readFileSync", "modelPath", ["quote", "utf8"]]]],
+          "_err",
+          ["return", "atoms"]
+        ],
+        ["define", "exposedByComp", ["extractExposedFilesFromModel", "modelJson"]],
+        ["define", "cycleBaseline", ["extractCycleBaselineFromModel", "modelJson"]],
+        ["define", "nonTestTs", ["listNonTestPackageTs", "root"]],
+        ["if", ["=", [".", "nonTestTs", "length"], 0], ["return", "atoms"]],
+        ["define", "tsAnalysis", ["analyzeTypeScriptCorpus", "root", "nonTestTs"]],
+        ["define", "cohesion", ["analyzeComponentCohesion", "nonTestTs", [".", "tsAnalysis", "importEdges"], "exposedByComp", "cycleBaseline"]],
+        [
+          "for-of",
+          "v",
+          [".", "cohesion", "surfaceViolations"],
+          [".call", "atoms", "push", ["array/make", ["quote", "component_surface_violation"], ["array/make", ["quote", "quote"], [".", "v", "srcFile"]], ["array/make", ["quote", "quote"], [".", "v", "tgtFile"]], ["array/make", ["quote", "quote"], [".", "v", "tgtComp"]]]]
+        ],
+        ["define", "sccByComp", ["new", "Map<string, string>"]],
+        [
+          "for-of",
+          "scc",
+          [".", "cohesion", "componentCycles"],
+          [
+            "block",
+            ["define", "joined", [".call", "scc", "join", ["quote", " <-> "]]],
+            ["for-of", "c", "scc", [".call", "sccByComp", "set", "c", "joined"]]
+          ]
+        ],
+        [
+          "for-of",
+          "comp",
+          [".", "cohesion", "unbaselinedCycleComponents"],
+          [".call", "atoms", "push", ["array/make", ["quote", "component_new_cycle"], ["array/make", ["quote", "quote"], "comp"], ["array/make", ["quote", "quote"], ["??", [".call", "sccByComp", "get", "comp"], "comp"]]]]
+        ],
+        [
+          "for-of",
+          "comp",
+          [".", "cohesion", "staleCycleBaselineComponents"],
+          [".call", "atoms", "push", ["array/make", ["quote", "component_stale_cycle_baseline"], ["array/make", ["quote", "quote"], "comp"]]]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatComponentBoundariesHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "violation", "kind"], ["quote", "component-surface-violation"]], ["return", ["template", ["quote", "import only declared file_exposed entry points ("], [".", "violation", "detail"], ["quote", "), or declare an intentional facade in .lion/model.json"]]]],
+        ["if", ["=", [".", "violation", "kind"], ["quote", "component-new-cycle"]], ["return", ["template", ["quote", "break the new intra-package component cycle involving "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ")"]]]],
+        ["if", ["=", [".", "violation", "kind"], ["quote", "component-stale-cycle-baseline"]], ["return", ["template", ["quote", "remove stale comp_cycle_baseline entry "], [".", "violation", "subject"], ["quote", " from .lion/model.json because it is no longer in an intra-package component cycle"]]]],
+        ["return", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

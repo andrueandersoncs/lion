@@ -360,6 +360,137 @@
           ]
         ],
         [
+          ["string/startsWith", "trimmed", "/board eval "],
+          [
+            "()",
+            [
+              "()",
+              "LionHost",
+              "evalBoard",
+              ["string/trim", ["string/slice", "trimmed", 12]]
+            ],
+            "then",
+            [
+              "=>",
+              [
+                "lambda",
+                ["res"],
+                [
+                  "add-message-box",
+                  "Shared Board · Eval",
+                  ["object/json-stringify", "res", null, 2]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/board post "],
+          [
+            "begin",
+            ["define", "rest", ["string/trim", ["string/slice", "trimmed", 12]]],
+            ["define", "sp", ["string/indexOf", "rest", " "]],
+            [
+              "define",
+              "ch",
+              [
+                "cond",
+                [["number/greaterThan", "sp", 0], ["string/slice", "rest", 0, "sp"]],
+                ["else", "general"]
+              ]
+            ],
+            [
+              "define",
+              "body",
+              [
+                "cond",
+                [
+                  ["number/greaterThan", "sp", 0],
+                  ["string/trim", ["string/slice", "rest", ["number/add", "sp", 1]]]
+                ],
+                ["else", "rest"]
+              ]
+            ],
+            [
+              "()",
+              [
+                "()",
+                "LionHost",
+                "postBoardMessage",
+                { "body": "body", "channel": "ch", "kind": "note" }
+              ],
+              "then",
+              [
+                "=>",
+                [
+                  "lambda",
+                  ["res"],
+                  [
+                    "add-message-box",
+                    "Shared Board · Posted",
+                    ["object/json-stringify", "res", null, 2]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/board inbox"],
+          [
+            "()",
+            [
+              "()",
+              "LionHost",
+              "getBoardSnapshot",
+              { "agentId": [".", "LionHost", "agentId"], "limit": 20 }
+            ],
+            "then",
+            [
+              "=>",
+              [
+                "lambda",
+                ["snap"],
+                [
+                  "add-message-box",
+                  "Shared Board · Inbox",
+                  ["object/json-stringify", [".", "snap", "inbox"], null, 2]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/board"],
+          [
+            "()",
+            ["()", "LionHost", "getBoardSnapshot", { "limit": 15 }],
+            "then",
+            [
+              "=>",
+              [
+                "lambda",
+                ["snap"],
+                [
+                  "add-message-box",
+                  "Shared Board · Live Snapshot",
+                  [
+                    "object/json-stringify",
+                    {
+                      "contradictions": [".", "snap", "contradictions"],
+                      "messages": [".", "snap", "messages"],
+                      "openItems": [".", "snap", "openItems"],
+                      "stats": [".", "snap", "stats"]
+                    },
+                    null,
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           ["string/startsWith", "trimmed", "/replay"],
           [
             "begin",

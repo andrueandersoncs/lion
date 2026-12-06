@@ -4,6 +4,10 @@ import { stdlib } from "@lionlang/core/modules";
 import * as OpenTUI from "@opentui/core";
 import { Effect } from "effect";
 import agent from "./agent.json";
+import {
+  createSqliteSharedBoard,
+  resolveDefaultBoardDbPath,
+} from "./board-sqlite.ts";
 import { resolveAgentModelFromEnv } from "./models.ts";
 import {
   createAgentHost,
@@ -15,11 +19,18 @@ const resolved = resolveAgentModelFromEnv();
 const defaultRexShell = resolveDefaultAgentShellAdapter({
   argv: process.argv.slice(2),
 });
+const agentId = process.env.LION_AGENT_ID?.trim() || "lion-agent-tui";
+const sharedBoard =
+  process.env.LION_BOARD_EPHEMERAL === "1"
+    ? undefined
+    : createSqliteSharedBoard({ storePath: resolveDefaultBoardDbPath() });
 
 const renderer = await OpenTUI.createCliRenderer({ exitOnCtrlC: true });
 const LionHost = await Effect.runPromise(
   createAgentHost({
+    agentId,
     autoCompactMode: resolved.autoCompactMode,
+    ...(sharedBoard === undefined ? {} : { board: sharedBoard }),
     compactThreshold: resolved.compactThreshold,
     contextLimit: resolved.contextLimit,
     ...(resolved.contextWindow === undefined
@@ -34,6 +45,16 @@ const LionHost = await Effect.runPromise(
     workspace: createNodeWorkspace(),
   })
 );
+if (sharedBoard !== undefined) {
+  await sharedBoard
+    .setPresence({
+      agentId,
+      channel: "general",
+      role: "lion-agent",
+      status: "active",
+    })
+    .catch(() => undefined);
+}
 
 const node = Effect.runSync(
   run(agent, {

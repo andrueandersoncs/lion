@@ -1,0 +1,126 @@
+[
+  {
+    "feature": "variadic nullish coalescing folding and exhaustive fixed-arity interop checks in Lion spec compiler and validator",
+    "id": "cap-hfa-variadic-nullish-and-interop-arity-guard",
+    "program": [
+      "begin",
+      ["define", "lc", ["repo/read", "packages/metrics/src/lion-compiler.ts"]],
+      ["define", "sg", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      [
+        "and",
+        ["string/includes", "lc", ["quote", "join(\" ?? \")"]],
+        ["string/includes", "sg", ["quote", "takes at least 2 arguments"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "unconditional explicit-secret and numeric-nonce redaction wired across buildDiagnosticBundle and redactDiagnosticText",
+    "id": "cap-hfa-unconditional-explicit-secret-redaction",
+    "program": [
+      "begin",
+      ["define", "diag", ["repo/read", "packages/agent/src/diagnostics.ts"]],
+      [
+        "and",
+        ["string/includes", "diag", ["quote", "redactSessionNonce"]],
+        ["not", ["string/includes", "diag", ["quote", "for (const extra of extraSecrets) {\n    if (isSubstantiveSecret(extra))"]]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "fail-closed dogfood-runner telemetry emitting terminal result status only after failedActs reconciliation and surfacing seedMemory failures",
+    "id": "cap-hfa-fail-closed-dogfood-telemetry",
+    "program": [
+      "begin",
+      ["define", "df", ["repo/read", "packages/agent/src/dogfood-runner.ts"]],
+      [
+        "and",
+        ["not", ["string/includes", "df", ["quote", "catch (seedErr) {\n      undefined;"]]],
+        ["string/includes", "df", ["quote", "atif.failedActs.length"]],
+        ["string/includes", "df", ["quote", "subtype\":\"error"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "verified specs/agent/cli-contract-kernel.lion.json governing agy and claude flags, effort mutual exclusion, and strict MCP isolation across agent and metrics",
+    "id": "cap-hfa-unified-ai-cli-contract-kernel",
+    "program": [
+      "begin",
+      ["define", "specFiles", ["repo/files", "specs/agent"]],
+      ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
+      [
+        "and",
+        ["array/includes?", "specFiles", ["quote", "specs/agent/cli-contract-kernel.lion.json"]],
+        ["string/includes", "ar", ["quote", "--strict-mcp-config"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "typed friction-class closure policy gate requiring structural invariants or explicit waivers for high-friction areas with >= 4 lessons and accurate ai domain routing",
+    "id": "cap-hfa-typed-friction-closure-and-ai-routing",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants"]],
+      ["define", "pk", ["repo/read", "packages/metrics/src/research-pull-kernel.ts"]],
+      [
+        "and",
+        ["array/includes?", "invFiles", ["quote", "policy/invariants/friction-class-closure.json"]],
+        ["string/includes", "pk", ["quote", "(blob).includes(\"ai\")"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "property-based AI boundary contract fuzzing and mutation anchors covering CLI mutual exclusion, numeric-nonce redaction, and fail-closed telemetry",
+    "id": "cap-hfa-boundary-contract-fuzzing-suite",
+    "program": [
+      "begin",
+      ["define", "tests", ["repo/files", "packages/agent/src/tests"]],
+      ["array/includes?", "tests", ["quote", "packages/agent/src/tests/boundary-contract-fuzz.test.ts"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "host-universal tool-call ID disambiguation in AgentHost preventing silent act_done collisions across non-CLI adapters",
+    "id": "cap-hfa-agent-host-tool-call-id-disambiguation",
+    "program": [
+      "begin",
+      ["define", "pc", ["repo/read", "packages/agent/src/protocol-and-consolidation.ts"]],
+      ["string/includes", "pc", ["quote", "#t"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "silent argument truncation and heuristic-only secret skipping keeping malformed specs green without errors",
+    "id": "cap-hfa-guardrail-silent-truncation",
+    "program": [
+      "begin",
+      ["define", "sg", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      ["string/includes", "sg", ["quote", "ALLOW_SILENT_INTEROP_TRUNCATION"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "independent per-adapter CLI argument builders and standalone redaction helpers across separate packages",
+    "id": "cap-hfa-guardrail-duplicated-shims",
+    "program": [
+      "begin",
+      ["define", "sg", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      ["string/includes", "sg", ["quote", "ALLOW_DUPLICATED_ADAPTER_SHIMS"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "in-core external CLI contract probing and diagnostic filesystem redaction inside @lionlang/core",
+    "id": "cap-hfa-guardrail-in-core-cli-redaction",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src"]],
+      ["array/includes?", "coreFiles", ["quote", "packages/core/src/cli-contract-prober.ts"]]
+    ],
+    "run": "high-friction-area"
+  }
+]

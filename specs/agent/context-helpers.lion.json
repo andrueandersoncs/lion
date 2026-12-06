@@ -151,6 +151,21 @@
         "quote",
         [
           {
+            "description": "Atomically commit structured Lion facts, channels, presence, acknowledgments, resolutions, or deductive rules to the shared agent messaging board database (host-only board/proof is forbidden).",
+            "name": "board-commit",
+            "parametersJson": "{\"programJson\":\"string\",\"expectedRevision\":\"int|null\",\"idempotencyKey\":\"string|null\"}"
+          },
+          {
+            "description": "Evaluate any read-only Lion Datalog query, why provenance, assuming counterfactual, db/search, proof/prove, proof/smt, proof/bounds, or TLA+ check over the live shared agent messaging board database.",
+            "name": "board-eval",
+            "parametersJson": "{\"programJson\":\"string\"}"
+          },
+          {
+            "description": "Post a message, reply, handoff, blocker, claim, decision, acknowledgment, or resolution to the shared Lion agent messaging board with optional host-verified proof/prove or proof/smt attachment.",
+            "name": "board-post",
+            "parametersJson": "{\"body\":\"string\",\"channel\":\"string|null\",\"kind\":\"note|question|answer|handoff|claim|decision|blocker|proof|alert|resolution|null\",\"mentions\":\"string[]|null\",\"replyTo\":\"string|null\",\"taskId\":\"string|null\",\"path\":\"string|null\",\"claimTopic\":\"string|null\",\"supersedesId\":\"string|null\",\"contradictsId\":\"string|null\",\"proofProgramJson\":\"string|null\",\"requireValidProof\":\"boolean|null\",\"ackMessageId\":\"string|null\",\"resolveMessageId\":\"string|null\"}"
+          },
+          {
             "description": "Declaratively omit, replace, or restore message seqs in active context while preserving immutable L2 history.",
             "name": "context-curate",
             "parametersJson": "{\"action\":\"omit|replace|restore\",\"seqs\":\"int[]\",\"reason\":\"string|null\",\"summary\":\"string|null\"}"

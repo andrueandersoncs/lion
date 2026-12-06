@@ -22,6 +22,7 @@ import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
 import { Effect, Semaphore } from "effect";
+import { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 import { computeEpochMemory, enrichContextMessages, formatShellCloseResult, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json";
 import type { DiagnosticBundle } from "./diagnostics.ts";
@@ -44,6 +45,7 @@ export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, Workloa
 export type { GroundingAuditOptions, GroundingAuditResult, GroundingTag, SentenceGroundingRecord } from "./grounding.ts";
 export { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentMemorySnapshot, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentModelUsage, type AgentResourceMeter, type AgentToolCall, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ConsolidationVariantScore, type ContextCurationRequest, type ContextCurationResult, type MiddleTruncateOptions, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult } from "./runtime-helpers.ts";
 export { canNonHumanMutateHostRelation, isBoardPostCountWithinCap, isTaskStalledAt, resolvePermissionDecisionRank } from "./harness-permissions-kernel.ts";
+export { type AgentBoardAdapter, type BoardCommitResult, type BoardEvalResult, type BoardPostRequest, type BoardPostResult, type BoardSnapshot, type BoardSnapshotOptions, createSharedBoardSlot, runBoardCommitTool, runBoardEvalTool, runBoardPostTool, type SharedBoardSlot } from "./board.ts";
 export { makeAgentBindings, makeAgentModule } from "./context-helpers.ts";
 export { agentStep, checkWorkflowReturnSchema, type DeclarativeWorkflowResult, makeWorkflowBindings, parallel, phase, pipeline, runDeclarativeWorkflow, type WorkflowAgentStepSpec, type WorkflowParallelStepSpec, type WorkflowPhaseStepSpec, type WorkflowPipelineStepSpec, type WorkflowStepSpec } from "./declarative-workflow.ts";
 export { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
@@ -201,6 +203,7 @@ export interface ToolCatalogEntry {
 }
 
 export interface SubagentForkOptions extends ForkSubagentOptions {
+  readonly board?: AgentBoardAdapter;
   readonly allowedTools?: readonly string[];
   readonly blockedTools?: readonly string[];
   readonly budgetPool?: BudgetPool;
@@ -353,6 +356,8 @@ export interface MetaOptimizeResult {
 }
 
 export interface AgentHostOptions {
+  readonly agentId?: string;
+  readonly board?: AgentBoardAdapter;
   readonly approvalMode?: AgentApprovalMode;
   readonly attestationSecretKey?: Buffer;
   readonly autoCompactMode?: AgentAutoCompactMode;
@@ -407,6 +412,22 @@ export interface ForkSubagentOptions {
 }
 
 export interface AgentHost {
+  readonly agentId: string;
+  readonly commitBoard: (
+    programOrJson: unknown,
+    options?: {
+      readonly expectedRevision?: number;
+      readonly idempotencyKey?: string;
+    }
+  ) => Promise<BoardCommitResult>;
+  readonly evalBoard: (programOrJson: unknown) => Promise<BoardEvalResult>;
+  readonly getBoard: () => Promise<AgentBoardAdapter>;
+  readonly getBoardSnapshot: (
+    options?: BoardSnapshotOptions
+  ) => Promise<BoardSnapshot>;
+  readonly postBoardMessage: (
+    req: Omit<BoardPostRequest, "author"> & { readonly author?: string }
+  ) => Promise<BoardPostResult>;
   readonly auditSentenceGrounding: (
     markdown: string,
     options?: GroundingAuditOptions
@@ -610,6 +631,8 @@ export interface AgentHost {
 }
 
 interface ResolvedHostBuildOptions {
+  readonly agentId: string;
+  readonly boardSlot: SharedBoardSlot;
   readonly attestationSecretKey?: Buffer;
   readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;
   readonly budgetPool?: BudgetPool;
@@ -1110,7 +1133,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const inheritedBudget = forkOpts.budgetPool ?? (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
   const isolatedWorkspace = forkOpts.workspace ?? (forkOpts.workspaceRoot === undefined ? options.workspace : createNodeWorkspace(forkOpts.workspaceRoot));
   const isolatedShell = resolveForkedChildShell(forkOpts.shell, forkOpts.workspaceRoot, options.shell, ((cwd) => createNodeShellAdapter({ cwd })));
-  return { ...(options), ...(omitUndefined({ "budgetPool": inheritedBudget, bubbleApproval, "maxToolSteps": (forkOpts.maxToolSteps ?? options.maxToolSteps), "onPendingApproval": forkOpts.onPendingApproval, "pricingPerMillionTokens": (forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens), "returnSchema": (forkOpts.returnSchema ?? options.returnSchema), "shell": isolatedShell, "subagentRunId": (childRunId ?? (forkOpts.name ?? "subagent")), "systemPrompt": (forkOpts.systemPrompt ?? options.systemPrompt), "validateReturn": (forkOpts.validateReturn ?? options.validateReturn) })), "depth": options.depth + 1, "hooks": forkOpts.hooks ?? options.hooks, "maxDepth": forkOpts.maxDepth ?? options.maxDepth, "maxReturnValidationRetries": forkOpts.maxReturnValidationRetries ?? options.maxReturnValidationRetries, "model": forkOpts.model ?? options.model, "rejectFinishOnUnobservedOutput": forkOpts.rejectFinishOnUnobservedOutput ?? options.rejectFinishOnUnobservedOutput, "workspace": isolatedWorkspace };
+  return { ...(options), ...(omitUndefined({ "budgetPool": inheritedBudget, bubbleApproval, "maxToolSteps": (forkOpts.maxToolSteps ?? options.maxToolSteps), "onPendingApproval": forkOpts.onPendingApproval, "pricingPerMillionTokens": (forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens), "returnSchema": (forkOpts.returnSchema ?? options.returnSchema), "shell": isolatedShell, "subagentRunId": (childRunId ?? (forkOpts.name ?? "subagent")), "systemPrompt": (forkOpts.systemPrompt ?? options.systemPrompt), "validateReturn": (forkOpts.validateReturn ?? options.validateReturn) })), "depth": options.depth + 1, "hooks": forkOpts.hooks ?? options.hooks, "maxDepth": forkOpts.maxDepth ?? options.maxDepth, "maxReturnValidationRetries": forkOpts.maxReturnValidationRetries ?? options.maxReturnValidationRetries, "model": forkOpts.model ?? options.model, "rejectFinishOnUnobservedOutput": forkOpts.rejectFinishOnUnobservedOutput ?? options.rejectFinishOnUnobservedOutput, "agentId": `${options.agentId}/${forkOpts.name ?? "subagent"}`, "boardSlot": forkOpts.board !== undefined ? createSharedBoardSlot(forkOpts.board) : options.boardSlot, "workspace": isolatedWorkspace };
 };
   const applyForkBootstrapFacts = async (childJournal: JournaledDatabase, forkOpts: SubagentForkOptions): Promise<void> => {
   if (forkOpts.systemPrompt !== undefined) {
@@ -1266,6 +1289,12 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
     case "lion-eval":
       return Effect.succeed(capAndSpillOutput("lion-eval", queryMemory((args.programJson ?? args.program))));
+    case "board-post":
+      return runBoardPostTool(options.boardSlot, options.agentId, args, capAndSpillOutput);
+    case "board-eval":
+      return runBoardEvalTool(options.boardSlot, args, capAndSpillOutput);
+    case "board-commit":
+      return runBoardCommitTool(options.boardSlot, args, capAndSpillOutput);
     case "context-curate":
       return Effect.succeed(runContextCurateArgs(args, journal.revision, (() => (getStatus()).activeTokens), curateContext));
     case "shell-exec":
@@ -1775,11 +1804,28 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
 }));
 };
   const exportDiagnosticBundle = (exportOptions: ExportDiagnosticBundleOptions = {  }): DiagnosticBundle => assembleAgentDiagnosticBundle({ ...(omitUndefined({ "budgetPool": options.budgetPool })), exportOptions, getStatus, getUsageSummary, journal, listHelpers, steeringNonce });
-  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, clearPermissionRule, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, decideChildApproval, dispatchCompiledWorkflow, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, setPermissionRule, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget };
+  const getBoard = (): Promise<AgentBoardAdapter> => options.boardSlot.getBoard();
+  const postBoardMessage = async (req: Omit<BoardPostRequest, "author"> & { readonly author?: string }): Promise<BoardPostResult> => {
+  const b = await getBoard();
+  return await b.post({ ...(req), "author": req.author ?? options.agentId });
+};
+  const evalBoard = async (programOrJson: unknown): Promise<BoardEvalResult> => {
+  const b = await getBoard();
+  return await b.eval(programOrJson);
+};
+  const commitBoard = async (programOrJson: unknown, commitOpts: { readonly expectedRevision?: number; readonly idempotencyKey?: string } | undefined): Promise<BoardCommitResult> => {
+  const b = await getBoard();
+  return await b.commit(programOrJson, commitOpts);
+};
+  const getBoardSnapshot = async (snapOpts: BoardSnapshotOptions | undefined): Promise<BoardSnapshot> => {
+  const b = await getBoard();
+  return await b.snapshot(snapOpts);
+};
+  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, clearPermissionRule, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, decideChildApproval, dispatchCompiledWorkflow, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, setPermissionRule, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget, "agentId": options.agentId, commitBoard, evalBoard, getBoard, getBoardSnapshot, postBoardMessage };
 };
 
 const resolveHostBuildOptions = (opts: AgentHostOptions): ResolvedHostBuildOptions =>
-  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "onPendingApproval": opts.onPendingApproval, "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn, "workspaceRoot": opts.workspaceRoot })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "workspace": opts.workspace ?? createNodeWorkspace() });
+  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "onPendingApproval": opts.onPendingApproval, "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn, "workspaceRoot": opts.workspaceRoot })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "agentId": opts.agentId ?? "lion-agent", "boardSlot": createSharedBoardSlot(opts.board), "workspace": opts.workspace ?? createNodeWorkspace() });
 
 export const createAgentHost = (storeOrOptions?: JournalStore | AgentHostOptions): Effect.Effect<AgentHost, unknown> =>
   Effect.gen(function* () {

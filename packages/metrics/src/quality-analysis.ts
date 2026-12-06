@@ -10,6 +10,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { createSourceFile, forEachChild, isArrowFunction, isExportDeclaration, isFunctionDeclaration, isFunctionExpression, isIdentifier, isImportDeclaration, isNamedImports, isNamespaceImport, isNoSubstitutionTemplateLiteral, isNumericLiteral, isStringLiteral, isVariableDeclaration, type Node, ScriptTarget, type SourceFile } from "typescript";
 import { clampedModularity, componentCohesion, localityScore } from "./quality-metrics-kernel.ts";
+import { detectGravityWells, detectSplitClusters, extractExposedFilesFromModel, type GravityWellDiagnostic, type SplitClusterDiagnostic } from "./component-cohesion.ts";
+
+export { analyzeMirrorsRestatements, type HandListRestatement, handListSurprisalBits, type MirrorsRestatementReport, surprisalOfValue, tokenSurprisalBits } from "./mirrors-restatements.ts";
+export { computeLcaFolder, type MigrationArrow, migrationArrowLabel, mineGitMigrationArrows } from "./mirrors-migrations.ts";
 
 export interface CloneItem {
   readonly location: string;
@@ -60,6 +64,7 @@ export interface SpecCorpusAnalysis {
 export interface TypeScriptCorpusAnalysis {
   readonly cloneGroups: readonly CloneGroup[];
   readonly generatedFiles: number;
+  readonly gravityWells: readonly GravityWellDiagnostic[];
   readonly handwrittenFiles: number;
   readonly importEdges: readonly (readonly [string, string])[];
   readonly importedSymbolsByTarget: ReadonlyMap<string, readonly (readonly string[])[]>;
@@ -70,6 +75,7 @@ export interface TypeScriptCorpusAnalysis {
   readonly nonTrivialFunctions: number;
   readonly packages: readonly string[];
   readonly redundantFunctions: number;
+  readonly splitClusters: readonly SplitClusterDiagnostic[];
   readonly undirectedEdges: number;
 }
 
@@ -783,7 +789,20 @@ export const analyzeTypeScriptCorpus = (repoRoot: string, nonTestRelPaths: reado
   }
   const internalRatio = m === 0 ? 1 : (intTotal / m);
   const modScore = (clampedModularity(q) + internalRatio) / 2;
-  return { cloneGroups, generatedFiles, handwrittenFiles, importEdges, importedSymbolsByTarget, "internalEdgeRatio": internalRatio, "modularityQ": q, "modularityScore": modScore, "nonTestFiles": nonTestRelPaths.length, nonTrivialFunctions, "packages": ([...(pkgSet)]).sort(), redundantFunctions, "undirectedEdges": m };
+  let exposedByComp: ReadonlyMap<string, ReadonlySet<string>> = new Map<string, ReadonlySet<string>>();
+  const modelPath = join(repoRoot, ".lion/model.json");
+  if (existsSync(modelPath)) {
+    try {
+      exposedByComp = extractExposedFilesFromModel(JSON.parse(readFileSync(modelPath, "utf8")));
+    } catch (_err) {
+      {
+
+      }
+    }
+  }
+  const gravityWells = detectGravityWells(nonTestRelPaths, importEdges, exposedByComp, true);
+  const splitClusters = detectSplitClusters(nonTestRelPaths, importEdges);
+  return { cloneGroups, generatedFiles, gravityWells, handwrittenFiles, importEdges, importedSymbolsByTarget, "internalEdgeRatio": internalRatio, "modularityQ": q, "modularityScore": modScore, "nonTestFiles": nonTestRelPaths.length, nonTrivialFunctions, "packages": ([...(pkgSet)]).sort(), redundantFunctions, splitClusters, "undirectedEdges": m };
 };
 
 const singularStem = (topic: string): string => {

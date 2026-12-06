@@ -325,6 +325,103 @@
     ]
   ],
   [
+    "define",
+    "write_lock_wait_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "s", 0], ["=", "act", "wait_slice"]], 1],
+        [["and", ["=", "s", 1], ["=", "act", "reclaim_or_acquire"]], 2],
+        [["and", ["=", "s", 1], ["=", "act", "timeout_proceed"]], 2],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "write_lock_bounded_wait_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "wait_slice", "reclaim_or_acquire", "timeout_proceed"],
+        "init": ["array/make", 0],
+        "p": ["lambda", ["s"], ["=", "s", 0]],
+        "q": ["lambda", ["s"], ["=", "s", 2]],
+        "step": "write_lock_wait_step",
+        "wf": ["array/make", "wait_slice", "reclaim_or_acquire", "timeout_proceed"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_commit_failure_no_stranded_testing_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "batchSize"], 2],
+            ["=", ["object/get", "s", "status"], 1],
+            ["=", ["object/get", "s", "stranded"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "stranded"], 0]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 1],
+              ["number/greaterThan", ["object/get", "s", "batchSize"], 1],
+              ["=", ["object/get", "s2", "batchSize"], 1],
+              ["=", ["object/get", "s2", "status"], 4],
+              ["=", ["object/get", "s2", "stranded"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 4],
+              ["=", ["object/get", "s2", "batchSize"], 1],
+              ["=", ["object/get", "s2", "status"], 1],
+              ["=", ["object/get", "s2", "stranded"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 1],
+              ["=", ["object/get", "s", "batchSize"], 1],
+              ["=", ["object/get", "s2", "batchSize"], 1],
+              ["=", ["object/get", "s2", "status"], 3],
+              ["=", ["object/get", "s2", "stranded"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 1],
+              ["=", ["object/get", "s2", "batchSize"], ["object/get", "s", "batchSize"]],
+              ["=", ["object/get", "s2", "status"], 2],
+              ["=", ["object/get", "s2", "stranded"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "batchSize": "value/integer?",
+          "status": "value/integer?",
+          "stranded": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "holds": ["=", ["object/get", "merge_lock_mutual_exclusion_proof", "proved"], true],
@@ -361,6 +458,18 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "locked_merge_queue_refines_atomic_queue"],
       "valid": ["proof/valid?", "locked_merge_queue_refines_atomic_queue"]
+    },
+    {
+      "holds": ["=", ["object/get", "write_lock_bounded_wait_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "write_lock_bounded_wait_liveness"],
+      "valid": ["proof/valid?", "write_lock_bounded_wait_liveness"]
+    },
+    {
+      "holds": ["=", ["object/get", "merge_commit_failure_no_stranded_testing_invariant", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "merge_commit_failure_no_stranded_testing_invariant"],
+      "valid": ["proof/valid?", ["object/get", "merge_commit_failure_no_stranded_testing_invariant", "proof"]]
     }
   ]
 ]

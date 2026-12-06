@@ -9,7 +9,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
-import { HOT_RELOAD_EXIT_CODE } from "./ops-kernel.ts";
+import { clampAutoWorkerCount, HOT_RELOAD_EXIT_CODE } from "./ops-kernel.ts";
 import type { OpsAutonomyState, OpsUiState } from "./ops-ui.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 
@@ -93,7 +93,7 @@ export const loadPersistedOpsAutonomy = (statePath: string, defaults: OpsAutonom
     if (existsSync(statePath)) {
       {
         const raw = JSON.parse(readFileSync(statePath, "utf8")) as Record<string, unknown>;
-        return { "autoDrainWorkers": ((typeof raw["autoDrainWorkers"]) === "boolean" ? (raw["autoDrainWorkers"] as boolean) : defaults.autoDrainWorkers), "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoDrainAtMs": ((typeof raw["lastAutoDrainAtMs"]) === "number" ? (raw["lastAutoDrainAtMs"] as number) : defaults.lastAutoDrainAtMs), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin) };
+        return { "autoDrainWorkers": ((typeof raw["autoDrainWorkers"]) === "boolean" ? (raw["autoDrainWorkers"] as boolean) : defaults.autoDrainWorkers), "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoDrainAtMs": ((typeof raw["lastAutoDrainAtMs"]) === "number" ? (raw["lastAutoDrainAtMs"] as number) : defaults.lastAutoDrainAtMs), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin), "workerRunFilter": ((typeof raw["workerRunFilter"]) === "string" ? (raw["workerRunFilter"] as string) : defaults.workerRunFilter) };
       }
     }
   } catch (loadErr) {
@@ -117,7 +117,7 @@ export const savePersistedOpsAutonomy = (statePath: string, autonomy: OpsAutonom
 };
 
 /** Applies startup autonomy overrides and restores persisted Mission Control toggles across hot-reloads while anchoring fresh research schedules to boot time. */
-export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, preserveToken: boolean, statePath: string | undefined, baseState: OpsUiState, overrides: { readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly researchIntervalMin?: number | undefined }): { readonly stateFilePath: string; readonly uiState: OpsUiState } => {
+export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, preserveToken: boolean, statePath: string | undefined, baseState: OpsUiState, overrides: { readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly autoWorkers?: number | undefined; readonly researchIntervalMin?: number | undefined; readonly workerRunFilter?: string | undefined }): { readonly stateFilePath: string; readonly uiState: OpsUiState } => {
   let auto: OpsAutonomyState = baseState.autonomy;
   if (overrides.autoDrainWorkers === false) {
     auto = { ...(auto), "autoDrainWorkers": false };
@@ -134,6 +134,9 @@ export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, pre
   if (overrides.researchIntervalMin !== undefined) {
     auto = { ...(auto), "researchIntervalMin": overrides.researchIntervalMin };
   }
+  if (overrides.workerRunFilter !== undefined) {
+    auto = { ...(auto), "workerRunFilter": overrides.workerRunFilter };
+  }
   let sfPath: string = "";
   if (preserveToken || (statePath !== undefined)) {
     {
@@ -144,7 +147,9 @@ export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, pre
   if ((auto.researchIntervalMin > 0) && (auto.lastTriggeredAtMs === 0)) {
     auto = { ...(auto), "lastTriggeredAtMs": Date.now() };
   }
-  const nextState = { ...(baseState), "autonomy": auto, "drafts": { ...(baseState.drafts), "researchScheduleMin": String(auto.researchIntervalMin) } };
+  const initAutoWorkers = clampAutoWorkerCount((overrides.autoWorkers ?? 0));
+  const initConc = initAutoWorkers > 0 ? String(initAutoWorkers) : baseState.drafts.workerConcurrency;
+  const nextState = { ...(baseState), "autonomy": auto, "drafts": { ...(baseState.drafts), "researchScheduleMin": String(auto.researchIntervalMin), "workerConcurrency": initConc } };
   return { "stateFilePath": sfPath, "uiState": nextState };
 };
 
@@ -179,18 +184,31 @@ export const applyOpsAutonomyAction = (uiState: OpsUiState, stateFilePath: strin
     }
   } else {
     {
-      const isMerge = (action["target"] === "mergeSweepIntervalMin") || (action["mergeSweepIntervalMin"] !== undefined);
-      const rawMin = Number((((action["mergeSweepIntervalMin"] ?? action["intervalMin"]) ?? value) ?? 0));
-      const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
-      if (isMerge) {
+      const isAutoWorkers = (action["target"] === "autoWorkers") || (action["autoWorkers"] !== undefined);
+      if (isAutoWorkers) {
         {
-          nextState = { ...(uiState), "autonomy": { ...(auto), "mergeSweepIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "mergeSweepScheduleMin": String(ivMin) } };
-          msg = ivMin > 0 ? `Scheduled merge-queue sweeper every ${ivMin}m (with bounded auto-resolve)` : "Disabled background merge-queue sweeper";
+          const rawAw = Number(((action["autoWorkers"] ?? value) ?? 0));
+          const aw = clampAutoWorkerCount((Number.isFinite(rawAw) ? Math.floor(rawAw) : 0));
+          const nextRf = (typeof action["workerRunFilter"]) === "string" ? (action["workerRunFilter"] as string) : auto.workerRunFilter;
+          nextState = { ...(uiState), "autonomy": { ...(auto), "autoDrainWorkers": aw > 0, "workerRunFilter": nextRf }, "drafts": { ...(uiState.drafts), "workerConcurrency": aw > 0 ? String(aw) : uiState.drafts.workerConcurrency } };
+          msg = aw > 0 ? `Enabled auto-drain worker waves (concurrency=${aw})` : "Paused auto-drain worker waves";
         }
       } else {
         {
-          nextState = { ...(uiState), "autonomy": { ...(auto), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
-          msg = ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
+          const isMerge = (action["target"] === "mergeSweepIntervalMin") || (action["mergeSweepIntervalMin"] !== undefined);
+          const rawMin = Number((((action["mergeSweepIntervalMin"] ?? action["intervalMin"]) ?? value) ?? 0));
+          const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
+          if (isMerge) {
+            {
+              nextState = { ...(uiState), "autonomy": { ...(auto), "mergeSweepIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "mergeSweepScheduleMin": String(ivMin) } };
+              msg = ivMin > 0 ? `Scheduled merge-queue sweeper every ${ivMin}m (with bounded auto-resolve)` : "Disabled background merge-queue sweeper";
+            }
+          } else {
+            {
+              nextState = { ...(uiState), "autonomy": { ...(auto), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
+              msg = ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
+            }
+          }
         }
       }
     }

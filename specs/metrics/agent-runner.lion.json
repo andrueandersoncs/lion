@@ -64,7 +64,7 @@
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
     "AtifBounceTelemetry": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
-    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly settingsJson?: string | undefined;\n}",
+    "AgentRunRequest": "{\n  readonly agentId?: string | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly settingsJson?: string | undefined;\n}",
     "AgentRunResult": "{\n  readonly atifTrajectory?: AtifTrajectoryExport | undefined;\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
   },
   "constants": [
@@ -110,60 +110,336 @@
       "name": "parseAtifShellExitCode",
       "doc": "Extracts a numeric exit code from an @lionlang/agent shell-exec ATIF step content (structured JSON exitCode, formatShellCloseResult [exit N, Xs] / [killed after Xs timeout] footer, or legacy Command exited with code N).",
       "params": [
-        ["content", "string"],
-        ["fallback", "number"]
+        [
+          "content",
+          "string"
+        ],
+        [
+          "fallback",
+          "number"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "rawText", "content", "string"],
+        [
+          "let",
+          "rawText",
+          "content",
+          "string"
+        ],
         [
           "try",
           [
             "block",
-            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "content"], "unknown"]],
+            [
+              "define",
+              "parsed",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  "content"
+                ],
+                "unknown"
+              ]
+            ],
             [
               "if",
-              ["=", ["typeof", "parsed"], ["quote", "string"]],
-              ["set!", "rawText", "parsed"],
+              [
+                "=",
+                [
+                  "typeof",
+                  "parsed"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "set!",
+                "rawText",
+                "parsed"
+              ],
               [
                 "if",
-                ["and", ["=", ["typeof", "parsed"], ["quote", "object"]], ["!=", "parsed", ["null"]]],
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "parsed"
+                    ],
+                    [
+                      "quote",
+                      "object"
+                    ]
+                  ],
+                  [
+                    "!=",
+                    "parsed",
+                    [
+                      "null"
+                    ]
+                  ]
+                ],
                 [
                   "block",
-                  ["define", "obj", ["as", "parsed", "Record<string, unknown>"]],
-                  ["if", ["=", ["typeof", [".", "obj", "exitCode"]], ["quote", "number"]], ["return", ["as", [".", "obj", "exitCode"], "number"]]],
-                  ["if", ["=", ["typeof", [".", "obj", "output"]], ["quote", "string"]], ["set!", "rawText", ["as", [".", "obj", "output"], "string"]]]
+                  [
+                    "define",
+                    "obj",
+                    [
+                      "as",
+                      "parsed",
+                      "Record<string, unknown>"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          ".",
+                          "obj",
+                          "exitCode"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "number"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "as",
+                        [
+                          ".",
+                          "obj",
+                          "exitCode"
+                        ],
+                        "number"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          ".",
+                          "obj",
+                          "output"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "rawText",
+                      [
+                        "as",
+                        [
+                          ".",
+                          "obj",
+                          "output"
+                        ],
+                        "string"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
           ],
           "_jsonErr",
-          ["undefined"]
-        ],
-        ["define", "footerMatch", [".call", "rawText", "match", ["regex", "\\[exit\\s+(-?\\d+),\\s*[0-9.]+s\\]\\s*$"]]],
-        [
-          "if",
-          ["and", ["!=", "footerMatch", ["null"]], ["!=", ["index", "footerMatch", 1], ["undefined"]]],
           [
-            "block",
-            ["define", "codeVal", [".call", ["global", "Number"], "parseInt", ["index", "footerMatch", 1], 10]],
-            ["if", [".call", ["global", "Number"], "isFinite", "codeVal"], ["return", "codeVal"]]
+            "undefined"
           ]
         ],
-        ["if", [".call", ["regex", "\\[killed after \\d+s timeout\\]\\s*$"], "test", "rawText"], ["return", 124]],
-        ["define", "legacyMatch", [".call", "rawText", "match", ["regex", "Command exited with code\\s+(-?\\d+)"]]],
         [
-          "if",
-          ["and", ["!=", "legacyMatch", ["null"]], ["!=", ["index", "legacyMatch", 1], ["undefined"]]],
+          "define",
+          "footerMatch",
           [
-            "block",
-            ["define", "legacyCode", [".call", ["global", "Number"], "parseInt", ["index", "legacyMatch", 1], 10]],
-            ["if", [".call", ["global", "Number"], "isFinite", "legacyCode"], ["return", "legacyCode"]]
+            ".call",
+            "rawText",
+            "match",
+            [
+              "regex",
+              "\\[exit\\s+(-?\\d+),\\s*[0-9.]+s\\]\\s*$"
+            ]
           ]
         ],
-        ["return", "fallback"]
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "footerMatch",
+              [
+                "null"
+              ]
+            ],
+            [
+              "!=",
+              [
+                "index",
+                "footerMatch",
+                1
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "codeVal",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "parseInt",
+                [
+                  "index",
+                  "footerMatch",
+                  1
+                ],
+                10
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "codeVal"
+              ],
+              [
+                "return",
+                "codeVal"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              "regex",
+              "\\[killed after \\d+s timeout\\]\\s*$"
+            ],
+            "test",
+            "rawText"
+          ],
+          [
+            "return",
+            124
+          ]
+        ],
+        [
+          "define",
+          "legacyMatch",
+          [
+            ".call",
+            "rawText",
+            "match",
+            [
+              "regex",
+              "Command exited with code\\s+(-?\\d+)"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "legacyMatch",
+              [
+                "null"
+              ]
+            ],
+            [
+              "!=",
+              [
+                "index",
+                "legacyMatch",
+                1
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "legacyCode",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "parseInt",
+                [
+                  "index",
+                  "legacyMatch",
+                  1
+                ],
+                10
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "legacyCode"
+              ],
+              [
+                "return",
+                "legacyCode"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "fallback"
+        ]
       ]
     },
     {
@@ -171,127 +447,837 @@
       "export": true,
       "doc": "Derives real extract/policy/lint bounces, queriedBeforeFirstEdit, TraceCommandRecord[], TraceEventRecord[], and token breakdowns from a lossless @lionlang/agent ATIF-v1.6 trajectory.",
       "params": [
-        ["atif", "AtifTrajectoryExport"],
-        ["rolloutId", "string", ["quote", "rollout#0"]]
+        [
+          "atif",
+          "AtifTrajectoryExport"
+        ],
+        [
+          "rolloutId",
+          "string",
+          [
+            "quote",
+            "rollout#0"
+          ]
+        ]
       ],
       "returns": "AtifBounceTelemetry",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "cmdByCallId", ["new", "Map<string, string>"]],
-        ["define", "commands", ["as", ["array/make"], "TraceCommandRecord[]"]],
-        ["define", "events", ["as", ["array/make"], "TraceEventRecord[]"]],
-        ["define", "toolCalls", ["as", ["array/make"], "AgentToolCall[]"]],
-        ["let", "extractBounces", 0, "number"],
-        ["let", "policyBounces", 0, "number"],
-        ["let", "lintBounces", 0, "number"],
-        ["let", "retries", 0, "number"],
-        ["let", "sawEdit", false, "boolean"],
-        ["let", "queriedBeforeFirstEdit", false, "boolean"],
-        ["let", "stepIdx", 0, "number"],
+        [
+          "define",
+          "cmdByCallId",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "define",
+          "commands",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "TraceCommandRecord[]"
+          ]
+        ],
+        [
+          "define",
+          "events",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "TraceEventRecord[]"
+          ]
+        ],
+        [
+          "define",
+          "toolCalls",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AgentToolCall[]"
+          ]
+        ],
+        [
+          "let",
+          "extractBounces",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "policyBounces",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "lintBounces",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "retries",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "sawEdit",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "queriedBeforeFirstEdit",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "stepIdx",
+          0,
+          "number"
+        ],
         [
           "for-of",
           "step",
-          [".", "atif", "steps"],
+          [
+            ".",
+            "atif",
+            "steps"
+          ],
           [
             "block",
             [
               "if",
-              ["!=", [".", "step", "toolCalls"], ["undefined"]],
+              [
+                "!=",
+                [
+                  ".",
+                  "step",
+                  "toolCalls"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "for-of",
                 "tc",
-                [".", "step", "toolCalls"],
+                [
+                  ".",
+                  "step",
+                  "toolCalls"
+                ],
                 [
                   "block",
-                  ["set!", "stepIdx", ["number/add", "stepIdx", 1]],
-                  ["define", "tName", [".", "tc", "tool"]],
-                  ["define", "cmdStr", ["cond", [["=", "tName", ["quote", "shell-exec"]], ["ts/call", ["global", "String"], ["??", [".", [".", "tc", "args"], "command"], ["quote", ""]]]], ["else", ["quote", ""]]]],
-                  ["if", ["number/greaterThan", [".", "cmdStr", "length"], 0], [".call", "cmdByCallId", "set", [".", "tc", "id"], "cmdStr"]],
+                  [
+                    "set!",
+                    "stepIdx",
+                    [
+                      "number/add",
+                      "stepIdx",
+                      1
+                    ]
+                  ],
+                  [
+                    "define",
+                    "tName",
+                    [
+                      ".",
+                      "tc",
+                      "tool"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "cmdStr",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "tName",
+                          [
+                            "quote",
+                            "shell-exec"
+                          ]
+                        ],
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "tc",
+                                "args"
+                              ],
+                              "command"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ],
                   [
                     "if",
-                    ["or", ["=", "tName", ["quote", "edit-file"]], ["=", "tName", ["quote", "write-file"]]],
-                    ["set!", "sawEdit", true],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "cmdStr",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      ".call",
+                      "cmdByCallId",
+                      "set",
+                      [
+                        ".",
+                        "tc",
+                        "id"
+                      ],
+                      "cmdStr"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "or",
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "edit-file"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "write-file"
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "sawEdit",
+                      true
+                    ],
                     [
                       "if",
                       [
                         "and",
-                        ["not", "sawEdit"],
+                        [
+                          "not",
+                          "sawEdit"
+                        ],
                         [
                           "or",
-                          ["or", ["=", "tName", ["quote", "read-file"]], ["=", "tName", ["quote", "read-directory"]]],
-                          ["or", ["=", "tName", ["quote", "glob-files"]], ["=", "tName", ["quote", "grep-files"]]],
-                          ["or", ["=", "tName", ["quote", "memory-query"]], ["=", "tName", ["quote", "lion-eval"]]],
-                          ["or", ["=", "tName", ["quote", "log-search"]], ["=", "tName", ["quote", "log-read"]]],
-                          [".call", "cmdStr", "includes", ["quote", "project:prime"]],
-                          [".call", "cmdStr", "includes", ["quote", "preflight"]]
+                          [
+                            "or",
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "read-file"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "read-directory"
+                              ]
+                            ]
+                          ],
+                          [
+                            "or",
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "glob-files"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "grep-files"
+                              ]
+                            ]
+                          ],
+                          [
+                            "or",
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "memory-query"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "lion-eval"
+                              ]
+                            ]
+                          ],
+                          [
+                            "or",
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "log-search"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "tName",
+                              [
+                                "quote",
+                                "log-read"
+                              ]
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "cmdStr",
+                            "includes",
+                            [
+                              "quote",
+                              "project:prime"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "cmdStr",
+                            "includes",
+                            [
+                              "quote",
+                              "preflight"
+                            ]
+                          ]
                         ]
                       ],
-                      ["set!", "queriedBeforeFirstEdit", true]
+                      [
+                        "set!",
+                        "queriedBeforeFirstEdit",
+                        true
+                      ]
                     ]
                   ],
-                  [".call", "toolCalls", "push", ["object/spread", ["when", ["number/greaterThan", [".", "cmdStr", "length"], 0], "command", "cmdStr"], ["prop", "name", "tName"], ["prop", "stepIndex", "stepIdx"]]]
+                  [
+                    ".call",
+                    "toolCalls",
+                    "push",
+                    [
+                      "object/spread",
+                      [
+                        "when",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "cmdStr",
+                            "length"
+                          ],
+                          0
+                        ],
+                        "command",
+                        "cmdStr"
+                      ],
+                      [
+                        "prop",
+                        "name",
+                        "tName"
+                      ],
+                      [
+                        "prop",
+                        "stepIndex",
+                        "stepIdx"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
             [
               "if",
-              ["!=", [".", "step", "toolResult"], ["undefined"]],
+              [
+                "!=",
+                [
+                  ".",
+                  "step",
+                  "toolResult"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "block",
-                ["define", "tr", [".", "step", "toolResult"]],
-                ["define", "resOk", ["=", [".", "tr", "status"], ["quote", "ok"]]],
+                [
+                  "define",
+                  "tr",
+                  [
+                    ".",
+                    "step",
+                    "toolResult"
+                  ]
+                ],
+                [
+                  "define",
+                  "resOk",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "tr",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "ok"
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["=", [".", "tr", "tool"], ["quote", "shell-exec"]],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "tr",
+                      "tool"
+                    ],
+                    [
+                      "quote",
+                      "shell-exec"
+                    ]
+                  ],
                   [
                     "block",
-                    ["define", "cmdLine", ["??", [".call", "cmdByCallId", "get", [".", "tr", "callId"]], ["quote", ""]]],
-                    ["define", "exitCode", ["parseAtifShellExitCode", [".", "step", "content"], ["cond", ["resOk", 0], ["else", 1]]]],
-                    ["define", "passed", ["and", "resOk", ["=", "exitCode", 0]]],
-                    [".call", "commands", "push", { "passed": "passed", "rollout": "rolloutId", "scope": ["quote", "command"], "step": [".", "step", "seq"], "text": ["cond", [["number/greaterThan", [".", "cmdLine", "length"], 0], "cmdLine"], ["else", ["quote", "shell-exec"]]] }],
+                    [
+                      "define",
+                      "cmdLine",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "cmdByCallId",
+                          "get",
+                          [
+                            ".",
+                            "tr",
+                            "callId"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "exitCode",
+                      [
+                        "parseAtifShellExitCode",
+                        [
+                          ".",
+                          "step",
+                          "content"
+                        ],
+                        [
+                          "cond",
+                          [
+                            "resOk",
+                            0
+                          ],
+                          [
+                            "else",
+                            1
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "passed",
+                      [
+                        "and",
+                        "resOk",
+                        [
+                          "=",
+                          "exitCode",
+                          0
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "commands",
+                      "push",
+                      {
+                        "passed": "passed",
+                        "rollout": "rolloutId",
+                        "scope": [
+                          "quote",
+                          "command"
+                        ],
+                        "step": [
+                          ".",
+                          "step",
+                          "seq"
+                        ],
+                        "text": [
+                          "cond",
+                          [
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                "cmdLine",
+                                "length"
+                              ],
+                              0
+                            ],
+                            "cmdLine"
+                          ],
+                          [
+                            "else",
+                            [
+                              "quote",
+                              "shell-exec"
+                            ]
+                          ]
+                        ]
+                      }
+                    ],
                     [
                       "if",
-                      ["not", "passed"],
+                      [
+                        "not",
+                        "passed"
+                      ],
                       [
                         "if",
-                        ["or", [".call", "cmdLine", "includes", ["quote", "bun run check"]], [".call", "cmdLine", "includes", ["quote", "ultracite"]], [".call", "cmdLine", "includes", ["quote", "biome"]]],
-                        ["block", ["set!", "lintBounces", ["number/add", "lintBounces", 1]], [".call", "events", "push", { "mode": ["quote", "lint-bounce"], "recovered": true, "rollout": "rolloutId", "step": [".", "step", "seq"] }]],
+                        [
+                          "or",
+                          [
+                            ".call",
+                            "cmdLine",
+                            "includes",
+                            [
+                              "quote",
+                              "bun run check"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "cmdLine",
+                            "includes",
+                            [
+                              "quote",
+                              "ultracite"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "cmdLine",
+                            "includes",
+                            [
+                              "quote",
+                              "biome"
+                            ]
+                          ]
+                        ],
+                        [
+                          "block",
+                          [
+                            "set!",
+                            "lintBounces",
+                            [
+                              "number/add",
+                              "lintBounces",
+                              1
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "events",
+                            "push",
+                            {
+                              "mode": [
+                                "quote",
+                                "lint-bounce"
+                              ],
+                              "recovered": true,
+                              "rollout": "rolloutId",
+                              "step": [
+                                ".",
+                                "step",
+                                "seq"
+                              ]
+                            }
+                          ]
+                        ],
                         [
                           "if",
-                          [".call", "cmdLine", "includes", ["quote", "bun run policy"]],
-                          ["block", ["set!", "policyBounces", ["number/add", "policyBounces", 1]], [".call", "events", "push", { "mode": ["quote", "policy-bounce"], "recovered": true, "rollout": "rolloutId", "step": [".", "step", "seq"] }]],
+                          [
+                            ".call",
+                            "cmdLine",
+                            "includes",
+                            [
+                              "quote",
+                              "bun run policy"
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "set!",
+                              "policyBounces",
+                              [
+                                "number/add",
+                                "policyBounces",
+                                1
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "events",
+                              "push",
+                              {
+                                "mode": [
+                                  "quote",
+                                  "policy-bounce"
+                                ],
+                                "recovered": true,
+                                "rollout": "rolloutId",
+                                "step": [
+                                  ".",
+                                  "step",
+                                  "seq"
+                                ]
+                              }
+                            ]
+                          ],
                           [
                             "if",
-                            [".call", "cmdLine", "includes", ["quote", "bun run extract"]],
-                            ["block", ["set!", "extractBounces", ["number/add", "extractBounces", 1]], [".call", "events", "push", { "mode": ["quote", "extract-bounce"], "recovered": true, "rollout": "rolloutId", "step": [".", "step", "seq"] }]],
-                            ["set!", "retries", ["number/add", "retries", 1]]
+                            [
+                              ".call",
+                              "cmdLine",
+                              "includes",
+                              [
+                                "quote",
+                                "bun run extract"
+                              ]
+                            ],
+                            [
+                              "block",
+                              [
+                                "set!",
+                                "extractBounces",
+                                [
+                                  "number/add",
+                                  "extractBounces",
+                                  1
+                                ]
+                              ],
+                              [
+                                ".call",
+                                "events",
+                                "push",
+                                {
+                                  "mode": [
+                                    "quote",
+                                    "extract-bounce"
+                                  ],
+                                  "recovered": true,
+                                  "rollout": "rolloutId",
+                                  "step": [
+                                    ".",
+                                    "step",
+                                    "seq"
+                                  ]
+                                }
+                              ]
+                            ],
+                            [
+                              "set!",
+                              "retries",
+                              [
+                                "number/add",
+                                "retries",
+                                1
+                              ]
+                            ]
                           ]
                         ]
                       ]
                     ]
                   ],
-                  ["if", ["not", "resOk"], ["set!", "retries", ["number/add", "retries", 1]]]
+                  [
+                    "if",
+                    [
+                      "not",
+                      "resOk"
+                    ],
+                    [
+                      "set!",
+                      "retries",
+                      [
+                        "number/add",
+                        "retries",
+                        1
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["if", ["not", "sawEdit"], ["set!", "queriedBeforeFirstEdit", true]],
-        ["let", "inputTokens", 0, "number"],
-        ["let", "outputTokens", 0, "number"],
-        ["let", "cacheReadTokens", 0, "number"],
-        ["let", "thinkingTokens", 0, "number"],
+        [
+          "if",
+          [
+            "not",
+            "sawEdit"
+          ],
+          [
+            "set!",
+            "queriedBeforeFirstEdit",
+            true
+          ]
+        ],
+        [
+          "let",
+          "inputTokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "outputTokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "cacheReadTokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "thinkingTokens",
+          0,
+          "number"
+        ],
         [
           "for-of",
           "u",
-          [".", "atif", "usage"],
+          [
+            ".",
+            "atif",
+            "usage"
+          ],
           [
             "block",
-            ["set!", "inputTokens", ["number/add", "inputTokens", [".", "u", "promptTokens"]]],
-            ["set!", "outputTokens", ["number/add", "outputTokens", [".", "u", "completionTokens"]]],
-            ["set!", "cacheReadTokens", ["number/add", "cacheReadTokens", [".", "u", "cachedTokens"]]],
-            ["set!", "thinkingTokens", ["number/add", "thinkingTokens", [".", "u", "reasoningTokens"]]]
+            [
+              "set!",
+              "inputTokens",
+              [
+                "number/add",
+                "inputTokens",
+                [
+                  ".",
+                  "u",
+                  "promptTokens"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "outputTokens",
+              [
+                "number/add",
+                "outputTokens",
+                [
+                  ".",
+                  "u",
+                  "completionTokens"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "cacheReadTokens",
+              [
+                "number/add",
+                "cacheReadTokens",
+                [
+                  ".",
+                  "u",
+                  "cachedTokens"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "thinkingTokens",
+              [
+                "number/add",
+                "thinkingTokens",
+                [
+                  ".",
+                  "u",
+                  "reasoningTokens"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -309,7 +1295,12 @@
             "retries": "retries",
             "thinkingTokens": "thinkingTokens",
             "toolCalls": "toolCalls",
-            "totalTokens": ["number/add", "inputTokens", "outputTokens", "cacheReadTokens"]
+            "totalTokens": [
+              "number/add",
+              "inputTokens",
+              "outputTokens",
+              "cacheReadTokens"
+            ]
           }
         ]
       ]
@@ -1147,30 +2138,182 @@
       "doc": "Estimates non-negative USD spend from token counts and model identifier when a headless runner (such as agy) omits total_cost_usd.",
       "export": true,
       "params": [
-        ["model", "string"],
-        ["inputTokens", "number"],
-        ["outputTokens", "number"],
-        ["thinkingTokens", "number"],
-        ["cacheReadTokens", "number"]
+        [
+          "model",
+          "string"
+        ],
+        [
+          "inputTokens",
+          "number"
+        ],
+        [
+          "outputTokens",
+          "number"
+        ],
+        [
+          "thinkingTokens",
+          "number"
+        ],
+        [
+          "cacheReadTokens",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "inTok", ["cond", [["number/greaterThan", "inputTokens", 0], "inputTokens"], ["else", 0]]],
-        ["define", "outTok", ["cond", [["number/greaterThan", "outputTokens", 0], "outputTokens"], ["else", 0]]],
-        ["define", "thinkTok", ["cond", [["number/greaterThan", "thinkingTokens", 0], "thinkingTokens"], ["else", 0]]],
-        ["define", "cacheTok", ["cond", [["number/greaterThan", "cacheReadTokens", 0], "cacheReadTokens"], ["else", 0]]],
-        ["define", "uncachedIn", ["cond", [["number/greaterThan", "inTok", "cacheTok"], ["number/subtract", "inTok", "cacheTok"]], ["else", 0]]],
+        [
+          "define",
+          "inTok",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "inputTokens",
+                0
+              ],
+              "inputTokens"
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "outTok",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "outputTokens",
+                0
+              ],
+              "outputTokens"
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "thinkTok",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "thinkingTokens",
+                0
+              ],
+              "thinkingTokens"
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cacheTok",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "cacheReadTokens",
+                0
+              ],
+              "cacheReadTokens"
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "uncachedIn",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "inTok",
+                "cacheTok"
+              ],
+              [
+                "number/subtract",
+                "inTok",
+                "cacheTok"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
         [
           "define",
           "inPerM",
           [
             "cond",
-            [["string/includes", "model", ["quote", "opus"]], 15],
-            [["string/includes", "model", ["quote", "sonnet"]], 3],
-            [["string/includes", "model", ["quote", "high"]], 2.5],
-            [["string/includes", "model", ["quote", "flash"]], 0.3],
-            ["else", 1.25]
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "opus"
+                ]
+              ],
+              15
+            ],
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "sonnet"
+                ]
+              ],
+              3
+            ],
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "high"
+                ]
+              ],
+              2.5
+            ],
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "flash"
+                ]
+              ],
+              0.3
+            ],
+            [
+              "else",
+              1.25
+            ]
           ]
         ],
         [
@@ -1178,14 +2321,65 @@
           "outPerM",
           [
             "cond",
-            [["string/includes", "model", ["quote", "opus"]], 75],
-            [["string/includes", "model", ["quote", "sonnet"]], 15],
-            [["string/includes", "model", ["quote", "high"]], 15],
-            [["string/includes", "model", ["quote", "flash"]], 2.5],
-            ["else", 10]
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "opus"
+                ]
+              ],
+              75
+            ],
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "sonnet"
+                ]
+              ],
+              15
+            ],
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "high"
+                ]
+              ],
+              15
+            ],
+            [
+              [
+                "string/includes",
+                "model",
+                [
+                  "quote",
+                  "flash"
+                ]
+              ],
+              2.5
+            ],
+            [
+              "else",
+              10
+            ]
           ]
         ],
-        ["define", "cachePerM", ["number/divide", "inPerM", 4]],
+        [
+          "define",
+          "cachePerM",
+          [
+            "number/divide",
+            "inPerM",
+            4
+          ]
+        ],
         [
           "define",
           "raw",
@@ -1193,13 +2387,48 @@
             "number/divide",
             [
               "number/add",
-              ["number/multiply", "uncachedIn", "inPerM"],
-              ["number/add", ["number/multiply", "cacheTok", "cachePerM"], ["number/multiply", ["number/add", "outTok", "thinkTok"], "outPerM"]]
+              [
+                "number/multiply",
+                "uncachedIn",
+                "inPerM"
+              ],
+              [
+                "number/add",
+                [
+                  "number/multiply",
+                  "cacheTok",
+                  "cachePerM"
+                ],
+                [
+                  "number/multiply",
+                  [
+                    "number/add",
+                    "outTok",
+                    "thinkTok"
+                  ],
+                  "outPerM"
+                ]
+              ]
             ],
             1000000
           ]
         ],
-        ["number/divide", ["number/floor", ["number/add", ["number/multiply", "raw", 10000], 0.5]], 10000]
+        [
+          "number/divide",
+          [
+            "number/floor",
+            [
+              "number/add",
+              [
+                "number/multiply",
+                "raw",
+                10000
+              ],
+              0.5
+            ]
+          ],
+          10000
+        ]
       ]
     },
     {
@@ -2677,12 +3906,27 @@
           [
             "cond",
             [
-              ["number/greaterThan", "costUsd", 0],
+              [
+                "number/greaterThan",
+                "costUsd",
+                0
+              ],
               "costUsd"
             ],
             [
-              ["number/greaterThan", "effectiveTotalTokens", 0],
-              ["estimateTokenCostUsd", "model", "inputTokens", "outputTokens", "thinkingTokens", "cacheReadTokens"]
+              [
+                "number/greaterThan",
+                "effectiveTotalTokens",
+                0
+              ],
+              [
+                "estimateTokenCostUsd",
+                "model",
+                "inputTokens",
+                "outputTokens",
+                "thinkingTokens",
+                "cacheReadTokens"
+              ]
             ],
             [
               "else",
@@ -2925,23 +4169,120 @@
               "if",
               [
                 "and",
-                ["!=", [".", "req", "effort"], ["undefined"]],
-                ["number/greaterThan", [".", [".call", [".", "req", "effort"], "trim"], "length"], 0]
+                [
+                  "!=",
+                  [
+                    ".",
+                    "req",
+                    "effort"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "req",
+                        "effort"
+                      ],
+                      "trim"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
               ],
               [
                 "block",
-                ["define", "effStr", [".call", [".", "req", "effort"], "trim"]],
-                ["define", "agyModel", ["??", [".", "req", "model"], "DEFAULT_AGENT_MODEL"]],
-                ["define", "hasSuffix", [".call", ["regex", "-(?:low|medium|high|xhigh|max)$", "i"], "test", "agyModel"]],
-                ["define", "matchesSuffix", [".call", [".call", "agyModel", "toLowerCase"], "endsWith", ["template", ["quote", "-"], [".call", "effStr", "toLowerCase"]]]],
+                [
+                  "define",
+                  "effStr",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "req",
+                      "effort"
+                    ],
+                    "trim"
+                  ]
+                ],
+                [
+                  "define",
+                  "agyModel",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "req",
+                      "model"
+                    ],
+                    "DEFAULT_AGENT_MODEL"
+                  ]
+                ],
+                [
+                  "define",
+                  "hasSuffix",
+                  [
+                    ".call",
+                    [
+                      "regex",
+                      "-(?:low|medium|high|xhigh|max)$",
+                      "i"
+                    ],
+                    "test",
+                    "agyModel"
+                  ]
+                ],
+                [
+                  "define",
+                  "matchesSuffix",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "agyModel",
+                      "toLowerCase"
+                    ],
+                    "endsWith",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "-"
+                      ],
+                      [
+                        ".call",
+                        "effStr",
+                        "toLowerCase"
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["or", ["not", "hasSuffix"], "matchesSuffix"],
+                  [
+                    "or",
+                    [
+                      "not",
+                      "hasSuffix"
+                    ],
+                    "matchesSuffix"
+                  ],
                   [
                     ".call",
                     "argv",
                     "push",
-                    ["quote", "--effort"],
+                    [
+                      "quote",
+                      "--effort"
+                    ],
                     "effStr"
                   ]
                 ]
@@ -3386,10 +4727,35 @@
         "begin",
         [
           "if",
-          ["=", ["resolveRunnerKind", [".", "req", "runner"]], ["quote", "lion"]],
+          [
+            "=",
+            [
+              "resolveRunnerKind",
+              [
+                ".",
+                "req",
+                "runner"
+              ]
+            ],
+            [
+              "quote",
+              "lion"
+            ]
+          ],
           [
             "block",
-            ["define", "startedAt", [".call", ["global", "Date"], "now"]],
+            [
+              "define",
+              "startedAt",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
             [
               "define",
               "lionRes",
@@ -3398,53 +4764,329 @@
                 [
                   "runLionAgentWorktreeTask",
                   {
-                    "agyBin": [".", "req", "runnerBin"],
-                    "cwd": [".", "req", "cwd"],
-                    "effort": [".", "req", "effort"],
-                    "maxBudgetUsd": [".", "req", "maxBudgetUsd"],
-                    "maxTurns": [".", "req", "maxTurns"],
-                    "modelAdapter": [".", "req", "lionModelAdapter"],
-                    "modelId": [".", "req", "model"],
-                    "onLogChunk": [".", "req", "onLogChunk"],
-                    "prompt": [".", "req", "prompt"],
-                    "seedMemoryForms": [".", "req", "seedMemoryForms"]
+                    "agyBin": [
+                      ".",
+                      "req",
+                      "runnerBin"
+                    ],
+                    "cwd": [
+                      ".",
+                      "req",
+                      "cwd"
+                    ],
+                    "effort": [
+                      ".",
+                      "req",
+                      "effort"
+                    ],
+                    "maxBudgetUsd": [
+                      ".",
+                      "req",
+                      "maxBudgetUsd"
+                    ],
+                    "maxTurns": [
+                      ".",
+                      "req",
+                      "maxTurns"
+                    ],
+                    "modelAdapter": [
+                      ".",
+                      "req",
+                      "lionModelAdapter"
+                    ],
+                    "modelId": [
+                      ".",
+                      "req",
+                      "model"
+                    ],
+                    "onLogChunk": [
+                      ".",
+                      "req",
+                      "onLogChunk"
+                    ],
+                    "prompt": [
+                      ".",
+                      "req",
+                      "prompt"
+                    ],
+                    "seedMemoryForms": [
+                      ".",
+                      "req",
+                      "seedMemoryForms"
+                    ],
+                    "agentId": [
+                      ".",
+                      "req",
+                      "agentId"
+                    ],
+                    "boardStorePath": [
+                      ".",
+                      "req",
+                      "boardStorePath"
+                    ]
                   }
                 ]
               ]
             ],
-            ["define", "durationSeconds", ["number/divide", ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"], 1000]],
-            ["define", "tele", ["extractAtifBounceTelemetry", [".", "lionRes", "atif"], ["??", [".", "req", "rolloutId"], ["quote", "rollout#0"]]]],
-            ["define", "totalTok", ["cond", [["number/greaterThan", [".", "tele", "totalTokens"], 0], [".", "tele", "totalTokens"]], ["else", [".", "lionRes", "tokens"]]]],
-            ["define", "inTok", ["cond", [["number/greaterThan", [".", "tele", "inputTokens"], 0], [".", "tele", "inputTokens"]], ["else", [".", "lionRes", "tokens"]]]],
+            [
+              "define",
+              "durationSeconds",
+              [
+                "number/divide",
+                [
+                  "number/subtract",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Date"
+                    ],
+                    "now"
+                  ],
+                  "startedAt"
+                ],
+                1000
+              ]
+            ],
+            [
+              "define",
+              "tele",
+              [
+                "extractAtifBounceTelemetry",
+                [
+                  ".",
+                  "lionRes",
+                  "atif"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "req",
+                    "rolloutId"
+                  ],
+                  [
+                    "quote",
+                    "rollout#0"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "totalTok",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "tele",
+                      "totalTokens"
+                    ],
+                    0
+                  ],
+                  [
+                    ".",
+                    "tele",
+                    "totalTokens"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".",
+                    "lionRes",
+                    "tokens"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "inTok",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "tele",
+                      "inputTokens"
+                    ],
+                    0
+                  ],
+                  [
+                    ".",
+                    "tele",
+                    "inputTokens"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".",
+                    "lionRes",
+                    "tokens"
+                  ]
+                ]
+              ]
+            ],
             [
               "return",
               {
-                "atifTrajectory": [".", "lionRes", "atif"],
-                "commandLine": ["template", ["quote", "@lionlang/agent (model="], ["??", [".", "req", "model"], ["quote", "gemini-4-neon-medium"]], ["quote", ")"]],
-                "exitCode": ["if", [".", "lionRes", "ok"], 0, 1],
+                "atifTrajectory": [
+                  ".",
+                  "lionRes",
+                  "atif"
+                ],
+                "commandLine": [
+                  "template",
+                  [
+                    "quote",
+                    "@lionlang/agent (model="
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "req",
+                      "model"
+                    ],
+                    [
+                      "quote",
+                      "gemini-4-neon-medium"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ")"
+                  ]
+                ],
+                "exitCode": [
+                  "if",
+                  [
+                    ".",
+                    "lionRes",
+                    "ok"
+                  ],
+                  0,
+                  1
+                ],
                 "parsed": {
-                  "cacheReadTokens": [".", "tele", "cacheReadTokens"],
-                  "commands": [".", "tele", "commands"],
-                  "costUsd": [".", "lionRes", "costUsd"],
+                  "cacheReadTokens": [
+                    ".",
+                    "tele",
+                    "cacheReadTokens"
+                  ],
+                  "commands": [
+                    ".",
+                    "tele",
+                    "commands"
+                  ],
+                  "costUsd": [
+                    ".",
+                    "lionRes",
+                    "costUsd"
+                  ],
                   "durationSeconds": "durationSeconds",
-                  "events": [".", "tele", "events"],
-                  "extractBounces": [".", "tele", "extractBounces"],
-                  "finalText": [".", "lionRes", "finalText"],
+                  "events": [
+                    ".",
+                    "tele",
+                    "events"
+                  ],
+                  "extractBounces": [
+                    ".",
+                    "tele",
+                    "extractBounces"
+                  ],
+                  "finalText": [
+                    ".",
+                    "lionRes",
+                    "finalText"
+                  ],
                   "inputTokens": "inTok",
-                  "lintBounces": [".", "tele", "lintBounces"],
-                  "outputTokens": [".", "tele", "outputTokens"],
-                  "policyBounces": [".", "tele", "policyBounces"],
-                  "queriedBeforeFirstEdit": [".", "tele", "queriedBeforeFirstEdit"],
-                  "retries": [".", "tele", "retries"],
-                  "status": ["if", [".", "lionRes", "ok"], ["quote", "ok"], ["quote", "error"]],
-                  "thinkingTokens": [".", "tele", "thinkingTokens"],
-                  "toolCalls": [".", "tele", "toolCalls"],
+                  "lintBounces": [
+                    ".",
+                    "tele",
+                    "lintBounces"
+                  ],
+                  "outputTokens": [
+                    ".",
+                    "tele",
+                    "outputTokens"
+                  ],
+                  "policyBounces": [
+                    ".",
+                    "tele",
+                    "policyBounces"
+                  ],
+                  "queriedBeforeFirstEdit": [
+                    ".",
+                    "tele",
+                    "queriedBeforeFirstEdit"
+                  ],
+                  "retries": [
+                    ".",
+                    "tele",
+                    "retries"
+                  ],
+                  "status": [
+                    "if",
+                    [
+                      ".",
+                      "lionRes",
+                      "ok"
+                    ],
+                    [
+                      "quote",
+                      "ok"
+                    ],
+                    [
+                      "quote",
+                      "error"
+                    ]
+                  ],
+                  "thinkingTokens": [
+                    ".",
+                    "tele",
+                    "thinkingTokens"
+                  ],
+                  "toolCalls": [
+                    ".",
+                    "tele",
+                    "toolCalls"
+                  ],
                   "totalTokens": "totalTok",
-                  "turns": [".", "lionRes", "turns"]
+                  "turns": [
+                    ".",
+                    "lionRes",
+                    "turns"
+                  ]
                 },
-                "rawStderr": ["??", [".", "lionRes", "error"], ["quote", ""]],
-                "rawStdout": [".", "lionRes", "finalText"],
-                "runner": ["quote", "lion"]
+                "rawStderr": [
+                  "??",
+                  [
+                    ".",
+                    "lionRes",
+                    "error"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                "rawStdout": [
+                  ".",
+                  "lionRes",
+                  "finalText"
+                ],
+                "runner": [
+                  "quote",
+                  "lion"
+                ]
               }
             ]
           ]
@@ -3819,36 +5461,230 @@
                                   [
                                     "define",
                                     "tp2",
-                                    ["as", ["??", ["index", "ti", ["quote", "parameters"]], {}], "Record<string, unknown>"]
+                                    [
+                                      "as",
+                                      [
+                                        "??",
+                                        [
+                                          "index",
+                                          "ti",
+                                          [
+                                            "quote",
+                                            "parameters"
+                                          ]
+                                        ],
+                                        {}
+                                      ],
+                                      "Record<string, unknown>"
+                                    ]
                                   ],
                                   [
                                     "define",
                                     "rawHint",
-                                    ["??", ["??", ["??", ["??", ["index", "tp2", ["quote", "toolSummary"]], ["index", "tp2", ["quote", "CommandLine"]]], ["index", "tp2", ["quote", "command"]]], ["index", "tp2", ["quote", "Path"]]], ["??", ["index", "tp2", ["quote", "path"]], ["index", "tp2", ["quote", "focus"]]]]
+                                    [
+                                      "??",
+                                      [
+                                        "??",
+                                        [
+                                          "??",
+                                          [
+                                            "??",
+                                            [
+                                              "index",
+                                              "tp2",
+                                              [
+                                                "quote",
+                                                "toolSummary"
+                                              ]
+                                            ],
+                                            [
+                                              "index",
+                                              "tp2",
+                                              [
+                                                "quote",
+                                                "CommandLine"
+                                              ]
+                                            ]
+                                          ],
+                                          [
+                                            "index",
+                                            "tp2",
+                                            [
+                                              "quote",
+                                              "command"
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          "index",
+                                          "tp2",
+                                          [
+                                            "quote",
+                                            "Path"
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "??",
+                                        [
+                                          "index",
+                                          "tp2",
+                                          [
+                                            "quote",
+                                            "path"
+                                          ]
+                                        ],
+                                        [
+                                          "index",
+                                          "tp2",
+                                          [
+                                            "quote",
+                                            "focus"
+                                          ]
+                                        ]
+                                      ]
+                                    ]
                                   ],
                                   [
                                     "define",
                                     "hintClean",
-                                    ["if", ["=", ["typeof", "rawHint"], ["quote", "string"]], [".call", [".call", "rawHint", "replaceAll", ["quote", "\n"], ["quote", " "]], "trim"], ["quote", ""]]
+                                    [
+                                      "if",
+                                      [
+                                        "=",
+                                        [
+                                          "typeof",
+                                          "rawHint"
+                                        ],
+                                        [
+                                          "quote",
+                                          "string"
+                                        ]
+                                      ],
+                                      [
+                                        ".call",
+                                        [
+                                          ".call",
+                                          "rawHint",
+                                          "replaceAll",
+                                          [
+                                            "quote",
+                                            "\n"
+                                          ],
+                                          [
+                                            "quote",
+                                            " "
+                                          ]
+                                        ],
+                                        "trim"
+                                      ],
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ]
                                   ],
                                   [
                                     "define",
                                     "hintStr",
                                     [
                                       "if",
-                                      ["and", [".call", "hintClean", "startsWith", ["quote", "/"]], ["number/greaterThan", [".", "hintClean", "length"], 68]],
-                                      ["template", ["quote", "…"], [".call", "hintClean", "slice", -67]],
-                                      [".call", "hintClean", "slice", 0, 72]
+                                      [
+                                        "and",
+                                        [
+                                          ".call",
+                                          "hintClean",
+                                          "startsWith",
+                                          [
+                                            "quote",
+                                            "/"
+                                          ]
+                                        ],
+                                        [
+                                          "number/greaterThan",
+                                          [
+                                            ".",
+                                            "hintClean",
+                                            "length"
+                                          ],
+                                          68
+                                        ]
+                                      ],
+                                      [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "…"
+                                        ],
+                                        [
+                                          ".call",
+                                          "hintClean",
+                                          "slice",
+                                          -67
+                                        ]
+                                      ],
+                                      [
+                                        ".call",
+                                        "hintClean",
+                                        "slice",
+                                        0,
+                                        72
+                                      ]
                                     ]
                                   ],
                                   [
                                     "ts/call",
-                                    [".", "req", "onProgress"],
+                                    [
+                                      ".",
+                                      "req",
+                                      "onProgress"
+                                    ],
                                     [
                                       "if",
-                                      ["number/greaterThan", [".", "hintStr", "length"], 0],
-                                      ["template", ["quote", "[step "], "idx", ["quote", "] tool: "], "tn", ["quote", " ("], "hintStr", ["quote", ")"]],
-                                      ["template", ["quote", "[step "], "idx", ["quote", "] tool: "], "tn"]
+                                      [
+                                        "number/greaterThan",
+                                        [
+                                          ".",
+                                          "hintStr",
+                                          "length"
+                                        ],
+                                        0
+                                      ],
+                                      [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "[step "
+                                        ],
+                                        "idx",
+                                        [
+                                          "quote",
+                                          "] tool: "
+                                        ],
+                                        "tn",
+                                        [
+                                          "quote",
+                                          " ("
+                                        ],
+                                        "hintStr",
+                                        [
+                                          "quote",
+                                          ")"
+                                        ]
+                                      ],
+                                      [
+                                        "template",
+                                        [
+                                          "quote",
+                                          "[step "
+                                        ],
+                                        "idx",
+                                        [
+                                          "quote",
+                                          "] tool: "
+                                        ],
+                                        "tn"
+                                      ]
                                     ]
                                   ]
                                 ]
@@ -3935,41 +5771,142 @@
                 [
                   "define",
                   "livePath",
-                  [".", "req", "liveLogPath"]
+                  [
+                    ".",
+                    "req",
+                    "liveLogPath"
+                  ]
                 ],
                 [
                   "if",
-                  ["not", ["=", "livePath", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "livePath",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "try",
-                    ["mkdirSync", ["dirname", "livePath"], { "recursive": true }],
+                    [
+                      "mkdirSync",
+                      [
+                        "dirname",
+                        "livePath"
+                      ],
+                      {
+                        "recursive": true
+                      }
+                    ],
                     "mkErr",
-                    ["undefined"]
+                    [
+                      "undefined"
+                    ]
                   ]
                 ],
                 [
                   ".call",
-                  [".", "child", "stdout"],
+                  [
+                    ".",
+                    "child",
+                    "stdout"
+                  ],
                   "on",
-                  ["quote", "data"],
+                  [
+                    "quote",
+                    "data"
+                  ],
                   [
                     "lambda",
-                    ["chunk"],
+                    [
+                      "chunk"
+                    ],
                     [
                       "begin",
-                      ["define", "txt", ["ts/call", ["global", "String"], "chunk"]],
-                      [".call", "stdoutChunks", "push", "txt"],
                       [
-                        "if",
-                        ["not", ["=", "livePath", ["undefined"]]],
+                        "define",
+                        "txt",
                         [
-                          "try",
-                          ["appendFileSync", "livePath", "txt", ["quote", "utf8"]],
-                          "logErr",
-                          ["undefined"]
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          "chunk"
                         ]
                       ],
-                      ["if", ["!=", [".", "req", "onLogChunk"], ["undefined"]], ["try", ["ts/call", [".", "req", "onLogChunk"], ["quote", "stdout"], "txt"], "cbErr", ["undefined"]]],
+                      [
+                        ".call",
+                        "stdoutChunks",
+                        "push",
+                        "txt"
+                      ],
+                      [
+                        "if",
+                        [
+                          "not",
+                          [
+                            "=",
+                            "livePath",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "try",
+                          [
+                            "appendFileSync",
+                            "livePath",
+                            "txt",
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ],
+                          "logErr",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "req",
+                            "onLogChunk"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "try",
+                          [
+                            "ts/call",
+                            [
+                              ".",
+                              "req",
+                              "onLogChunk"
+                            ],
+                            [
+                              "quote",
+                              "stdout"
+                            ],
+                            "txt"
+                          ],
+                          "cbErr",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
                       [
                         "if",
                         [
@@ -4059,9 +5996,58 @@
                     ],
                     [
                       "begin",
-                      ["define", "text", ["ts/call", ["global", "String"], "chunk"]],
-                      [".call", "stderrChunks", "push", "text"],
-                      ["if", ["!=", [".", "req", "onLogChunk"], ["undefined"]], ["try", ["ts/call", [".", "req", "onLogChunk"], ["quote", "stderr"], "text"], "cbErr", ["undefined"]]]
+                      [
+                        "define",
+                        "text",
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "String"
+                          ],
+                          "chunk"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "stderrChunks",
+                        "push",
+                        "text"
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "req",
+                            "onLogChunk"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "try",
+                          [
+                            "ts/call",
+                            [
+                              ".",
+                              "req",
+                              "onLogChunk"
+                            ],
+                            [
+                              "quote",
+                              "stderr"
+                            ],
+                            "text"
+                          ],
+                          "cbErr",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -4161,12 +6147,23 @@
                           "rawStdout",
                           [
                             "??",
-                            [".", "req", "rolloutId"],
-                            ["quote", "rollout#0"]
+                            [
+                              ".",
+                              "req",
+                              "rolloutId"
+                            ],
+                            [
+                              "quote",
+                              "rollout#0"
+                            ]
                           ],
                           [
                             "??",
-                            [".", "req", "model"],
+                            [
+                              ".",
+                              "req",
+                              "model"
+                            ],
                             "DEFAULT_AGENT_MODEL"
                           ]
                         ]
@@ -4376,9 +6373,51 @@
       "kind": "prove",
       "goal": [
         "and",
-        ["=", ["estimateTokenCostUsd", ["quote", "gemini-4-neon-medium"], 0, 0, 0, 0], 0],
-        ["number/greaterThan", ["estimateTokenCostUsd", ["quote", "gemini-4-neon-medium"], 1000000, 100000, 0, 0], 0],
-        ["number/greaterThanOrEqualTo", ["estimateTokenCostUsd", ["quote", "gemini-4-neon-medium"], -50, -10, -5, -1], 0]
+        [
+          "=",
+          [
+            "estimateTokenCostUsd",
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            0,
+            0,
+            0,
+            0
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            "estimateTokenCostUsd",
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            1000000,
+            100000,
+            0,
+            0
+          ],
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          [
+            "estimateTokenCostUsd",
+            [
+              "quote",
+              "gemini-4-neon-medium"
+            ],
+            -50,
+            -10,
+            -5,
+            -1
+          ],
+          0
+        ]
       ]
     }
   ]
