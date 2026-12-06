@@ -6,11 +6,15 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readdirSync", "readFileSync"]
+      "names": ["readFileSync"]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": ["relative"]
+    },
+    {
+      "from": "../spec-manifest.ts",
+      "names": ["listSpecFilesRecursive"]
     },
     {
       "from": "./types.ts",
@@ -292,59 +296,30 @@
       ]
     },
     {
-      "name": "walkSpecFiles",
-      "export": false,
-      "params": [
-        ["dir", "string"],
-        ["relPrefix", "string"],
-        ["out", "string[]"]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["not", ["existsSync", "dir"]], ["return"]],
-        ["define", "entries", ["readdirSync", "dir", { "withFileTypes": true }]],
-        [
-          "for-of",
-          "entry",
-          "entries",
-          [
-            "begin",
-            ["define", "rel", ["cond", [["value/equals?", "relPrefix", ["quote", ""]], [".", "entry", "name"]], ["else", ["template", "relPrefix", ["quote", "/"], [".", "entry", "name"]]]]],
-            ["if", [".call", "entry", "isDirectory"], ["walkSpecFiles", ["join", "dir", [".", "entry", "name"]], "rel", "out"]],
-            ["if", ["and", [".call", "entry", "isFile"], [".call", [".", "entry", "name"], "endsWith", ["quote", ".lion.json"]]], ["array/push!", "out", "rel"]]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "collectSpecStringifiedDefaultCalls",
       "export": true,
-      "doc": "Walks all specs/**/*.lion.json under repoRoot and returns records for every bare stringified call default parameter found.",
+      "doc": "Walks all specs/**/*.lion.json under repoRoot via listSpecFilesRecursive and returns records for every bare stringified call default parameter found.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly SpecDefaultCallRecord[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "specsDir", ["join", "repoRoot", ["quote", "specs"]]],
-        ["define", "files", ["as", ["array/make"], "string[]"]],
-        ["walkSpecFiles", "specsDir", ["quote", ""], "files"],
-        [".call", "files", "sort"],
+        ["define", "files", ["listSpecFilesRecursive", "repoRoot"]],
         ["define", "records", ["as", ["array/make"], "SpecDefaultCallRecord[]"]],
         [
           "for-of",
-          "rel",
+          "absPath",
           "files",
           [
             "begin",
             ["let-decl", "parsed", "unknown"],
             [
               "try",
-              ["set!", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "specsDir", "rel"], ["quote", "utf8"]]]],
+              ["set!", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", "absPath", ["quote", "utf8"]]]],
               "_err",
               ["continue"]
             ],
+            ["define", "specRef", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
             ["define", "hits", ["findSpecStringifiedDefaultCalls", "parsed"]],
             [
               "for-of",
@@ -355,7 +330,7 @@
                 "records",
                 {
                   "detail": ["template", [".", "hit", "at"], ["quote", " param="], [".", "hit", "paramName"], ["quote", " default="], [".call", ["global", "JSON"], "stringify", [".", "hit", "defaultExpr"]]],
-                  "specRef": ["template", ["quote", "specs/"], "rel"]
+                  "specRef": "specRef"
                 }
               ]
             ]
