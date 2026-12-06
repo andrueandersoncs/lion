@@ -18,6 +18,7 @@ import { module as object } from "./object.ts";
 import { module as proof } from "./proof.ts";
 import { module as quantity } from "./quantity.ts";
 import { module as schema } from "./schema.ts";
+import { module as sketch } from "./sketch.ts";
 import { module as string } from "./string.ts";
 import { module as time } from "./time.ts";
 import { module as value } from "./value.ts";
@@ -41,6 +42,15 @@ export const UNSAFE_STDLIB_NAMES: ReadonlySet<string> = new Set(["console/log", 
 /** Capability-safe standard library for untrusted and multi-tenant evaluation: pure JSON, logic, schema, graph, quantity, time, and proof operations only. */
 export const safeStdlib: Readonly<Record<string, unknown>> = Object.freeze(Object.fromEntries((Object.entries(stdlib)).filter((([name]) => !(UNSAFE_STDLIB_NAMES.has(name))))));
 
+const sketchEntries = namespaceEntries("sketch", sketch);
+
+/** Opt-in standard library extending `stdlib` with approximate Otmar Ertl HyperLogLog `sketch/*` operations (strictly excluded from `safeStdlib` and exact symbolic proofs). */
+export const approxStdlib: Readonly<Record<string, unknown>> = { ...(stdlib), ...(sketchEntries) };
+
 nameFunctions(stdlib);
 
+nameFunctions(approxStdlib);
+
 readsOnlyArguments(pureStdlib);
+
+readsOnlyArguments(sketchEntries);

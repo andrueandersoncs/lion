@@ -2622,7 +2622,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"module-aggregate\">aggregate</h2>\n<p>Called on a list, each function combines the list. Called on anything else, it waits for the list its argument turns out to be; a <a href=\"#form-find\"><code>find</code></a> is the list of what it found. Only as a whole argument of a rule's head, and not on a <code>find</code>, it combines one value from each of the rule's matches instead, grouped by the head's other columns; see <a href=\"#summarize-groups\">Summarize groups of facts</a>. Each function takes exactly one argument.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th><th>Of nothing</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"aggregate/count\"><td><code>[\"aggregate/count\", values]</code></td><td>How many values</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/countUnique\"><td><code>[\"aggregate/countUnique\", values]</code></td><td>How many distinct values</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/sum\"><td><code>[\"aggregate/sum\", values]</code></td><td>The exact sum, so the order of the values never changes it; values must be numbers</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/mean\"><td><code>[\"aggregate/mean\", values]</code></td><td>The exact mean: the sum divided by how many values there are, which may be a fraction such as 7/3; values must be numbers</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/median\"><td><code>[\"aggregate/median\", values]</code></td><td>The exact median: the middle number for an odd count, or the exact midpoint of the two middle numbers for an even count; values must be numbers</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/argMin\"><td><code>[\"aggregate/argMin\", pairs]</code></td><td>The value of the <code>[key, value]</code> pair with the smallest key (all numbers or all strings); ties go to the smaller value</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/argMax\"><td><code>[\"aggregate/argMax\", pairs]</code></td><td>The value of the <code>[key, value]</code> pair with the largest key (all numbers or all strings); ties go to the smaller value</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/min\"><td><code>[\"aggregate/min\", values]</code></td><td>The smallest; all numbers or all strings. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/max\"><td><code>[\"aggregate/max\", values]</code></td><td>The largest; all numbers or all strings. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/shortest\"><td><code>[\"aggregate/shortest\", values]</code></td><td>The shortest list or string; ties go to the smaller value. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/union\"><td><code>[\"aggregate/union\", values]</code></td><td>Every item of every list, distinct and sorted. Lattice.</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/collect\"><td><code>[\"aggregate/collect\", values]</code></td><td>Every value, sorted, duplicates kept</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/unique\"><td><code>[\"aggregate/unique\", values]</code></td><td>The distinct values, sorted</td><td><code>[]</code></td></tr>\n  </tbody>\n</table>\n<p>A sum is exact, so adding the same numbers in another order, as the matches of a rule or the candidates of a key may come, gives the same number:</p>"
+          "html": "<h2 id=\"module-aggregate\">aggregate</h2>\n<p>Called on a list, each function combines the list. Called on anything else, it waits for the list its argument turns out to be; a <a href=\"#form-find\"><code>find</code></a> is the list of what it found. Only as a whole argument of a rule's head, and not on a <code>find</code>, it combines one value from each of the rule's matches instead, grouped by the head's other columns; see <a href=\"#summarize-groups\">Summarize groups of facts</a>. Parameterized analytical aggregates (<code>quantile</code>, <code>binnedHistogram</code>, <code>lttb</code>) accept either 1-argument tuple lists (for rule heads and lists) or a 2-argument <code>(values, param)</code> convenience call on plain lists.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th><th>Of nothing</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"aggregate/count\"><td><code>[\"aggregate/count\", values]</code></td><td>How many values</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/countUnique\"><td><code>[\"aggregate/countUnique\", values]</code></td><td>How many distinct values</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/sum\"><td><code>[\"aggregate/sum\", values]</code></td><td>The exact sum, so the order of the values never changes it; values must be numbers</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/mean\"><td><code>[\"aggregate/mean\", values]</code></td><td>The exact mean: the sum divided by how many values there are, which may be a fraction such as 7/3; values must be numbers</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/median\"><td><code>[\"aggregate/median\", values]</code></td><td>The exact median: the middle number for an odd count, or the exact midpoint of the two middle numbers for an even count; values must be numbers</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/quantile\"><td><code>[\"aggregate/quantile\", pairs]</code> or <code>[\"aggregate/quantile\", values, p]</code></td><td>Exact rational linearly interpolated R-7 quantile at <code>p</code> in <code>[0, 1]</code> via deterministic QuickSelect (1-arg takes <code>[p, value]</code> pairs)</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/variance\"><td><code>[\"aggregate/variance\", values]</code></td><td>Exact rational population variance <code>(1/N) * sum((x - mean)^2)</code>; values must be numbers</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/varianceSample\"><td><code>[\"aggregate/varianceSample\", values]</code></td><td>Exact rational sample variance <code>(1/(N-1)) * sum((x - mean)^2)</code>; <code>null</code> when fewer than 2 values</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/covar\"><td><code>[\"aggregate/covar\", pairs]</code></td><td>Exact rational population covariance over <code>[x, y]</code> number pairs</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/covarSample\"><td><code>[\"aggregate/covarSample\", pairs]</code></td><td>Exact rational sample covariance over <code>[x, y]</code> number pairs; <code>null</code> when fewer than 2 pairs</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/histogram\"><td><code>[\"aggregate/histogram\", values]</code></td><td>Exact value-frequency histogram as sorted <code>[value, count]</code> pairs</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/binnedHistogram\"><td><code>[\"aggregate/binnedHistogram\", pairs]</code> or <code>[\"aggregate/binnedHistogram\", values, bins]</code></td><td>Exact rational equi-width binned histogram returning <code>{count, lower, upper}</code> bins (1-arg takes <code>[bins, value]</code> pairs)</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/lttb\"><td><code>[\"aggregate/lttb\", triples]</code> or <code>[\"aggregate/lttb\", points, threshold]</code></td><td>Exact rational Largest-Triangle-Three-Buckets (LTTB) chart downsampling with zero float overflow (1-arg takes <code>[threshold, x, y]</code> triples)</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/argMin\"><td><code>[\"aggregate/argMin\", pairs]</code></td><td>The value of the <code>[key, value]</code> pair with the smallest key (all numbers or all strings); ties go to the smaller value</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/argMax\"><td><code>[\"aggregate/argMax\", pairs]</code></td><td>The value of the <code>[key, value]</code> pair with the largest key (all numbers or all strings); ties go to the smaller value</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/min\"><td><code>[\"aggregate/min\", values]</code></td><td>The smallest; all numbers or all strings. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/max\"><td><code>[\"aggregate/max\", values]</code></td><td>The largest; all numbers or all strings. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/shortest\"><td><code>[\"aggregate/shortest\", values]</code></td><td>The shortest list or string; ties go to the smaller value. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/union\"><td><code>[\"aggregate/union\", values]</code></td><td>Every item of every list, distinct and sorted. Lattice.</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/collect\"><td><code>[\"aggregate/collect\", values]</code></td><td>Every value, sorted, duplicates kept</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/unique\"><td><code>[\"aggregate/unique\", values]</code></td><td>The distinct values, sorted</td><td><code>[]</code></td></tr>\n  </tbody>\n</table>\n<p>For approximate streaming distinct counts, opt into <code>approxStdlib</code> (or <code>@lionlang/core/modules/sketch</code>) for Otmar Ertl HyperLogLog join-semilattice sketches (<code>sketch/hll-empty</code>, <code>sketch/hll-add</code>, <code>sketch/hll-from</code>, <code>sketch/hll-merge</code>, <code>sketch/hll-estimate</code>, <code>sketch/approx-count-distinct</code>). Approximate sketches are strictly excluded from exact <code>stdlib</code>, <code>safeStdlib</code>, and symbolic proofs (<code>proof/prove</code>, <code>proof/bounds</code>, <code>proof/smt</code>).</p>\n<p>A sum is exact, so adding the same numbers in another order, as the matches of a rule or the candidates of a key may come, gives the same number:</p>"
         }
       ]
     ]
@@ -2725,6 +2725,65 @@
                 "aggregate/median",
                 "values"
               ],
+              "quantile": [
+                "aggregate/quantile",
+                "values",
+                0.75
+              ],
+              "variance": [
+                "aggregate/variance",
+                "values"
+              ],
+              "varianceSample": [
+                "number/toString",
+                [
+                  "aggregate/varianceSample",
+                  "values"
+                ]
+              ],
+              "covar": [
+                "aggregate/covar",
+                [
+                  "quote",
+                  [
+                    [1, 2],
+                    [3, 6]
+                  ]
+                ]
+              ],
+              "covarSample": [
+                "aggregate/covarSample",
+                [
+                  "quote",
+                  [
+                    [1, 2],
+                    [3, 6]
+                  ]
+                ]
+              ],
+              "histogram": [
+                "aggregate/histogram",
+                "values"
+              ],
+              "binnedHistogram": [
+                "aggregate/binnedHistogram",
+                "values",
+                2
+              ],
+              "lttb": [
+                "aggregate/lttb",
+                [
+                  "quote",
+                  [
+                    [0, 1],
+                    [1, 5],
+                    [2, 2],
+                    [3, 8],
+                    [4, 3]
+                  ]
+                ],
+                3
+              ],
               "argMin": [
                 "aggregate/argMin",
                 [
@@ -2807,7 +2866,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"values\", [\"array/make\", 3, 1, 3, 2]],\n  {\"count\": [\"aggregate/count\", \"values\"],\n   \"countUnique\": [\"aggregate/countUnique\", \"values\"],\n   \"sum\": [\"aggregate/sum\", \"values\"],\n   \"mean\": [\"aggregate/mean\", \"values\"],\n   \"median\": [\"aggregate/median\", \"values\"],\n   \"argMin\": [\"aggregate/argMin\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"argMax\": [\"aggregate/argMax\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"min\": [\"aggregate/min\", \"values\"],\n   \"max\": [\"aggregate/max\", \"values\"],\n   \"shortest\": [\"aggregate/shortest\", [\"quote\", [[1, 2], [3], \"ab\"]]],\n   \"union\": [\"aggregate/union\", [\"quote\", [[2, 1], [3, 1]]]],\n   \"collect\": [\"aggregate/collect\", \"values\"],\n   \"unique\": [\"aggregate/unique\", \"values\"]}]"
+          "source": "[\"begin\",\n  [\"define\", \"values\", [\"array/make\", 3, 1, 3, 2]],\n  {\"count\": [\"aggregate/count\", \"values\"],\n   \"countUnique\": [\"aggregate/countUnique\", \"values\"],\n   \"sum\": [\"aggregate/sum\", \"values\"],\n   \"mean\": [\"aggregate/mean\", \"values\"],\n   \"median\": [\"aggregate/median\", \"values\"],\n   \"quantile\": [\"aggregate/quantile\", \"values\", 0.75],\n   \"variance\": [\"aggregate/variance\", \"values\"],\n   \"varianceSample\": [\"number/toString\", [\"aggregate/varianceSample\", \"values\"]],\n   \"covar\": [\"aggregate/covar\", [\"quote\", [[1, 2], [3, 6]]]],\n   \"covarSample\": [\"aggregate/covarSample\", [\"quote\", [[1, 2], [3, 6]]]],\n   \"histogram\": [\"aggregate/histogram\", \"values\"],\n   \"binnedHistogram\": [\"aggregate/binnedHistogram\", \"values\", 2],\n   \"lttb\": [\"aggregate/lttb\", [\"quote\", [[0, 1], [1, 5], [2, 2], [3, 8], [4, 3]]], 3],\n   \"argMin\": [\"aggregate/argMin\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"argMax\": [\"aggregate/argMax\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"min\": [\"aggregate/min\", \"values\"],\n   \"max\": [\"aggregate/max\", \"values\"],\n   \"shortest\": [\"aggregate/shortest\", [\"quote\", [[1, 2], [3], \"ab\"]]],\n   \"union\": [\"aggregate/union\", [\"quote\", [[2, 1], [3, 1]]]],\n   \"collect\": [\"aggregate/collect\", \"values\"],\n   \"unique\": [\"aggregate/unique\", \"values\"]}]"
         }
       ]
     ]

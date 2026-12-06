@@ -8,7 +8,7 @@
 
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
-import { aggregator } from "@/logic/aggregates";
+import { aggregator, isMultiplicitySensitive } from "@/logic/aggregates";
 import { compilable, type CompiledRule, headsOf, isPlainRule, type Literal, makesValues, planLiterals } from "@/logic/compile";
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
@@ -762,7 +762,7 @@ const combine = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
 
 /** The values some candidates give an aggregate, each as often as it is given. */
 const given = (kind: MergeKind, { values: counted }: Tally) => {
-  const repeats = (typeof kind) === "string" ? (["collect", "count", "mean", "median", "sum"]).includes(kind) : !(kind.aci);
+  const repeats = isMultiplicitySensitive(kind);
   const values: unknown[] = [];
   for (const [value, times] of counted.values()) {
     for (let left = repeats ? times : 1; left > 0; left -= 1) {

@@ -20,7 +20,8 @@
     {
       "from": "@/logic/aggregates",
       "names": [
-        "aggregator"
+        "aggregator",
+        "isMultiplicitySensitive"
       ]
     },
     {
@@ -6280,47 +6281,8 @@
           "define",
           "repeats",
           [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  "typeof",
-                  "kind"
-                ],
-                "string"
-              ],
-              [
-                ".call",
-                [
-                  "array/make",
-                  "collect",
-                  [
-                    "quote",
-                    "count"
-                  ],
-                  "mean",
-                  "median",
-                  [
-                    "quote",
-                    "sum"
-                  ]
-                ],
-                "includes",
-                "kind"
-              ]
-            ],
-            [
-              "else",
-              [
-                "not",
-                [
-                  ".",
-                  "kind",
-                  "aci"
-                ]
-              ]
-            ]
+            "isMultiplicitySensitive",
+            "kind"
           ]
         ],
         [

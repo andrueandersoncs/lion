@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "weights-hardcoded-multiset-aggregate-whitelist",
+      "agent",
+      "core",
+      "promoted",
+      "specs/aggregates.lion.json",
+      "probe:exact-analytical-aggregates"
+    ]
+  ]
+]

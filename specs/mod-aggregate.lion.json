@@ -107,6 +107,71 @@
   ],
   "functions": [
     {
+      "name": "isParameterizedAggregate",
+      "doc": "True for analytical aggregates that accept an optional second parameter `(list, param)` in addition to 1-arg paired/tripled tuples.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "kind", "quantile"],
+        ["=", "kind", "binnedHistogram"],
+        ["=", "kind", "lttb"]
+      ]
+    },
+    {
+      "name": "packWithParam",
+      "doc": "Packs `(list, param)` into the canonical tuple form expected by `quantile`, `binnedHistogram`, or `lttb`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["kind", "string"],
+        ["list", "readonly unknown[]"],
+        ["param", "unknown"]
+      ],
+      "returns": "unknown[]",
+      "body": [
+        "cond",
+        [
+          ["=", "kind", "lttb"],
+          [
+            "array/map",
+            "list",
+            [
+              "lambda",
+              ["item"],
+              [
+                "cond",
+                [
+                  ["and", ["value/array?", "item"], ["=", ["array/length", "item"], 2]],
+                  ["array/make", "param", ["index", "item", 0], ["index", "item", 1]]
+                ],
+                ["else", "item"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "array/map",
+            "list",
+            [
+              "lambda",
+              ["item"],
+              ["array/make", "param", "item"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "combine",
       "doc": "Combines a list right away, as an aggregate combines a rule's matches.",
       "export": false,
@@ -123,6 +188,10 @@
         [
           [
             "list",
+            "unknown"
+          ],
+          [
+            "param?",
             "unknown"
           ]
         ],
@@ -161,6 +230,18 @@
             ]
           ],
           [
+            "define",
+            "input",
+            [
+              "cond",
+              [
+                ["and", ["isParameterizedAggregate", "kind"], ["not", ["=", "param", ["undefined"]]]],
+                ["packWithParam", "kind", "list", "param"]
+              ],
+              ["else", "list"]
+            ]
+          ],
+          [
             "define-destr",
             "{ check, fold }",
             [
@@ -177,7 +258,7 @@
             "problem",
             [
               "check",
-              "list"
+              "input"
             ]
           ],
           [
@@ -227,7 +308,7 @@
               "succeed",
               [
                 "fold",
-                "list"
+                "input"
               ]
             ]
           ]
@@ -297,17 +378,30 @@
           ]
         ],
         [
+          "define",
+          "arity",
+          [
+            "cond",
+            [["isParameterizedAggregate", "kind"], ["as", ["array/make", 1, 2], "readonly [number, number]"]],
+            ["else", 1]
+          ]
+        ],
+        [
           "return",
           [
             "logicFunction",
             [
               "takes",
-              1,
+              "arity",
               [
                 "lambda",
                 [
                   [
                     "values",
+                    "unknown"
+                  ],
+                  [
+                    "param?",
                     "unknown"
                   ]
                 ],
@@ -324,8 +418,15 @@
                       "values"
                     ],
                     [
-                      "onList",
-                      "values"
+                      "cond",
+                      [
+                        ["=", "param", ["undefined"]],
+                        ["onList", "values"]
+                      ],
+                      [
+                        "else",
+                        ["onList", "values", "param"]
+                      ]
                     ]
                   ],
                   [
@@ -336,6 +437,16 @@
                       "succeed",
                       [
                         "cond",
+                        [
+                          ["not", ["=", "param", ["undefined"]]],
+                          [
+                            "new",
+                            "DeferredCall",
+                            "onList",
+                            "name",
+                            ["array/make", "values", "param"]
+                          ]
+                        ],
                         [
                           [
                             "isForm",
