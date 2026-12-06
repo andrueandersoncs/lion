@@ -46,6 +46,16 @@
       "names": [
         "sha256Hex"
       ]
+    },
+    {
+      "from": "@/logic/columnar-block-codec",
+      "fromSpec": "specs/columnar-block-codec.lion.json",
+      "names": [
+        "columnarBlockCodec"
+      ],
+      "typeNames": [
+        "BlockCodec"
+      ]
     }
   ],
   "interfaces": {
@@ -61,6 +71,7 @@
     "CommitFileEntry": "{\n  readonly name: string;\n  readonly sha256: string;\n  readonly size: number;\n}",
     "CommitMarker": "{\n  readonly files: readonly CommitFileEntry[];\n  readonly format: 1;\n}",
     "GcOptions": "{\n  readonly dryRun?: boolean;\n  readonly graceMs?: number;\n  readonly nowMs?: number;\n  readonly orphanGraceMs?: number;\n  readonly sweepBlocks?: boolean;\n}",
+    "ObjectStoreBlockStoreOptions": "{\n  /** Block serialization codec (defaults to `columnarBlockCodec`, reading both v1 and v2 blocks). */\n  readonly codec?: BlockCodec;\n}",
     "private:FailpointEntry": "{\n  hits: number;\n  readonly message: string;\n  readonly triggerAt: number;\n}"
   },
   "constants": [
@@ -3890,6 +3901,11 @@
           "name": "prefix",
           "modifiers": "private readonly",
           "type": "string"
+        },
+        {
+          "name": "codec",
+          "modifiers": "private readonly",
+          "type": "BlockCodec"
         }
       ],
       "methods": [
@@ -3905,6 +3921,13 @@
               "prefix",
               "",
               "blocks/"
+            ],
+            [
+              "options",
+              "ObjectStoreBlockStoreOptions",
+              [
+                "object/spread"
+              ]
             ]
           ],
           "body": [
@@ -3922,6 +3945,20 @@
               [
                 "normalizePrefix",
                 "prefix"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "codec",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "codec"
+                ],
+                "columnarBlockCodec"
               ]
             ]
           ]
@@ -3974,30 +4011,21 @@
                 "this",
                 [
                   "define",
-                  "node",
+                  "bytes",
                   [
                     "yield*",
                     [
-                      "ts/call-t",
-                      "readJsonObject",
-                      "ProllyNode",
+                      ".call",
                       [
                         ".",
                         "this",
                         "objectStore"
                       ],
+                      "get",
                       [
                         ".call",
                         "this",
                         "blockPath",
-                        "hash"
-                      ],
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "Prolly block "
-                        ],
                         "hash"
                       ]
                     ]
@@ -4007,7 +4035,7 @@
                   "if",
                   [
                     "=",
-                    "node",
+                    "bytes",
                     [
                       "undefined"
                     ]
@@ -4018,6 +4046,31 @@
                       "return",
                       [
                         "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "node",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "codec"
+                      ],
+                      "decode",
+                      "bytes",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Prolly block "
+                        ],
+                        "hash"
                       ]
                     ]
                   ]
@@ -4249,47 +4302,53 @@
             [
               "return",
               [
-                ".call",
-                "Effect",
-                "map",
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "bytes",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "codec"
+                      ],
+                      "encode",
+                      "node"
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "objectStore"
+                    ],
+                    "put",
+                    [
+                      ".call",
+                      "this",
+                      "blockPath",
+                      "hash"
+                    ],
+                    "bytes"
+                  ]
+                ],
                 [
                   ".call",
                   [
                     ".",
                     "this",
-                    "objectStore"
+                    "known"
                   ],
-                  "put",
-                  [
-                    ".call",
-                    "this",
-                    "blockPath",
-                    "hash"
-                  ],
-                  [
-                    "encodeJson",
-                    "node"
-                  ]
-                ],
-                [
-                  "lambda",
-                  [],
-                  [
-                    "begin",
-                    [
-                      "stmt",
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "this",
-                          "known"
-                        ],
-                        "add",
-                        "hash"
-                      ]
-                    ]
-                  ]
+                  "add",
+                  "hash"
                 ]
               ]
             ]

@@ -1,0 +1,1429 @@
+{
+  "module": "columnar-block-codec",
+  "target": "packages/core/src/logic/columnar-block-codec.ts",
+  "tier": "compiled-module",
+  "description": "Version-tagged column-transposed dictionary/RLE/delta + deflate-raw block codec for Prolly and LsmSpine SST leaf blocks with embedded SHA-256 payload verification and v1 row-JSON backward compatibility.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "errorMessage",
+        "LogicError"
+      ]
+    },
+    {
+      "from": "@/logic/prolly",
+      "names": [
+        "prollyOpError"
+      ],
+      "typeNames": [
+        "ProllyEntry",
+        "ProllyLeafNode",
+        "ProllyNode"
+      ]
+    },
+    {
+      "from": "@/logic/spine-kernel",
+      "fromSpec": "specs/spine-kernel.lion.json",
+      "names": [
+        "COLUMNAR_BLOCK_VERSION",
+        "DEFAULT_COLUMNAR_ROW_THRESHOLD",
+        "LEGACY_BLOCK_VERSION",
+        "clampColumnarRowThreshold",
+        "deltaStepDecode",
+        "deltaStepEncode",
+        "isDictWorthwhile",
+        "isRleWorthwhile",
+        "shouldAcceptCompressedBytes",
+        "shouldUseColumnarBlock"
+      ]
+    }
+  ],
+  "interfaces": {
+    "BlockCodec": "{\n  readonly decode: (\n    bytes: Uint8Array,\n    label: string\n  ) => Effect.Effect<ProllyNode, LogicError>;\n  readonly encode: (node: ProllyNode) => Effect.Effect<Uint8Array, LogicError>;\n}",
+    "ColumnarBlockCodecOptions": "{\n  /** Compress v2 columnar JSON payloads with Web Standard `deflate-raw` (default `true`). */\n  readonly deflate?: boolean;\n  /** Minimum leaf entry count before v2 columnar encoding activates (default `64`). */\n  readonly minRows?: number;\n}",
+    "ProllyBlockInfo": "{\n  readonly byteLength: number;\n  readonly compressed: boolean;\n  readonly version: 1 | 2;\n}",
+    "private:RleColumn": "{\n  readonly enc: \"rle\";\n  readonly runs: readonly (readonly [unknown, number])[];\n}",
+    "private:DeltaColumn": "{\n  readonly enc: \"delta\";\n  readonly vals: readonly number[];\n}",
+    "private:DictColumn": "{\n  readonly dict: readonly unknown[];\n  readonly enc: \"dict\";\n  readonly idx: readonly number[];\n}",
+    "private:RawColumn": "{\n  readonly enc: \"raw\";\n  readonly vals: readonly unknown[];\n}",
+    "private:SpineColumnarPayload": "{\n  readonly cols: readonly EncodedColumn[];\n  readonly kp: string;\n  readonly ks: readonly string[];\n  readonly mode: \"spine\";\n  readonly n: number;\n  readonly rk?: EncodedColumn;\n  readonly v: 2;\n  readonly w: EncodedColumn;\n}",
+    "private:FactColumnarPayload": "{\n  readonly cols: readonly EncodedColumn[];\n  readonly kp: string;\n  readonly ks: readonly string[];\n  readonly mode: \"fact\";\n  readonly n: number;\n  readonly v: 2;\n}",
+    "private:KvColumnarPayload": "{\n  readonly kp: string;\n  readonly ks: readonly string[];\n  readonly mode: \"kv\";\n  readonly n: number;\n  readonly v: 2;\n  readonly vals: EncodedColumn;\n}",
+    "private:ParsedSpineRow": "{\n  readonly k: string;\n  readonly t: readonly unknown[];\n  readonly w: number;\n}"
+  },
+  "types": {
+    "private:EncodedColumn": "RleColumn | DeltaColumn | DictColumn | RawColumn",
+    "private:ColumnarLeafPayload": "SpineColumnarPayload | FactColumnarPayload | KvColumnarPayload"
+  },
+  "constants": [
+    {
+      "name": "LCB2_MAGIC_0",
+      "export": false,
+      "value": 76
+    },
+    {
+      "name": "LCB2_MAGIC_1",
+      "export": false,
+      "value": 67
+    },
+    {
+      "name": "LCB2_MAGIC_2",
+      "export": false,
+      "value": 66
+    },
+    {
+      "name": "LCB2_MAGIC_3",
+      "export": false,
+      "value": 50
+    },
+    {
+      "name": "LCB2_HEADER_BYTES",
+      "export": false,
+      "value": 38
+    },
+    {
+      "name": "codecEncoder",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["new", "TextEncoder"]
+    },
+    {
+      "name": "codecDecoder",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["new", "TextDecoder"]
+    },
+    {
+      "name": "columnarBlockCodec",
+      "doc": "Default version-tagged columnar dictionary/RLE/delta + deflate-raw codec (`minRows = 64`, `deflate = true`) with automatic v1 row-JSON fallback and decoding.",
+      "export": true,
+      "afterFunctions": true,
+      "type": "BlockCodec",
+      "runtimeOnly": true,
+      "value": ["createColumnarBlockCodec"]
+    },
+    {
+      "name": "v1BlockCodec",
+      "doc": "Legacy v1 UTF-8 JSON encoder that still decodes both v1 and v2 blocks for backward-compatibility testing and opt-out stores.",
+      "export": true,
+      "afterFunctions": true,
+      "type": "BlockCodec",
+      "runtimeOnly": true,
+      "value": [
+        "object/spread",
+        ["kv", "decode", "decodeProllyBlock"],
+        [
+          "kv",
+          "encode",
+          [
+            "lambda",
+            ["node"],
+            [
+              ".call",
+              "Effect",
+              "sync",
+              [
+                "lambda",
+                [],
+                [
+                  ".call",
+                  "codecEncoder",
+                  "encode",
+                  [".call", ["global", "JSON"], "stringify", "node"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "corruptBlockError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["label", "string"],
+        ["detail", "string"]
+      ],
+      "returns": "LogicError",
+      "body": [
+        "prollyOpError",
+        ["quote", "read"],
+        [
+          "template",
+          "label",
+          ["quote", " ("],
+          "detail",
+          ["quote", ")"]
+        ]
+      ]
+    },
+    {
+      "name": "hasLcbPrefix",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", [".", "bytes", "byteLength"], 4],
+        ["=", ["index", "bytes", 0], "LCB2_MAGIC_0"],
+        ["=", ["index", "bytes", 1], "LCB2_MAGIC_1"],
+        ["=", ["index", "bytes", 2], "LCB2_MAGIC_2"]
+      ]
+    },
+    {
+      "name": "isColumnarBlockV2",
+      "doc": "Returns true when `bytes` carries a valid LCB2 version-2 columnar Prolly block header.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", [".", "bytes", "byteLength"], "LCB2_HEADER_BYTES"],
+        ["hasLcbPrefix", "bytes"],
+        ["=", ["index", "bytes", 3], "LCB2_MAGIC_3"],
+        ["=", ["index", "bytes", 4], "COLUMNAR_BLOCK_VERSION"]
+      ]
+    },
+    {
+      "name": "inspectProllyBlock",
+      "doc": "Inspects serialized Prolly block bytes to report format version (`1` or `2`), compression status, and byte size.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"]
+      ],
+      "returns": "ProllyBlockInfo",
+      "body": [
+        "cond",
+        [
+          ["isColumnarBlockV2", "bytes"],
+          [
+            "object/spread",
+            ["kv", "byteLength", [".", "bytes", "byteLength"]],
+            ["kv", "compressed", ["=", ["index", "bytes", 5], 1]],
+            ["kv", "version", ["as", "COLUMNAR_BLOCK_VERSION", "2"]]
+          ]
+        ],
+        [
+          "else",
+          [
+            "object/spread",
+            ["kv", "byteLength", [".", "bytes", "byteLength"]],
+            ["kv", "compressed", false],
+            ["kv", "version", ["as", "LEGACY_BLOCK_VERSION", "1"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sha256Raw",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<Uint8Array, LogicError>",
+      "body": [
+        ".call",
+        "Effect",
+        "tryPromise",
+        [
+          "object/spread",
+          [
+            "kv",
+            "catch",
+            [
+              "lambda",
+              ["err"],
+              ["corruptBlockError", "label", ["errorMessage", "err"]]
+            ]
+          ],
+          [
+            "kv",
+            "try",
+            [
+              "ts/async-lambda",
+              [],
+              [
+                "begin",
+                [
+                  "define",
+                  "digest",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      [".", [".", ["global", "globalThis"], "crypto"], "subtle"],
+                      "digest",
+                      ["quote", "SHA-256"],
+                      ["new", "Uint8Array", "bytes"]
+                    ]
+                  ]
+                ],
+                ["return", ["new", "Uint8Array", "digest"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "digestsMatch",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["header", "Uint8Array"],
+        ["actual", "Uint8Array"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["if", ["not", ["=", [".", "actual", "byteLength"], 32]], ["return", false]],
+        ["let", "diff", 0],
+        [
+          "for-range",
+          "i",
+          0,
+          32,
+          [
+            "set!",
+            "diff",
+            [
+              "bit/or",
+              "diff",
+              [
+                "bit/xor",
+                ["??", ["index", "header", ["number/add", 6, "i"]], 0],
+                ["??", ["index", "actual", "i"], 0]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["=", "diff", 0]]
+      ]
+    },
+    {
+      "name": "deflateRawBytes",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"]
+      ],
+      "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", ["global", "CompressionStream"]], ["quote", "undefined"]],
+          ["return", [".call", "Effect", "succeed", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "tryPromise",
+            [
+              "object/spread",
+              [
+                "kv",
+                "catch",
+                [
+                  "lambda",
+                  ["err"],
+                  ["corruptBlockError", ["quote", "deflate-raw"], ["errorMessage", "err"]]
+                ]
+              ],
+              [
+                "kv",
+                "try",
+                [
+                  "ts/async-lambda",
+                  [],
+                  [
+                    "begin",
+                    ["define", "cs", ["new", "CompressionStream", ["quote", "deflate-raw"]]],
+                    [
+                      "define",
+                      "stream",
+                      [
+                        ".call",
+                        [".call", ["new", "Blob", ["array/make", ["new", "Uint8Array", "bytes"]]], "stream"],
+                        "pipeThrough",
+                        "cs"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "buf",
+                      ["ts/await", [".call", ["new", "Response", "stream"], "arrayBuffer"]]
+                    ],
+                    ["return", ["new", "Uint8Array", "buf"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "inflateRawBytes",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<Uint8Array, LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", ["global", "DecompressionStream"]], ["quote", "undefined"]],
+          [
+            "return",
+            [
+              ".call",
+              "Effect",
+              "fail",
+              ["corruptBlockError", "label", ["quote", "DecompressionStream unavailable"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "tryPromise",
+            [
+              "object/spread",
+              [
+                "kv",
+                "catch",
+                [
+                  "lambda",
+                  ["err"],
+                  ["corruptBlockError", "label", ["errorMessage", "err"]]
+                ]
+              ],
+              [
+                "kv",
+                "try",
+                [
+                  "ts/async-lambda",
+                  [],
+                  [
+                    "begin",
+                    ["define", "ds", ["new", "DecompressionStream", ["quote", "deflate-raw"]]],
+                    [
+                      "define",
+                      "stream",
+                      [
+                        ".call",
+                        [".call", ["new", "Blob", ["array/make", ["new", "Uint8Array", "bytes"]]], "stream"],
+                        "pipeThrough",
+                        "ds"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "buf",
+                      ["ts/await", [".call", ["new", "Response", "stream"], "arrayBuffer"]]
+                    ],
+                    ["return", ["new", "Uint8Array", "buf"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractCommonPrefix",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["keys", "readonly string[]"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["if", ["=", [".", "keys", "length"], 0], ["return", ["quote", ""]]],
+        ["let", "prefix", ["??", ["index", "keys", 0], ["quote", ""]]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "keys", "length"],
+          [
+            "block",
+            ["define", "k", ["??", ["index", "keys", "i"], ["quote", ""]]],
+            [
+              "while",
+              ["and", ["number/greaterThan", [".", "prefix", "length"], 0], ["not", [".call", "k", "startsWith", "prefix"]]],
+              ["set!", "prefix", [".call", "prefix", "slice", 0, ["number/subtract", [".", "prefix", "length"], 1]]]
+            ],
+            ["if", ["=", [".", "prefix", "length"], 0], ["return", ["quote", ""]]]
+          ]
+        ],
+        ["return", "prefix"]
+      ]
+    },
+    {
+      "name": "tryEncodeRle",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["values", "readonly unknown[]"]
+      ],
+      "returns": "RleColumn | undefined",
+      "body": [
+        "begin",
+        ["define", "n", [".", "values", "length"]],
+        ["if", ["=", "n", 0], ["return", ["undefined"]]],
+        ["define", "runs", ["as", ["array/make"], "(readonly [unknown, number])[]"]],
+        ["let", "curVal", ["index", "values", 0]],
+        ["let", "curKey", [".call", ["global", "JSON"], "stringify", "curVal"]],
+        ["let", "curCount", 1],
+        [
+          "for-range",
+          "i",
+          1,
+          "n",
+          [
+            "block",
+            ["define", "val", ["index", "values", "i"]],
+            ["define", "key", [".call", ["global", "JSON"], "stringify", "val"]],
+            [
+              "if",
+              ["=", "key", "curKey"],
+              ["set!", "curCount", ["number/add", "curCount", 1]],
+              [
+                "block",
+                [".call", "runs", "push", ["array/make", "curVal", "curCount"]],
+                ["set!", "curVal", "val"],
+                ["set!", "curKey", "key"],
+                ["set!", "curCount", 1]
+              ]
+            ]
+          ]
+        ],
+        [".call", "runs", "push", ["array/make", "curVal", "curCount"]],
+        [
+          "return",
+          [
+            "if",
+            ["isRleWorthwhile", [".", "runs", "length"], "n"],
+            ["object/spread", ["kv", "enc", ["quote", "rle"]], ["kv", "runs", "runs"]],
+            ["undefined"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tryEncodeDelta",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["values", "readonly unknown[]"]
+      ],
+      "returns": "DeltaColumn | undefined",
+      "body": [
+        "begin",
+        ["define", "n", [".", "values", "length"]],
+        ["if", ["=", "n", 0], ["return", ["undefined"]]],
+        ["define", "deltas", ["as", ["array/make"], "number[]"]],
+        ["let", "prev", 0],
+        [
+          "for-range",
+          "i",
+          0,
+          "n",
+          [
+            "block",
+            ["define", "val", ["index", "values", "i"]],
+            [
+              "if",
+              ["or", ["not", ["=", ["typeof", "val"], ["quote", "number"]]], ["not", [".call", ["global", "Number"], "isSafeInteger", "val"]]],
+              ["return", ["undefined"]]
+            ],
+            ["define", "delta", ["deltaStepEncode", "prev", "val"]],
+            [
+              "if",
+              ["not", [".call", ["global", "Number"], "isSafeInteger", "delta"]],
+              ["return", ["undefined"]]
+            ],
+            [".call", "deltas", "push", "delta"],
+            ["set!", "prev", "val"]
+          ]
+        ],
+        ["return", ["object/spread", ["kv", "enc", ["quote", "delta"]], ["kv", "vals", "deltas"]]]
+      ]
+    },
+    {
+      "name": "tryEncodeDict",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["values", "readonly unknown[]"]
+      ],
+      "returns": "DictColumn | undefined",
+      "body": [
+        "begin",
+        ["define", "n", [".", "values", "length"]],
+        ["define", "dict", ["as", ["array/make"], "unknown[]"]],
+        ["define", "idx", ["as", ["array/make"], "number[]"]],
+        ["define", "seen", ["new", "Map<string, number>"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "n",
+          [
+            "block",
+            ["define", "val", ["index", "values", "i"]],
+            ["define", "key", [".call", ["global", "JSON"], "stringify", "val"]],
+            ["let", "slot", [".call", "seen", "get", "key"]],
+            [
+              "if",
+              ["=", "slot", ["undefined"]],
+              [
+                "block",
+                ["set!", "slot", [".", "dict", "length"]],
+                [".call", "seen", "set", "key", "slot"],
+                [".call", "dict", "push", "val"]
+              ]
+            ],
+            [".call", "idx", "push", "slot"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "if",
+            ["isDictWorthwhile", [".", "dict", "length"], "n"],
+            ["object/spread", ["kv", "dict", "dict"], ["kv", "enc", ["quote", "dict"]], ["kv", "idx", "idx"]],
+            ["undefined"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "encodeColumn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["values", "readonly unknown[]"]
+      ],
+      "returns": "EncodedColumn",
+      "body": [
+        "begin",
+        ["define", "rle", ["tryEncodeRle", "values"]],
+        ["if", ["not", ["=", "rle", ["undefined"]]], ["return", "rle"]],
+        ["define", "delta", ["tryEncodeDelta", "values"]],
+        ["if", ["not", ["=", "delta", ["undefined"]]], ["return", "delta"]],
+        ["define", "dict", ["tryEncodeDict", "values"]],
+        ["if", ["not", ["=", "dict", ["undefined"]]], ["return", "dict"]],
+        ["return", ["object/spread", ["kv", "enc", ["quote", "raw"]], ["kv", "vals", "values"]]]
+      ]
+    },
+    {
+      "name": "decodeRleColumn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["col", "RleColumn"],
+        ["expectedLen", "number"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<unknown[], LogicError>",
+      "body": [
+        "begin",
+        ["if", ["not", [".call", ["global", "Array"], "isArray", [".", "col", "runs"]]], ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid RLE runs"]]]]],
+        ["define", "out", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "run",
+          [".", "col", "runs"],
+          [
+            "block",
+            [
+              "if",
+              ["or", ["not", [".call", ["global", "Array"], "isArray", "run"]], ["not", ["=", [".", "run", "length"], 2]]],
+              ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "malformed RLE run"]]]]
+            ],
+            ["define", "val", ["index", "run", 0]],
+            ["define", "count", ["index", "run", 1]],
+            [
+              "if",
+              ["or", ["not", ["=", ["typeof", "count"], ["quote", "number"]]], ["not", [".call", ["global", "Number"], "isInteger", "count"]], ["number/lessThanOrEqualTo", "count", 0], ["number/greaterThan", ["number/add", [".", "out", "length"], "count"], "expectedLen"]],
+              ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid RLE count"]]]]
+            ],
+            ["for-range", "j", 0, "count", [".call", "out", "push", "val"]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "out", "length"], "expectedLen"]],
+          ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "RLE length mismatch"]]]]
+        ],
+        ["return", [".call", "Effect", "succeed", "out"]]
+      ]
+    },
+    {
+      "name": "decodeDeltaColumn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["col", "DeltaColumn"],
+        ["expectedLen", "number"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<unknown[], LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", [".", "col", "vals"]]], ["not", ["=", [".", [".", "col", "vals"], "length"], "expectedLen"]]],
+          ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "delta length mismatch"]]]]
+        ],
+        ["define", "out", ["as", ["array/make"], "unknown[]"]],
+        ["let", "prev", 0],
+        [
+          "for-of",
+          "d",
+          [".", "col", "vals"],
+          [
+            "block",
+            ["if", ["not", ["=", ["typeof", "d"], ["quote", "number"]]], ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "non-numeric delta"]]]]],
+            ["set!", "prev", ["deltaStepDecode", "prev", "d"]],
+            [".call", "out", "push", "prev"]
+          ]
+        ],
+        ["return", [".call", "Effect", "succeed", "out"]]
+      ]
+    },
+    {
+      "name": "decodeDictColumn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["col", "DictColumn"],
+        ["expectedLen", "number"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<unknown[], LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", [".", "col", "dict"]]], ["not", [".call", ["global", "Array"], "isArray", [".", "col", "idx"]]], ["not", ["=", [".", [".", "col", "idx"], "length"], "expectedLen"]]],
+          ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "dict length mismatch"]]]]
+        ],
+        ["define", "out", ["as", ["array/make"], "unknown[]"]],
+        ["define", "dictLen", [".", [".", "col", "dict"], "length"]],
+        [
+          "for-of",
+          "slot",
+          [".", "col", "idx"],
+          [
+            "block",
+            [
+              "if",
+              ["or", ["not", ["=", ["typeof", "slot"], ["quote", "number"]]], ["not", [".call", ["global", "Number"], "isInteger", "slot"]], ["number/lessThan", "slot", 0], ["number/greaterThanOrEqualTo", "slot", "dictLen"]],
+              ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "dict index bounds"]]]]
+            ],
+            [".call", "out", "push", ["index", [".", "col", "dict"], "slot"]]
+          ]
+        ],
+        ["return", [".call", "Effect", "succeed", "out"]]
+      ]
+    },
+    {
+      "name": "decodeColumn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["col", "EncodedColumn"],
+        ["expectedLen", "number"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<unknown[], LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "col", ["null"]], ["not", ["=", ["typeof", "col"], ["quote", "object"]]]],
+          ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid column object"]]]]
+        ],
+        ["if", ["=", [".", "col", "enc"], ["quote", "rle"]], ["return", ["decodeRleColumn", "col", "expectedLen", "label"]]],
+        ["if", ["=", [".", "col", "enc"], ["quote", "delta"]], ["return", ["decodeDeltaColumn", "col", "expectedLen", "label"]]],
+        ["if", ["=", [".", "col", "enc"], ["quote", "dict"]], ["return", ["decodeDictColumn", "col", "expectedLen", "label"]]],
+        [
+          "if",
+          ["and", ["=", [".", "col", "enc"], ["quote", "raw"]], [".call", ["global", "Array"], "isArray", [".", "col", "vals"]], ["=", [".", [".", "col", "vals"], "length"], "expectedLen"]],
+          ["return", [".call", "Effect", "succeed", ["array/make", ["spread", [".", "col", "vals"]]]]]
+        ],
+        ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "unsupported column encoding"]]]]
+      ]
+    },
+    {
+      "name": "transposeEncodeColumns",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rows", "readonly (readonly unknown[])[]"],
+        ["arity", "number"]
+      ],
+      "returns": "EncodedColumn[]",
+      "body": [
+        "begin",
+        ["define", "cols", ["as", ["array/make"], "EncodedColumn[]"]],
+        [
+          "for-range",
+          "c",
+          0,
+          "arity",
+          [
+            "block",
+            ["define", "colVals", ["as", ["array/make"], "unknown[]"]],
+            ["for-of", "row", "rows", [".call", "colVals", "push", ["index", "row", "c"]]],
+            [".call", "cols", "push", ["encodeColumn", "colVals"]]
+          ]
+        ],
+        ["return", "cols"]
+      ]
+    },
+    {
+      "name": "parseSpineRowExact",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["raw", "string"]
+      ],
+      "returns": "ParsedSpineRow | undefined",
+      "body": [
+        "begin",
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "raw"], "Record<string, unknown>"]],
+            [
+              "if",
+              ["or", ["=", "parsed", ["null"]], ["not", ["=", ["typeof", "parsed"], ["quote", "object"]]], [".call", ["global", "Array"], "isArray", "parsed"]],
+              ["return", ["undefined"]]
+            ],
+            ["define", "k", ["index", "parsed", ["quote", "k"]]],
+            ["define", "t", ["index", "parsed", ["quote", "t"]]],
+            ["define", "w", ["index", "parsed", ["quote", "w"]]],
+            [
+              "if",
+              ["or", ["not", ["=", ["typeof", "k"], ["quote", "string"]]], ["not", [".call", ["global", "Array"], "isArray", "t"]], ["not", ["=", ["typeof", "w"], ["quote", "number"]]]],
+              ["return", ["undefined"]]
+            ],
+            [
+              "if",
+              ["not", ["=", [".call", ["global", "JSON"], "stringify", ["object/spread", ["kv", "k", "k"], ["kv", "t", "t"], ["kv", "w", "w"]]], "raw"]],
+              ["return", ["undefined"]]
+            ],
+            ["return", ["object/spread", ["kv", "k", "k"], ["kv", "t", "t"], ["kv", "w", "w"]]]
+          ],
+          "_err",
+          ["return", ["undefined"]]
+        ]
+      ]
+    },
+    {
+      "name": "tryBuildSpinePayload",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entries", "readonly ProllyEntry[]"],
+        ["kp", "string"],
+        ["ks", "readonly string[]"]
+      ],
+      "returns": "SpineColumnarPayload | undefined",
+      "body": [
+        "begin",
+        ["define", "rows", ["as", ["array/make"], "ParsedSpineRow[]"]],
+        ["let", "arity", -1],
+        ["let", "kSame", true],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            ["define", "row", ["parseSpineRowExact", [".", "entry", "value"]]],
+            ["if", ["=", "row", ["undefined"]], ["return", ["undefined"]]],
+            ["if", ["=", "arity", -1], ["set!", "arity", [".", [".", "row", "t"], "length"]]],
+            ["if", ["not", ["=", [".", [".", "row", "t"], "length"], "arity"]], ["return", ["undefined"]]],
+            ["if", ["not", ["=", [".", "row", "k"], [".", "entry", "key"]]], ["set!", "kSame", false]],
+            [".call", "rows", "push", "row"]
+          ]
+        ],
+        ["define", "cols", ["transposeEncodeColumns", [".call", "rows", "map", ["lambda", ["r"], [".", "r", "t"]]], ["number/max", 0, "arity"]]],
+        ["define", "wCol", ["encodeColumn", [".call", "rows", "map", ["lambda", ["r"], [".", "r", "w"]]]]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "cols", "cols"],
+            ["kv", "kp", "kp"],
+            ["kv", "ks", "ks"],
+            ["kv", "mode", ["quote", "spine"]],
+            ["kv", "n", [".", "entries", "length"]],
+            [
+              "...",
+              [
+                "if",
+                "kSame",
+                ["object/spread"],
+                ["object/spread", ["kv", "rk", ["encodeColumn", [".call", "rows", "map", ["lambda", ["r"], [".", "r", "k"]]]]]]
+              ]
+            ],
+            ["kv", "v", ["as", "COLUMNAR_BLOCK_VERSION", "2"]],
+            ["kv", "w", "wCol"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseFactRowExact",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["raw", "string"]
+      ],
+      "returns": "readonly unknown[] | undefined",
+      "body": [
+        "begin",
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", [".call", ["global", "JSON"], "parse", "raw"]],
+            [
+              "if",
+              ["or", ["not", [".call", ["global", "Array"], "isArray", "parsed"]], ["=", [".", "parsed", "length"], 0]],
+              ["return", ["undefined"]]
+            ],
+            [
+              "if",
+              ["not", ["=", [".call", ["global", "JSON"], "stringify", "parsed"], "raw"]],
+              ["return", ["undefined"]]
+            ],
+            ["return", ["as", "parsed", "readonly unknown[]"]]
+          ],
+          "_err",
+          ["return", ["undefined"]]
+        ]
+      ]
+    },
+    {
+      "name": "tryBuildFactPayload",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entries", "readonly ProllyEntry[]"],
+        ["kp", "string"],
+        ["ks", "readonly string[]"]
+      ],
+      "returns": "FactColumnarPayload | undefined",
+      "body": [
+        "begin",
+        ["define", "rows", ["as", ["array/make"], "(readonly unknown[])[]"]],
+        ["let", "arity", -1],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            ["define", "row", ["parseFactRowExact", [".", "entry", "value"]]],
+            ["if", ["=", "row", ["undefined"]], ["return", ["undefined"]]],
+            ["if", ["=", "arity", -1], ["set!", "arity", [".", "row", "length"]]],
+            ["if", ["not", ["=", [".", "row", "length"], "arity"]], ["return", ["undefined"]]],
+            [".call", "rows", "push", "row"]
+          ]
+        ],
+        ["define", "cols", ["transposeEncodeColumns", "rows", ["number/max", 0, "arity"]]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "cols", "cols"],
+            ["kv", "kp", "kp"],
+            ["kv", "ks", "ks"],
+            ["kv", "mode", ["quote", "fact"]],
+            ["kv", "n", [".", "entries", "length"]],
+            ["kv", "v", ["as", "COLUMNAR_BLOCK_VERSION", "2"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildColumnarPayload",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entries", "readonly ProllyEntry[]"]
+      ],
+      "returns": "ColumnarLeafPayload",
+      "body": [
+        "begin",
+        ["define", "keys", [".call", "entries", "map", ["lambda", ["e"], [".", "e", "key"]]]],
+        ["define", "kp", ["extractCommonPrefix", "keys"]],
+        ["define", "ks", ["if", ["=", [".", "kp", "length"], 0], "keys", [".call", "keys", "map", ["lambda", ["k"], [".call", "k", "slice", [".", "kp", "length"]]]]]],
+        ["define", "spinePayload", ["tryBuildSpinePayload", "entries", "kp", "ks"]],
+        ["if", ["not", ["=", "spinePayload", ["undefined"]]], ["return", "spinePayload"]],
+        ["define", "factPayload", ["tryBuildFactPayload", "entries", "kp", "ks"]],
+        ["if", ["not", ["=", "factPayload", ["undefined"]]], ["return", "factPayload"]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "kp", "kp"],
+            ["kv", "ks", "ks"],
+            ["kv", "mode", ["quote", "kv"]],
+            ["kv", "n", [".", "entries", "length"]],
+            ["kv", "v", ["as", "COLUMNAR_BLOCK_VERSION", "2"]],
+            ["kv", "vals", ["encodeColumn", [".call", "entries", "map", ["lambda", ["e"], [".", "e", "value"]]]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decodeColumnMatrix",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cols", "readonly EncodedColumn[]"],
+        ["n", "number"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<unknown[][], LogicError>",
+      "body": [
+        "effect/gen",
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "cols"]], ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid column array"]]]]]],
+        ["define", "decoded", ["as", ["array/make"], "unknown[][]"]],
+        [
+          "for-of",
+          "col",
+          "cols",
+          [".call", "decoded", "push", ["yield*", ["decodeColumn", "col", "n", "label"]]]
+        ],
+        ["return", "decoded"]
+      ]
+    },
+    {
+      "name": "decodeSpinePayload",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payload", "SpineColumnarPayload"],
+        ["keys", "readonly string[]"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<ProllyEntry[], LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "n", [".", "payload", "n"]],
+        ["define", "cols", ["yield*", ["decodeColumnMatrix", [".", "payload", "cols"], "n", "label"]]],
+        ["define", "weights", ["yield*", ["decodeColumn", [".", "payload", "w"], "n", "label"]]],
+        ["define", "rowKeys", ["if", ["=", [".", "payload", "rk"], ["undefined"]], "keys", ["yield*", ["decodeColumn", [".", "payload", "rk"], "n", "label"]]]],
+        ["define", "entries", ["as", ["array/make"], "ProllyEntry[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "n",
+          [
+            "block",
+            ["define", "tuple", ["as", ["array/make"], "unknown[]"]],
+            ["for-of", "col", "cols", [".call", "tuple", "push", ["index", "col", "i"]]],
+            ["define", "rk", ["index", "rowKeys", "i"]],
+            ["define", "w", ["index", "weights", "i"]],
+            [
+              "if",
+              ["or", ["not", ["=", ["typeof", "rk"], ["quote", "string"]]], ["not", ["=", ["typeof", "w"], ["quote", "number"]]]],
+              ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid spine row"]]]]]
+            ],
+            [
+              ".call",
+              "entries",
+              "push",
+              [
+                "object/spread",
+                ["kv", "key", ["??", ["index", "keys", "i"], ["quote", ""]]],
+                ["kv", "value", [".call", ["global", "JSON"], "stringify", ["object/spread", ["kv", "k", "rk"], ["kv", "t", "tuple"], ["kv", "w", "w"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "entries"]
+      ]
+    },
+    {
+      "name": "decodeFactPayload",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payload", "FactColumnarPayload"],
+        ["keys", "readonly string[]"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<ProllyEntry[], LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "n", [".", "payload", "n"]],
+        ["define", "cols", ["yield*", ["decodeColumnMatrix", [".", "payload", "cols"], "n", "label"]]],
+        ["define", "entries", ["as", ["array/make"], "ProllyEntry[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "n",
+          [
+            "block",
+            ["define", "row", ["as", ["array/make"], "unknown[]"]],
+            ["for-of", "col", "cols", [".call", "row", "push", ["index", "col", "i"]]],
+            [
+              ".call",
+              "entries",
+              "push",
+              [
+                "object/spread",
+                ["kv", "key", ["??", ["index", "keys", "i"], ["quote", ""]]],
+                ["kv", "value", [".call", ["global", "JSON"], "stringify", "row"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "entries"]
+      ]
+    },
+    {
+      "name": "decodeKvPayload",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payload", "KvColumnarPayload"],
+        ["keys", "readonly string[]"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<ProllyEntry[], LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "vals", ["yield*", ["decodeColumn", [".", "payload", "vals"], [".", "payload", "n"], "label"]]],
+        ["define", "entries", ["as", ["array/make"], "ProllyEntry[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "payload", "n"],
+          [
+            "block",
+            ["define", "val", ["index", "vals", "i"]],
+            ["if", ["not", ["=", ["typeof", "val"], ["quote", "string"]]], ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "non-string kv value"]]]]]],
+            [".call", "entries", "push", ["object/spread", ["kv", "key", ["??", ["index", "keys", "i"], ["quote", ""]]], ["kv", "value", "val"]]]
+          ]
+        ],
+        ["return", "entries"]
+      ]
+    },
+    {
+      "name": "isValidColumnarHeader",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payload", "ColumnarLeafPayload"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", ["=", "payload", ["null"]]],
+        ["=", ["typeof", "payload"], ["quote", "object"]],
+        ["=", [".", "payload", "v"], "COLUMNAR_BLOCK_VERSION"],
+        ["=", ["typeof", [".", "payload", "n"]], ["quote", "number"]],
+        [".call", ["global", "Number"], "isInteger", [".", "payload", "n"]],
+        ["number/greaterThanOrEqualTo", [".", "payload", "n"], 0],
+        ["=", ["typeof", [".", "payload", "kp"]], ["quote", "string"]],
+        [".call", ["global", "Array"], "isArray", [".", "payload", "ks"]],
+        ["=", [".", [".", "payload", "ks"], "length"], [".", "payload", "n"]]
+      ]
+    },
+    {
+      "name": "decodeColumnarPayload",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payload", "ColumnarLeafPayload"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<ProllyLeafNode, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["not", ["isValidColumnarHeader", "payload"]],
+          ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid v2 header"]]]]]
+        ],
+        ["define", "keys", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "suffix",
+          [".", "payload", "ks"],
+          [
+            "block",
+            ["if", ["not", ["=", ["typeof", "suffix"], ["quote", "string"]]], ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "non-string key suffix"]]]]]],
+            [".call", "keys", "push", ["template", [".", "payload", "kp"], "suffix"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "payload", "mode"], ["quote", "spine"]],
+          ["return", ["object/spread", ["kv", "entries", ["yield*", ["decodeSpinePayload", "payload", "keys", "label"]]], ["kv", "kind", ["quote", "leaf"]]]]
+        ],
+        [
+          "if",
+          ["=", [".", "payload", "mode"], ["quote", "fact"]],
+          ["return", ["object/spread", ["kv", "entries", ["yield*", ["decodeFactPayload", "payload", "keys", "label"]]], ["kv", "kind", ["quote", "leaf"]]]]
+        ],
+        [
+          "if",
+          ["=", [".", "payload", "mode"], ["quote", "kv"]],
+          ["return", ["object/spread", ["kv", "entries", ["yield*", ["decodeKvPayload", "payload", "keys", "label"]]], ["kv", "kind", ["quote", "leaf"]]]]
+        ],
+        ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "unknown payload mode"]]]]]
+      ]
+    },
+    {
+      "name": "frameV2Block",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payloadBytes", "Uint8Array"],
+        ["compressed", "boolean"]
+      ],
+      "returns": "Effect.Effect<Uint8Array, LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "digest", ["yield*", ["sha256Raw", "payloadBytes", ["quote", "v2 block encode"]]]],
+        ["define", "out", ["new", "Uint8Array", ["number/add", "LCB2_HEADER_BYTES", [".", "payloadBytes", "byteLength"]]]],
+        ["set-index!", "out", 0, "LCB2_MAGIC_0"],
+        ["set-index!", "out", 1, "LCB2_MAGIC_1"],
+        ["set-index!", "out", 2, "LCB2_MAGIC_2"],
+        ["set-index!", "out", 3, "LCB2_MAGIC_3"],
+        ["set-index!", "out", 4, "COLUMNAR_BLOCK_VERSION"],
+        ["set-index!", "out", 5, ["if", "compressed", 1, 0]],
+        [".call", "out", "set", "digest", 6],
+        [".call", "out", "set", "payloadBytes", "LCB2_HEADER_BYTES"],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "encodeProllyBlock",
+      "doc": "Encodes a `ProllyNode` using version-2 column-transposed dictionary/RLE/delta + deflate-raw framing when it is a leaf meeting the row threshold (`>= 64` default) and strictly smaller than v1 UTF-8 JSON; otherwise returns v1 UTF-8 JSON bytes.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["node", "ProllyNode"],
+        ["options", "ColumnarBlockCodecOptions", ["object/spread"]]
+      ],
+      "returns": "Effect.Effect<Uint8Array, LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "rawBytes", [".call", "codecEncoder", "encode", [".call", ["global", "JSON"], "stringify", "node"]]],
+        ["define", "minRows", ["clampColumnarRowThreshold", ["??", [".", "options", "minRows"], "DEFAULT_COLUMNAR_ROW_THRESHOLD"]]],
+        [
+          "if",
+          ["or", ["not", ["=", [".", "node", "kind"], ["quote", "leaf"]]], ["not", ["shouldUseColumnarBlock", [".", [".", "node", "entries"], "length"], "minRows"]]],
+          ["return", "rawBytes"]
+        ],
+        ["define", "columnarBytes", [".call", "codecEncoder", "encode", [".call", ["global", "JSON"], "stringify", ["buildColumnarPayload", [".", "node", "entries"]]]]],
+        ["let", "payloadBytes", ["as", "columnarBytes", "Uint8Array"]],
+        ["let", "compressed", false],
+        [
+          "if",
+          ["not", ["=", [".", "options", "deflate"], false]],
+          [
+            "block",
+            ["define", "deflated", ["yield*", ["deflateRawBytes", "columnarBytes"]]],
+            [
+              "if",
+              ["and", ["not", ["=", "deflated", ["undefined"]]], ["shouldAcceptCompressedBytes", [".", "deflated", "byteLength"], [".", "columnarBytes", "byteLength"]]],
+              [
+                "block",
+                ["set!", "payloadBytes", "deflated"],
+                ["set!", "compressed", true]
+              ]
+            ]
+          ]
+        ],
+        ["define", "framed", ["yield*", ["frameV2Block", "payloadBytes", "compressed"]]],
+        [
+          "return",
+          ["if", ["shouldAcceptCompressedBytes", [".", "framed", "byteLength"], [".", "rawBytes", "byteLength"]], "framed", "rawBytes"]
+        ]
+      ]
+    },
+    {
+      "name": "decodeV2Block",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<ProllyNode, LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "compFlag", ["index", "bytes", 5]],
+        [
+          "if",
+          ["and", ["not", ["=", "compFlag", 0]], ["not", ["=", "compFlag", 1]]],
+          ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid v2 flag"]]]]]
+        ],
+        ["define", "payload", [".call", "bytes", "subarray", "LCB2_HEADER_BYTES"]],
+        ["define", "actualDigest", ["yield*", ["sha256Raw", "payload", "label"]]],
+        [
+          "if",
+          ["not", ["digestsMatch", "bytes", "actualDigest"]],
+          ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "v2 SHA-256 mismatch"]]]]]
+        ],
+        ["define", "jsonBytes", ["if", ["=", "compFlag", 1], ["yield*", ["inflateRawBytes", "payload", "label"]], "payload"]],
+        [
+          "define",
+          "parsed",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "try",
+              [
+                "object/spread",
+                ["kv", "catch", ["lambda", ["err"], ["corruptBlockError", "label", ["errorMessage", "err"]]]],
+                ["kv", "try", ["lambda", [], ["as", [".call", ["global", "JSON"], "parse", [".call", "codecDecoder", "decode", "jsonBytes"]], "ColumnarLeafPayload"]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["yield*", ["decodeColumnarPayload", "parsed", "label"]]]
+      ]
+    },
+    {
+      "name": "decodeProllyBlock",
+      "doc": "Decodes either a version-2 LCB2 columnar compressed block (verifying its embedded SHA-256 payload digest before inflation) or a legacy version-1 UTF-8 JSON Prolly block.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["bytes", "Uint8Array"],
+        ["label", "string", ["quote", "Prolly block"]]
+      ],
+      "returns": "Effect.Effect<ProllyNode, LogicError>",
+      "body": [
+        "begin",
+        ["if", ["isColumnarBlockV2", "bytes"], ["return", ["decodeV2Block", "bytes", "label"]]],
+        [
+          "if",
+          ["hasLcbPrefix", "bytes"],
+          ["return", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "corrupt LCB header"]]]]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "try",
+            [
+              "object/spread",
+              ["kv", "catch", ["lambda", ["err"], ["corruptBlockError", "label", ["errorMessage", "err"]]]],
+              ["kv", "try", ["lambda", [], ["as", [".call", ["global", "JSON"], "parse", [".call", "codecDecoder", "decode", "bytes"]], "ProllyNode"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "createColumnarBlockCodec",
+      "doc": "Creates a `BlockCodec` instance with custom columnar threshold or deflate settings while retaining full v1/v2 decode compatibility.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["options", "ColumnarBlockCodecOptions", ["object/spread"]]
+      ],
+      "returns": "BlockCodec",
+      "body": [
+        "object/spread",
+        ["kv", "decode", "decodeProllyBlock"],
+        [
+          "kv",
+          "encode",
+          [
+            "lambda",
+            ["node"],
+            ["encodeProllyBlock", "node", "options"]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Columnar codec threshold and non-expansion gates guarantee small blocks stay v1 and accepted v2 blocks strictly shrink",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?rows"],
+            [
+              "and",
+              ["schema/fits?", "?rows", "value/integer?"],
+              ["number/lessThan", "?rows", "DEFAULT_COLUMNAR_ROW_THRESHOLD"],
+              ["shouldUseColumnarBlock", "?rows", "DEFAULT_COLUMNAR_ROW_THRESHOLD"]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?compressed", "?raw"],
+            [
+              "and",
+              ["schema/fits?", "?compressed", "value/integer?"],
+              ["schema/fits?", "?raw", "value/integer?"],
+              ["shouldAcceptCompressedBytes", "?compressed", "?raw"],
+              ["number/greaterThanOrEqualTo", "?compressed", "?raw"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

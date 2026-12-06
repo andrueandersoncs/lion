@@ -60,6 +60,16 @@
       ]
     },
     {
+      "from": "@/logic/columnar-block-codec",
+      "fromSpec": "specs/columnar-block-codec.lion.json",
+      "names": [
+        "columnarBlockCodec"
+      ],
+      "typeNames": [
+        "BlockCodec"
+      ]
+    },
+    {
       "from": "@/logic/prolly",
       "names": [
         "buildProllyTree",
@@ -110,9 +120,28 @@
       ]
     }
   ],
+  "reExports": [
+    {
+      "from": "@/logic/columnar-block-codec",
+      "names": [
+        "columnarBlockCodec",
+        "createColumnarBlockCodec",
+        "decodeProllyBlock",
+        "encodeProllyBlock",
+        "inspectProllyBlock",
+        "isColumnarBlockV2",
+        "v1BlockCodec"
+      ],
+      "typeNames": [
+        "BlockCodec",
+        "ColumnarBlockCodecOptions",
+        "ProllyBlockInfo"
+      ]
+    }
+  ],
   "interfaces": {
     "SpineEntry": "{\n  readonly tuple: Tuple;\n  readonly weight: number;\n}",
-    "SpineOptions": "{\n  /** Merge runs automatically once `runCount >= compactionThreshold` (default 4). */\n  readonly compactionThreshold?: number;\n  /** Maximum Prolly blocks kept resident in the LRU cache (default 256). */\n  readonly maxCachedBlocks?: number;\n  /** Flush the memtable once it holds this many distinct keys (default 256). */\n  readonly memtableLimit?: number;\n  /** Chunk sizing options forwarded to the underlying Prolly SST runs. */\n  readonly prollyOptions?: ProllyOptions;\n}",
+    "SpineOptions": "{\n  /** Optional Prolly block codec used when loading from an `ObjectStore` (defaults to `columnarBlockCodec`). */\n  readonly blockCodec?: BlockCodec;\n  /** Merge runs automatically once `runCount >= compactionThreshold` (default 4). */\n  readonly compactionThreshold?: number;\n  /** Maximum Prolly blocks kept resident in the LRU cache (default 256). */\n  readonly maxCachedBlocks?: number;\n  /** Flush the memtable once it holds this many distinct keys (default 256). */\n  readonly memtableLimit?: number;\n  /** Chunk sizing options forwarded to the underlying Prolly SST runs. */\n  readonly prollyOptions?: ProllyOptions;\n}",
     "SpineStats": "{\n  readonly cache: BlockCacheStats;\n  readonly indexCount: number;\n  readonly memtableSize: number;\n  readonly runCount: number;\n  readonly totalRunEntries: number;\n}",
     "SpineManifest": "{\n  readonly kind: \"lion-spine-manifest\";\n  readonly runMeta?: Readonly<Record<string, SpineRunMeta>>;\n  readonly runs: readonly ProllyRoot[];\n  readonly version: 1;\n}",
     "private:EncodedSpineRow": "{\n  readonly k: string;\n  readonly t: unknown;\n  readonly w: number;\n}",
@@ -4485,7 +4514,23 @@
                   "new",
                   "ObjectStoreBlockStore",
                   "objectStore",
-                  "blocks/"
+                  "blocks/",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "codec",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "options",
+                          "blockCodec"
+                        ],
+                        "columnarBlockCodec"
+                      ]
+                    ]
+                  ]
                 ],
                 "options"
               ]
