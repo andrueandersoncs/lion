@@ -158,6 +158,14 @@ const collectExprRefs = (node: unknown, out: Set<string>, dynamicTypes: boolean)
           }
           if ((headStr === ".call") || (headStr === "ts/opt-mcall")) {
             collectExprRefs(node[1], out, dynamicTypes);
+            const methodNode = node[2];
+            if (typeof (methodNode) === "string") {
+              const methodStr = methodNode as string;
+              const ltIdx = (methodStr).indexOf("<");
+              if (ltIdx >= 0) {
+                collectTypeStringIdents((methodStr).slice(ltIdx), out);
+              }
+            }
             for (let i = 3; i < node.length; i += 1) {
               collectExprRefs(node[i], out, dynamicTypes);
             }
