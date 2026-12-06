@@ -1,0 +1,1313 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "research/sources/lion-host-hfa-build-20261206.txt"
+   ],
+   [
+    "quote",
+    "Lion build-area live host audit (policy/friction, turbo.json, dist-hash, extract.ts, slug UX)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261206162000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "research/sources/lion-probes-hfa-build-20261206.txt"
+   ],
+   [
+    "quote",
+    "Lion build-area kernel-verified formal proofs and 44/44 unified comprehensiveness proof"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261206163000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l1"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "build_lessons_count: 7"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build friction lessons",
+     "n": 7
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l1"
+   ],
+   [
+    "quote",
+    "1. FRICTION REGISTRY (AREA: build)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l2"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "build_invariant_targets: 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build invariant targets",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l2"
+   ],
+   [
+    "quote",
+    "1. FRICTION REGISTRY (AREA: build)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l3"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "build_policy_guards: 3"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build policy guards",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l3"
+   ],
+   [
+    "quote",
+    "1. FRICTION REGISTRY (AREA: build)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l4"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "build_probe_guards: 4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build probe guards",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l4"
+   ],
+   [
+    "quote",
+    "1. FRICTION REGISTRY (AREA: build)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l5"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "canonical_site_outputs_total: 18"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build canonical site outputs",
+     "n": 18
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l5"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l6"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "missing_site_outputs_count: 9"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build missing site outputs",
+     "n": 9
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l6"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l7"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "missing_critical_inputs_count: 3"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build missing critical inputs",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l7"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l8"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "generated_artifacts_sync_covers_turbo_json: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l8"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l9"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "dist_packages_with_build: 5"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build dist packages with build",
+     "n": 5
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l9"
+   ],
+   [
+    "quote",
+    "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l10"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "dist_packages_stamping_inside_build: 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build dist packages stamping inside build",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l10"
+   ],
+   [
+    "quote",
+    "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l11"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "precommit_turbo_build_invocations: 3"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build precommit turbo builds",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l11"
+   ],
+   [
+    "quote",
+    "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l12"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "precommit_stamp_invocations: 0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build precommit stamp invocations",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l12"
+   ],
+   [
+    "quote",
+    "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l13"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "root_build_stamps_outside_turbo: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-task dist/.lion-src-hash stamping inside every dist-producing package build script with tsconfig and upstream workspace digest coverage",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l13"
+   ],
+   [
+    "quote",
+    "3. DIST CONTENT-HASH STAMPING & PRE-COMMIT PARITY"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l14"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "total_lion_specs: 565"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build total lion specs",
+     "n": 565
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l14"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l15"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "bootstrap_specs_scanned_every_extract: 386"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build bootstrap specs scanned",
+     "n": 386
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l15"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l16"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "extract_has_content_addressed_cache: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l16"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l17"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "unscanned_build_config_json_count: 58"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build unscanned build config jsons",
+     "n": 58
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l17"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l18"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "demand_pull_ai_and_build_slugs_collide: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "build-config duplicate-JSON-key policy scanning turbo.json, tsconfig.json, and policy JSON files plus injective demand-pull slug derivation",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l18"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l19"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "example_speed_load_scaled_present: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "load-scaled build-docs example-speed budget with 3 retries plus extract-bootstrap-safety static import cycle guard",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l19"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l20"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "example_speed_load_scaled_present: true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "load-scaled build-docs example-speed budget with 3 retries plus extract-bootstrap-safety static import cycle guard",
+     "by": "existing load-scaled example-speed retries, extract-bootstrap-safety static import guard, turbo-test-deps, and docs-model semantic merge driver",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l20"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l21"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "docs_task_cache_enabled: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "automated null-sequential-build idempotency check and turbo --dry=json/--summarize worktree cache audit gate",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l21"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l22"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "extract_uses_stage0_presync: true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "VCS git-diff and mtime-only invalidation across spec extraction and dist freshness checks",
+     "by": "VCS diff and mtime-only dirty detection without content-addressed verifying traces or early cutoff",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l22"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l23"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "extract_has_content_addressed_cache: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "VCS git-diff and mtime-only invalidation across spec extraction and dist freshness checks",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l23"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l24"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "docs_task_cache_enabled: false"
+   ],
+   [
+    "quote",
+    {
+     "covers": "unconditional Turborepo caching on every repo task regardless of internal caching or worktree-absolute outputs",
+     "by": "blanket Turborepo caching enabled on fast scripts, double-cached tasks, and tasks emitting worktree-absolute paths",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l24"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l25"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "docs_task_cache_enabled: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unconditional Turborepo caching on every repo task regardless of internal caching or worktree-absolute outputs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l25"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l26"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "docs_task_cache_enabled: false"
+   ],
+   [
+    "quote",
+    {
+     "duplicates": "application-internal incremental caches such as replay-cache.json",
+     "by": "blanket Turborepo caching enabled on fast scripts, double-cached tasks, and tasks emitting worktree-absolute paths"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l26"
+   ],
+   [
+    "quote",
+    "2. TURBO CACHE SOUNDNESS VS GENERATED ARTIFACTS MANIFEST"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l27"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "extract_has_content_addressed_cache: false"
+   ],
+   [
+    "quote",
+    {
+     "disables": "hermetic content-addressed cache soundness across branch switches and worktrees",
+     "by": "VCS diff and mtime-only dirty detection without content-addressed verifying traces or early cutoff",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l27"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l28"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "total_lion_specs: 565"
+   ],
+   [
+    "quote",
+    {
+     "covers": "in-core filesystem build watcher and persistent disk cache daemon inside @lionlang/core",
+     "by": "embedding filesystem build watchers and on-disk build cache daemons inside @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l28"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l29"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "total_lion_specs: 565"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-core filesystem build watcher and persistent disk cache daemon inside @lionlang/core",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l29"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l30"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "total_lion_specs: 565"
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "embedding filesystem build watchers and on-disk build cache daemons inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l30"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l31"
+   ],
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "total_lion_specs: 565"
+   ],
+   [
+    "quote",
+    {
+     "covers": "hfa-build-c-in-core-watcher-violates-in-memory-core",
+     "by": "embedding filesystem build watchers and on-disk build cache daemons inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l31"
+   ],
+   [
+    "quote",
+    "4. SPEC EXTRACTOR INCREMENTALISM, CONFIG SCANNERS & SLUG UX"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l32"
+   ],
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "\"turbo_site_missing_output_pct_min\": 50,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build missing output pct min",
+     "n": 50
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l32"
+   ],
+   [
+    "quote",
+    "hfa-build-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l33"
+   ],
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "\"early_cutoff_spec_work_reduction_min_x\": 113,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build early cutoff min speedup x",
+     "n": 113
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l33"
+   ],
+   [
+    "quote",
+    "hfa-build-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l34"
+   ],
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "\"early_cutoff_spec_work_reduction_max_x\": 565,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build early cutoff max speedup x",
+     "n": 565
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l34"
+   ],
+   [
+    "quote",
+    "hfa-build-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l35"
+   ],
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "\"dist_stamp_outside_turbo_buggy_bmc_depth\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build bmc unstamped depth",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l35"
+   ],
+   [
+    "quote",
+    "hfa-build-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l36"
+   ],
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "\"build_gate_breakeven_min_recurrences\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build breakeven min recurrences",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l36"
+   ],
+   [
+    "quote",
+    "hfa-build-formal-proofs.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "hfa-build-l37"
+   ],
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "\"kernel_valid_formal_proofs_count\": 9,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "hfa-build kernel valid formal proofs",
+     "n": 9
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "hfa-build-l37"
+   ],
+   [
+    "quote",
+    "hfa-build-formal-proofs.json output"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-host-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "hfa-build-lead-lion-build-surface-audit"
+   ],
+   88
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-probes-hfa-build-20261206"
+   ],
+   [
+    "quote",
+    "hfa-build-lead-lion-build-surface-audit"
+   ],
+   89
+  ]
+ ],
+ "recorded"
+]

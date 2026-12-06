@@ -122,5 +122,121 @@
       ["array/includes?", "coreFiles", ["quote", "packages/core/src/cli-contract-prober.ts"]]
     ],
     "run": "high-friction-area"
+  },
+  {
+    "feature": "manifest-driven turbo.json site-runtime output and input parity synced from policy/generated-artifacts.json and enforced in policy",
+    "id": "cap-hfa-build-manifest-driven-turbo-cache-sync",
+    "program": [
+      "begin",
+      ["define", "turbo", ["repo/read", "turbo.json"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy/turbo-docs-cache.ts"]],
+      [
+        "and",
+        ["string/includes", "turbo", ["quote", "../../AGENTS.md"]],
+        ["string/includes", "turbo", ["quote", "../../docs/research.html"]],
+        ["string/includes", "pol", ["quote", "generated-artifacts.json"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "in-task dist/.lion-src-hash stamping inside every dist-producing package build script with tsconfig and upstream workspace digest coverage",
+    "id": "cap-hfa-build-in-task-dist-hash-stamping",
+    "program": [
+      "begin",
+      ["define", "corePkg", ["repo/read", "packages/core/package.json"]],
+      ["define", "dh", ["repo/read", "packages/metrics/src/dist-hash.ts"]],
+      [
+        "and",
+        ["string/includes", "corePkg", ["quote", "stamp-dist"]],
+        ["string/includes", "dh", ["quote", "tsconfig.json"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "content-addressed verifying-trace extraction cache with durability tiers and backdating early cutoff in extract.ts and extract-batch.ts",
+    "id": "cap-hfa-build-content-addressed-spec-extractor-cache",
+    "program": [
+      "begin",
+      ["define", "eb", ["repo/read", "packages/metrics/src/extract-batch.ts"]],
+      [
+        "and",
+        ["string/includes", "eb", ["quote", "extract-cache.json"]],
+        ["string/includes", "eb", ["quote", "sha256"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "build-config duplicate-JSON-key policy scanning turbo.json, tsconfig.json, and policy JSON files plus injective demand-pull slug derivation",
+    "id": "cap-hfa-build-config-duplicate-key-and-slug-injectivity",
+    "program": [
+      "begin",
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "rqk", ["repo/read", "packages/metrics/src/research-quality-kernel.ts"]],
+      [
+        "and",
+        ["string/includes", "pol", ["quote", "collectBuildConfigDuplicateKeys"]],
+        ["string/includes", "rqk", ["quote", "pull-friction-area-"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "automated null-sequential-build idempotency check and turbo --dry=json/--summarize worktree cache audit gate",
+    "id": "cap-hfa-build-null-rebuild-and-cache-replay-gate",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants"]],
+      ["array/includes?", "invFiles", ["quote", "policy/invariants/turbo-null-rebuild.json"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "load-scaled build-docs example-speed budget with 3 retries plus extract-bootstrap-safety static import cycle guard",
+    "id": "cap-hfa-build-existing-load-scaled-docs-and-bootstrap-guards",
+    "program": [
+      "begin",
+      ["define", "es", ["repo/read", "packages/site-runtime/src/example-speed.ts"]],
+      ["define", "invFiles", ["repo/files", "policy/invariants"]],
+      [
+        "and",
+        ["string/includes", "es", ["quote", "loadScaledBudgetMs"]],
+        ["string/includes", "es", ["quote", "MAX_SLOW_EXAMPLE_RETRIES = 3"]],
+        ["array/includes?", "invFiles", ["quote", "policy/invariants/extract-bootstrap-safety.json"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "VCS git-diff and mtime-only invalidation across spec extraction and dist freshness checks",
+    "id": "cap-hfa-build-guardrail-vcs-mtime-only",
+    "program": [
+      "begin",
+      ["define", "eb", ["repo/read", "packages/metrics/src/extract-batch.ts"]],
+      ["string/includes", "eb", ["quote", "ALLOW_MTIME_ONLY_INVALIDATION"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "unconditional Turborepo caching on every repo task regardless of internal caching or worktree-absolute outputs",
+    "id": "cap-hfa-build-guardrail-unconditional-global-caching",
+    "program": [
+      "begin",
+      ["define", "turbo", ["repo/read", "turbo.json"]],
+      ["string/includes", "turbo", ["quote", "ALLOW_UNCONDITIONAL_GLOBAL_CACHE"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "in-core filesystem build watcher and persistent disk cache daemon inside @lionlang/core",
+    "id": "cap-hfa-build-guardrail-in-core-watcher",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src"]],
+      ["array/includes?", "coreFiles", ["quote", "packages/core/src/build-watcher-daemon.ts"]]
+    ],
+    "run": "high-friction-area"
   }
 ]
