@@ -4812,6 +4812,10 @@
           ],
           [
             "quote",
+            "packages/metrics/src/spec-expr-refs.ts"
+          ],
+          [
+            "quote",
             "packages/metrics/src/spec-grammar-helpers.ts"
           ],
           [

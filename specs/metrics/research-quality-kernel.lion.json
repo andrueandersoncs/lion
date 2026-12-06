@@ -799,6 +799,57 @@
         "zeroUnexamined",
         ["number/greaterThan", "candidatesCount", 0]
       ]
+    },
+    {
+      "name": "evaluateResearchSelfReviewVerdict",
+      "doc": "Fail-closed self-review verdict gate: approves an autonomous research run for automatic landing and work-queue promotion iff all 12 mechanical gates passed, review.json verdict is exactly approved, blockingFindingsCount is 0, and depthScore >= 70.",
+      "params": [
+        ["verdict", "string"],
+        ["blockingFindingsCount", "number"],
+        ["gatesPassedAll", "boolean"],
+        ["depthScore", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "gatesPassedAll",
+        ["=", "verdict", ["quote", "approved"]],
+        ["=", "blockingFindingsCount", 0],
+        ["number/greaterThanOrEqualTo", "depthScore", 70]
+      ]
+    },
+    {
+      "name": "shouldAutoPromoteAfterReview",
+      "doc": "Fail-closed post-self-review auto-promotion gate: permits automatic work/task creation iff 12 mechanical gates passed, charter autoPromoteToQueue is true, self-review verdict is approved, zero unexamined adoptions remain, and candidatesCount > 0.",
+      "params": [
+        ["passedAll", "boolean"],
+        ["autoPromoteToQueue", "boolean"],
+        ["selfReviewApproved", "boolean"],
+        ["zeroUnexamined", "boolean"],
+        ["candidatesCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["shouldAutoPromoteResearchRun", "passedAll", "autoPromoteToQueue", "zeroUnexamined", "candidatesCount"],
+        "selfReviewApproved"
+      ]
+    },
+    {
+      "name": "selectResearchSelfReviewDecision",
+      "doc": "Fail-closed autonomous self-review state transition: auto-lands and queues tasks iff both 12 gates and self-review verdict pass, runs at most one targeted revision pass otherwise, and saves WIP without landing or promoting if revision still fails.",
+      "params": [
+        ["gatesPassedAll", "boolean"],
+        ["selfReviewApproved", "boolean"],
+        ["revisionAttempted", "boolean"]
+      ],
+      "returns": "\"auto_land_and_queue\" | \"run_revision\" | \"save_wip_fail\"",
+      "body": [
+        "cond",
+        [["and", "gatesPassedAll", "selfReviewApproved"], ["quote", "auto_land_and_queue"]],
+        [["not", "revisionAttempted"], ["quote", "run_revision"]],
+        ["else", ["quote", "save_wip_fail"]]
+      ]
     }
   ],
   "theorems": [
@@ -967,6 +1018,25 @@
         ["=", ["shouldAutoPromoteResearchRun", true, false, true, 9], false],
         ["=", ["shouldAutoPromoteResearchRun", true, true, false, 9], false],
         ["=", ["shouldAutoPromoteResearchRun", true, true, true, 0], false]
+      ]
+    },
+    {
+      "name": "evaluateResearchSelfReviewVerdict, shouldAutoPromoteAfterReview, and selectResearchSelfReviewDecision fail closed on unapproved verdicts, blocking findings, or shallow depthScore < 70",
+      "goal": [
+        "and",
+        ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "approved"], 0, true, 85], true],
+        ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "approved"], 0, true, 70], true],
+        ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "approved"], 0, true, 69], false],
+        ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "approved"], 1, true, 95], false],
+        ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "needs_revision"], 0, true, 90], false],
+        ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "rejected"], 0, true, 90], false],
+        ["=", ["evaluateResearchSelfReviewVerdict", ["quote", "approved"], 0, false, 90], false],
+        ["=", ["shouldAutoPromoteAfterReview", true, true, true, true, 2], true],
+        ["=", ["shouldAutoPromoteAfterReview", true, true, false, true, 2], false],
+        ["=", ["selectResearchSelfReviewDecision", true, true, false], ["quote", "auto_land_and_queue"]],
+        ["=", ["selectResearchSelfReviewDecision", true, false, false], ["quote", "run_revision"]],
+        ["=", ["selectResearchSelfReviewDecision", true, false, true], ["quote", "save_wip_fail"]],
+        ["=", ["selectResearchSelfReviewDecision", false, true, true], ["quote", "save_wip_fail"]]
       ]
     }
   ]

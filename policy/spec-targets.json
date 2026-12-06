@@ -1821,6 +1821,10 @@
       "target": "packages/metrics/src/research-scout.ts"
     },
     {
+      "spec": "specs/metrics/research-self-review.lion.json",
+      "target": "packages/metrics/src/research-self-review.ts"
+    },
+    {
       "spec": "specs/metrics/research-triage-kernel.lion.json",
       "target": "packages/metrics/src/research-triage-kernel.ts"
     },
@@ -1859,6 +1863,10 @@
     {
       "spec": "specs/metrics/spec-dsl-hints.lion.json",
       "target": "packages/metrics/src/spec-dsl-hints.ts"
+    },
+    {
+      "spec": "specs/metrics/spec-expr-refs.lion.json",
+      "target": "packages/metrics/src/spec-expr-refs.ts"
     },
     {
       "spec": "specs/metrics/spec-grammar-helpers.lion.json",
@@ -2015,6 +2023,10 @@
     {
       "spec": "specs/repl/editor-document.lion.json",
       "target": "packages/repl/src/editor/document.ts"
+    },
+    {
+      "spec": "specs/repl/dynamic-doc-workbench.lion.json",
+      "target": "packages/repl/src/editor/dynamic-doc-workbench.ts"
     },
     {
       "spec": "specs/repl/editor.lion.json",
@@ -2307,6 +2319,14 @@
     {
       "spec": "specs/ui/dom.lion.json",
       "target": "packages/ui/src/dom.ts"
+    },
+    {
+      "spec": "specs/ui/dynamic-document-kernel.lion.json",
+      "target": "packages/ui/src/dynamic-document-kernel.ts"
+    },
+    {
+      "spec": "specs/ui/dynamic-document.lion.json",
+      "target": "packages/ui/src/dynamic-document.ts"
     },
     {
       "spec": "specs/ui/geometry-scene.lion.json",
@@ -2873,6 +2893,7 @@
     "packages/metrics/src/research-runner.ts",
     "packages/metrics/src/research-scout-kernel.ts",
     "packages/metrics/src/research-scout.ts",
+    "packages/metrics/src/research-self-review.ts",
     "packages/metrics/src/research-triage-kernel.ts",
     "packages/metrics/src/research-yield-kernel.ts",
     "packages/metrics/src/research-yield.ts",
@@ -2883,6 +2904,7 @@
     "packages/metrics/src/shared-merge-lock.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
+    "packages/metrics/src/spec-expr-refs.ts",
     "packages/metrics/src/spec-grammar-helpers.ts",
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift-helpers.ts",
@@ -2922,6 +2944,7 @@
     "packages/metrics/variants.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
+    "packages/repl/src/editor/dynamic-doc-workbench.ts",
     "packages/repl/src/editor/editor.ts",
     "packages/repl/src/editor/editor.worker.ts",
     "packages/repl/src/editor/environment.ts",
@@ -2995,6 +3018,8 @@
     "packages/ui/src/circuit-scene.ts",
     "packages/ui/src/craft-rules.ts",
     "packages/ui/src/dom.ts",
+    "packages/ui/src/dynamic-document-kernel.ts",
+    "packages/ui/src/dynamic-document.ts",
     "packages/ui/src/geometry-scene.ts",
     "packages/ui/src/graph-layout-kernel.ts",
     "packages/ui/src/graph-layout-ops.ts",
