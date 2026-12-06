@@ -22889,6 +22889,35 @@
               "src/tests/mutation.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-extract: collectExtractedMutationWarnings skips findMutatedSourceParseErrors"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/extract.ts"
+          ],
+          "find": [
+            "quote",
+            "const parseErrors = mutationMod.findMutatedSourceParseErrors(\n    mutations,\n    repoRoot,\n    targets,\n    readText\n  );"
+          ],
+          "replace": [
+            "quote",
+            "const parseErrors: MutatedSourceParseError[] = [];"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/metrics-cli.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true
