@@ -1,0 +1,1342 @@
+{
+  "module": "ui-dynamic-document",
+  "target": "packages/ui/src/dynamic-document.ts",
+  "tier": "compiled-module",
+  "description": "Potluck-inspired gradual-enrichment dynamic document engine and DOM-free @lionlang/ui renderer: live pattern searches over freeform notes, editable structured fact suggestions with mux-c-text-parsing-ambiguity gating, live formula computations, inline line annotations, and exact deterministic Lion JSON emission.",
+  "imports": [
+    {
+      "from": "./types.ts",
+      "names": ["normalizeChildren"],
+      "typeNames": ["UiKind", "UiNode", "UiProps"]
+    },
+    {
+      "from": "./dynamic-document-kernel.ts",
+      "names": [
+        "canCommitSuggestion",
+        "classifySuggestionAmbiguity",
+        "classifySuggestionTone",
+        "computeFormulaMetric",
+        "enrichmentProgressPct",
+        "spansOverlap"
+      ],
+      "typeNames": [
+        "AnnotationPlacement",
+        "EnrichmentStatus",
+        "EnrichmentTone",
+        "FormulaOp"
+      ]
+    }
+  ],
+  "types": {
+    "DynamicFieldValue": "string | number | boolean",
+    "DynamicFormulaMode": "\"committed-only\" | \"preview-all\""
+  },
+  "interfaces": {
+    "DynamicPatternSearch": "{\n  readonly columns: readonly string[];\n  readonly description: string;\n  readonly enabled: boolean;\n  readonly id: string;\n  readonly keyColumn: string;\n  readonly label: string;\n  readonly numericColumn?: string | undefined;\n  readonly pattern: string;\n  readonly relation: string;\n}",
+    "SuggestionOverride": "{\n  readonly fields?: Readonly<Record<string, DynamicFieldValue>> | undefined;\n  readonly status: EnrichmentStatus;\n}",
+    "DynamicFactSuggestion": "{\n  readonly ambiguityReason: string | undefined;\n  readonly ambiguous: boolean;\n  readonly columns: readonly string[];\n  readonly endCol: number;\n  readonly fields: Readonly<Record<string, DynamicFieldValue>>;\n  readonly id: string;\n  readonly lineIndex: number;\n  readonly rawText: string;\n  readonly relation: string;\n  readonly searchId: string;\n  readonly startCol: number;\n  readonly status: EnrichmentStatus;\n  readonly tone: EnrichmentTone;\n}",
+    "DynamicFormula": "{\n  readonly denominator?: number | undefined;\n  readonly filterField?: string | undefined;\n  readonly filterValue?: DynamicFieldValue | undefined;\n  readonly id: string;\n  readonly label: string;\n  readonly op: FormulaOp;\n  readonly relation: string;\n  readonly unit?: string | undefined;\n  readonly valueField?: string | undefined;\n}",
+    "FormulaResult": "{\n  readonly display: string;\n  readonly id: string;\n  readonly label: string;\n  readonly matchedCount: number;\n  readonly op: FormulaOp;\n  readonly relation: string;\n  readonly value: number;\n}",
+    "InlineAnnotation": "{\n  readonly id: string;\n  readonly label: string;\n  readonly lineIndex: number;\n  readonly placement: AnnotationPlacement;\n  readonly suggestionId?: string | undefined;\n  readonly tone: EnrichmentTone;\n  readonly value: string;\n}",
+    "DynamicDocumentInput": "{\n  readonly formulaMode?: DynamicFormulaMode | undefined;\n  readonly formulas?: readonly DynamicFormula[] | undefined;\n  readonly overrides?: Readonly<Record<string, SuggestionOverride>> | undefined;\n  readonly searches?: readonly DynamicPatternSearch[] | undefined;\n  readonly text: string;\n  readonly title?: string | undefined;\n}",
+    "DynamicDocumentSnapshot": "{\n  readonly ambiguousCount: number;\n  readonly annotations: readonly InlineAnnotation[];\n  readonly committedCount: number;\n  readonly committedSuggestions: readonly DynamicFactSuggestion[];\n  readonly formulaMode: DynamicFormulaMode;\n  readonly formulaResults: readonly FormulaResult[];\n  readonly formulas: readonly DynamicFormula[];\n  readonly lines: readonly string[];\n  readonly lionProgram: readonly unknown[];\n  readonly lionSource: string;\n  readonly progressPct: number;\n  readonly searches: readonly DynamicPatternSearch[];\n  readonly suggestions: readonly DynamicFactSuggestion[];\n  readonly text: string;\n  readonly title: string;\n}",
+    "DynamicDocumentUiOptions": "{\n  readonly editDraft?: Readonly<Record<string, string>> | undefined;\n  readonly editingId?: string | undefined;\n  readonly showControls?: boolean | undefined;\n}",
+    "private:RawExtractedHit": "{\n  readonly columns: readonly string[];\n  readonly endCol: number;\n  readonly fields: Readonly<Record<string, DynamicFieldValue>>;\n  readonly id: string;\n  readonly keyColumn: string;\n  readonly lineIndex: number;\n  readonly parseWarnings: number;\n  readonly rawText: string;\n  readonly relation: string;\n  readonly searchId: string;\n  readonly startCol: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "BUILTIN_PATTERN_SEARCHES",
+      "export": true,
+      "type": "readonly DynamicPatternSearch[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "columns": ["array/make", ["quote", "name"], ["quote", "value"], ["quote", "unit"]],
+          "description": ["quote", "Extracts labeled numeric measurements such as latency: 18 ms or budget = $1200"],
+          "enabled": true,
+          "id": ["quote", "metric-kv"],
+          "keyColumn": ["quote", "name"],
+          "label": ["quote", "Metrics (key: value unit)"],
+          "numericColumn": ["quote", "value"],
+          "pattern": ["quote", "([A-Za-z][A-Za-z0-9_-]{1,32})\\s*[:=]\\s*\\$?(-?\\d+(?:\\.\\d+)?)\\s*([A-Za-z%$]{1,10})?"],
+          "relation": ["quote", "metric"]
+        },
+        {
+          "columns": ["array/make", ["quote", "title"], ["quote", "done"], ["quote", "owner"]],
+          "description": ["quote", "Extracts Markdown checklist items (- [x] / - [ ]) with optional @owner tags"],
+          "enabled": true,
+          "id": ["quote", "checklist-task"],
+          "keyColumn": ["quote", "title"],
+          "label": ["quote", "Tasks (- [ ] / - [x])"],
+          "pattern": ["quote", "^\\s*-\\s*\\[([ xX])\\]\\s+([^@\\n]+?)(?:\\s+@([A-Za-z0-9_-]+))?\\s*$"],
+          "relation": ["quote", "task"]
+        },
+        {
+          "columns": ["array/make", ["quote", "from"], ["quote", "to"], ["quote", "label"]],
+          "description": ["quote", "Extracts directed arrows (source -> target : label) into relation edges"],
+          "enabled": true,
+          "id": ["quote", "edge-link"],
+          "keyColumn": ["quote", "from"],
+          "label": ["quote", "Edges (a -> b : label)"],
+          "pattern": ["quote", "([A-Za-z][A-Za-z0-9_-]{1,32})\\s*->\\s*([A-Za-z][A-Za-z0-9_-]{1,32})(?:\\s*:\\s*([A-Za-z0-9 _-]{1,40}))?"],
+          "relation": ["quote", "edge"]
+        },
+        {
+          "columns": ["array/make", ["quote", "date"], ["quote", "title"]],
+          "description": ["quote", "Extracts ISO-dated milestones (YYYY-MM-DD: summary) for timeline inspection"],
+          "enabled": true,
+          "id": ["quote", "dated-milestone"],
+          "keyColumn": ["quote", "date"],
+          "label": ["quote", "Milestones (YYYY-MM-DD:)"],
+          "pattern": ["quote", "(\\d{4}-\\d{2}-\\d{2})\\s*:\\s*([^\\n]+)$"],
+          "relation": ["quote", "milestone"]
+        },
+        {
+          "columns": ["array/make", ["quote", "tag"], ["quote", "note"]],
+          "description": ["quote", "Extracts inline #tag annotations and their trailing prose notes"],
+          "enabled": true,
+          "id": ["quote", "tagged-note"],
+          "keyColumn": ["quote", "tag"],
+          "label": ["quote", "Tagged Notes (#tag note)"],
+          "pattern": ["quote", "#([A-Za-z][A-Za-z0-9_-]{1,24})\\s+([^#\\n]+)"],
+          "relation": ["quote", "tag_note"]
+        }
+      ]
+    },
+    {
+      "name": "BUILTIN_DYNAMIC_FORMULAS",
+      "export": true,
+      "type": "readonly DynamicFormula[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "id": ["quote", "metric-total"],
+          "label": ["quote", "Metric sum"],
+          "op": ["quote", "sum"],
+          "relation": ["quote", "metric"],
+          "valueField": ["quote", "value"]
+        },
+        {
+          "id": ["quote", "metric-avg"],
+          "label": ["quote", "Metric avg"],
+          "op": ["quote", "avg"],
+          "relation": ["quote", "metric"],
+          "valueField": ["quote", "value"]
+        },
+        {
+          "id": ["quote", "task-total"],
+          "label": ["quote", "Tasks"],
+          "op": ["quote", "count"],
+          "relation": ["quote", "task"]
+        },
+        {
+          "id": ["quote", "task-done"],
+          "label": ["quote", "Tasks done"],
+          "op": ["quote", "count"],
+          "relation": ["quote", "task"],
+          "filterField": ["quote", "done"],
+          "filterValue": true
+        },
+        {
+          "id": ["quote", "edge-count"],
+          "label": ["quote", "Edges"],
+          "op": ["quote", "count"],
+          "relation": ["quote", "edge"]
+        },
+        {
+          "id": ["quote", "milestone-count"],
+          "label": ["quote", "Milestones"],
+          "op": ["quote", "count"],
+          "relation": ["quote", "milestone"]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "uiNode",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Builds a DOM-free @lionlang/ui node with normalized children.",
+      "params": [
+        ["kind", "UiKind"],
+        ["props", "UiProps"],
+        ["...children", "unknown[]"]
+      ],
+      "returns": "UiNode",
+      "body": {
+        "$ui": "kind",
+        "children": ["normalizeChildren", "children"],
+        "props": "props"
+      }
+    },
+    {
+      "name": "round2",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Rounds a finite number cleanly to 2 decimal places.",
+      "params": [["n", "number"]],
+      "returns": "number",
+      "body": [
+        "number/divide",
+        [".call", ["global", "Math"], "round", ["number/multiply", "n", 100]],
+        100
+      ]
+    },
+    {
+      "name": "formatFieldValue",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Formats a structured fact field value concisely for badges and summaries.",
+      "params": [["value", "DynamicFieldValue | undefined"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", "value", ["undefined"]], ["quote", ""]],
+        [["=", ["typeof", "value"], ["quote", "boolean"]], ["if", "value", ["quote", "true"], ["quote", "false"]]],
+        ["else", ["ts/call", ["global", "String"], "value"]]
+      ]
+    },
+    {
+      "name": "parseFieldInput",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Coerces an edited suggestion input string into a boolean, finite number, or trimmed string preserving field typing.",
+      "params": [
+        ["raw", "string"],
+        ["previous", "DynamicFieldValue | undefined"]
+      ],
+      "returns": "DynamicFieldValue",
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "raw", "trim"]],
+        [
+          "if",
+          ["=", ["typeof", "previous"], ["quote", "boolean"]],
+          [
+            "return",
+            [
+              "or",
+              ["=", [".call", "trimmed", "toLowerCase"], ["quote", "true"]],
+              ["=", "trimmed", ["quote", "1"]],
+              ["=", [".call", "trimmed", "toLowerCase"], ["quote", "yes"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "previous"], ["quote", "number"]],
+          [
+            "begin",
+            ["define", "parsed", ["ts/call", ["global", "Number"], "trimmed"]],
+            [
+              "if",
+              ["and", ["not", ["=", "trimmed", ["quote", ""]]], [".call", ["global", "Number"], "isFinite", "parsed"]],
+              ["return", "parsed"]
+            ],
+            ["return", "previous"]
+          ]
+        ],
+        ["return", "trimmed"]
+      ]
+    },
+    {
+      "name": "buildFieldsForSearch",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Maps regex capture groups from a pattern search onto typed relation columns.",
+      "params": [
+        ["search", "DynamicPatternSearch"],
+        ["groups", "readonly (string | undefined)[]"]
+      ],
+      "returns": "{ readonly fields: Readonly<Record<string, DynamicFieldValue>>; readonly parseWarnings: number }",
+      "body": [
+        "begin",
+        ["define", "fields", ["as", {}, "Record<string, DynamicFieldValue>"]],
+        ["let", "warnings", 0],
+        [
+          "if",
+          ["=", [".", "search", "id"], ["quote", "checklist-task"]],
+          [
+            "begin",
+            ["define", "mark", [".call", ["??", ["index", "groups", 1], ["quote", ""]], "trim"]],
+            ["define", "title", [".call", ["??", ["index", "groups", 2], ["quote", ""]], "trim"]],
+            ["define", "owner", [".call", ["??", ["index", "groups", 3], ["quote", "unassigned"]], "trim"]],
+            ["set!", ["index", "fields", ["quote", "title"]], "title"],
+            [
+              "set!",
+              ["index", "fields", ["quote", "done"]],
+              ["or", ["=", "mark", ["quote", "x"]], ["=", "mark", ["quote", "X"]]]
+            ],
+            ["set!", ["index", "fields", ["quote", "owner"]], "owner"],
+            ["return", { "fields": "fields", "parseWarnings": "warnings" }]
+          ]
+        ],
+        [
+          "for-range",
+          "ci",
+          0,
+          [".", [".", "search", "columns"], "length"],
+          [
+            "begin",
+            ["define", "col", ["index", [".", "search", "columns"], "ci"]],
+            ["if", ["=", "col", ["undefined"]], ["continue"]],
+            ["define", "rawGroup", [".call", ["??", ["index", "groups", ["number/add", "ci", 1]], ["quote", ""]], "trim"]],
+            [
+              "if",
+              ["=", [".", "search", "numericColumn"], "col"],
+              [
+                "begin",
+                ["define", "num", ["ts/call", ["global", "Number"], "rawGroup"]],
+                [
+                  "if",
+                  ["and", ["not", ["=", "rawGroup", ["quote", ""]]], [".call", ["global", "Number"], "isFinite", "num"]],
+                  ["set!", ["index", "fields", "col"], "num"],
+                  [
+                    "begin",
+                    ["set!", ["index", "fields", "col"], 0],
+                    ["set!", "warnings", ["number/add", "warnings", 1]]
+                  ]
+                ]
+              ],
+              ["set!", ["index", "fields", "col"], "rawGroup"]
+            ]
+          ]
+        ],
+        ["return", { "fields": "fields", "parseWarnings": "warnings" }]
+      ]
+    },
+    {
+      "name": "extractDynamicSuggestions",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Scans freeform text lines with enabled live pattern searches, detects span overlaps and duplicate relation keys via verified kernel predicates, and preserves user overrides.",
+      "params": [
+        ["text", "string"],
+        ["searches", "readonly DynamicPatternSearch[]", "BUILTIN_PATTERN_SEARCHES"],
+        ["overrides", "Readonly<Record<string, SuggestionOverride>>", {}]
+      ],
+      "returns": "readonly DynamicFactSuggestion[]",
+      "body": [
+        "begin",
+        ["define", "lines", [".call", "text", "split", ["new", "RegExp", ["quote", "\\r?\\n"]]]],
+        ["define", "rawHits", ["as", ["array/make"], "RawExtractedHit[]"]],
+        [
+          "for-range",
+          "lineIdx",
+          0,
+          [".", "lines", "length"],
+          [
+            "begin",
+            ["define", "lineText", ["index", "lines", "lineIdx"]],
+            [
+              "if",
+              ["or", ["=", "lineText", ["undefined"]], ["=", [".call", "lineText", "trim"], ["quote", ""]]],
+              ["continue"]
+            ],
+            [
+              "for-of",
+              "search",
+              "searches",
+              [
+                "begin",
+                ["if", ["not", [".", "search", "enabled"]], ["continue"]],
+                ["let", "re", ["as", ["null"], "RegExp | null"]],
+                [
+                  "try",
+                  ["set!", "re", ["new", "RegExp", [".", "search", "pattern"], ["quote", "g"]]],
+                  "_err",
+                  ["continue"]
+                ],
+                ["if", ["=", "re", ["null"]], ["continue"]],
+                ["let", "guard", 0],
+                [
+                  "while",
+                  ["number/lessThan", "guard", 32],
+                  [
+                    "begin",
+                    ["set!", "guard", ["number/add", "guard", 1]],
+                    ["define", "match", [".call", "re", "exec", "lineText"]],
+                    ["if", ["=", "match", ["null"]], ["break"]],
+                    ["define", "fullText", ["index", "match", 0]],
+                    [
+                      "if",
+                      ["=", [".", "fullText", "length"], 0],
+                      [
+                        "begin",
+                        ["set!", [".", "re", "lastIndex"], ["number/add", [".", "re", "lastIndex"], 1]],
+                        ["continue"]
+                      ]
+                    ],
+                    ["define", "startCol", [".", "match", "index"]],
+                    ["define", "endCol", ["number/add", "startCol", [".", "fullText", "length"]]],
+                    ["define", "mapped", ["buildFieldsForSearch", "search", "match"]],
+                    [
+                      "define",
+                      "hitId",
+                      [
+                        "template",
+                        [".", "search", "relation"],
+                        ["quote", ":"],
+                        "lineIdx",
+                        ["quote", ":"],
+                        "startCol",
+                        ["quote", ":"],
+                        "endCol"
+                      ]
+                    ],
+                    [
+                      "array/push!",
+                      "rawHits",
+                      {
+                        "columns": [".", "search", "columns"],
+                        "endCol": "endCol",
+                        "fields": [".", "mapped", "fields"],
+                        "id": "hitId",
+                        "keyColumn": [".", "search", "keyColumn"],
+                        "lineIndex": "lineIdx",
+                        "parseWarnings": [".", "mapped", "parseWarnings"],
+                        "rawText": "fullText",
+                        "relation": [".", "search", "relation"],
+                        "searchId": [".", "search", "id"],
+                        "startCol": "startCol"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "keyCounts", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "hit",
+          "rawHits",
+          [
+            "begin",
+            ["define", "keyVal", ["formatFieldValue", ["index", [".", "hit", "fields"], [".", "hit", "keyColumn"]]]],
+            [
+              "define",
+              "composite",
+              ["template", [".", "hit", "relation"], ["quote", "::"], [".call", "keyVal", "toLowerCase"]]
+            ],
+            ["define", "prev", ["??", [".call", "keyCounts", "get", "composite"], 0]],
+            [".call", "keyCounts", "set", "composite", ["number/add", "prev", 1]]
+          ]
+        ],
+        ["define", "suggestions", ["as", ["array/make"], "DynamicFactSuggestion[]"]],
+        [
+          "for-range",
+          "hi",
+          0,
+          [".", "rawHits", "length"],
+          [
+            "begin",
+            ["define", "hit", ["index", "rawHits", "hi"]],
+            ["if", ["=", "hit", ["undefined"]], ["continue"]],
+            ["let", "overlapCount", 0],
+            [
+              "for-range",
+              "hj",
+              0,
+              [".", "rawHits", "length"],
+              [
+                "begin",
+                ["if", ["=", "hi", "hj"], ["continue"]],
+                ["define", "other", ["index", "rawHits", "hj"]],
+                ["if", ["=", "other", ["undefined"]], ["continue"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["=", [".", "other", "lineIndex"], [".", "hit", "lineIndex"]],
+                    [
+                      "spansOverlap",
+                      [".", "hit", "startCol"],
+                      [".", "hit", "endCol"],
+                      [".", "other", "startCol"],
+                      [".", "other", "endCol"]
+                    ]
+                  ],
+                  ["set!", "overlapCount", ["number/add", "overlapCount", 1]]
+                ]
+              ]
+            ],
+            ["define", "keyVal", ["formatFieldValue", ["index", [".", "hit", "fields"], [".", "hit", "keyColumn"]]]],
+            [
+              "define",
+              "composite",
+              ["template", [".", "hit", "relation"], ["quote", "::"], [".call", "keyVal", "toLowerCase"]]
+            ],
+            ["define", "totalForKey", ["??", [".call", "keyCounts", "get", "composite"], 0]],
+            ["define", "duplicateCount", ["if", ["number/greaterThan", "totalForKey", 1], ["number/subtract", "totalForKey", 1], 0]],
+            [
+              "define",
+              "ambiguous",
+              ["classifySuggestionAmbiguity", "overlapCount", "duplicateCount", [".", "hit", "parseWarnings"]]
+            ],
+            ["define", "reasons", ["as", ["array/make"], "string[]"]],
+            [
+              "if",
+              ["number/greaterThan", "overlapCount", 0],
+              ["array/push!", "reasons", ["quote", "overlapping pattern span on same line"]]
+            ],
+            [
+              "if",
+              ["number/greaterThan", "duplicateCount", 0],
+              ["array/push!", "reasons", ["template", ["quote", "duplicate "], [".", "hit", "relation"], ["quote", " key \""], "keyVal", ["quote", "\""]]]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", "hit", "parseWarnings"], 0],
+              ["array/push!", "reasons", ["quote", "non-numeric capture value"]]
+            ],
+            ["define", "override", ["index", "overrides", [".", "hit", "id"]]],
+            ["define", "status", ["if", ["not", ["=", "override", ["undefined"]]], [".", "override", "status"], ["quote", "suggested"]]],
+            [
+              "define",
+              "fields",
+              [
+                "if",
+                ["and", ["not", ["=", "override", ["undefined"]]], ["not", ["=", [".", "override", "fields"], ["undefined"]]]],
+                [".", "override", "fields"],
+                [".", "hit", "fields"]
+              ]
+            ],
+            ["define", "tone", ["classifySuggestionTone", "status", "ambiguous"]],
+            [
+              "array/push!",
+              "suggestions",
+              {
+                "ambiguityReason": ["if", ["number/greaterThan", [".", "reasons", "length"], 0], [".call", "reasons", "join", ["quote", "; "]], ["undefined"]],
+                "ambiguous": "ambiguous",
+                "columns": [".", "hit", "columns"],
+                "endCol": [".", "hit", "endCol"],
+                "fields": "fields",
+                "id": [".", "hit", "id"],
+                "lineIndex": [".", "hit", "lineIndex"],
+                "rawText": [".", "hit", "rawText"],
+                "relation": [".", "hit", "relation"],
+                "searchId": [".", "hit", "searchId"],
+                "startCol": [".", "hit", "startCol"],
+                "status": "status",
+                "tone": "tone"
+              }
+            ]
+          ]
+        ],
+        ["return", "suggestions"]
+      ]
+    },
+    {
+      "name": "compileEnrichedLionProgram",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Compiles only kernel-approved committed suggestions (canCommitSuggestion === true) into an exact, deterministic, runnable Lion JSON program.",
+      "params": [["suggestions", "readonly DynamicFactSuggestion[]"]],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "committed",
+          [
+            ".call",
+            "suggestions",
+            "filter",
+            ["lambda", [["s", "DynamicFactSuggestion"]], ["canCommitSuggestion", [".", "s", "status"], [".", "s", "ambiguous"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "committed", "length"], 0],
+          ["return", ["array/make", ["quote", "begin"], ["array/make", ["quote", "quote"], ["array/make"]]]]
+        ],
+        ["define", "relSchemas", ["new", "Map<string, readonly string[]>"]],
+        ["define", "relOrder", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "s",
+          "committed",
+          [
+            "if",
+            ["not", [".call", "relSchemas", "has", [".", "s", "relation"]]],
+            [
+              "begin",
+              [".call", "relSchemas", "set", [".", "s", "relation"], [".", "s", "columns"]],
+              ["array/push!", "relOrder", [".", "s", "relation"]]
+            ]
+          ]
+        ],
+        ["define", "forms", ["as", ["array/make", ["quote", "begin"]], "unknown[]"]],
+        [
+          "for-of",
+          "rel",
+          "relOrder",
+          [
+            "begin",
+            ["define", "cols", ["??", [".call", "relSchemas", "get", "rel"], ["array/make"]]],
+            ["array/push!", "forms", ["array/make", ["quote", "relation"], "rel", ["array/make", ["spread", "cols"]]]]
+          ]
+        ],
+        [
+          "for-of",
+          "s",
+          "committed",
+          [
+            "begin",
+            ["define", "tuple", ["as", ["array/make", [".", "s", "relation"]], "unknown[]"]],
+            [
+              "for-of",
+              "col",
+              [".", "s", "columns"],
+              [
+                "begin",
+                ["define", "val", ["index", [".", "s", "fields"], "col"]],
+                ["array/push!", "tuple", ["if", ["=", "val", ["undefined"]], ["quote", ""], "val"]]
+              ]
+            ],
+            ["array/push!", "forms", ["array/make", ["quote", "fact"], "tuple"]]
+          ]
+        ],
+        ["define", "primaryRel", ["??", ["index", "relOrder", 0], ["quote", ""]]],
+        ["define", "primaryCols", ["??", [".call", "relSchemas", "get", "primaryRel"], ["array/make"]]],
+        ["define", "projection", ["as", {}, "Record<string, string>"]],
+        ["define", "queryAtom", ["as", ["array/make", "primaryRel"], "string[]"]],
+        [
+          "for-range",
+          "ci",
+          0,
+          [".", "primaryCols", "length"],
+          [
+            "begin",
+            ["define", "col", ["index", "primaryCols", "ci"]],
+            ["if", ["=", "col", ["undefined"]], ["continue"]],
+            ["define", "varName", ["template", ["quote", "?c"], "ci"]],
+            ["set!", ["index", "projection", "col"], "varName"],
+            ["array/push!", "queryAtom", "varName"]
+          ]
+        ],
+        ["array/push!", "forms", ["array/make", ["quote", "find"], "projection", "queryAtom"]],
+        ["return", "forms"]
+      ]
+    },
+    {
+      "name": "evaluateFormulas",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Evaluates live Potluck formulas over active fact suggestions using the verified computeFormulaMetric kernel.",
+      "params": [
+        ["formulas", "readonly DynamicFormula[]"],
+        ["activeFacts", "readonly DynamicFactSuggestion[]"]
+      ],
+      "returns": "readonly FormulaResult[]",
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "FormulaResult[]"]],
+        [
+          "for-of",
+          "formula",
+          "formulas",
+          [
+            "begin",
+            ["let", "sum", 0],
+            ["let", "count", 0],
+            ["let", "minVal", 0],
+            ["let", "maxVal", 0],
+            [
+              "for-of",
+              "fact",
+              "activeFacts",
+              [
+                "begin",
+                ["if", ["not", ["=", [".", "fact", "relation"], [".", "formula", "relation"]]], ["continue"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["not", ["=", [".", "formula", "filterField"], ["undefined"]]],
+                    ["not", ["=", ["index", [".", "fact", "fields"], [".", "formula", "filterField"]], [".", "formula", "filterValue"]]]
+                  ],
+                  ["continue"]
+                ],
+                ["define", "vField", [".", "formula", "valueField"]],
+                ["let", "num", 1],
+                [
+                  "if",
+                  ["not", ["=", "vField", ["undefined"]]],
+                  [
+                    "begin",
+                    ["define", "rawV", ["index", [".", "fact", "fields"], "vField"]],
+                    [
+                      "if",
+                      ["or", ["not", ["=", ["typeof", "rawV"], ["quote", "number"]]], ["not", [".call", ["global", "Number"], "isFinite", "rawV"]]],
+                      ["continue"]
+                    ],
+                    ["set!", "num", "rawV"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["=", "count", 0],
+                  [
+                    "begin",
+                    ["set!", "minVal", "num"],
+                    ["set!", "maxVal", "num"]
+                  ],
+                  [
+                    "begin",
+                    ["if", ["number/lessThan", "num", "minVal"], ["set!", "minVal", "num"]],
+                    ["if", ["number/greaterThan", "num", "maxVal"], ["set!", "maxVal", "num"]]
+                  ]
+                ],
+                ["set!", "sum", ["number/add", "sum", "num"]],
+                ["set!", "count", ["number/add", "count", 1]]
+              ]
+            ],
+            [
+              "define",
+              "val",
+              ["round2", ["computeFormulaMetric", [".", "formula", "op"], "sum", "count", "minVal", "maxVal", ["??", [".", "formula", "denominator"], 0]]]
+            ],
+            [
+              "define",
+              "display",
+              [
+                "if",
+                ["and", ["not", ["=", [".", "formula", "unit"], ["undefined"]]], ["not", ["=", [".", "formula", "unit"], ["quote", ""]]]],
+                ["template", "val", ["quote", " "], [".", "formula", "unit"]],
+                ["ts/call", ["global", "String"], "val"]
+              ]
+            ],
+            [
+              "array/push!",
+              "out",
+              {
+                "display": "display",
+                "id": [".", "formula", "id"],
+                "label": [".", "formula", "label"],
+                "matchedCount": "count",
+                "op": [".", "formula", "op"],
+                "relation": [".", "formula", "relation"],
+                "value": "val"
+              }
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "buildInlineAnnotations",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Computes live Potluck inline annotations anchored to document lines from extracted suggestions and active metric totals.",
+      "params": [
+        ["suggestions", "readonly DynamicFactSuggestion[]"],
+        ["activeFacts", "readonly DynamicFactSuggestion[]"]
+      ],
+      "returns": "readonly InlineAnnotation[]",
+      "body": [
+        "begin",
+        ["let", "metricSum", 0],
+        ["let", "metricCount", 0],
+        [
+          "for-of",
+          "fact",
+          "activeFacts",
+          [
+            "if",
+            ["=", [".", "fact", "relation"], ["quote", "metric"]],
+            [
+              "begin",
+              ["define", "v", ["index", [".", "fact", "fields"], ["quote", "value"]]],
+              [
+                "if",
+                ["and", ["=", ["typeof", "v"], ["quote", "number"]], [".call", ["global", "Number"], "isFinite", "v"]],
+                [
+                  "begin",
+                  ["set!", "metricSum", ["number/add", "metricSum", "v"]],
+                  ["set!", "metricCount", ["number/add", "metricCount", 1]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "annotations", ["as", ["array/make"], "InlineAnnotation[]"]],
+        ["let", "idx", 0],
+        [
+          "for-of",
+          "s",
+          "suggestions",
+          [
+            "begin",
+            ["set!", "idx", ["number/add", "idx", 1]],
+            ["if", ["=", [".", "s", "status"], ["quote", "rejected"]], ["continue"]],
+            ["define", "committable", ["canCommitSuggestion", [".", "s", "status"], [".", "s", "ambiguous"]]],
+            [
+              "if",
+              ["and", [".", "s", "ambiguous"], ["not", "committable"]],
+              [
+                "begin",
+                [
+                  "array/push!",
+                  "annotations",
+                  {
+                    "id": ["template", ["quote", "ann-amb-"], "idx"],
+                    "label": ["quote", "Needs review"],
+                    "lineIndex": [".", "s", "lineIndex"],
+                    "placement": ["quote", "line_end"],
+                    "suggestionId": [".", "s", "id"],
+                    "tone": ["quote", "warn"],
+                    "value": ["??", [".", "s", "ambiguityReason"], ["quote", "ambiguous parse"]]
+                  }
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["=", [".", "s", "relation"], ["quote", "metric"]],
+              [
+                "begin",
+                ["define", "rawV", ["index", [".", "s", "fields"], ["quote", "value"]]],
+                ["define", "numV", ["if", ["=", ["typeof", "rawV"], ["quote", "number"]], "rawV", 0]],
+                ["define", "share", ["if", ["number/greaterThan", "metricSum", 0], ["round2", ["number/multiply", ["number/divide", "numV", "metricSum"], 100]], 0]],
+                [
+                  "array/push!",
+                  "annotations",
+                  {
+                    "id": ["template", ["quote", "ann-metric-"], "idx"],
+                    "label": ["formatFieldValue", ["index", [".", "s", "fields"], ["quote", "name"]]],
+                    "lineIndex": [".", "s", "lineIndex"],
+                    "placement": ["quote", "inline_after"],
+                    "suggestionId": [".", "s", "id"],
+                    "tone": [".", "s", "tone"],
+                    "value": [
+                      "if",
+                      ["number/greaterThan", "metricCount", 1],
+                      ["template", "numV", ["quote", " ("], "share", ["quote", "% of total)"]],
+                      ["template", "numV", ["quote", " "], ["formatFieldValue", ["index", [".", "s", "fields"], ["quote", "unit"]]]]
+                    ]
+                  }
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["=", [".", "s", "relation"], ["quote", "task"]],
+              [
+                "begin",
+                ["define", "isDone", ["=", ["index", [".", "s", "fields"], ["quote", "done"]], true]],
+                [
+                  "array/push!",
+                  "annotations",
+                  {
+                    "id": ["template", ["quote", "ann-task-"], "idx"],
+                    "label": ["quote", "Task"],
+                    "lineIndex": [".", "s", "lineIndex"],
+                    "placement": ["quote", "line_end"],
+                    "suggestionId": [".", "s", "id"],
+                    "tone": ["if", "isDone", ["quote", "ok"], [".", "s", "tone"]],
+                    "value": [
+                      "template",
+                      ["if", "isDone", ["quote", "done"], ["quote", "open"]],
+                      ["quote", " · @"],
+                      ["formatFieldValue", ["index", [".", "s", "fields"], ["quote", "owner"]]]
+                    ]
+                  }
+                ],
+                ["continue"]
+              ]
+            ],
+            ["define", "argParts", [".call", [".", "s", "columns"], "map", ["lambda", [["c", "string"]], ["formatFieldValue", ["index", [".", "s", "fields"], "c"]]]]],
+            [
+              "array/push!",
+              "annotations",
+              {
+                "id": ["template", ["quote", "ann-fact-"], "idx"],
+                "label": [".", "s", "relation"],
+                "lineIndex": [".", "s", "lineIndex"],
+                "placement": ["quote", "line_end"],
+                "suggestionId": [".", "s", "id"],
+                "tone": [".", "s", "tone"],
+                "value": ["template", [".", "s", "relation"], ["quote", "("], [".call", "argParts", "join", ["quote", ", "]], ["quote", ")"]]
+              }
+            ]
+          ]
+        ],
+        ["return", "annotations"]
+      ]
+    },
+    {
+      "name": "evaluateDynamicDocument",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Runs the full gradual-enrichment pipeline: live pattern extraction, ambiguity classification, formula computation, inline line annotations, and deterministic Lion JSON compilation.",
+      "params": [["input", "DynamicDocumentInput"]],
+      "returns": "DynamicDocumentSnapshot",
+      "body": [
+        "begin",
+        ["define", "searches", ["??", [".", "input", "searches"], "BUILTIN_PATTERN_SEARCHES"]],
+        ["define", "formulas", ["??", [".", "input", "formulas"], "BUILTIN_DYNAMIC_FORMULAS"]],
+        ["define", "overrides", ["??", [".", "input", "overrides"], {}]],
+        ["define", "formulaMode", ["??", [".", "input", "formulaMode"], ["quote", "preview-all"]]],
+        ["define", "title", ["??", [".", "input", "title"], ["quote", "Dynamic Document Notes"]]],
+        ["define", "lines", [".call", [".", "input", "text"], "split", ["new", "RegExp", ["quote", "\\r?\\n"]]]],
+        ["define", "suggestions", ["extractDynamicSuggestions", [".", "input", "text"], "searches", "overrides"]],
+        [
+          "define",
+          "committedSuggestions",
+          [
+            ".call",
+            "suggestions",
+            "filter",
+            ["lambda", [["s", "DynamicFactSuggestion"]], ["canCommitSuggestion", [".", "s", "status"], [".", "s", "ambiguous"]]]
+          ]
+        ],
+        [
+          "define",
+          "ambiguousCount",
+          [
+            ".",
+            [
+              ".call",
+              "suggestions",
+              "filter",
+              ["lambda", [["s", "DynamicFactSuggestion"]], ["and", [".", "s", "ambiguous"], ["not", ["canCommitSuggestion", [".", "s", "status"], [".", "s", "ambiguous"]]]]]
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "activeFacts",
+          [
+            "if",
+            ["=", "formulaMode", ["quote", "committed-only"]],
+            "committedSuggestions",
+            [".call", "suggestions", "filter", ["lambda", [["s", "DynamicFactSuggestion"]], ["not", ["=", [".", "s", "status"], ["quote", "rejected"]]]]]
+          ]
+        ],
+        ["define", "formulaResults", ["evaluateFormulas", "formulas", "activeFacts"]],
+        ["define", "annotations", ["buildInlineAnnotations", "suggestions", "activeFacts"]],
+        ["define", "lionProgram", ["compileEnrichedLionProgram", "suggestions"]],
+        ["define", "lionSource", [".call", ["global", "JSON"], "stringify", "lionProgram", ["null"], 2]],
+        [
+          "define",
+          "rejectedCount",
+          [
+            ".",
+            [
+              ".call",
+              "suggestions",
+              "filter",
+              ["lambda", [["s", "DynamicFactSuggestion"]], ["=", [".", "s", "status"], ["quote", "rejected"]]]
+            ],
+            "length"
+          ]
+        ],
+        ["define", "progressPct", ["enrichmentProgressPct", [".", "committedSuggestions", "length"], [".", "suggestions", "length"], "rejectedCount"]],
+        [
+          "return",
+          {
+            "ambiguousCount": "ambiguousCount",
+            "annotations": "annotations",
+            "committedCount": [".", "committedSuggestions", "length"],
+            "committedSuggestions": "committedSuggestions",
+            "formulaMode": "formulaMode",
+            "formulaResults": "formulaResults",
+            "formulas": "formulas",
+            "lines": "lines",
+            "lionProgram": "lionProgram",
+            "lionSource": "lionSource",
+            "progressPct": "progressPct",
+            "searches": "searches",
+            "suggestions": "suggestions",
+            "text": [".", "input", "text"],
+            "title": "title"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildDynamicDocumentUi",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Renders a complete, formally verifiable DOM-free @lionlang/ui tree for gradual enrichment: freeform note editor, inline annotated document lines, editable structured suggestions with ambiguity gates, live formulas, and deterministic Lion JSON output.",
+      "params": [
+        ["snapshot", "DynamicDocumentSnapshot"],
+        ["options", "DynamicDocumentUiOptions", {}]
+      ],
+      "returns": "UiNode",
+      "body": [
+        "begin",
+        ["define", "showControls", ["not", ["=", [".", "options", "showControls"], false]]],
+        ["define", "editingId", [".", "options", "editingId"]],
+        ["define", "editDraft", ["??", [".", "options", "editDraft"], {}]],
+        ["define", "safeUncommitted", [".", [".call", [".", "snapshot", "suggestions"], "filter", ["lambda", [["s", "DynamicFactSuggestion"]], ["and", ["=", [".", "s", "status"], ["quote", "suggested"]], ["not", [".", "s", "ambiguous"]]]]], "length"]],
+        ["define", "annotatedRows", ["as", ["array/make"], "UiNode[]"]],
+        [
+          "for-range",
+          "li",
+          0,
+          [".", [".", "snapshot", "lines"], "length"],
+          [
+            "begin",
+            ["define", "lineText", ["??", ["index", [".", "snapshot", "lines"], "li"], ["quote", ""]]],
+            ["define", "lineAnns", [".call", [".", "snapshot", "annotations"], "filter", ["lambda", [["a", "InlineAnnotation"]], ["=", [".", "a", "lineIndex"], "li"]]]],
+            [
+              "if",
+              ["and", ["=", [".call", "lineText", "trim"], ["quote", ""]], ["=", [".", "lineAnns", "length"], 0]],
+              ["continue"]
+            ],
+            [
+              "define",
+              "annBadges",
+              [
+                ".call",
+                "lineAnns",
+                "map",
+                [
+                  "lambda",
+                  [["ann", "InlineAnnotation"]],
+                  [
+                    "uiNode",
+                    ["quote", "badge"],
+                    { "id": ["template", ["quote", "dyndoc-ann-"], [".", "ann", "id"]], "tone": [".", "ann", "tone"] },
+                    ["template", [".", "ann", "label"], ["quote", ": "], [".", "ann", "value"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "array/push!",
+              "annotatedRows",
+              [
+                "uiNode",
+                ["quote", "row"],
+                { "gap": ["quote", "sm"], "id": ["template", ["quote", "dyndoc-line-"], "li"] },
+                ["uiNode", ["quote", "badge"], { "id": ["template", ["quote", "dyndoc-lnum-"], "li"], "tone": ["quote", "muted"] }, ["template", ["quote", "L"], ["number/add", "li", 1]]],
+                ["uiNode", ["quote", "text"], { "id": ["template", ["quote", "dyndoc-ltxt-"], "li"] }, "lineText"],
+                ["spread", "annBadges"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "suggestionCards", ["as", ["array/make"], "UiNode[]"]],
+        ["let", "sIdx", 0],
+        [
+          "for-of",
+          "s",
+          [".", "snapshot", "suggestions"],
+          [
+            "begin",
+            ["set!", "sIdx", ["number/add", "sIdx", 1]],
+            ["define", "isEditing", ["=", "editingId", [".", "s", "id"]]],
+            ["define", "committable", ["canCommitSuggestion", [".", "s", "status"], [".", "s", "ambiguous"]]],
+            [
+              "define",
+              "kvItems",
+              [
+                ".call",
+                [".", "s", "columns"],
+                "map",
+                [
+                  "lambda",
+                  [["col", "string"]],
+                  { "label": "col", "mono": true, "value": ["formatFieldValue", ["index", [".", "s", "fields"], "col"]] }
+                ]
+              ]
+            ],
+            [
+              "define",
+              "editInputs",
+              [
+                "if",
+                "isEditing",
+                [
+                  ".call",
+                  [".", "s", "columns"],
+                  "map",
+                  [
+                    "lambda",
+                    [["col", "string"]],
+                    [
+                      "uiNode",
+                      ["quote", "input"],
+                      {
+                        "id": ["template", ["quote", "dyndoc-edit-"], "sIdx", ["quote", "-"], "col"],
+                        "label": "col",
+                        "onChange": { "field": "col", "suggestionId": [".", "s", "id"], "type": ["quote", "dynamic-doc-edit-field"] },
+                        "value": ["if", ["not", ["=", ["index", "editDraft", "col"], ["undefined"]]], ["index", "editDraft", "col"], ["formatFieldValue", ["index", [".", "s", "fields"], "col"]]]
+                      }
+                    ]
+                  ]
+                ],
+                ["array/make"]
+              ]
+            ],
+            [
+              "define",
+              "cardActions",
+              [
+                "if",
+                ["not", "showControls"],
+                ["null"],
+                [
+                  "if",
+                  "isEditing",
+                  [
+                    "uiNode",
+                    ["quote", "row"],
+                    { "gap": ["quote", "sm"], "id": ["template", ["quote", "dyndoc-edit-actions-"], "sIdx"] },
+                    ["uiNode", ["quote", "button"], { "action": { "suggestionId": [".", "s", "id"], "type": ["quote", "dynamic-doc-save-edit"] }, "id": ["template", ["quote", "dyndoc-save-"], "sIdx"], "label": ["quote", "Confirm edit"], "variant": ["quote", "secondary"] }],
+                    ["uiNode", ["quote", "button"], { "action": { "type": ["quote", "dynamic-doc-cancel-edit"] }, "id": ["template", ["quote", "dyndoc-cancel-"], "sIdx"], "label": ["quote", "Cancel"], "variant": ["quote", "ghost"] }]
+                  ],
+                  [
+                    "uiNode",
+                    ["quote", "row"],
+                    { "gap": ["quote", "sm"], "id": ["template", ["quote", "dyndoc-actions-"], "sIdx"] },
+                    [
+                      "if",
+                      ["and", ["not", "committable"], ["not", [".", "s", "ambiguous"]]],
+                      ["uiNode", ["quote", "button"], { "action": { "suggestionId": [".", "s", "id"], "type": ["quote", "dynamic-doc-accept"] }, "id": ["template", ["quote", "dyndoc-accept-"], "sIdx"], "label": ["quote", "Accept"], "variant": ["quote", "secondary"] }],
+                      ["null"]
+                    ],
+                    ["uiNode", ["quote", "button"], { "action": { "suggestionId": [".", "s", "id"], "type": ["quote", "dynamic-doc-start-edit"] }, "id": ["template", ["quote", "dyndoc-editbtn-"], "sIdx"], "label": ["if", [".", "s", "ambiguous"], ["quote", "Edit to disambiguate"], ["quote", "Edit"]], "variant": ["if", [".", "s", "ambiguous"], ["quote", "secondary"], ["quote", "ghost"]] }],
+                    [
+                      "if",
+                      ["not", ["=", [".", "s", "status"], ["quote", "rejected"]]],
+                      ["uiNode", ["quote", "button"], { "action": { "suggestionId": [".", "s", "id"], "type": ["quote", "dynamic-doc-reject"] }, "id": ["template", ["quote", "dyndoc-reject-"], "sIdx"], "label": ["quote", "Reject"], "variant": ["quote", "ghost"] }],
+                      ["uiNode", ["quote", "button"], { "action": { "suggestionId": [".", "s", "id"], "type": ["quote", "dynamic-doc-reset"] }, "id": ["template", ["quote", "dyndoc-reset-"], "sIdx"], "label": ["quote", "Restore"], "variant": ["quote", "ghost"] }]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "array/push!",
+              "suggestionCards",
+              [
+                "uiNode",
+                ["quote", "card"],
+                {
+                  "id": ["template", ["quote", "dyndoc-sug-card-"], "sIdx"],
+                  "title": ["template", [".", "s", "relation"], ["quote", " · L"], ["number/add", [".", "s", "lineIndex"], 1]],
+                  "tone": [".", "s", "tone"]
+                },
+                [
+                  "uiNode",
+                  ["quote", "row"],
+                  { "gap": ["quote", "sm"], "id": ["template", ["quote", "dyndoc-sug-meta-"], "sIdx"] },
+                  ["uiNode", ["quote", "badge"], { "id": ["template", ["quote", "dyndoc-sug-status-"], "sIdx"], "tone": [".", "s", "tone"] }, [".", "s", "status"]],
+                  ["uiNode", ["quote", "badge"], { "id": ["template", ["quote", "dyndoc-sug-span-"], "sIdx"], "tone": ["quote", "muted"] }, ["template", ["quote", "cols "], [".", "s", "startCol"], ["quote", "-"], [".", "s", "endCol"]]],
+                  [
+                    "if",
+                    [".", "s", "ambiguous"],
+                    ["uiNode", ["quote", "badge"], { "id": ["template", ["quote", "dyndoc-sug-amb-"], "sIdx"], "tone": ["if", "committable", ["quote", "ok"], ["quote", "warn"]] }, ["if", "committable", ["quote", "disambiguated"], ["quote", "ambiguous"]]],
+                    ["null"]
+                  ]
+                ],
+                ["uiNode", ["quote", "text"], { "id": ["template", ["quote", "dyndoc-sug-raw-"], "sIdx"], "tone": ["quote", "muted"] }, ["template", ["quote", "Match: \""], [".", "s", "rawText"], ["quote", "\""]]],
+                [
+                  "if",
+                  ["and", [".", "s", "ambiguous"], ["not", ["=", [".", "s", "ambiguityReason"], ["undefined"]]]],
+                  ["uiNode", ["quote", "text"], { "id": ["template", ["quote", "dyndoc-sug-reason-"], "sIdx"], "tone": ["quote", "warn"] }, ["template", ["quote", "Ambiguity gate: "], [".", "s", "ambiguityReason"]]],
+                  ["null"]
+                ],
+                ["if", "isEditing", ["uiNode", ["quote", "stack"], { "gap": ["quote", "sm"], "id": ["template", ["quote", "dyndoc-sug-editbox-"], "sIdx"] }, ["spread", "editInputs"]], ["uiNode", ["quote", "kv"], { "columns": 2, "id": ["template", ["quote", "dyndoc-sug-kv-"], "sIdx"], "items": "kvItems" }]],
+                "cardActions"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "formulaMetrics",
+          [
+            ".call",
+            [".call", [".", "snapshot", "formulaResults"], "filter", ["lambda", [["fr", "FormulaResult"]], ["number/greaterThan", [".", "fr", "matchedCount"], 0]]],
+            "map",
+            [
+              "lambda",
+              [["fr", "FormulaResult"]],
+              [
+                "uiNode",
+                ["quote", "metric"],
+                {
+                  "id": ["template", ["quote", "dyndoc-formula-"], [".", "fr", "id"]],
+                  "label": [".", "fr", "label"],
+                  "tone": ["quote", "accent"],
+                  "value": [".", "fr", "display"]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "searchButtons",
+          [
+            ".call",
+            [".", "snapshot", "searches"],
+            "map",
+            [
+              "lambda",
+              [["srch", "DynamicPatternSearch"]],
+              [
+                "uiNode",
+                ["quote", "button"],
+                {
+                  "action": { "searchId": [".", "srch", "id"], "type": ["quote", "dynamic-doc-toggle-search"] },
+                  "id": ["template", ["quote", "dyndoc-search-"], [".", "srch", "id"]],
+                  "label": ["template", ["if", [".", "srch", "enabled"], ["quote", "On: "], ["quote", "Off: "]], [".", "srch", "label"]],
+                  "variant": ["if", [".", "srch", "enabled"], ["quote", "secondary"], ["quote", "ghost"]]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "uiNode",
+            ["quote", "stack"],
+            { "gap": ["quote", "sm"], "id": ["quote", "dyndoc-root"] },
+            [
+              "uiNode",
+              ["quote", "row"],
+              { "gap": ["quote", "sm"], "id": ["quote", "dyndoc-header"] },
+              ["uiNode", ["quote", "badge"], { "id": ["quote", "dyndoc-mode-badge"], "tone": ["quote", "accent"] }, ["quote", "Gradual Enrichment"]],
+              ["uiNode", ["quote", "badge"], { "id": ["quote", "dyndoc-title-badge"], "tone": ["quote", "muted"] }, [".", "snapshot", "title"]],
+              ["uiNode", ["quote", "badge"], { "id": ["quote", "dyndoc-fmode-badge"], "tone": ["quote", "muted"] }, ["template", ["quote", "Formulas: "], [".", "snapshot", "formulaMode"]]]
+            ],
+            [
+              "uiNode",
+              ["quote", "progress"],
+              {
+                "display": ["template", [".", "snapshot", "committedCount"], ["quote", " / "], [".", [".", "snapshot", "suggestions"], "length"], ["quote", " committed ("], [".", "snapshot", "progressPct"], ["quote", "%)"]],
+                "id": ["quote", "dyndoc-progress"],
+                "label": ["quote", "Enrichment commitment progress"],
+                "max": 100,
+                "value": [".", "snapshot", "progressPct"]
+              }
+            ],
+            [
+              "uiNode",
+              ["quote", "grid"],
+              { "columns": 4, "gap": ["quote", "sm"], "id": ["quote", "dyndoc-kpis"] },
+              ["uiNode", ["quote", "metric"], { "id": ["quote", "dyndoc-kpi-extracted"], "label": ["quote", "Extracted"], "tone": ["quote", "accent"], "value": ["ts/call", ["global", "String"], [".", [".", "snapshot", "suggestions"], "length"]] }],
+              ["uiNode", ["quote", "metric"], { "id": ["quote", "dyndoc-kpi-ambiguous"], "label": ["quote", "Ambiguous"], "tone": ["if", ["number/greaterThan", [".", "snapshot", "ambiguousCount"], 0], ["quote", "warn"], ["quote", "muted"]], "value": ["ts/call", ["global", "String"], [".", "snapshot", "ambiguousCount"]] }],
+              ["uiNode", ["quote", "metric"], { "id": ["quote", "dyndoc-kpi-committed"], "label": ["quote", "Committed"], "tone": ["quote", "ok"], "value": ["ts/call", ["global", "String"], [".", "snapshot", "committedCount"]] }],
+              ["uiNode", ["quote", "metric"], { "id": ["quote", "dyndoc-kpi-annotations"], "label": ["quote", "Annotations"], "tone": ["quote", "muted"], "value": ["ts/call", ["global", "String"], [".", [".", "snapshot", "annotations"], "length"]] }]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", "snapshot", "ambiguousCount"], 0],
+              [
+                "uiNode",
+                ["quote", "alert"],
+                { "id": ["quote", "dyndoc-ambiguity-alert"], "title": ["quote", "Ambiguous prose parses require review"], "tone": ["quote", "warn"] },
+                ["quote", "Freeform text parsing can be ambiguous. Overlapping spans or duplicate keys stay blocked from committed Lion JSON until you click Edit to disambiguate."]
+              ],
+              ["null"]
+            ],
+            [
+              "if",
+              "showControls",
+              [
+                "uiNode",
+                ["quote", "textarea"],
+                {
+                  "id": ["quote", "dyndoc-notes-input"],
+                  "label": ["quote", "Freeform notes (live pattern extraction)"],
+                  "onChange": { "type": ["quote", "dynamic-doc-text"] },
+                  "rows": 6,
+                  "value": [".", "snapshot", "text"]
+                }
+              ],
+              ["null"]
+            ],
+            [
+              "if",
+              "showControls",
+              [
+                "uiNode",
+                ["quote", "row"],
+                { "gap": ["quote", "sm"], "id": ["quote", "dyndoc-toolbar"] },
+                [
+                  "if",
+                  ["number/greaterThan", "safeUncommitted", 0],
+                  ["uiNode", ["quote", "button"], { "action": { "type": ["quote", "dynamic-doc-accept-safe"] }, "id": ["quote", "dyndoc-accept-safe-btn"], "label": ["template", ["quote", "Accept "], "safeUncommitted", ["quote", " safe"]], "variant": ["quote", "secondary"] }],
+                  ["null"]
+                ],
+                [
+                  "uiNode",
+                  ["quote", "button"],
+                  {
+                    "action": { "mode": ["if", ["=", [".", "snapshot", "formulaMode"], ["quote", "preview-all"]], ["quote", "committed-only"], ["quote", "preview-all"]], "type": ["quote", "dynamic-doc-formula-mode"] },
+                    "id": ["quote", "dyndoc-fmode-btn"],
+                    "label": ["if", ["=", [".", "snapshot", "formulaMode"], ["quote", "preview-all"]], ["quote", "Formulas: Preview all"], ["quote", "Formulas: Committed only"]],
+                    "variant": ["quote", "ghost"]
+                  }
+                ],
+                [
+                  "uiNode",
+                  ["quote", "button"],
+                  {
+                    "action": { "type": ["quote", "dynamic-doc-commit"] },
+                    "id": ["quote", "dyndoc-commit-btn"],
+                    "label": ["template", ["quote", "Load "], [".", "snapshot", "committedCount"], ["quote", " facts into Lion & Run"]],
+                    "variant": ["quote", "primary"]
+                  }
+                ]
+              ],
+              ["null"]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", "annotatedRows", "length"], 0],
+              ["uiNode", ["quote", "section"], { "id": ["quote", "dyndoc-annotated-section"], "title": ["quote", "Inline Annotated Document"] }, ["uiNode", ["quote", "stack"], { "gap": ["quote", "sm"], "id": ["quote", "dyndoc-annotated-lines"] }, ["spread", "annotatedRows"]]],
+              ["null"]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", "formulaMetrics", "length"], 0],
+              ["uiNode", ["quote", "section"], { "id": ["quote", "dyndoc-formulas-section"], "title": ["quote", "Live Computed Formulas"] }, ["uiNode", ["quote", "grid"], { "columns": 3, "gap": ["quote", "sm"], "id": ["quote", "dyndoc-formulas-grid"] }, ["spread", "formulaMetrics"]]],
+              ["null"]
+            ],
+            [
+              "if",
+              "showControls",
+              ["uiNode", ["quote", "section"], { "id": ["quote", "dyndoc-searches-section"], "title": ["quote", "Live Pattern Searches"] }, ["uiNode", ["quote", "row"], { "gap": ["quote", "sm"], "id": ["quote", "dyndoc-searches-row"] }, ["spread", "searchButtons"]]],
+              ["null"]
+            ],
+            [
+              "uiNode",
+              ["quote", "section"],
+              { "id": ["quote", "dyndoc-suggestions-section"], "title": ["quote", "Editable Structured Fact Suggestions"] },
+              [
+                "if",
+                ["number/greaterThan", [".", "suggestionCards", "length"], 0],
+                ["uiNode", ["quote", "stack"], { "gap": ["quote", "sm"], "id": ["quote", "dyndoc-suggestions-list"] }, ["spread", "suggestionCards"]],
+                ["uiNode", ["quote", "text"], { "id": ["quote", "dyndoc-suggestions-empty"], "tone": ["quote", "muted"] }, ["quote", "Type metrics (latency: 18 ms), tasks (- [ ] item @owner), edges (a -> b : rel), or milestones (2026-12-06: title) to extract live structured suggestions."]]
+              ]
+            ],
+            [
+              "uiNode",
+              ["quote", "accordion"],
+              { "id": ["quote", "dyndoc-lion-json-acc"], "open": false, "title": ["quote", "Deterministic Lion JSON Program"] },
+              ["uiNode", ["quote", "code"], { "className": ["quote", "result-code"], "id": ["quote", "dyndoc-lion-json-code"] }, [".", "snapshot", "lionSource"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

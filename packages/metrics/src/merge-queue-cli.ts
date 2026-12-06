@@ -22,6 +22,7 @@ import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
 import { settleMergedItemWithSelectiveQa } from "./ops-alignment.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
+import { finalizeLandedResearchBranch } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
 import { dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, recordMergeRejection, settleMergeItemAndTaskAtomic, type WorkVerificationGateRow } from "./work-queue.ts";
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
@@ -493,19 +494,29 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (!(dryRun) && useDb && (cycle.merged.length > 0)) {
     for (const mItem of cycle.merged) {
       if (mItem.branch.startsWith("research/auto/")) {
-        try {
-          {
-            const rawTail = mItem.branch.slice(14);
-            const runSlug = rawTail.replace(new RegExp("^\\d{8}-"), "");
-            const promRep = await promoteRoadmapCandidatesToQueue({ "dryRun": false, repoRoot, "runId": runSlug, "storePath": options.storePath });
-            for (const pRow of promRep.results) {
-              if (pRow.status === "enqueued") {
-                promotedTasks.push(pRow.taskId);
+        {
+          const branchPromoted = [] as string[];
+          try {
+            {
+              const runSlug = (mItem.branch.slice(14)).replace(new RegExp("^\\d{8}-"), "");
+              const promRep = await promoteRoadmapCandidatesToQueue({ "dryRun": false, repoRoot, "runId": runSlug, "storePath": options.storePath });
+              for (const pRow of promRep.results) {
+                if (pRow.status === "enqueued") {
+                  {
+                    promotedTasks.push(pRow.taskId);
+                    branchPromoted.push(pRow.taskId);
+                  }
+                }
               }
             }
+          } catch (promErr) {
+            undefined;
           }
-        } catch (promErr) {
-          undefined;
+          try {
+            finalizeLandedResearchBranch(repoRoot, mItem.branch, targetBranch, options.storePath, branchPromoted);
+          } catch (finErr) {
+            undefined;
+          }
         }
       }
     }
