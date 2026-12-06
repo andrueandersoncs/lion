@@ -7244,21 +7244,24 @@ bun run ops --port 3040 --no-auto-drain
 bun run ops --once-snapshot --json
 ```
 
-On startup, `bun run ops` prints a one-click browser launch URL containing a per-instance secret token (`http://127.0.0.1:3040/?token=`) and persists that token with mode `0600` at `.cache/ops-server/token-`. Open the printed launch URL once in your browser to establish an `HttpOnly; SameSite=Strict` session cookie; Mission Control enforces a 4-predicate loopback guard (`Host` pinning, `Sec-Fetch-Site` / `Origin` rejection, bearer/cookie token, and `X-Lion-Ops: 1` CSRF header on all `POST /api/ops/action` calls).
+On startup, `bun run ops` prints a one-click browser launch URL containing a per-instance secret token (`http://127.0.0.1:3040/?token=`) and persists that token with mode `0600` at `.cache/ops-server/token-`. Open the printed launch URL once in your browser to establish an `HttpOnly; SameSite=Strict` session cookie; Mission Control enforces a 4-predicate loopback guard (`Host` pinning, `Sec-Fetch-Site` / `Origin` rejection, bearer/cookie token, and `X-Lion-Ops: 1` CSRF header on all `POST /api/ops/action` calls). Only ONE `bun run ops` process holds the shared PID+TTL active-conductor lease (`.ops-conductor.json`); additional dashboards launch cleanly in passive **Mirror** mode with a 1-click **Take Control** handover button and automatic dead-PID failover.
 
 ### How the end-to-end autonomous loop works
 
-Mission Control runs a 2.5-second background loop (`runBackgroundTick`) with four coordinated stages:
+The active Mission Control conductor runs a 2.5-second background loop (`runBackgroundTick`) with five coordinated stages:
 
 1. **Research → Auto-Promote & Auto-Land:** Deep dives started from the **Researchers** tab (or on an optional `30m`/`60m`/`6h` schedule) run in isolated `research/auto/-` worktrees. When all 12 mechanical quality gates pass, `research/charter.json` (`autoPromoteToQueue: true`, `allowAutoMergeToMain: true`) automatically enqueues verified `to_build` adoption candidates into `work/task` (wiring Stage-2 `builds_on` dependencies as `blockedBy`) and enqueues the research branch for merge onto `main`.
-2. **Work Queue → Auto-Drain Workers (ON by default):** Whenever claimable `open` tasks exist, Mission Control's verified guard (`shouldAutoDrainWorkers`) automatically launches a bounded worker wave (`computeAutoDrainSlots`, capped by your **Concurrency (Slots)** draft setting minus any alive external CLI workers, with a 30-second cooldown and strict non-overlap). Workers execute in isolated git worktrees, run verification gates with bounded self-repair, and enqueue passing branches into the merge queue. Toggle **Auto-drain open queue** in the **Workers** tab (or pass `--no-auto-drain`) to pause/resume at any time.
-3. **Lease & Branch Hygiene (Always ON):** Every background tick automatically reclaims expired leases (`advanceWorkClock`) so crashed workers never stall tasks, and prunes 0-commit orphan `worker/*` branches.
-4. **Merge Queue → Auto-Land on `main` (ON by default):** Whenever `queued` merge items exist, `shouldAutoLandMergeQueue` automatically runs `bun run merge-queue --drain-all --auto-resolve-conflicts` (TCP-AIMD batching, single-batch regen, bounded conflict resolution, atomic CAS fast-forward onto `main`). Once a Stage-1 task lands, any Stage-2 task `blockedBy` it automatically becomes claimable on the next tick.
+2. **Work Queue → Auto-Drain Workers (ON by default):** Whenever claimable `open` tasks exist, Mission Control's verified guard (`shouldAutoDrainWorkers`) automatically launches a bounded worker wave (`computeAutoDrainSlots`, capped by your **Concurrency (Slots)** draft setting minus any alive external CLI workers, with a 30-second cooldown and strict non-overlap). Workers execute in isolated git worktrees, run verification gates with bounded self-repair, and land + push passing branches onto `main` / `origin/main` by default (`--no-auto-push` to opt out). Toggle **Auto-drain open queue** in the **Workers** tab (or pass `--no-auto-drain`) to pause/resume at any time.
+3. **Lease, Queue & Branch Hygiene (Always ON):** Every background tick automatically reclaims expired leases (`advanceWorkClock`), prunes 0-commit orphan `worker/*` branches, dismisses dead phantom `rejected` merge rows whose git branch is gone, supersedes already-covered `research/auto/*` branches, and caches active-SSE branch scans via `BRANCH_OVERVIEW_CACHE` (15 s TTL + ref-signature invalidation).
+4. **Merge Queue → Auto-Land & Git-Ref Auto-Upgrade (ON by default):** Whenever `queued` merge items exist, `shouldAutoLandMergeQueue` automatically runs `bun run merge-queue --drain-all --auto-resolve-conflicts --auto-push`. When `refs/heads/main` advances from a detached worktree, clean `main` checkouts safely auto-fast-forward (`tryAutoFastForwardCheckout`) before zero-downtime exit-75 hot-reload.
+5. **Change-Gated Self-Improvement Eval Loop:** After `main` advances and the eval interval elapses (or on demand via **Run Self-Eval Now** in the **Proofs** tab), Mission Control runs deterministic zero-API `quality --json` and `proc-eval --from-db --json` checks, automatically enqueueing a deduplicated `fix-eval-regression-` task whenever scores regress beyond 50 bps.
 
 ### Autonomy defaults at a glance
 
 |  |  |  |
 | --- | --- | --- |
+|  |
+|  |
 |  |
 |  |
 |  |
@@ -7272,7 +7275,7 @@ Mission Control runs a 2.5-second background loop (`runBackgroundTick`) with fou
 - **Workers:** Inspect **Active Workers** (including external CLI `bun run worker` processes via SQLite heartbeats with live log tails), toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review **Friction Events**.
 - **Researchers:** Drop primary + companion **Related URLs** into the **Research Inbox** (with **Auto-Fill from URL** and **Research Now**), monitor charter budget & optional scheduled loops, inspect live phase pills (`1. Fetch` · `2. Agent` · `3. Gate/Repair` · `4. Staged` + `Auto-Promoted N tasks`) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open **Adoption Roadmap** items.
 - **Merge:** Toggle **Auto-land queued branches**, trigger manual or dry-run merge cycles, inspect staged `research/auto/*` and `worker/*` branches, and run 1-click **Auto-Resolve Conflicts** or **Prune**.
-- **Proofs:** Live readout of all 60+ machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control itself.
+- **Proofs:** Live readout of all 104 machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control itself, plus the change-gated **Self-Improvement Eval Loop** card with 1-click **Run Self-Eval Now**.
 
 ### Verify the auto-drain slot guard directly in Lion
 

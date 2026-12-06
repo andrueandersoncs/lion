@@ -7,20 +7,21 @@
  * - [prove] clampWatchIntervalMs always stays inside [100, 60000] (proved: true, proof/valid?: true)
  */
 
-import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
-import { isTransientWalFenceError, openRepoBrain } from "./mcp-repo.ts";
-import { computeSharedQueueBackoffMs, computeWriteLockWaitMs, decideWriteLockAction, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS, SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS, SHARED_QUEUE_WRITE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
+import { acquireSharedWriteLock, isProcessAlive, isTransientWalFenceError, openRepoBrain, releasePidLockFile } from "./mcp-repo.ts";
+import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, matchesWorkTaskFilter, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput, type WorkTaskFilter } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
+export { acquireSharedWriteLock, isProcessAlive, releasePidLockFile } from "./mcp-repo.ts";
 
 export interface SharedQueueSessionOptions {
   readonly readOnly?: boolean;
@@ -185,89 +186,6 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
       sqlite.close();
       throw err;
     }
-  }
-};
-
-/** Returns true iff a POSIX PID is currently alive (kill(pid, 0) succeeds or returns EPERM). */
-export const isProcessAlive = (pid: number): boolean => {
-  if (!(Number.isInteger(pid)) || (pid <= 0)) {
-    return false;
-  }
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return ((err as { readonly code?: string } | undefined))?.code === "EPERM";
-  }
-};
-
-const acquireSharedWriteLock = async (lockPath: string, staleMs: number = SHARED_QUEUE_WRITE_LOCK_STALE_MS, maxWaitMs: number = SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS): Promise<boolean> => {
-  mkdirSync(dirname(lockPath), { "recursive": true });
-  const startedWaitMs = Date.now();
-  let attempt: number = 0;
-  while (true) {
-    try {
-      writeFileSync(lockPath, JSON.stringify({ "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
-      return true;
-    } catch (err) {
-      const errCode = ((err as { readonly code?: string } | undefined))?.code;
-      if (errCode !== "EEXIST") {
-        return false;
-      }
-      let ownerPid: number = -1;
-      let ownerStartedAtMs: number = 0;
-      let lockExists: boolean = true;
-      try {
-        const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown; readonly startedAtMs?: unknown };
-        const rawPid = Number(parsed.pid);
-        const rawStart = Number(parsed.startedAtMs);
-        if (Number.isInteger(rawPid)) {
-          ownerPid = rawPid;
-        }
-        if (Number.isFinite(rawStart)) {
-          ownerStartedAtMs = rawStart;
-        }
-      } catch (readErr) {
-        if (((readErr as { readonly code?: string } | undefined))?.code === "ENOENT") {
-          lockExists = false;
-        }
-      }
-      const nowMs = Date.now();
-      const ageMs = ownerStartedAtMs > 0 ? Math.max(0, (nowMs - ownerStartedAtMs)) : staleMs;
-      const waitedMs = Math.max(0, (nowMs - startedWaitMs));
-      const action = decideWriteLockAction(lockExists, isProcessAlive(ownerPid), ageMs, staleMs, waitedMs, maxWaitMs);
-      if (action === "timeout_proceed") {
-        return false;
-      }
-      if (action === "reclaim_stale") {
-        {
-          try {
-            unlinkSync(lockPath);
-          } catch (uErr) {
-            undefined;
-          }
-          attempt += 1;
-          continue;
-        }
-      }
-      if (action === "wait") {
-        await sleepWatchMs(computeWriteLockWaitMs(attempt, Math.floor((Math.random() * 50))));
-      }
-      attempt += 1;
-    }
-  }
-  return false;
-};
-
-/** Releases a PID-stamped JSON advisory lock file iff the current process still owns it. */
-export const releasePidLockFile = (lockPath: string): void => {
-  try {
-    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown };
-    if (parsed.pid === process.pid) {
-      unlinkSync(lockPath);
-    }
-  } catch (err) {
-    undefined;
   }
 };
 

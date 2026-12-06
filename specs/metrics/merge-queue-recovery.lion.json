@@ -23,7 +23,7 @@
     },
     {
       "from": "./work-queue.ts",
-      "names": ["completeMergedWorkTask", "enqueueMergeItem", "extractTaskIdFromMergeItem", "queryRows", "reopenOrQuarantineWorkTask"]
+      "names": ["completeMergedWorkTask", "dismissMergeItem", "enqueueMergeItem", "extractTaskIdFromMergeItem", "queryRows", "reopenOrQuarantineWorkTask"]
     }
   ],
   "interfaces": {
@@ -48,6 +48,27 @@
         ["define", "step2", [".call", [".call", "step1", "replace", ["regex", "^reconcile-", ""], ["quote", ""]], "replace", ["regex", "-r\\d+$", ""], ["quote", ""]]],
         ["define", "clean", [".call", [".call", [".call", [".call", "step2", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]], "slice", 0, 56]],
         ["return", ["if", ["number/greaterThan", [".", "clean", "length"], 0], "clean", ["quote", "branch"]]]
+      ]
+    },
+    {
+      "name": "isResearchRunCoveredOnTarget",
+      "export": true,
+      "doc": "Returns true iff branch is a research/auto/<date>-<slug> branch whose research/runs/<slug>/report.md is already landed on targetBranch.",
+      "params": [
+        ["repoRoot", "string"],
+        ["targetBranch", "string"],
+        ["branch", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", [".call", "branch", "startsWith", ["quote", "research/auto/"]]], ["return", false]],
+        ["define", "rawSlug", [".call", "branch", "slice", 14]],
+        ["define", "slug", [".call", "rawSlug", "replace", ["regex", "^\\d{8}-", ""], ["quote", ""]]],
+        ["if", ["=", [".", "slug", "length"], 0], ["return", false]],
+        ["define", "catRes", ["gitExec", "repoRoot", ["array/make", ["quote", "cat-file"], ["quote", "-e"], ["template", "targetBranch", ["quote", ":research/runs/"], "slug", ["quote", "/report.md"]]]]],
+        ["return", [".", "catRes", "ok"]]
       ]
     },
     {
@@ -183,6 +204,7 @@
           ]
         ],
         ["define", "itemUpdates", ["as", ["array/make"], "{ readonly baseSha: string; readonly branch: string; readonly epoch: number; readonly headSha: string; readonly id: string; readonly status: \"merged\" | \"queued\" | \"rejected\" }[]"]],
+        ["define", "itemsToDismiss", ["as", ["array/make"], "string[]"]],
         ["define", "tasksToComplete", ["new", "Set<string>"]],
         ["define", "phantomTasksToReopen", ["as", ["array/make"], "{ readonly epoch: number; readonly taskId: string }[]"]],
         ["define", "taskStatusById", ["new", "Map<string, string>"]],
@@ -207,7 +229,8 @@
             ["if", ["=", "st", ["quote", "merged"]], ["continue"]],
             ["define", "bState", ["ts/call", "getState", "br"]],
             ["define", "slug", ["normalizeBranchSlug", "br"]],
-            ["define", "alreadyMerged", ["or", [".call", "mergedBranches", "has", "br"], ["and", [".", "bState", "exists"], [".", "bState", "mergedIntoTarget"]], ["and", ["=", "st", ["quote", "rejected"]], [".call", "mergedSlugs", "has", "slug"]]]],
+            ["define", "coveredResearch", ["isResearchRunCoveredOnTarget", "repoRoot", "targetBranch", "br"]],
+            ["define", "alreadyMerged", ["or", [".call", "mergedBranches", "has", "br"], ["and", [".", "bState", "exists"], [".", "bState", "mergedIntoTarget"]], ["and", ["=", "st", ["quote", "rejected"]], [".call", "mergedSlugs", "has", "slug"]], "coveredResearch"]],
             [
               "if",
               "alreadyMerged",
@@ -218,6 +241,16 @@
                 ["if", ["=", "st", ["quote", "testing"]], [".call", "recoveredTesting", "push", ["template", "id", ["quote", ":merged"]]]],
                 ["define", "tid", ["extractTaskIdFromMergeItem", "id", "br"]],
                 ["if", ["and", ["!=", "tid", ["undefined"]], ["!=", [".call", "taskStatusById", "get", "tid"], ["quote", "done"]], ["!=", [".call", "taskStatusById", "get", "tid"], ["undefined"]]], [".call", "tasksToComplete", "add", "tid"]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["not", [".", "bState", "exists"]], ["=", "st", ["quote", "rejected"]]],
+              [
+                "block",
+                [".call", "itemsToDismiss", "push", "id"],
+                [".call", "prunedPhantoms", "push", "id"],
                 ["continue"]
               ]
             ],
@@ -267,7 +300,7 @@
         ],
         [
           "if",
-          ["or", ["number/greaterThan", [".", "itemUpdates", "length"], 0], ["number/greaterThan", [".", "tasksToComplete", "size"], 0], ["number/greaterThan", [".", "phantomTasksToReopen", "length"], 0]],
+          ["or", ["number/greaterThan", [".", "itemUpdates", "length"], 0], ["number/greaterThan", [".", "itemsToDismiss", "length"], 0], ["number/greaterThan", [".", "tasksToComplete", "size"], 0], ["number/greaterThan", [".", "phantomTasksToReopen", "length"], 0]],
           [
             "ts/await",
             [
@@ -280,6 +313,7 @@
                 [
                   "begin",
                   ["for-of", "upd", "itemUpdates", ["ts/await", ["enqueueMergeItem", [".", "h", "session"], "upd"]]],
+                  ["for-of", "did", "itemsToDismiss", ["ts/await", ["dismissMergeItem", [".", "h", "session"], "did"]]],
                   ["for-of", "tid", "tasksToComplete", ["ts/await", ["completeMergedWorkTask", [".", "h", "session"], "tid"]]],
                   ["for-of", "pt", "phantomTasksToReopen", ["ts/await", ["reopenOrQuarantineWorkTask", [".", "h", "session"], { "agentId": ["quote", "merge-queue-recovery"], "epoch": [".", "pt", "epoch"], "reason": ["quote", "phantom-branch-pruned"], "taskId": [".", "pt", "taskId"] }]]]
                 ]

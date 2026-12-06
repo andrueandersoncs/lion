@@ -79,6 +79,7 @@
       "names": [
         "applyOpsAutonomyAction",
         "computeCodeFingerprint",
+        "evaluateOpsHotReloadTick",
         "loadOrPreserveOpsToken",
         "OPS_WATCHED_PATHS",
         "restoreOpsBootAutonomy",
@@ -101,6 +102,19 @@
       ]
     },
     {
+      "from": "./ops-conductor.ts",
+      "names": [
+        "readOpsConductorStatus",
+        "releaseOpsConductorLease",
+        "runOpsSelfEvalCycle",
+        "tryAcquireOrRenewOpsConductor"
+      ],
+      "typeNames": [
+        "OpsConductorStatus",
+        "OpsSelfEvalEntry"
+      ]
+    },
+    {
       "from": "./ops-kernel.ts",
       "names": [
         "clampOpsPort",
@@ -111,7 +125,8 @@
         "shouldAdvanceWorkClock",
         "shouldAutoDrainWorkers",
         "shouldAutoLandMergeQueue",
-        "shouldTriggerHotReload",
+        "shouldRunConductorAutonomy",
+        "shouldRunScheduledSelfEval",
         "shouldTriggerScheduledResearch",
         "validateInboxUrl"
       ]
@@ -119,8 +134,7 @@
     {
       "from": "./ops-snapshot.ts",
       "names": [
-        "collectOpsSnapshot",
-        "readResearchInbox"
+        "collectOpsSnapshot"
       ],
       "typeNames": [
         "OpsManagedProcess",
@@ -151,7 +165,6 @@
         "sendOpsAdmissionRejection",
         "sendOpsJson as sendJson",
         "tryServeOpsStaticGet",
-        "writeInboxItems",
         "writeOpsSseHandshake"
       ],
       "typeNames": [
@@ -162,7 +175,9 @@
     {
       "from": "./ops-server-helpers.ts",
       "names": [
-        "runOpsBranchAction"
+        "applyOpsViewAction",
+        "runOpsBranchAction",
+        "runOpsDataAction"
       ]
     },
     {
@@ -178,15 +193,13 @@
     {
       "from": "./research-execute.ts",
       "names": [
-        "hydrateResearchLeadMetadata",
-        "parseRelatedUrlsText"
+        "hydrateResearchLeadMetadata"
       ]
     },
     {
       "from": "./research-promote.ts",
       "names": [
-        "loadResearchRoadmapAsync",
-        "promoteRoadmapCandidatesToQueue"
+        "loadResearchRoadmapAsync"
       ],
       "typeNames": [
         "RoadmapCandidateItem"
@@ -201,9 +214,7 @@
     {
       "from": "./work-queue.ts",
       "names": [
-        "advanceWorkClock",
-        "enqueueWorkTask",
-        "releaseWorkLease"
+        "advanceWorkClock"
       ]
     },
     {
@@ -214,7 +225,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly autoWorkers?: number | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n  readonly workerRunFilter?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly autoWorkers?: number | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly passiveMirror?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n  readonly workerRunFilter?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
@@ -496,6 +507,10 @@
             "OPS_WATCHED_PATHS"
           ]
         ],
+        ["define", "bootHeadRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]]]],
+        ["define", "bootHeadSha", ["if", [".", "bootHeadRes", "ok"], [".", "bootHeadRes", "stdout"], ["quote", ""]]],
+        ["let", "passiveMirrorMode", ["=", [".", "options", "passiveMirror"], true], "boolean"],
+        ["let", "selfEvalInFlight", false, "boolean"],
         [
           "let",
           "lastClockedExpiredSig",
@@ -534,6 +549,7 @@
             "storePath"
           ]
         ],
+        ["let", "conductorStatus", ["readOpsConductorStatus", "repoRoot", "storePath"], "OpsConductorStatus"],
         [
           "define",
           "pollMs",
@@ -823,79 +839,25 @@
             "ts/async-lambda",
             [],
             [
-              "try",
+              "begin",
               [
-                "return",
+                "let",
+                "rawSnap",
+                ["as", ["undefined"], "OpsSnapshot | undefined"],
+                "OpsSnapshot | undefined"
+              ],
+              [
+                "try",
+                ["set!", "rawSnap", ["ts/await", ["collectOpsSnapshot", { "cachedRoadmap": "cachedRoadmap", "handle": "replicaHandle", "processes": ["ts/call", "snapshotProcs"], "repoRoot": "repoRoot", "storePath": "storePath" }]]],
+                "syncErr",
                 [
-                  "ts/await",
-                  [
-                    "collectOpsSnapshot",
-                    {
-                      "cachedRoadmap": "cachedRoadmap",
-                      "handle": "replicaHandle",
-                      "processes": [
-                        "ts/call",
-                        "snapshotProcs"
-                      ],
-                      "repoRoot": "repoRoot",
-                      "storePath": "storePath"
-                    }
-                  ]
+                  "block",
+                  ["try", ["ts/call", [".", "replicaHandle", "close"]], "closeErr", ["undefined"]],
+                  ["set!", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
+                  ["set!", "rawSnap", ["ts/await", ["collectOpsSnapshot", { "cachedRoadmap": "cachedRoadmap", "handle": "replicaHandle", "processes": ["ts/call", "snapshotProcs"], "repoRoot": "repoRoot", "storePath": "storePath" }]]]
                 ]
               ],
-              "syncErr",
-              [
-                "begin",
-                [
-                  "try",
-                  [
-                    "ts/call",
-                    [
-                      ".",
-                      "replicaHandle",
-                      "close"
-                    ]
-                  ],
-                  "closeErr",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "set!",
-                  "replicaHandle",
-                  [
-                    "ts/await",
-                    [
-                      "openSharedQueueSession",
-                      "repoRoot",
-                      "storePath",
-                      {
-                        "readOnly": true
-                      }
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  [
-                    "ts/await",
-                    [
-                      "collectOpsSnapshot",
-                      {
-                        "cachedRoadmap": "cachedRoadmap",
-                        "handle": "replicaHandle",
-                        "processes": [
-                          "ts/call",
-                          "snapshotProcs"
-                        ],
-                        "repoRoot": "repoRoot",
-                        "storePath": "storePath"
-                      }
-                    ]
-                  ]
-                ]
-              ]
+              ["return", ["object/spread", ["as", "rawSnap", "OpsSnapshot"], { "conductor": "conductorStatus" }]]
             ]
           ]
         ],
@@ -960,27 +922,17 @@
           "snapFingerprint",
           [
             "lambda",
-            [
-              [
-                "s",
-                "OpsSnapshot"
-              ]
-            ],
+            [["s", "OpsSnapshot"]],
             [
               ".call",
-              [
-                "global",
-                "JSON"
-              ],
+              ["global", "JSON"],
               "stringify",
               [
                 "object/spread",
                 "s",
                 {
-                  "updatedAt": [
-                    "quote",
-                    ""
-                  ]
+                  "conductor": ["if", ["=", [".", "s", "conductor"], ["undefined"]], ["undefined"], ["object/spread", [".", "s", "conductor"], { "expiresAtMs": 0 }]],
+                  "updatedAt": ["quote", ""]
                 }
               ]
             ]
@@ -1836,419 +1788,36 @@
                   ]
                 ]
               ],
+              ["define", "viewRes", ["applyOpsViewAction", "uiState", "type", "action", "value"]],
               [
                 "if",
+                ["!=", "viewRes", ["undefined"]],
                 [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "set-tab"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "nextTab",
-                    [
-                      "as",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "tab"
-                              ]
-                            ],
-                            "value"
-                          ],
-                          [
-                            "quote",
-                            "overview"
-                          ]
-                        ]
-                      ],
-                      "OpsUiState[\"activeTab\"]"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "keepToast",
-                    [
-                      "if",
-                      [
-                        "and",
-                        [
-                          "!=",
-                          [
-                            ".",
-                            "uiState",
-                            "toast"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ],
-                        [
-                          "=",
-                          [
-                            ".",
-                            [
-                              ".",
-                              "uiState",
-                              "toast"
-                            ],
-                            "tone"
-                          ],
-                          [
-                            "quote",
-                            "error"
-                          ]
-                        ]
-                      ],
-                      [
-                        ".",
-                        "uiState",
-                        "toast"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": "nextTab",
-                        "toast": "keepToast"
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Switched view"
-                    ]
-                  ]
+                  "block",
+                  ["set!", "uiState", [".", "viewRes", "uiState"]],
+                  ["return", [".", "viewRes", "message"]]
                 ]
               ],
               [
                 "if",
+                ["=", "type", ["quote", "take-conductor"]],
                 [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "update-draft"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "field",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "field"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextDrafts",
-                    [
-                      "as",
-                      [
-                        "object/spread",
-                        [
-                          ".",
-                          "uiState",
-                          "drafts"
-                        ],
-                        {}
-                      ],
-                      "Record<string, unknown>"
-                    ]
-                  ],
-                  [
-                    "set!",
-                    [
-                      "index",
-                      "nextDrafts",
-                      "field"
-                    ],
-                    "value"
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "drafts": [
-                          "as",
-                          [
-                            "as",
-                            "nextDrafts",
-                            "unknown"
-                          ],
-                          "OpsUiState[\"drafts\"]"
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Updated draft"
-                    ]
-                  ]
+                  "block",
+                  ["set!", "passiveMirrorMode", false],
+                  ["set!", "conductorStatus", ["tryAcquireOrRenewOpsConductor", "repoRoot", "storePath", [".", ["global", "process"], "pid"], "boundPort", true]],
+                  ["set!", "latestSnap", ["object/spread", "latestSnap", { "conductor": "conductorStatus" }]],
+                  ["return", ["quote", "Acquired active Mission Control conductor lease"]]
                 ]
               ],
               [
                 "if",
+                ["=", "type", ["quote", "run-self-eval"]],
                 [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "select-research-run"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "nextRunId",
-                    [
-                      ".call",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "runId"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "researchers"
-                        ],
-                        "selectedResearchRunId": [
-                          "if",
-                          [
-                            "number/greaterThan",
-                            [
-                              ".",
-                              "nextRunId",
-                              "length"
-                            ],
-                            0
-                          ],
-                          "nextRunId",
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "if",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "nextRunId",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "quote",
-                        "Opened autonomous research report"
-                      ],
-                      [
-                        "quote",
-                        "Closed research report"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "select-run"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedRunId": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "runId"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Selected run report"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "select-live-worker"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedLiveWorkerId": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "workerKey"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Opened live worker log"
-                    ]
-                  ]
+                  "block",
+                  ["if", "selfEvalInFlight", ["return", ["quote", "Self-improvement evaluation is already running"]]],
+                  ["set!", "selfEvalInFlight", true],
+                  [".call", [".call", [".call", ["runOpsSelfEvalCycle", "repoRoot", "storePath"], "then", ["ts/async-lambda", [["ev", "OpsSelfEvalEntry"]], ["if", ["not", "closed"], ["block", ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "lastSelfEvalAtMs": [".call", ["global", "Date"], "now"], "lastSelfEvalHeadSha": [".", "ev", "headSha"] }], "toast": { "message": ["if", [".", "ev", "regressionDetected"], ["template", ["quote", "Self-eval regression detected: "], [".", "ev", "regressionSummary"]], ["template", ["quote", "Self-eval healthy: quality="], [".call", [".", "ev", "healthPct"], "toFixed", 1], ["quote", "% proc="], [".call", [".", "ev", "procPassPct"], "toFixed", 1], ["quote", "%"]]], "tone": ["if", [".", "ev", "regressionDetected"], ["quote", "warn"], ["quote", "ok"]] } }]], ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]], ["ts/call", "broadcastUi"]]]]], "catch", ["lambda", [], ["undefined"]]], "finally", ["lambda", [], ["set!", "selfEvalInFlight", false]]],
+                  ["return", ["quote", "Started self-improvement evaluation cycle (quality + proc-eval)"]]
                 ]
               ],
               [
@@ -2732,63 +2301,6 @@
                   "type",
                   [
                     "quote",
-                    "select-process"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "activeTab": [
-                          "quote",
-                          "workers"
-                        ],
-                        "selectedProcessId": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "processId"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Opened process log"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
                     "clear-toast"
                   ]
                 ],
@@ -3046,666 +2558,15 @@
                   ]
                 ]
               ],
+              ["define", "dataRes", ["ts/await", ["runOpsDataAction", "repoRoot", "storePath", "uiState", "type", "action"]]],
               [
                 "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "enqueue-task"
-                  ]
-                ],
+                ["!=", "dataRes", ["undefined"]],
                 [
                   "block",
-                  [
-                    "define",
-                    "d",
-                    [
-                      ".",
-                      "uiState",
-                      "drafts"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "tid",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "d",
-                        "taskId"
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "ttl",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "d",
-                        "taskTitle"
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "or",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "tid",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          "ttl",
-                          "length"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "throw",
-                      [
-                        "new",
-                        "Error",
-                        [
-                          "quote",
-                          "Task ID and Title are required to enqueue a task."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "deps",
-                    [
-                      ".call",
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "d",
-                            "taskBlockedBy"
-                          ],
-                          "split",
-                          [
-                            "quote",
-                            ","
-                          ]
-                        ],
-                        "map",
-                        [
-                          "lambda",
-                          [
-                            [
-                              "s",
-                              "string"
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "s",
-                            "trim"
-                          ]
-                        ]
-                      ],
-                      "filter",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "s",
-                            "string"
-                          ]
-                        ],
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "s",
-                            "length"
-                          ],
-                          0
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "mag",
-                    [
-                      "as",
-                      [
-                        ".",
-                        "d",
-                        "taskMagnitude"
-                      ],
-                      "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\""
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      [
-                        "ts/async-lambda",
-                        [
-                          [
-                            "h",
-                            "SharedQueueSessionHandle"
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "enqueueWorkTask",
-                            [
-                              ".",
-                              "h",
-                              "session"
-                            ],
-                            {
-                              "blockedBy": "deps",
-                              "createdAtMs": [
-                                ".call",
-                                [
-                                  "global",
-                                  "Date"
-                                ],
-                                "now"
-                              ],
-                              "id": "tid",
-                              "magnitude": "mag",
-                              "title": "ttl"
-                            }
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "drafts": [
-                          "object/spread",
-                          "d",
-                          {
-                            "taskBlockedBy": [
-                              "quote",
-                              ""
-                            ],
-                            "taskId": [
-                              "quote",
-                              ""
-                            ],
-                            "taskTitle": [
-                              "quote",
-                              ""
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Enqueued task "
-                      ],
-                      "tid",
-                      [
-                        "quote",
-                        " ["
-                      ],
-                      "mag",
-                      [
-                        "quote",
-                        "]"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "release-task"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "tid",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "taskId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "aid",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "agentId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "ep",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "Number"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "epoch"
-                          ]
-                        ],
-                        1
-                      ]
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      [
-                        "ts/async-lambda",
-                        [
-                          [
-                            "h",
-                            "SharedQueueSessionHandle"
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "releaseWorkLease",
-                            [
-                              ".",
-                              "h",
-                              "session"
-                            ],
-                            {
-                              "agentId": "aid",
-                              "epoch": "ep",
-                              "taskId": "tid"
-                            }
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Released lease on "
-                      ],
-                      "tid",
-                      [
-                        "quote",
-                        " (epoch "
-                      ],
-                      "ep",
-                      [
-                        "quote",
-                        ")"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "advance-clock"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "nowMs",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Date"
-                      ],
-                      "now"
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      [
-                        "ts/async-lambda",
-                        [
-                          [
-                            "h",
-                            "SharedQueueSessionHandle"
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "advanceWorkClock",
-                            [
-                              ".",
-                              "h",
-                              "session"
-                            ],
-                            "nowMs"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Advanced work/clock to "
-                      ],
-                      "nowMs"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "or",
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "promote-candidate"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "promote-run"
-                    ]
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "candId",
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "candidateId"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "candidateId"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "runId",
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "runId"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "runId"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rep",
-                    [
-                      "ts/await",
-                      [
-                        "promoteRoadmapCandidatesToQueue",
-                        {
-                          "candidateIds": [
-                            "if",
-                            [
-                              "!=",
-                              "candId",
-                              [
-                                "undefined"
-                              ]
-                            ],
-                            [
-                              "array/make",
-                              "candId"
-                            ],
-                            [
-                              "array/make"
-                            ]
-                          ],
-                          "dryRun": false,
-                          "repoRoot": "repoRoot",
-                          "runId": "runId",
-                          "storePath": "storePath"
-                        }
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Promoted "
-                      ],
-                      [
-                        ".",
-                        "rep",
-                        "enqueuedCount"
-                      ],
-                      [
-                        "quote",
-                        " candidate(s) into work queue (skipped "
-                      ],
-                      [
-                        ".",
-                        "rep",
-                        "skippedCount"
-                      ],
-                      [
-                        "quote",
-                        ")"
-                      ]
-                    ]
-                  ]
+                  ["set!", "uiState", [".", "dataRes", "uiState"]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", [".", "dataRes", "message"]]
                 ]
               ],
               [
@@ -3837,658 +2698,6 @@
                         "meta",
                         "title"
                       ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "add-inbox-lead"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "d",
-                    [
-                      ".",
-                      "uiState",
-                      "drafts"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rawUrl",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "d",
-                        "inboxUrl"
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        "validateInboxUrl",
-                        "rawUrl"
-                      ]
-                    ],
-                    [
-                      "throw",
-                      [
-                        "new",
-                        "Error",
-                        [
-                          "quote",
-                          "Inbox URL must be a valid http:// or https:// URL without spaces."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "let",
-                    "title",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "d",
-                        "inboxTitle"
-                      ],
-                      "trim"
-                    ],
-                    "string"
-                  ],
-                  [
-                    "let",
-                    "dom",
-                    [
-                      ".",
-                      "d",
-                      "inboxDomain"
-                    ],
-                    "string"
-                  ],
-                  [
-                    "let",
-                    "lvl",
-                    [
-                      ".",
-                      "d",
-                      "inboxLevel"
-                    ],
-                    "string"
-                  ],
-                  [
-                    "let",
-                    "finalUrl",
-                    "rawUrl",
-                    "string"
-                  ],
-                  [
-                    "if",
-                    [
-                      "or",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "title",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        "title",
-                        "rawUrl"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "meta",
-                        [
-                          "ts/await",
-                          [
-                            "hydrateResearchLeadMetadata",
-                            "rawUrl",
-                            [
-                              "quote",
-                              ""
-                            ],
-                            "dom",
-                            "lvl"
-                          ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "title",
-                        [
-                          ".",
-                          "meta",
-                          "title"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "dom",
-                        [
-                          ".",
-                          "meta",
-                          "domain"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "lvl",
-                        [
-                          ".",
-                          "meta",
-                          "level"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "finalUrl",
-                        [
-                          ".",
-                          "meta",
-                          "url"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "existing",
-                    [
-                      "readResearchInbox",
-                      "repoRoot"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextId",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "inbox-"
-                      ],
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "relUrls",
-                    [
-                      "parseRelatedUrlsText",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "d",
-                          "inboxRelatedUrls"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextItems",
-                    [
-                      ".call",
-                      "existing",
-                      "concat",
-                      [
-                        "array/make",
-                        {
-                          "addedAt": [
-                            ".call",
-                            [
-                              "new",
-                              "Date"
-                            ],
-                            "toISOString"
-                          ],
-                          "domain": "dom",
-                          "id": "nextId",
-                          "level": "lvl",
-                          "notes": [
-                            ".",
-                            "d",
-                            "inboxNotes"
-                          ],
-                          "relatedUrls": [
-                            "if",
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                "relUrls",
-                                "length"
-                              ],
-                              0
-                            ],
-                            "relUrls",
-                            [
-                              "undefined"
-                            ]
-                          ],
-                          "status": [
-                            "quote",
-                            "queued"
-                          ],
-                          "title": "title",
-                          "url": "finalUrl"
-                        }
-                      ]
-                    ]
-                  ],
-                  [
-                    "writeInboxItems",
-                    "repoRoot",
-                    "nextItems"
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "drafts": [
-                          "object/spread",
-                          "d",
-                          {
-                            "inboxNotes": [
-                              "quote",
-                              ""
-                            ],
-                            "inboxRelatedUrls": [
-                              "quote",
-                              ""
-                            ],
-                            "inboxTitle": [
-                              "quote",
-                              ""
-                            ],
-                            "inboxUrl": [
-                              "quote",
-                              ""
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Added inbox lead: "
-                      ],
-                      "title"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "remove-inbox-lead"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "lid",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "leadId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "kept",
-                    [
-                      ".call",
-                      [
-                        "readResearchInbox",
-                        "repoRoot"
-                      ],
-                      "filter",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "it",
-                            "OpsSnapshot[\"inboxItems\"][number]"
-                          ]
-                        ],
-                        [
-                          "!=",
-                          [
-                            ".",
-                            "it",
-                            "id"
-                          ],
-                          "lid"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "writeInboxItems",
-                    "repoRoot",
-                    "kept"
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Removed inbox lead "
-                      ],
-                      "lid"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "queue-scout-lead"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "rawUrl",
-                    [
-                      ".call",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "url"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        "validateInboxUrl",
-                        "rawUrl"
-                      ]
-                    ],
-                    [
-                      "throw",
-                      [
-                        "new",
-                        "Error",
-                        [
-                          "quote",
-                          "Scout lead URL must be a valid http:// or https:// URL."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "title",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "title"
-                          ]
-                        ],
-                        "rawUrl"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "dom",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "domain"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "pl_compilers"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "lvl",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "level"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "system"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "existing",
-                    [
-                      "readResearchInbox",
-                      "repoRoot"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextId",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "inbox-"
-                      ],
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextItems",
-                    [
-                      ".call",
-                      "existing",
-                      "concat",
-                      [
-                        "array/make",
-                        {
-                          "addedAt": [
-                            ".call",
-                            [
-                              "new",
-                              "Date"
-                            ],
-                            "toISOString"
-                          ],
-                          "domain": "dom",
-                          "id": "nextId",
-                          "level": "lvl",
-                          "notes": [
-                            "quote",
-                            "Promoted from Harvested Scout Leads in Mission Control"
-                          ],
-                          "title": "title",
-                          "url": "rawUrl"
-                        }
-                      ]
-                    ]
-                  ],
-                  [
-                    "writeInboxItems",
-                    "repoRoot",
-                    "nextItems"
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Added scout lead to Research Inbox: "
-                      ],
-                      "title"
                     ]
                   ]
                 ]
@@ -8001,288 +6210,53 @@
                   true
                 ]
               ],
+              ["set!", "conductorStatus", ["if", "passiveMirrorMode", ["readOpsConductorStatus", "repoRoot", "storePath"], ["tryAcquireOrRenewOpsConductor", "repoRoot", "storePath", [".", ["global", "process"], "pid"], "boundPort", false]]],
+              ["define", "isActiveConductor", ["shouldRunConductorAutonomy", [".", "conductorStatus", "isConductor"], "passiveMirrorMode"]],
               [
                 "if",
+                "isActiveConductor",
                 [
-                  "not",
+                  "block",
                   [
-                    ".call",
-                    "procs",
-                    "some",
+                    "if",
+                    ["not", [".call", "procs", "some", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]]],
+                    ["try", ["ts/await", ["reconcileMergeQueueInRepo", "repoRoot", "storePath", ["quote", "main"]]], "recErr", ["undefined"]]
+                  ],
+                  ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
+                  ["if", ["ts/call", "maybeAutoDrainWorkers"], ["set!", "uiDirty", true]],
+                  ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
+                  ["define", "evAuto", [".", "uiState", "autonomy"]],
+                  ["define", "evIvMin", ["??", [".", "evAuto", "selfEvalIntervalMin"], 60]],
+                  ["define", "curHead", [".", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]]], "stdout"]],
+                  ["define", "evElapsedMs", ["if", ["=", ["??", [".", "evAuto", "lastSelfEvalAtMs"], 0], 0], 0, ["number/subtract", "tickNowMs", ["??", [".", "evAuto", "lastSelfEvalAtMs"], 0]]]],
+                  [
+                    "if",
+                    ["and", ["not", "selfEvalInFlight"], ["existsSync", ["join", "repoRoot", ["quote", "package.json"]]], ["shouldRunScheduledSelfEval", "evIvMin", 0, ["and", ["number/greaterThan", [".", "curHead", "length"], 0], ["!=", "curHead", ["??", [".", "evAuto", "lastSelfEvalHeadSha"], ["quote", ""]]]], "evElapsedMs"]],
                     [
-                      "lambda",
-                      [
-                        [
-                          "p",
-                          "ManagedProcRecord"
-                        ]
-                      ],
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            ".",
-                            "p",
-                            "status"
-                          ],
-                          [
-                            "quote",
-                            "running"
-                          ]
-                        ],
-                        [
-                          "=",
-                          [
-                            ".",
-                            "p",
-                            "kind"
-                          ],
-                          [
-                            "quote",
-                            "merge-queue"
-                          ]
-                        ]
-                      ]
+                      "block",
+                      ["set!", "selfEvalInFlight", true],
+                      [".call", [".call", [".call", ["runOpsSelfEvalCycle", "repoRoot", "storePath"], "then", ["ts/async-lambda", [["ev", "OpsSelfEvalEntry"]], ["if", ["not", "closed"], ["block", ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "lastSelfEvalAtMs": [".call", ["global", "Date"], "now"], "lastSelfEvalHeadSha": [".", "ev", "headSha"] }] }]], ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]], ["ts/call", "broadcastUi"]]]]], "catch", ["lambda", [], ["undefined"]]], "finally", ["lambda", [], ["set!", "selfEvalInFlight", false]]]
                     ]
                   ]
-                ],
-                [
-                  "try",
-                  [
-                    "ts/await",
-                    [
-                      "reconcileMergeQueueInRepo",
-                      "repoRoot",
-                      "storePath",
-                      [
-                        "quote",
-                        "main"
-                      ]
-                    ]
-                  ],
-                  "recErr",
-                  [
-                    "undefined"
-                  ]
                 ]
               ],
+              ["define", "runningProcs", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["=", [".", "p", "status"], ["quote", "running"]]]], "length"]],
+              ["define", "hrCheck", ["evaluateOpsHotReloadTick", "repoRoot", "bootFingerprint", "bootHeadSha", "runningProcs", [".", [".", "uiState", "autonomy"], "autoUpgradeOnCodeChange"], ["=", [".", "options", "exitOnHotReload"], true]]],
               [
                 "if",
+                [".", "hrCheck", "shouldReload"],
                 [
-                  "ts/call",
-                  "maybeTriggerScheduledResearch"
-                ],
-                [
-                  "set!",
-                  "uiDirty",
-                  true
-                ]
-              ],
-              [
-                "if",
-                [
-                  "ts/call",
-                  "maybeAutoDrainWorkers"
-                ],
-                [
-                  "set!",
-                  "uiDirty",
-                  true
-                ]
-              ],
-              [
-                "if",
-                [
-                  "ts/call",
-                  "maybeAutoLandMergeQueue"
-                ],
-                [
-                  "set!",
-                  "uiDirty",
-                  true
-                ]
-              ],
-              [
-                "define",
-                "codeChanged",
-                [
-                  "!=",
-                  [
-                    "computeCodeFingerprint",
-                    "repoRoot",
-                    "OPS_WATCHED_PATHS"
-                  ],
-                  "bootFingerprint"
-                ]
-              ],
-              [
-                "define",
-                "runningProcs",
-                [
-                  ".",
-                  [
-                    ".call",
-                    "procs",
-                    "filter",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "p",
-                          "ManagedProcRecord"
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          "p",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "running"
-                        ]
-                      ]
-                    ]
-                  ],
-                  "length"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "and",
-                  "codeChanged",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "options",
-                      "exitOnHotReload"
-                    ],
-                    true
-                  ],
-                  [
-                    ".",
-                    [
-                      ".",
-                      "uiState",
-                      "autonomy"
-                    ],
-                    "autoUpgradeOnCodeChange"
-                  ]
+                  "block",
+                  ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "uiState", "autonomy"]]],
+                  ["set!", "preserveTokenOnClose", true],
+                  [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[ops] Host code upgrade detected — hot-reloading cleanly...\n"]],
+                  ["if", ["!=", "closeServerRef", ["undefined"]], ["ts/await", ["ts/call", "closeServerRef"]]],
+                  [".call", ["global", "process"], "exit", "HOT_RELOAD_EXIT_CODE"]
                 ],
                 [
                   "if",
-                  [
-                    "shouldTriggerHotReload",
-                    true,
-                    "codeChanged",
-                    "runningProcs",
-                    0,
-                    3
-                  ],
-                  [
-                    "block",
-                    [
-                      "if",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "stateFilePath",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "savePersistedOpsAutonomy",
-                        "stateFilePath",
-                        [
-                          ".",
-                          "uiState",
-                          "autonomy"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "preserveTokenOnClose",
-                      true
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        [
-                          "global",
-                          "process"
-                        ],
-                        "stderr"
-                      ],
-                      "write",
-                      [
-                        "quote",
-                        "[ops] Host code upgrade detected — hot-reloading cleanly...\n"
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "!=",
-                        "closeServerRef",
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      [
-                        "ts/await",
-                        [
-                          "ts/call",
-                          "closeServerRef"
-                        ]
-                      ]
-                    ],
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "process"
-                      ],
-                      "exit",
-                      "HOT_RELOAD_EXIT_CODE"
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "toast": {
-                          "message": [
-                            "template",
-                            [
-                              "quote",
-                              "Code upgrade ready — waiting for "
-                            ],
-                            "runningProcs",
-                            [
-                              "quote",
-                              " active run(s) to finish before seamless reload"
-                            ]
-                          ],
-                          "tone": [
-                            "quote",
-                            "warn"
-                          ]
-                        }
-                      }
-                    ]
-                  ]
+                  ["and", [".", "hrCheck", "codeChanged"], ["=", [".", "options", "exitOnHotReload"], true], [".", [".", "uiState", "autonomy"], "autoUpgradeOnCodeChange"]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": ["template", ["quote", "Code upgrade ready — waiting for "], "runningProcs", ["quote", " active run(s) to finish before seamless reload"]], "tone": ["quote", "warn"] } }]]
                 ]
               ],
               [
@@ -8695,6 +6669,8 @@
           "boundPort",
           "actualPort"
         ],
+        ["set!", "conductorStatus", ["if", "passiveMirrorMode", ["readOpsConductorStatus", "repoRoot", "storePath"], ["tryAcquireOrRenewOpsConductor", "repoRoot", "storePath", [".", ["global", "process"], "pid"], "actualPort", false]]],
+        ["set!", "latestSnap", ["object/spread", "latestSnap", { "conductor": "conductorStatus" }]],
         [
           "define",
           "defaultTokenPath",
@@ -9058,6 +7034,7 @@
                 "closed",
                 true
               ],
+              ["if", ["not", "passiveMirrorMode"], ["releaseOpsConductorLease", "repoRoot", "storePath", [".", ["global", "process"], "pid"]]],
               [
                 "if",
                 [

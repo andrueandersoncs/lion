@@ -14,18 +14,19 @@ import { LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, L
 import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
-import { applyOpsAutonomyAction, computeCodeFingerprint, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
+import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTick, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
-import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerHotReload, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
-import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
-import { runOpsBranchAction } from "./ops-server-helpers.ts";
+import { type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsSelfEvalCycle, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
+import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldRunConductorAutonomy, shouldRunScheduledSelfEval, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot } from "./ops-snapshot.ts";
+import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeOpsSseHandshake } from "./ops-ui.ts";
+import { applyOpsViewAction, runOpsBranchAction, runOpsDataAction } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
-import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
+import { hydrateResearchLeadMetadata } from "./research-execute.ts";
+import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock } from "./work-queue.ts";
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
@@ -39,6 +40,7 @@ export interface OpsServerOptions {
   readonly exitOnHotReload?: boolean | undefined;
   readonly host?: string | undefined;
   readonly includeInitialRoadmap?: boolean | undefined;
+  readonly passiveMirror?: boolean | undefined;
   readonly pollIntervalMs?: number | undefined;
   readonly port?: number | undefined;
   readonly preserveToken?: boolean | undefined;
@@ -101,11 +103,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let closed: boolean = false;
   let closeServerRef: (() => Promise<void>) | undefined = undefined;
   const bootFingerprint = computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS);
+  const bootHeadRes = gitExec(repoRoot, ["rev-parse", "HEAD"]);
+  const bootHeadSha = bootHeadRes.ok ? bootHeadRes.stdout : "";
+  let passiveMirrorMode: boolean = options.passiveMirror === true;
+  let selfEvalInFlight: boolean = false;
   let lastClockedExpiredSig: string = "";
   let lastClockAdvanceMs: number = 0;
   let lastBgTickAtMs: number = 0;
   let logBroadcastTimer: ReturnType<typeof setTimeout> | undefined = undefined;
   const storePath = options.storePath;
+  let conductorStatus: OpsConductorStatus = readOpsConductorStatus(repoRoot, storePath);
   const pollMs = options.pollIntervalMs ?? 2500;
   const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
@@ -121,24 +128,28 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const osc7501 = createOsc7501Reporter({ "app": "lion-ops", "disabled": !(rexEnabled), ...((options.rexOscStream === undefined ? {  } : { "stream": options.rexOscStream })) });
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
+  let rawSnap: OpsSnapshot | undefined = undefined as OpsSnapshot | undefined;
   try {
-    return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
+    rawSnap = await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
   } catch (syncErr) {
-    try {
-      replicaHandle.close();
-    } catch (closeErr) {
-      undefined;
+    {
+      try {
+        replicaHandle.close();
+      } catch (closeErr) {
+        undefined;
+      }
+      replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+      rawSnap = await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
     }
-    replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
-    return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
   }
+  return { ...((rawSnap as OpsSnapshot)), "conductor": conductorStatus };
 };
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
   const renderForTab = (tab: OpsUiState["activeTab"]) => buildOpsDashboardUi(latestSnap, { ...(uiState), "activeTab": tab }, proofChecks, repoRoot);
   let cachedRoadmapMtime: number = -1;
   let roadmapInitStarted: boolean = false;
   let toastSetAtMs: number = 0;
-  const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
+  const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "conductor": s.conductor === undefined ? undefined : { ...(s.conductor), "expiresAtMs": 0 }, "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
   const syncRoadmapIfChanged = async () => {
   const res = await syncOpsRoadmapIfChanged(repoRoot, cachedRoadmapMtime, roadmapInitStarted, uiState.roadmapLoading);
@@ -229,31 +240,40 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(isAllowedOpsAction(type))) {
     throw new Error(`Unsupported ops action: ${type}`);
   }
-  if (type === "set-tab") {
-    const nextTab = String(((action["tab"] ?? value) ?? "overview")) as OpsUiState["activeTab"];
-    const keepToast = (uiState.toast !== undefined) && (uiState.toast.tone === "error") ? uiState.toast : undefined;
-    uiState = { ...(uiState), "activeTab": nextTab, "toast": keepToast };
-    return "Switched view";
+  const viewRes = applyOpsViewAction(uiState, type, action, value);
+  if (viewRes !== undefined) {
+    {
+      uiState = viewRes.uiState;
+      return viewRes.message;
+    }
   }
-  if (type === "update-draft") {
-    const field = String((action["field"] ?? ""));
-    const nextDrafts = { ...(uiState.drafts) } as Record<string, unknown>;
-    nextDrafts[field] = value;
-    uiState = { ...(uiState), "drafts": (nextDrafts as unknown) as OpsUiState["drafts"] };
-    return "Updated draft";
+  if (type === "take-conductor") {
+    {
+      passiveMirrorMode = false;
+      conductorStatus = tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, true);
+      latestSnap = { ...(latestSnap), "conductor": conductorStatus };
+      return "Acquired active Mission Control conductor lease";
+    }
   }
-  if (type === "select-research-run") {
-    const nextRunId = (String((action["runId"] ?? ""))).trim();
-    uiState = { ...(uiState), "activeTab": "researchers", "selectedResearchRunId": nextRunId.length > 0 ? nextRunId : undefined };
-    return nextRunId.length > 0 ? "Opened autonomous research report" : "Closed research report";
+  if (type === "run-self-eval") {
+    {
+      if (selfEvalInFlight) {
+        return "Self-improvement evaluation is already running";
+      }
+      selfEvalInFlight = true;
+      (((runOpsSelfEvalCycle(repoRoot, storePath)).then((async (ev: OpsSelfEvalEntry) => {
+  if (!(closed)) {
+    {
+      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "lastSelfEvalAtMs": Date.now(), "lastSelfEvalHeadSha": ev.headSha }, "toast": { "message": (ev.regressionDetected ? `Self-eval regression detected: ${ev.regressionSummary}` : `Self-eval healthy: quality=${ev.healthPct.toFixed(1)}% proc=${ev.procPassPct.toFixed(1)}%`), "tone": (ev.regressionDetected ? "warn" : "ok") } };
+      latestSnap = await buildCurrentSnapshot();
+      broadcastUi();
+    }
   }
-  if (type === "select-run") {
-    uiState = { ...(uiState), "activeTab": "workers", "selectedRunId": String((action["runId"] ?? "")) };
-    return "Selected run report";
-  }
-  if (type === "select-live-worker") {
-    uiState = { ...(uiState), "activeTab": "workers", "selectedLiveWorkerId": String((action["workerKey"] ?? "")) };
-    return "Opened live worker log";
+}))).catch((() => undefined))).finally((() => {
+  selfEvalInFlight = false;
+}));
+      return "Started self-improvement evaluation cycle (quality + proc-eval)";
+    }
   }
   if (type === "archive-run") {
     const tid = String((action["taskId"] ?? ""));
@@ -294,12 +314,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return autoRes.message;
     }
   }
-  if (type === "select-process") {
-    {
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": String((action["processId"] ?? "")) };
-      return "Opened process log";
-    }
-  }
   if (type === "clear-toast") {
     {
       toastSetAtMs = 0;
@@ -331,47 +345,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return "Loading adoption roadmap from research/model.json in background...";
     }
   }
-  if (type === "enqueue-task") {
+  const dataRes = await runOpsDataAction(repoRoot, storePath, uiState, type, action);
+  if (dataRes !== undefined) {
     {
-      const d = uiState.drafts;
-      const tid = d.taskId.trim();
-      const ttl = d.taskTitle.trim();
-      if ((tid.length === 0) || (ttl.length === 0)) {
-        throw new Error("Task ID and Title are required to enqueue a task.");
-      }
-      const deps = ((d.taskBlockedBy.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0));
-      const mag = d.taskMagnitude as "XS" | "S" | "M" | "L" | "P-N";
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueWorkTask(h.session, { "blockedBy": deps, "createdAtMs": Date.now(), "id": tid, "magnitude": mag, "title": ttl })));
-      uiState = { ...(uiState), "drafts": { ...(d), "taskBlockedBy": "", "taskId": "", "taskTitle": "" } };
+      uiState = dataRes.uiState;
       latestSnap = await buildCurrentSnapshot();
-      return `Enqueued task ${tid} [${mag}]`;
-    }
-  }
-  if (type === "release-task") {
-    {
-      const tid = String((action["taskId"] ?? ""));
-      const aid = String((action["agentId"] ?? ""));
-      const ep = Number((action["epoch"] ?? 1));
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await releaseWorkLease(h.session, { "agentId": aid, "epoch": ep, "taskId": tid })));
-      latestSnap = await buildCurrentSnapshot();
-      return `Released lease on ${tid} (epoch ${ep})`;
-    }
-  }
-  if (type === "advance-clock") {
-    {
-      const nowMs = Date.now();
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, nowMs)));
-      latestSnap = await buildCurrentSnapshot();
-      return `Advanced work/clock to ${nowMs}`;
-    }
-  }
-  if ((type === "promote-candidate") || (type === "promote-run")) {
-    {
-      const candId = (typeof action["candidateId"]) === "string" ? (action["candidateId"] as string) : undefined;
-      const runId = (typeof action["runId"]) === "string" ? (action["runId"] as string) : undefined;
-      const rep = await promoteRoadmapCandidatesToQueue({ "candidateIds": (candId !== undefined ? [candId] : []), "dryRun": false, repoRoot, runId, storePath });
-      latestSnap = await buildCurrentSnapshot();
-      return `Promoted ${rep.enqueuedCount} candidate(s) into work queue (skipped ${rep.skippedCount})`;
+      return dataRes.message;
     }
   }
   if (type === "autofill-inbox-url") {
@@ -384,62 +363,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const meta = await hydrateResearchLeadMetadata(rawUrl, "", d.inboxDomain, d.inboxLevel);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxDomain": meta.domain, "inboxLevel": meta.level, "inboxTitle": meta.title, "inboxUrl": meta.url } };
       return `Auto-filled metadata: ${meta.title}`;
-    }
-  }
-  if (type === "add-inbox-lead") {
-    {
-      const d = uiState.drafts;
-      const rawUrl = d.inboxUrl.trim();
-      if (!(validateInboxUrl(rawUrl))) {
-        throw new Error("Inbox URL must be a valid http:// or https:// URL without spaces.");
-      }
-      let title: string = d.inboxTitle.trim();
-      let dom: string = d.inboxDomain;
-      let lvl: string = d.inboxLevel;
-      let finalUrl: string = rawUrl;
-      if ((title.length === 0) || (title === rawUrl)) {
-        {
-          const meta = await hydrateResearchLeadMetadata(rawUrl, "", dom, lvl);
-          title = meta.title;
-          dom = meta.domain;
-          lvl = meta.level;
-          finalUrl = meta.url;
-        }
-      }
-      const existing = readResearchInbox(repoRoot);
-      const nextId = `inbox-${Date.now()}`;
-      const relUrls = parseRelatedUrlsText((d.inboxRelatedUrls ?? ""));
-      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "relatedUrls": (relUrls.length > 0 ? relUrls : undefined), "status": "queued", title, "url": finalUrl }]);
-      writeInboxItems(repoRoot, nextItems);
-      uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "" } };
-      latestSnap = await buildCurrentSnapshot();
-      return `Added inbox lead: ${title}`;
-    }
-  }
-  if (type === "remove-inbox-lead") {
-    {
-      const lid = String((action["leadId"] ?? ""));
-      const kept = (readResearchInbox(repoRoot)).filter(((it: OpsSnapshot["inboxItems"][number]) => it.id !== lid));
-      writeInboxItems(repoRoot, kept);
-      latestSnap = await buildCurrentSnapshot();
-      return `Removed inbox lead ${lid}`;
-    }
-  }
-  if (type === "queue-scout-lead") {
-    {
-      const rawUrl = (String((action["url"] ?? ""))).trim();
-      if (!(validateInboxUrl(rawUrl))) {
-        throw new Error("Scout lead URL must be a valid http:// or https:// URL.");
-      }
-      const title = String((action["title"] ?? rawUrl));
-      const dom = String((action["domain"] ?? "pl_compilers"));
-      const lvl = String((action["level"] ?? "system"));
-      const existing = readResearchInbox(repoRoot);
-      const nextId = `inbox-${Date.now()}`;
-      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": "Promoted from Harvested Scout Leads in Mission Control", title, "url": rawUrl }]);
-      writeInboxItems(repoRoot, nextItems);
-      latestSnap = await buildCurrentSnapshot();
-      return `Added scout lead to Research Inbox: ${title}`;
     }
   }
   if (type === "verify-models") {
@@ -787,40 +710,64 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (await syncRoadmapIfChanged()) {
     uiDirty = true;
   }
-  if (!(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
-    try {
-      await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
-    } catch (recErr) {
-      undefined;
-    }
-  }
-  if (maybeTriggerScheduledResearch()) {
-    uiDirty = true;
-  }
-  if (maybeAutoDrainWorkers()) {
-    uiDirty = true;
-  }
-  if (maybeAutoLandMergeQueue()) {
-    uiDirty = true;
-  }
-  const codeChanged = computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint;
-  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
-  if (codeChanged && (options.exitOnHotReload === true) && uiState.autonomy.autoUpgradeOnCodeChange) {
-    if (shouldTriggerHotReload(true, codeChanged, runningProcs, 0, 3)) {
-      {
-        if (stateFilePath.length > 0) {
-          savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+  conductorStatus = passiveMirrorMode ? readOpsConductorStatus(repoRoot, storePath) : tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, false);
+  const isActiveConductor = shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode);
+  if (isActiveConductor) {
+    {
+      if (!(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
+        try {
+          await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
+        } catch (recErr) {
+          undefined;
         }
-        preserveTokenOnClose = true;
-        process.stderr.write("[ops] Host code upgrade detected — hot-reloading cleanly...\n");
-        if (closeServerRef !== undefined) {
-          await closeServerRef();
-        }
-        process.exit(HOT_RELOAD_EXIT_CODE);
       }
-    } else {
-      uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — waiting for ${runningProcs} active run(s) to finish before seamless reload`, "tone": "warn" } };
+      if (maybeTriggerScheduledResearch()) {
+        uiDirty = true;
+      }
+      if (maybeAutoDrainWorkers()) {
+        uiDirty = true;
+      }
+      if (maybeAutoLandMergeQueue()) {
+        uiDirty = true;
+      }
+      const evAuto = uiState.autonomy;
+      const evIvMin = evAuto.selfEvalIntervalMin ?? 60;
+      const curHead = (gitExec(repoRoot, ["rev-parse", "HEAD"])).stdout;
+      const evElapsedMs = (evAuto.lastSelfEvalAtMs ?? 0) === 0 ? 0 : (tickNowMs - (evAuto.lastSelfEvalAtMs ?? 0));
+      if (!(selfEvalInFlight) && existsSync(join(repoRoot, "package.json")) && shouldRunScheduledSelfEval(evIvMin, 0, ((curHead.length > 0) && (curHead !== (evAuto.lastSelfEvalHeadSha ?? ""))), evElapsedMs)) {
+        {
+          selfEvalInFlight = true;
+          (((runOpsSelfEvalCycle(repoRoot, storePath)).then((async (ev: OpsSelfEvalEntry) => {
+  if (!(closed)) {
+    {
+      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "lastSelfEvalAtMs": Date.now(), "lastSelfEvalHeadSha": ev.headSha } };
+      latestSnap = await buildCurrentSnapshot();
+      broadcastUi();
     }
+  }
+}))).catch((() => undefined))).finally((() => {
+  selfEvalInFlight = false;
+}));
+        }
+      }
+    }
+  }
+  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
+  const hrCheck = evaluateOpsHotReloadTick(repoRoot, bootFingerprint, bootHeadSha, runningProcs, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
+  if (hrCheck.shouldReload) {
+    {
+      if (stateFilePath.length > 0) {
+        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+      }
+      preserveTokenOnClose = true;
+      process.stderr.write("[ops] Host code upgrade detected — hot-reloading cleanly...\n");
+      if (closeServerRef !== undefined) {
+        await closeServerRef();
+      }
+      process.exit(HOT_RELOAD_EXIT_CODE);
+    }
+  } else if (hrCheck.codeChanged && (options.exitOnHotReload === true) && uiState.autonomy.autoUpgradeOnCodeChange) {
+    uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — waiting for ${runningProcs} active run(s) to finish before seamless reload`, "tone": "warn" } };
   }
   const s = await buildCurrentSnapshot();
   latestSnap = s;
@@ -861,6 +808,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
   boundPort = actualPort;
+  conductorStatus = passiveMirrorMode ? readOpsConductorStatus(repoRoot, storePath) : tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, actualPort, false);
+  latestSnap = { ...(latestSnap), "conductor": conductorStatus };
   const defaultTokenPath = join(repoRoot, ".cache/ops-server", `token-${actualPort}`);
   tokenFilePath = options.tokenPath ?? defaultTokenPath;
   if ((rawAuthToken.length === 0) && (options.preserveToken === true)) {
@@ -899,6 +848,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }), 10) : undefined;
   const closeServerInternal = async () => {
   closed = true;
+  if (!(passiveMirrorMode)) {
+    releaseOpsConductorLease(repoRoot, storePath, process.pid);
+  }
   if (warmupTimer !== undefined) {
     clearTimeout(warmupTimer);
   }

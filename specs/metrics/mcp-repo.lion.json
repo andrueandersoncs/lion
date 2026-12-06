@@ -4545,6 +4545,18 @@
                 "SqliteObjectStore | undefined"
               ],
               [
+                "let",
+                "writeLockPath",
+                ["undefined"],
+                "string | undefined"
+              ],
+              [
+                "let",
+                "heldWriteLock",
+                false,
+                "boolean"
+              ],
+              [
                 "try-finally",
                 [
                   "block",
@@ -4660,6 +4672,42 @@
                               {
                                 "recursive": true
                               }
+                            ],
+                            [
+                              "set!",
+                              "writeLockPath",
+                              [
+                                "template",
+                                "storePath",
+                                [
+                                  "quote",
+                                  ".write.lock"
+                                ]
+                              ]
+                            ],
+                            [
+                              "set!",
+                              "heldWriteLock",
+                              [
+                                "yield*",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "promise",
+                                  [
+                                    "lambda",
+                                    [],
+                                    [
+                                      "acquireSharedWriteLock",
+                                      [
+                                        "as",
+                                        "writeLockPath",
+                                        "string"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
                             ],
                             [
                               "set!",
@@ -5110,6 +5158,24 @@
                     "ts/opt-mcall",
                     "sqliteStore",
                     "close"
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      "heldWriteLock",
+                      [
+                        "!=",
+                        "writeLockPath",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "releasePidLockFile",
+                      "writeLockPath"
+                    ]
                   ]
                 ]
               ]
@@ -5128,6 +5194,217 @@
       "returns": "Promise<void>",
       "runtimeOnly": true,
       "async": true
+    },
+    {
+      "name": "isProcessAlive",
+      "doc": "Returns true iff a POSIX PID is currently alive (kill(pid, 0) succeeds or returns EPERM).",
+      "export": true,
+      "params": [
+        ["pid", "number"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Number"], "isInteger", "pid"]],
+            ["number/lessThanOrEqualTo", "pid", 0]
+          ],
+          ["return", false]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [".call", ["global", "process"], "kill", "pid", 0],
+            ["return", true]
+          ],
+          "err",
+          [
+            "return",
+            [
+              "=",
+              ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"],
+              ["quote", "EPERM"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "acquireSharedWriteLock",
+      "doc": "Acquires a cross-process PID-stamped advisory lock file (.write.lock) governed by decideWriteLockAction so concurrent SQLite WAL writers serialize without epoch fencing storms.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["lockPath", "string"],
+        ["staleMs", "number", "SHARED_QUEUE_WRITE_LOCK_STALE_MS"],
+        ["maxWaitMs", "number", "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS"]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["mkdirSync", ["dirname", "lockPath"], { "recursive": true }],
+        ["define", "startedWaitMs", [".call", ["global", "Date"], "now"]],
+        ["let", "attempt", 0, "number"],
+        [
+          "while",
+          true,
+          [
+            "try",
+            [
+              "begin",
+              [
+                "writeFileSync",
+                "lockPath",
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  {
+                    "pid": [".", ["global", "process"], "pid"],
+                    "startedAtMs": [".call", ["global", "Date"], "now"]
+                  }
+                ],
+                { "encoding": ["quote", "utf8"], "flag": ["quote", "wx"] }
+              ],
+              ["return", true]
+            ],
+            "err",
+            [
+              "begin",
+              [
+                "define",
+                "errCode",
+                ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"]
+              ],
+              [
+                "if",
+                ["not", ["=", "errCode", ["quote", "EEXIST"]]],
+                ["return", false]
+              ],
+              ["let", "ownerPid", -1, "number"],
+              ["let", "ownerStartedAtMs", 0, "number"],
+              ["let", "lockExists", true, "boolean"],
+              [
+                "try",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "parsed",
+                    [
+                      "as",
+                      [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+                      "{ readonly pid?: unknown; readonly startedAtMs?: unknown }"
+                    ]
+                  ],
+                  ["define", "rawPid", ["ts/call", ["global", "Number"], [".", "parsed", "pid"]]],
+                  ["define", "rawStart", ["ts/call", ["global", "Number"], [".", "parsed", "startedAtMs"]]],
+                  ["if", [".call", ["global", "Number"], "isInteger", "rawPid"], ["set!", "ownerPid", "rawPid"]],
+                  ["if", [".call", ["global", "Number"], "isFinite", "rawStart"], ["set!", "ownerStartedAtMs", "rawStart"]]
+                ],
+                "readErr",
+                [
+                  "if",
+                  ["=", ["?.", ["as", "readErr", "{ readonly code?: string } | undefined"], "code"], ["quote", "ENOENT"]],
+                  ["set!", "lockExists", false]
+                ]
+              ],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              [
+                "define",
+                "ageMs",
+                ["if", ["number/greaterThan", "ownerStartedAtMs", 0], ["number/max", 0, ["number/subtract", "nowMs", "ownerStartedAtMs"]], "staleMs"]
+              ],
+              ["define", "waitedMs", ["number/max", 0, ["number/subtract", "nowMs", "startedWaitMs"]]],
+              [
+                "define",
+                "action",
+                ["decideWriteLockAction", "lockExists", ["isProcessAlive", "ownerPid"], "ageMs", "staleMs", "waitedMs", "maxWaitMs"]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "timeout_proceed"]],
+                ["return", false]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "reclaim_stale"]],
+                [
+                  "block",
+                  ["try", ["unlinkSync", "lockPath"], "uErr", ["undefined"]],
+                  ["assign", "attempt", "+=", 1],
+                  ["continue"]
+                ]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "wait"]],
+                [
+                  "ts/await",
+                  [
+                    "new",
+                    "Promise",
+                    [
+                      "lambda",
+                      [["r", ""]],
+                      [
+                        "ts/call",
+                        ["global", "setTimeout"],
+                        "r",
+                        [
+                          "computeWriteLockWaitMs",
+                          "attempt",
+                          ["number/floor", ["number/multiply", [".call", ["global", "Math"], "random"], 50]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["assign", "attempt", "+=", 1]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "releasePidLockFile",
+      "doc": "Releases a PID-stamped JSON advisory lock file iff the current process still owns it.",
+      "export": true,
+      "params": [
+        ["lockPath", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "begin",
+          [
+            "define",
+            "parsed",
+            [
+              "as",
+              [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
+              "{ readonly pid?: unknown }"
+            ]
+          ],
+          [
+            "if",
+            ["=", [".", "parsed", "pid"], [".", ["global", "process"], "pid"]],
+            ["unlinkSync", "lockPath"]
+          ]
+        ],
+        "err",
+        ["undefined"]
+      ]
     }
   ],
   "module": "metrics-mcp-repo",
@@ -5147,6 +5424,7 @@
         "existsSync",
         "mkdirSync",
         "readFileSync",
+        "unlinkSync",
         "writeFileSync"
       ]
     },
@@ -5221,6 +5499,15 @@
       "from": "./lion.ts",
       "names": [
         "load"
+      ]
+    },
+    {
+      "from": "./merge-queue-lock-kernel.ts",
+      "names": [
+        "computeWriteLockWaitMs",
+        "decideWriteLockAction",
+        "SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS",
+        "SHARED_QUEUE_WRITE_LOCK_STALE_MS"
       ]
     },
     {

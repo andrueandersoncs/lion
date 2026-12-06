@@ -9,7 +9,8 @@
       "names": [
         "existsSync",
         "readdirSync",
-        "readFileSync"
+        "readFileSync",
+        "statSync"
       ]
     },
     {
@@ -119,6 +120,17 @@
       ]
     },
     {
+      "from": "./ops-conductor.ts",
+      "names": [
+        "loadOpsEvalStatus",
+        "readOpsConductorStatus"
+      ],
+      "typeNames": [
+        "OpsConductorStatus",
+        "OpsSelfEvalStatus"
+      ]
+    },
+    {
       "from": "./worker-cli.ts",
       "names": [
         "resolveSharedWorkerRunsDir",
@@ -154,8 +166,36 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
+  "constants": [
+    {
+      "name": "OPS_BRANCH_CACHE_TTL_MS",
+      "export": true,
+      "type": "number",
+      "value": 15000
+    },
+    {
+      "name": "GIT_DIR_INFO_CACHE",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, { readonly commonDir: string; readonly gitDir: string }>",
+      "value": [
+        "new",
+        "Map<string, { readonly commonDir: string; readonly gitDir: string }>"
+      ]
+    },
+    {
+      "name": "BRANCH_OVERVIEW_CACHE",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>",
+      "value": [
+        "new",
+        "Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>"
+      ]
+    }
+  ],
   "functions": [
     {
       "name": "readWorkerRunReports",
@@ -3745,8 +3785,72 @@
       ]
     },
     {
-      "name": "readOpsBranches",
+      "name": "clearOpsBranchCache",
+      "export": true,
+      "doc": "Clears the TTL + git-ref-invalidated Mission Control branch overview cache (used by tests and after explicit branch mutations).",
+      "params": [],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [".call", "BRANCH_OVERVIEW_CACHE", "clear"],
+        [".call", "GIT_DIR_INFO_CACHE", "clear"]
+      ]
+    },
+    {
+      "name": "readGitRefSignature",
       "export": false,
+      "params": [
+        ["repoRoot", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "info", [".call", "GIT_DIR_INFO_CACHE", "get", "repoRoot"], "{ readonly commonDir: string; readonly gitDir: string } | undefined"],
+        [
+          "if",
+          ["=", "info", ["undefined"]],
+          [
+            "block",
+            ["define", "gdRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--absolute-git-dir"]]]],
+            ["define", "cdRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--git-common-dir"]]]],
+            ["define", "gd", ["if", ["and", [".", "gdRes", "ok"], ["number/greaterThan", [".", [".", "gdRes", "stdout"], "length"], 0]], [".", "gdRes", "stdout"], ["join", "repoRoot", ["quote", ".git"]]]],
+            ["define", "rawCd", ["if", ["and", [".", "cdRes", "ok"], ["number/greaterThan", [".", [".", "cdRes", "stdout"], "length"], 0]], [".", "cdRes", "stdout"], "gd"]],
+            ["define", "cd", ["if", [".call", "rawCd", "startsWith", ["quote", "/"]], "rawCd", ["join", "repoRoot", "rawCd"]]],
+            ["set!", "info", { "commonDir": "cd", "gitDir": "gd" }],
+            [".call", "GIT_DIR_INFO_CACHE", "set", "repoRoot", "info"]
+          ]
+        ],
+        ["define", "paths", ["array/make", ["join", [".", "info", "gitDir"], ["quote", "HEAD"]], ["join", [".", "info", "commonDir"], ["quote", "packed-refs"]], ["join", [".", "info", "commonDir"], ["quote", "refs/heads"]], ["join", [".", "info", "commonDir"], ["quote", "refs/heads/main"]], ["join", [".", "info", "commonDir"], ["quote", "refs/heads/worker"]], ["join", [".", "info", "commonDir"], ["quote", "refs/heads/research/auto"]]]],
+        ["define", "parts", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "p",
+          "paths",
+          [
+            "try",
+            [
+              "block",
+              ["define", "st", ["statSync", "p"]],
+              [".call", "parts", "push", ["template", [".", "st", "mtimeMs"], ["quote", ":"], [".", "st", "size"]]],
+              [
+                "if",
+                ["and", [".call", "st", "isFile"], ["number/lessThanOrEqualTo", [".", "st", "size"], 256]],
+                [".call", "parts", "push", [".call", ["readFileSync", "p", ["quote", "utf8"]], "trim"]]
+              ]
+            ],
+            "stErr",
+            [".call", "parts", "push", ["quote", "-"]]
+          ]
+        ],
+        ["return", [".call", "parts", "join", ["quote", "|"]]]
+      ]
+    },
+    {
+      "name": "readOpsBranches",
+      "export": true,
+      "doc": "Reads local research/auto/* and worker/* branches with ahead counts, memoized via BRANCH_OVERVIEW_CACHE (15s TTL + git ref/HEAD + task/merge status invalidation) to avoid repeated git scans on active SSE ticks.",
       "params": [
         [
           "repoRoot",
@@ -3765,6 +3869,36 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "activeBranches", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "t",
+          "tasks",
+          [
+            "if",
+            ["and", ["!=", [".", "t", "leaseAgent"], ["undefined"]], ["!=", [".", "t", "status"], ["quote", "done"]]],
+            [".call", "activeBranches", "add", ["template", ["quote", "worker/"], ["sanitizeBranchSegment", [".", "t", "id"]], ["quote", "-e"], ["??", [".", "t", "leaseEpoch"], 1]]]
+          ]
+        ],
+        ["define", "queuedBranches", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "mi",
+          "mergeItems",
+          [
+            "if",
+            ["or", ["=", [".", "mi", "status"], ["quote", "queued"]], ["=", [".", "mi", "status"], ["quote", "testing"]]],
+            [".call", "queuedBranches", "add", [".", "mi", "branch"]]
+          ]
+        ],
+        ["define", "stateSig", ["template", ["readGitRefSignature", "repoRoot"], ["quote", "##"], [".call", [".call", [".call", ["global", "Array"], "from", "activeBranches"], "sort"], "join", ["quote", ","]], ["quote", "##"], [".call", [".call", [".call", ["global", "Array"], "from", "queuedBranches"], "sort"], "join", ["quote", ","]]]],
+        ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+        ["define", "cached", [".call", "BRANCH_OVERVIEW_CACHE", "get", "repoRoot"]],
+        [
+          "if",
+          ["and", ["!=", "cached", ["undefined"]], ["=", [".", "cached", "refSig"], "stateSig"], ["number/lessThan", "nowMs", [".", "cached", "expiresAtMs"]]],
+          ["return", [".", "cached", "summary"]]
+        ],
         [
           "define",
           "res",
@@ -3815,134 +3949,6 @@
               "array/make"
             ],
             "OpsWorkerBranchDetail[]"
-          ]
-        ],
-        [
-          "define",
-          "activeBranches",
-          [
-            "new",
-            "Set<string>"
-          ]
-        ],
-        [
-          "for-of",
-          "t",
-          "tasks",
-          [
-            "if",
-            [
-              "and",
-              [
-                "!=",
-                [
-                  ".",
-                  "t",
-                  "leaseAgent"
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "!=",
-                [
-                  ".",
-                  "t",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "done"
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "activeBranches",
-              "add",
-              [
-                "template",
-                [
-                  "quote",
-                  "worker/"
-                ],
-                [
-                  "sanitizeBranchSegment",
-                  [
-                    ".",
-                    "t",
-                    "id"
-                  ]
-                ],
-                [
-                  "quote",
-                  "-e"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "t",
-                    "leaseEpoch"
-                  ],
-                  1
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "queuedBranches",
-          [
-            "new",
-            "Set<string>"
-          ]
-        ],
-        [
-          "for-of",
-          "mi",
-          "mergeItems",
-          [
-            "if",
-            [
-              "or",
-              [
-                "=",
-                [
-                  ".",
-                  "mi",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "queued"
-                ]
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "mi",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "testing"
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "queuedBranches",
-              "add",
-              [
-                ".",
-                "mi",
-                "branch"
-              ]
-            ]
           ]
         ],
         [
@@ -4154,12 +4160,32 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "summary",
           {
             "researchBranches": "researchBranches",
             "workerBranchDetails": "workerBranchDetails",
             "workerBranches": "workerBranches"
           }
+        ],
+        [
+          ".call",
+          "BRANCH_OVERVIEW_CACHE",
+          "set",
+          "repoRoot",
+          {
+            "expiresAtMs": [
+              "number/add",
+              "nowMs",
+              "OPS_BRANCH_CACHE_TTL_MS"
+            ],
+            "refSig": "stateSig",
+            "summary": "summary"
+          }
+        ],
+        [
+          "return",
+          "summary"
         ]
       ]
     },
@@ -8292,6 +8318,11 @@
               "repoRoot"
             ],
             "claimableCount": "claimableCount",
+            "conductor": [
+              "readOpsConductorStatus",
+              "repoRoot",
+              "resolvedStore"
+            ],
             "fleetState": [
               "readLiveFleetSnapshot",
               "repoRoot",
@@ -8330,6 +8361,11 @@
             "scoutLeads": [
               "readLatestScoutLeads",
               "repoRoot"
+            ],
+            "selfEval": [
+              "loadOpsEvalStatus",
+              "repoRoot",
+              "resolvedStore"
             ],
             "stalledTasks": "stalledTasks",
             "storePath": "resolvedStore",

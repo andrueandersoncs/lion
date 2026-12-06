@@ -387,6 +387,7 @@
       "!packages/metrics/src/mutation.ts",
       "!packages/metrics/src/mutations.ts",
       "!packages/metrics/src/ops-board.ts",
+      "!packages/metrics/src/ops-conductor.ts",
       "!packages/metrics/src/ops-kernel.ts",
       "!packages/metrics/src/ops-server-helpers.ts",
       "!packages/metrics/src/ops-server.ts",

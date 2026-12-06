@@ -56,6 +56,10 @@
         "array/make",
         [
           "quote",
+          "auto-push"
+        ],
+        [
+          "quote",
           "drain-merge-queue"
         ],
         [
@@ -65,6 +69,10 @@
         [
           "quote",
           "json"
+        ],
+        [
+          "quote",
+          "no-auto-push"
         ],
         [
           "quote",
@@ -300,6 +308,18 @@
         [
           "return",
           {
+            "autoPush": [
+              "not",
+              [
+                ".call",
+                "args",
+                "flag",
+                [
+                  "quote",
+                  "no-auto-push"
+                ]
+              ]
+            ],
             "concurrency": [
               "clampWorkerConcurrency",
               [

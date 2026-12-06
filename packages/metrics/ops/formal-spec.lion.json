@@ -3500,6 +3500,186 @@
     ]
   ],
   [
+    "define",
+    "conductor_single_active_lease_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?owner_pid", "?owner_alive", "?now", "?expires", "?self_pid", "?force"],
+          [
+            "and",
+            ["schema/fits?", "?owner_pid", "value/integer?"],
+            ["schema/fits?", "?owner_alive", "value/integer?"],
+            ["schema/fits?", "?now", "value/integer?"],
+            ["schema/fits?", "?expires", "value/integer?"],
+            ["schema/fits?", "?self_pid", "value/integer?"],
+            ["schema/fits?", "?force", "value/integer?"],
+            ["number/greaterThan", "?owner_pid", 0],
+            ["not", ["=", "?owner_pid", "?self_pid"]],
+            ["=", "?owner_alive", 1],
+            ["number/lessThan", "?now", "?expires"],
+            ["=", "?force", 0],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?force", 1], 1],
+                [["number/lessThanOrEqualTo", "?owner_pid", 0], 1],
+                [["=", "?owner_pid", "?self_pid"], 1],
+                [["=", "?owner_alive", 0], 1],
+                [["number/greaterThanOrEqualTo", "?now", "?expires"], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_ff_clean_main_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?enabled", "?is_main", "?is_clean", "?can_ff", "?active"],
+          [
+            "and",
+            ["schema/fits?", "?enabled", "value/integer?"],
+            ["schema/fits?", "?is_main", "value/integer?"],
+            ["schema/fits?", "?is_clean", "value/integer?"],
+            ["schema/fits?", "?can_ff", "value/integer?"],
+            ["schema/fits?", "?active", "value/integer?"],
+            [
+              "or",
+              ["=", "?enabled", 0],
+              ["=", "?is_main", 0],
+              ["=", "?is_clean", 0],
+              ["=", "?can_ff", 0],
+              ["number/greaterThan", "?active", 0]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?enabled", 1],
+                    ["=", "?is_main", 1],
+                    ["=", "?is_clean", 1],
+                    ["=", "?can_ff", 1],
+                    ["number/lessThanOrEqualTo", "?active", 0]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "self_eval_change_and_interval_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?interval_min", "?running", "?head_changed", "?elapsed"],
+          [
+            "and",
+            ["schema/fits?", "?interval_min", "value/integer?"],
+            ["schema/fits?", "?running", "value/integer?"],
+            ["schema/fits?", "?head_changed", "value/integer?"],
+            ["schema/fits?", "?elapsed", "value/integer?"],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?interval_min", 0],
+              ["number/greaterThan", "?running", 0],
+              ["=", "?head_changed", 0],
+              ["number/lessThan", "?elapsed", ["number/multiply", "?interval_min", 60000]]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["number/greaterThan", "?interval_min", 0],
+                    ["number/lessThanOrEqualTo", "?running", 0],
+                    ["=", "?head_changed", 1],
+                    ["number/greaterThanOrEqualTo", "?elapsed", ["number/multiply", "?interval_min", 60000]]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "eval_regression_tolerance_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?prev_bps", "?curr_bps", "?tol_bps"],
+          [
+            "and",
+            ["schema/fits?", "?prev_bps", "value/integer?"],
+            ["schema/fits?", "?curr_bps", "value/integer?"],
+            ["schema/fits?", "?tol_bps", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?tol_bps", 0],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?prev_bps", 0],
+              ["number/greaterThanOrEqualTo", "?curr_bps", "?prev_bps"],
+              ["number/greaterThanOrEqualTo", ["number/add", "?curr_bps", "?tol_bps"], "?prev_bps"]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["number/greaterThan", "?prev_bps", 0],
+                    ["number/greaterThanOrEqualTo", "?tol_bps", 0],
+                    ["number/lessThan", ["number/add", "?curr_bps", "?tol_bps"], "?prev_bps"]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -4499,6 +4679,46 @@
           "proof"
         ]
       ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Single-active-conductor lease never grants acquisition to another PID while an alive owner holds an unexpired lease unless forceTakeover=true"
+      ],
+      "holds": ["=", ["object/get", "conductor_single_active_lease_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "conductor_single_active_lease"],
+      "valid": ["proof/valid?", "conductor_single_active_lease_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Git-ref auto-fast-forward guard fails closed unless enabled, on main, clean working tree, fast-forwardable, and activeChildren <= 0"
+      ],
+      "holds": ["=", ["object/get", "auto_ff_clean_main_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "auto_ff_clean_main_guard"],
+      "valid": ["proof/valid?", "auto_ff_clean_main_guard_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Change-gated self-eval scheduler never triggers when disabled, overlapping an active eval, unchanged HEAD, or before interval elapses"
+      ],
+      "holds": ["=", ["object/get", "self_eval_change_and_interval_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "self_eval_change_and_interval_guard"],
+      "valid": ["proof/valid?", "self_eval_change_and_interval_guard_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Integer basis-point regression detector never flags without a positive baseline, on flat/improved scores, or within toleranceBps"
+      ],
+      "holds": ["=", ["object/get", "eval_regression_tolerance_sound_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "eval_regression_tolerance_sound"],
+      "valid": ["proof/valid?", "eval_regression_tolerance_sound_proof"]
     }
   ]
 ]

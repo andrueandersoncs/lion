@@ -22,7 +22,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampAutoWorkerCount", "HOT_RELOAD_EXIT_CODE"]
+      "names": ["clampAutoWorkerCount", "HOT_RELOAD_EXIT_CODE", "shouldAutoFastForwardCheckout", "shouldTriggerHotReload"]
     },
     {
       "from": "./ops-ui.ts",
@@ -35,6 +35,8 @@
     }
   ],
   "interfaces": {
+    "CheckoutUpgradeResult": "{\n  readonly fromSha: string;\n  readonly reason: string;\n  readonly toSha: string;\n  readonly upgraded: boolean;\n}",
+    "CheckoutUpgradeState": "{\n  readonly branch: string;\n  readonly canFastForward: boolean;\n  readonly headSha: string;\n  readonly isCleanTree: boolean;\n  readonly isMainCheckout: boolean;\n  readonly mode: \"ff-merge\" | \"none\" | \"sync-updated-ref\";\n  readonly targetSha: string;\n}",
     "SupervisedHotReloadOptions": "{\n  readonly argv: readonly string[];\n  readonly childEnvKey: string;\n  readonly cwd?: string | undefined;\n  readonly entryScript: string;\n  readonly label: string;\n  readonly maxCrashes?: number | undefined;\n}"
   },
   "constants": [
@@ -47,6 +49,7 @@
         ["quote", "packages/metrics/src/hot-reload.ts"],
         ["quote", "packages/metrics/src/merge-queue-cli.ts"],
         ["quote", "packages/metrics/src/merge-queue-recovery.ts"],
+        ["quote", "packages/metrics/src/ops-conductor.ts"],
         ["quote", "packages/metrics/src/ops-kernel.ts"],
         ["quote", "packages/metrics/src/ops-server.ts"],
         ["quote", "packages/metrics/src/ops-snapshot.ts"],
@@ -208,9 +211,12 @@
                   "lastAutoDrainAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastAutoDrainAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastAutoDrainAtMs"]], "number"], [".", "defaults", "lastAutoDrainAtMs"]],
                   "lastAutoLandAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastAutoLandAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastAutoLandAtMs"]], "number"], [".", "defaults", "lastAutoLandAtMs"]],
                   "lastMergeSweepAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastMergeSweepAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastMergeSweepAtMs"]], "number"], [".", "defaults", "lastMergeSweepAtMs"]],
+                  "lastSelfEvalAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastSelfEvalAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastSelfEvalAtMs"]], "number"], ["??", [".", "defaults", "lastSelfEvalAtMs"], 0]],
+                  "lastSelfEvalHeadSha": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastSelfEvalHeadSha"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "lastSelfEvalHeadSha"]], "string"], ["??", [".", "defaults", "lastSelfEvalHeadSha"], ["quote", ""]]],
                   "lastTriggeredAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastTriggeredAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastTriggeredAtMs"]], "number"], [".", "defaults", "lastTriggeredAtMs"]],
                   "mergeSweepIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "mergeSweepIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "mergeSweepIntervalMin"]], "number"], [".", "defaults", "mergeSweepIntervalMin"]],
                   "researchIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "researchIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "researchIntervalMin"]], "number"], [".", "defaults", "researchIntervalMin"]],
+                  "selfEvalIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "selfEvalIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "selfEvalIntervalMin"]], "number"], ["??", [".", "defaults", "selfEvalIntervalMin"], 60]],
                   "workerRunFilter": ["if", ["=", ["typeof", ["index", "raw", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "workerRunFilter"]], "string"], [".", "defaults", "workerRunFilter"]]
                 }
               ]
@@ -279,6 +285,7 @@
           ]
         ],
         ["if", ["and", ["number/greaterThan", [".", "auto", "researchIntervalMin"], 0], ["=", [".", "auto", "lastTriggeredAtMs"], 0]], ["set!", "auto", ["object/spread", "auto", { "lastTriggeredAtMs": [".call", ["global", "Date"], "now"] }]]],
+        ["if", ["and", ["number/greaterThan", ["??", [".", "auto", "selfEvalIntervalMin"], 60], 0], ["=", ["??", [".", "auto", "lastSelfEvalAtMs"], 0], 0]], ["set!", "auto", ["object/spread", "auto", { "lastSelfEvalAtMs": [".call", ["global", "Date"], "now"] }]]],
         ["define", "initAutoWorkers", ["clampAutoWorkerCount", ["??", [".", "overrides", "autoWorkers"], 0]]],
         ["define", "initConc", ["if", ["number/greaterThan", "initAutoWorkers", 0], ["ts/call", ["global", "String"], "initAutoWorkers"], [".", [".", "baseState", "drafts"], "workerConcurrency"]]],
         ["define", "nextState", ["object/spread", "baseState", { "autonomy": "auto", "drafts": ["object/spread", [".", "baseState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], [".", "auto", "researchIntervalMin"]], "workerConcurrency": "initConc" }] }]],
@@ -516,6 +523,89 @@
         [".call", ["global", "process"], "off", ["quote", "SIGINT"], "forwardStop"],
         [".call", ["global", "process"], "off", ["quote", "SIGTERM"], "forwardStop"],
         ["return", 0]
+      ]
+    },
+    {
+      "name": "inspectCheckoutUpgradeState",
+      "export": true,
+      "doc": "Inspects whether repoRoot is a clean checkout of targetBranch behind refs/heads/<targetBranch> (either standard fast-forward or detached-worktree update-ref drift since bootHeadSha).",
+      "params": [
+        ["repoRoot", "string"],
+        ["targetBranch", "string", ["quote", "main"]],
+        ["bootHeadSha", "string", ["quote", ""]]
+      ],
+      "returns": "CheckoutUpgradeState",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "brRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--abbrev-ref"], ["quote", "HEAD"]]]],
+        ["define", "branch", ["if", [".", "brRes", "ok"], [".", "brRes", "stdout"], ["quote", ""]]],
+        ["define", "isMainCheckout", ["=", "branch", "targetBranch"]],
+        ["define", "headRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "HEAD"]]]],
+        ["define", "headSha", ["if", [".", "headRes", "ok"], [".", "headRes", "stdout"], ["quote", ""]]],
+        ["define", "targetRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["template", ["quote", "refs/heads/"], "targetBranch"]]]],
+        ["define", "targetSha", ["if", [".", "targetRes", "ok"], [".", "targetRes", "stdout"], ["quote", ""]]],
+        ["define", "stRes", ["gitExec", "repoRoot", ["array/make", ["quote", "status"], ["quote", "--porcelain"]]]],
+        ["define", "porcelainClean", ["and", [".", "stRes", "ok"], ["=", [".", [".", "stRes", "stdout"], "length"], 0]]],
+        ["if", ["and", "isMainCheckout", "porcelainClean", ["number/greaterThan", [".", "headSha", "length"], 0], ["number/greaterThan", [".", "targetSha", "length"], 0], ["!=", "headSha", "targetSha"], [".", ["gitExec", "repoRoot", ["array/make", ["quote", "merge-base"], ["quote", "--is-ancestor"], "headSha", "targetSha"]], "ok"]], ["return", { "branch": "branch", "canFastForward": true, "headSha": "headSha", "isCleanTree": true, "isMainCheckout": true, "mode": ["quote", "ff-merge"], "targetSha": "targetSha" }]],
+        ["define", "refMovedUnderMain", ["and", "isMainCheckout", ["number/greaterThan", [".", "bootHeadSha", "length"], 0], ["number/greaterThan", [".", "targetSha", "length"], 0], ["!=", "bootHeadSha", "targetSha"], [".", ["gitExec", "repoRoot", ["array/make", ["quote", "merge-base"], ["quote", "--is-ancestor"], "bootHeadSha", "targetSha"]], "ok"]]],
+        ["define", "untrackedRes", ["if", "refMovedUnderMain", ["gitExec", "repoRoot", ["array/make", ["quote", "ls-files"], ["quote", "--others"], ["quote", "--exclude-standard"]]], { "ok": false, "stderr": ["quote", ""], "stdout": ["quote", ""] }]],
+        ["define", "noUntracked", ["and", [".", "untrackedRes", "ok"], ["=", [".", [".", "untrackedRes", "stdout"], "length"], 0]]],
+        ["define", "matchesBootTree", ["and", "refMovedUnderMain", "noUntracked", [".", ["gitExec", "repoRoot", ["array/make", ["quote", "diff"], ["quote", "--quiet"], "bootHeadSha"]], "ok"]]],
+        ["if", "matchesBootTree", ["return", { "branch": "branch", "canFastForward": true, "headSha": "bootHeadSha", "isCleanTree": true, "isMainCheckout": true, "mode": ["quote", "sync-updated-ref"], "targetSha": "targetSha" }]],
+        ["return", { "branch": "branch", "canFastForward": false, "headSha": "headSha", "isCleanTree": "porcelainClean", "isMainCheckout": "isMainCheckout", "mode": ["quote", "none"], "targetSha": "targetSha" }]
+      ]
+    },
+    {
+      "name": "tryAutoFastForwardCheckout",
+      "export": true,
+      "doc": "Safely fast-forwards a clean targetBranch checkout when refs/heads/<targetBranch> advances and activeChildren <= 0, governed by verified shouldAutoFastForwardCheckout.",
+      "params": [
+        ["repoRoot", "string"],
+        ["targetBranch", "string", ["quote", "main"]],
+        ["activeChildren", "number", 0],
+        ["enabled", "boolean", true],
+        ["bootHeadSha", "string", ["quote", ""]]
+      ],
+      "returns": "CheckoutUpgradeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "st", ["inspectCheckoutUpgradeState", "repoRoot", "targetBranch", "bootHeadSha"]],
+        ["if", ["not", ["shouldAutoFastForwardCheckout", "enabled", [".", "st", "isMainCheckout"], [".", "st", "isCleanTree"], [".", "st", "canFastForward"], "activeChildren"]], ["return", { "fromSha": [".", "st", "headSha"], "reason": ["quote", "guard-not-satisfied"], "toSha": [".", "st", "targetSha"], "upgraded": false }]],
+        [
+          "define",
+          "res",
+          [
+            "if",
+            ["=", [".", "st", "mode"], ["quote", "sync-updated-ref"]],
+            ["gitExec", "repoRoot", ["array/make", ["quote", "reset"], ["quote", "--hard"], ["template", ["quote", "refs/heads/"], "targetBranch"]]],
+            ["gitExec", "repoRoot", ["array/make", ["quote", "merge"], ["quote", "--ff-only"], ["template", ["quote", "refs/heads/"], "targetBranch"]]]
+          ]
+        ],
+        ["return", { "fromSha": [".", "st", "headSha"], "reason": ["if", [".", "res", "ok"], [".", "st", "mode"], ["if", ["number/greaterThan", [".", [".", "res", "stderr"], "length"], 0], [".", "res", "stderr"], ["quote", "git-ff-failed"]]], "toSha": [".", "st", "targetSha"], "upgraded": [".", "res", "ok"] }]
+      ]
+    },
+    {
+      "name": "evaluateOpsHotReloadTick",
+      "export": true,
+      "doc": "Checks whether a clean main checkout can safely auto-fast-forward and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart.",
+      "params": [
+        ["repoRoot", "string"],
+        ["bootFingerprint", "string"],
+        ["bootHeadSha", "string"],
+        ["runningProcs", "number"],
+        ["enabled", "boolean"],
+        ["exitOnHotReload", "boolean"]
+      ],
+      "returns": "{ readonly codeChanged: boolean; readonly ffUpgraded: boolean; readonly shouldReload: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "ffRes", ["if", ["and", "enabled", "exitOnHotReload", ["=", "runningProcs", 0]], ["tryAutoFastForwardCheckout", "repoRoot", ["quote", "main"], "runningProcs", true, "bootHeadSha"], { "fromSha": ["quote", ""], "reason": ["quote", "skipped"], "toSha": ["quote", ""], "upgraded": false }]],
+        ["define", "codeChanged", ["or", [".", "ffRes", "upgraded"], ["!=", ["computeCodeFingerprint", "repoRoot", "OPS_WATCHED_PATHS"], "bootFingerprint"]]],
+        ["define", "shouldReload", ["and", "enabled", "exitOnHotReload", "codeChanged", ["shouldTriggerHotReload", true, "codeChanged", "runningProcs", 0, 3]]],
+        ["return", { "codeChanged": "codeChanged", "ffUpgraded": [".", "ffRes", "upgraded"], "shouldReload": "shouldReload" }]
       ]
     }
   ],

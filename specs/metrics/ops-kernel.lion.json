@@ -48,6 +48,7 @@
         ["quote", "run-research-cycle"],
         ["quote", "run-research-digest"],
         ["quote", "run-scout-harvest"],
+        ["quote", "run-self-eval"],
         ["quote", "run-task"],
         ["quote", "select-live-worker"],
         ["quote", "select-process"],
@@ -61,6 +62,7 @@
         ["quote", "set-tab"],
         ["quote", "start-worker"],
         ["quote", "stop-process"],
+        ["quote", "take-conductor"],
         ["quote", "update-draft"],
         ["quote", "verify-models"]
       ]
@@ -325,6 +327,95 @@
           [["number/lessThan", "claimableCount", "headroom"], "claimableCount"],
           ["else", "headroom"]
         ]
+      ]
+    },
+    {
+      "name": "canAcquireConductorLease",
+      "doc": "Fail-closed guard for single-active-conductor Mission Control lease acquisition: permits acquisition iff forced takeover, unowned (ownerPid <= 0), self-renewal (ownerPid == selfPid), dead owner (!ownerAlive), or lease expired (nowMs >= expiresAtMs).",
+      "params": [
+        ["ownerPid", "number"],
+        ["ownerAlive", "boolean"],
+        ["nowMs", "number"],
+        ["expiresAtMs", "number"],
+        ["selfPid", "number"],
+        ["forceTake", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "forceTake",
+        ["number/lessThanOrEqualTo", "ownerPid", 0],
+        ["=", "ownerPid", "selfPid"],
+        ["not", "ownerAlive"],
+        ["number/greaterThanOrEqualTo", "nowMs", "expiresAtMs"]
+      ]
+    },
+    {
+      "name": "shouldRunConductorAutonomy",
+      "doc": "Returns true iff this Mission Control instance holds the active conductor lease and is not pinned to passive mirror mode.",
+      "params": [
+        ["isConductor", "boolean"],
+        ["isPassiveMirror", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isConductor",
+        ["not", "isPassiveMirror"]
+      ]
+    },
+    {
+      "name": "shouldAutoFastForwardCheckout",
+      "doc": "Fail-closed guard for git-ref-aware self-updating: permits fast-forwarding a working tree to refs/heads/main iff enabled, on a clean main checkout, HEAD differs from refs/heads/main, and activeChildren <= 0.",
+      "params": [
+        ["enabled", "boolean"],
+        ["isMainCheckout", "boolean"],
+        ["isCleanTree", "boolean"],
+        ["headDiffersFromMain", "boolean"],
+        ["activeChildren", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enabled",
+        "isMainCheckout",
+        "isCleanTree",
+        "headDiffersFromMain",
+        ["number/lessThanOrEqualTo", "activeChildren", 0]
+      ]
+    },
+    {
+      "name": "shouldRunScheduledSelfEval",
+      "doc": "Fail-closed guard for change-gated self-improvement evaluation: triggers iff intervalMin > 0, no eval subprocess is running, main HEAD changed since the last eval, and elapsedMs >= intervalMin * 60000.",
+      "params": [
+        ["intervalMin", "number"],
+        ["runningEvalCount", "number"],
+        ["headChangedSinceLastEval", "boolean"],
+        ["elapsedMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "intervalMin", 0],
+        ["number/lessThanOrEqualTo", "runningEvalCount", 0],
+        "headChangedSinceLastEval",
+        ["number/greaterThanOrEqualTo", "elapsedMs", ["number/multiply", "intervalMin", 60000]]
+      ]
+    },
+    {
+      "name": "detectEvalRegression",
+      "doc": "Deterministic integer basis-point (0..10000) regression detector: returns true iff a positive baseline exists, toleranceBps >= 0, and currScoreBps + toleranceBps < prevScoreBps.",
+      "params": [
+        ["prevScoreBps", "number"],
+        ["currScoreBps", "number"],
+        ["toleranceBps", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "prevScoreBps", 0],
+        ["number/greaterThanOrEqualTo", "toleranceBps", 0],
+        ["number/lessThan", ["number/add", "currScoreBps", "toleranceBps"], "prevScoreBps"]
       ]
     }
   ],
@@ -621,6 +712,113 @@
               ["and", ["number/greaterThanOrEqualTo", "?c", 0], ["number/greaterThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], "?c"]],
               ["and", ["number/lessThanOrEqualTo", "?c", 0], ["not", ["=", ["computeAutoDrainSlots", "?c", "?a", "?t"], 0]]],
               ["and", ["number/greaterThanOrEqualTo", "?a", 0], ["number/greaterThanOrEqualTo", "?t", 0], ["number/lessThanOrEqualTo", "?t", 16], ["number/greaterThan", ["number/add", "?a", ["computeAutoDrainSlots", "?c", "?a", "?t"]], ["cond", [["number/greaterThan", "?a", "?t"], "?a"], ["else", "?t"]]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canAcquireConductorLease never steals an active unexpired lease held by another live PID unless forceTake is true",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?owner", "?now", "?exp", "?self"],
+          [
+            "and",
+            ["schema/fits?", "?owner", "value/integer?"],
+            ["schema/fits?", "?now", "value/integer?"],
+            ["schema/fits?", "?exp", "value/integer?"],
+            ["schema/fits?", "?self", "value/integer?"],
+            ["number/greaterThan", "?owner", 0],
+            ["not", ["=", "?owner", "?self"]],
+            ["number/lessThan", "?now", "?exp"],
+            ["=", ["canAcquireConductorLease", "?owner", true, "?now", "?exp", "?self", false], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunConductorAutonomy never runs autonomy on passive mirrors or non-conductors",
+      "goal": [
+        "and",
+        ["=", ["shouldRunConductorAutonomy", true, false], true],
+        ["=", ["shouldRunConductorAutonomy", false, false], false],
+        ["=", ["shouldRunConductorAutonomy", true, true], false],
+        ["=", ["shouldRunConductorAutonomy", false, true], false]
+      ]
+    },
+    {
+      "name": "shouldAutoFastForwardCheckout never fast-forwards dirty trees, non-main branches, unchanged heads, or while children are active",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?act"],
+          [
+            "and",
+            ["schema/fits?", "?act", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldAutoFastForwardCheckout", false, true, true, true, "?act"], true],
+              ["=", ["shouldAutoFastForwardCheckout", true, false, true, true, "?act"], true],
+              ["=", ["shouldAutoFastForwardCheckout", true, true, false, true, "?act"], true],
+              ["=", ["shouldAutoFastForwardCheckout", true, true, true, false, "?act"], true],
+              ["and", ["number/greaterThan", "?act", 0], ["=", ["shouldAutoFastForwardCheckout", true, true, true, true, "?act"], true]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunScheduledSelfEval never triggers when disabled, overlapping, unchanged since last eval, or before interval elapses",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?iv", "?run", "?el"],
+          [
+            "and",
+            ["schema/fits?", "?iv", "value/integer?"],
+            ["schema/fits?", "?run", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldRunScheduledSelfEval", "?iv", "?run", false, "?el"], true],
+              [
+                "and",
+                ["=", ["shouldRunScheduledSelfEval", "?iv", "?run", true, "?el"], true],
+                [
+                  "or",
+                  ["number/lessThanOrEqualTo", "?iv", 0],
+                  ["number/greaterThan", "?run", 0],
+                  ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "detectEvalRegression never flags flat or improved scores and never fires without a positive baseline",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?prev", "?curr", "?tol"],
+          [
+            "and",
+            ["schema/fits?", "?prev", "value/integer?"],
+            ["schema/fits?", "?curr", "value/integer?"],
+            ["schema/fits?", "?tol", "value/integer?"],
+            ["=", ["detectEvalRegression", "?prev", "?curr", "?tol"], true],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?prev", 0],
+              ["number/lessThan", "?tol", 0],
+              ["number/greaterThanOrEqualTo", "?curr", "?prev"],
+              ["number/greaterThanOrEqualTo", ["number/add", "?curr", "?tol"], "?prev"]
             ]
           ]
         ]
