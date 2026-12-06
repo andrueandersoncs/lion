@@ -26,6 +26,13 @@
       ]
     },
     {
+      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "names": [
+        "readCoordSnapshot"
+      ]
+    },
+    {
       "from": "../../cli/src/mcp-memory-tools.ts",
       "names": [
         "auditMemorySurface"
@@ -5829,6 +5836,35 @@
                   ]
                 }
               ]
+            ],
+            [
+              "try",
+              [
+                "begin",
+                ["define", "coordSnap", ["readCoordSnapshot", "resolvedStore"]],
+                [
+                  "for-of",
+                  "cl",
+                  [".", "coordSnap", "locks"],
+                  [
+                    "if",
+                    ["not", [".call", "scopeLocks", "some", ["lambda", ["ex"], ["and", ["=", [".", "ex", "agentId"], [".", "cl", "agentId"]], ["=", [".", "ex", "pathPrefix"], [".", "cl", "path"]]]]]],
+                    [
+                      ".call",
+                      "scopeLocks",
+                      "push",
+                      {
+                        "agentId": [".", "cl", "agentId"],
+                        "mode": [".", "cl", "mode"],
+                        "pathPrefix": [".", "cl", "path"],
+                        "taskId": ["cond", [["number/greaterThan", [".", [".", "cl", "taskId"], "length"], 0], [".", "cl", "taskId"]], ["else", ["template", ["quote", "session:"], [".", "cl", "branch"]]]]
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              "_coordLockErr",
+              ["begin"]
             ],
             [
               "define",

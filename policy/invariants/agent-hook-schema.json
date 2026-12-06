@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "agent_hook_schema_problem",
+    ["config_path", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Multi-host agent hook config drift, wrong Antigravity hooks.json schema (Claude-style top-level hooks or Write|Edit matchers), or non-worktree-safe relative CLI hook command",
+      "key": ["config_path", "kind", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "agent-hook-schema-problem",
+      "run `bun packages/cli/dist/bin.mjs hooks install --host antigravity && bun packages/cli/dist/bin.mjs hooks install --host claude` to repair {subject} ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "agent-hook-schema-problem",
+      "?config_path",
+      "?detail"
+    ],
+    ["agent_hook_schema_problem", "?config_path", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ]
+]
