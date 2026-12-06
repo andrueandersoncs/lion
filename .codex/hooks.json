@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "bun packages/cli/dist/bin.mjs hook --host codex SessionStart",
+            "command": "sh -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' -- hook --host codex SessionStart",
             "timeout": 60,
             "type": "command"
           }
@@ -15,7 +15,7 @@
       {
         "hooks": [
           {
-            "command": "bun packages/cli/dist/bin.mjs hook --host codex PreToolUse",
+            "command": "sh -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' -- hook --host codex PreToolUse",
             "timeout": 60,
             "type": "command"
           }
@@ -27,19 +27,19 @@
       {
         "hooks": [
           {
-            "command": "bun packages/cli/dist/bin.mjs hook --host codex PostToolUse",
+            "command": "sh -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' -- hook --host codex PostToolUse",
             "timeout": 60,
             "type": "command"
           }
         ],
-        "matcher": "Write|Edit"
+        "matcher": "Write|Edit|Read"
       }
     ],
     "Stop": [
       {
         "hooks": [
           {
-            "command": "bun packages/cli/dist/bin.mjs hook --host codex Stop",
+            "command": "sh -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' -- hook --host codex Stop",
             "timeout": 60,
             "type": "command"
           }
@@ -50,7 +50,7 @@
       {
         "hooks": [
           {
-            "command": "bun packages/cli/dist/bin.mjs hook --host codex SubagentStop",
+            "command": "sh -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR; R=$(git rev-parse --show-toplevel 2>/dev/null || pwd); G=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true); B=\"$R/packages/cli/dist/bin.mjs\"; [ -f \"$B\" ] || B=\"${G%/.git}/packages/cli/dist/bin.mjs\"; if [ -f \"$B\" ]; then exec bun \"$B\" \"$@\"; fi; exec lion \"$@\"' -- hook --host codex SubagentStop",
             "timeout": 60,
             "type": "command"
           }

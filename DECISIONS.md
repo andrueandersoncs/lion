@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 640 questions have been decided, 396 records explain them, and of what the records assert, 2043 hold when Lion is run, 0 are broken, 815 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 642 questions have been decided, 398 records explain them, and of what the records assert, 2047 hold when Lion is run, 0 are broken, 817 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -644,8 +644,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
+| 2026-12-06 | [`agent-cross-session-coordination-design`](#agent-cross-session-coordination-design) | `hook-enforced-cross-agent-coordination` | [Automatic hook-enforced cross-agent coordination, presence, and edit locks](#agent-cross-session-coordination) |
 | 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
 | 2026-12-06 | [`ops-control-plane-ceiling-split-design`](#ops-control-plane-ceiling-split-design) | `split-ops-control-plane-tests-below-850` | [Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines](#ops-control-plane-ceiling-split) |
+| 2026-12-06 | [`dogfood-agent-resilience-and-self-repair-handoff`](#dogfood-agent-resilience-and-self-repair-handoff) | `fix-dogfood-eval-regression-ready` | [Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions](#fix-dogfood-eval-regression) |
 
 <a id="program-representation"></a>
 
@@ -16421,6 +16423,37 @@ Recorded 2026-12-06 in `history/notes/gradual-enrichment-dynamic-documents.json`
 - Holds when Lion is run: `dynamic-document-repl-wiring` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 - Holds when Lion is run: `dynamic-document-formal-and-tla-models` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
 
+<a id="agent-cross-session-coordination-design"></a>
+
+## agent-cross-session-coordination-design
+
+Now: `hook-enforced-cross-agent-coordination`.
+
+- 2026-12-06 `agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination` over `advisory-agents-md-only`, `full-journal-replay-per-hook`: "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`" (`agent-cross-session-coordination.json`)
+
+<a id="agent-cross-session-coordination"></a>
+
+### Automatic hook-enforced cross-agent coordination, presence, and edit locks
+
+Recorded 2026-12-06 in `history/notes/agent-cross-session-coordination.json`.
+
+**Context.** Parallel interactive agents and autonomous workers in linked git worktrees had zero mutual visibility: AGENTS.md instructions were advisory, .agents/hooks.json used Claude Code's schema (top-level `hooks`, `Write|Edit` matchers, bare relative `packages/cli/dist/bin.mjs`), hook-runner.ts did not parse Antigravity's camelCase stdin or emit `injectSteps`/`decision`, and hooks never touched shared presence, locks, or board messages.
+
+**Decision.** Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`, fix Antigravity's `.agents/hooks.json` schema and worktree-safe launcher in `specs/cli/hook-install.lion.json`, wire automatic presence/briefing/edit-lock/stop-release contributors in `specs/cli/hook-runner.lion.json`, unify `board-cli`, `ops-board`, `ops-snapshot`, and `worker-cli`, extend `packages/cli/hook-protocol-tla.lion.json` to 11 formal & TLA+ checks, and enforce hook schema parity via `policy/invariants/agent-hook-schema.json`.
+
+**Consequences.** Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json.
+
+**Alternatives considered.**
+
+- Rely on AGENTS.md instructions alone for cross-agent awareness and locking. Voluntary instructions are routinely skipped on exploratory prompts and fresh worktrees, leaving board/presence and work/scope_lock empty while parallel agents silently duplicate work.
+- Open and replay the full JournaledDatabase WAL on every PreToolUse and PreInvocation hook. Replaying 12,000+ journal revisions takes ~1.5s, blowing past the verified <=10ms PreToolUse budget and bloating WAL revisions on every turn heartbeat.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination`. "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`"
+- Holds when Lion is run: rule `agent-cross-session-coordination-invariant` holds. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
+- Holds when Lion is run: `agent-cross-session-coordination-ready` is `supported`. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
+
 <a id="unify-spec-expr-ref-walker-design"></a>
 
 ## unify-spec-expr-ref-walker-design
@@ -16481,3 +16514,34 @@ Recorded 2026-12-06 in `history/notes/ops-control-plane-ceiling-split.json`.
 - Stated, not checked by running Lion: decided `ops-control-plane-ceiling-split-design`: `split-ops-control-plane-tests-below-850`. "Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines."
 - Holds when Lion is run: rule `ops-control-plane-ceiling-split-invariant` holds. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
 - Holds when Lion is run: `ops-control-plane-and-ceiling-targets-under-850` is `supported`. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
+
+<a id="dogfood-agent-resilience-and-self-repair-handoff"></a>
+
+## dogfood-agent-resilience-and-self-repair-handoff
+
+Now: `fix-dogfood-eval-regression-ready`.
+
+- 2026-12-06 `dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready` over `mask-eval-regression-only`, `disable-tool-step-bounds`: "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations." (`fix-dogfood-eval-regression.json`)
+
+<a id="fix-dogfood-eval-regression"></a>
+
+### Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions
+
+Recorded 2026-12-06 in `history/notes/fix-dogfood-eval-regression.json`.
+
+**Context.** Self-eval detected two consecutive proc-eval pass-rate drops in lion-self-eval-history.json: 94.6% -> 94.0% at 15f91642 (fix-eval-regression-15f91642) and 94.0% -> 93.5% at 0a4f09e0 (fix-eval-regression-0a4f09e0). Root-cause inspection of production work/telemetry traces and shared worker run reports pinned both drops to res-df-profiler-query-stats-and-autofix-dogfooding e1 and e2 under @lionlang/agent. Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations.
+
+**Decision.** We will add kernel-proved selectAgyFormatRepairMode, computeDogfoodMaxToolSteps, shouldWarnDogfoodToolStepBudget, and buildWorkerSelfRepairPrompt so that createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts.
+
+**Consequences.** Permanently eliminates three recurring @lionlang/agent dogfood worker failure classes (context-less format-repair retries, silent premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes plus transient .building.json gate false positives) with zero @lionlang/core LOC growth, resolving both fix-eval-regression-15f91642 and fix-eval-regression-0a4f09e0. All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests.
+
+**Alternatives considered.**
+
+- Only tune detectEvalRegression tolerance without fixing the underlying @lionlang/agent and self-repair failure class. Masks real dogfood worker failures (context-less agy format-repair retries, premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes discarding prior discovery handoffs) instead of eliminating the root cause.
+- Disable max_tool_steps or remove format-correction retries entirely. Weakens bounded execution safety and drops legitimate JSON format recovery when a live persistent session is still active.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready`. "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations."
+- Holds when Lion is run: rule `dogfood-agent-resilience-and-handoff-invariant` holds. "createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts."
+- Holds when Lion is run: `fix-dogfood-eval-regression-ready` is `supported`. "All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests."

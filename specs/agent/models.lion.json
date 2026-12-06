@@ -8315,11 +8315,89 @@
                           ],
                           [
                             "define",
+                            "retryAlive",
+                            [
+                              "and",
+                              [
+                                "!=",
+                                "activeChild",
+                                null
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "activeChild",
+                                  "exitCode"
+                                ],
+                                null
+                              ],
+                              [
+                                "boolean/not",
+                                [
+                                  ".",
+                                  "activeChild",
+                                  "killed"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "repairMode",
+                            [
+                              "selectAgyFormatRepairMode",
+                              "persistent",
+                              "retryAlive",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "conversationId",
+                                  "length"
+                                ],
+                                0
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "fullRepairPrompt",
+                            [
+                              "clipAgyPrompt",
+                              [
+                                "template",
+                                "fullSys",
+                                [
+                                  "quote",
+                                  "\n\n"
+                                ],
+                                [
+                                  "formatCliModelPromptBody",
+                                  "req"
+                                ],
+                                [
+                                  "quote",
+                                  "\n\n"
+                                ],
+                                "repairPrompt"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
                             "retryRes",
                             [
                               "cond",
                               [
-                                "persistent",
+                                [
+                                  "=",
+                                  "repairMode",
+                                  [
+                                    "quote",
+                                    "continue"
+                                  ]
+                                ],
                                 [
                                   "ts/await",
                                   [
@@ -8332,12 +8410,43 @@
                                 ]
                               ],
                               [
+                                [
+                                  "=",
+                                  "repairMode",
+                                  [
+                                    "quote",
+                                    "resume"
+                                  ]
+                                ],
+                                [
+                                  "ts/await",
+                                  [
+                                    "sendPersistentTurn",
+                                    "repairPrompt",
+                                    "conversationId"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "persistent",
+                                [
+                                  "ts/await",
+                                  [
+                                    "sendPersistentTurn",
+                                    "fullRepairPrompt",
+                                    [
+                                      "undefined"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
                                 "else",
                                 [
                                   "ts/await",
                                   [
                                     "sendOneShotTurn",
-                                    "repairPrompt"
+                                    "fullRepairPrompt"
                                   ]
                                 ]
                               ]
@@ -8831,6 +8940,7 @@
       "from": "./agy-session-kernel.ts",
       "names": [
         "computeAgyUsageDelta",
+        "selectAgyFormatRepairMode",
         "selectAgySessionAction",
         "shouldIncludeAgyJsonSchema"
       ]

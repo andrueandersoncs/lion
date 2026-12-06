@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Only tune detectEvalRegression tolerance without fixing the underlying @lionlang/agent and self-repair failure class",
+      "rejected": "Masks real dogfood worker failures (context-less agy format-repair retries, premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes discarding prior discovery handoffs) instead of eliminating the root cause."
+    },
+    {
+      "option": "Disable max_tool_steps or remove format-correction retries entirely",
+      "rejected": "Weakens bounded execution safety and drops legitimate JSON format recovery when a live persistent session is still active."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations.",
+      "says": {
+        "area": "metrics",
+        "because": "Both 15f91642 and 0a4f09e0 regressions were caused by @lionlang/agent dogfood worker runs (res-df-profiler-query-stats-and-autofix-dogfooding e1/e2) hitting context-less format-repair prompts, exhausting max_tool_steps=100 in 19 parallel-wave turns without warning, and discarding the pass-1 handoff summary in self-repair.",
+        "chose": "fix-dogfood-eval-regression-ready",
+        "decision": "dogfood-agent-resilience-and-self-repair-handoff",
+        "over": [
+          "mask-eval-regression-only",
+          "disable-tool-step-bounds"
+        ]
+      }
+    },
+    {
+      "quote": "createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "fix-dogfood-eval-regression-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "dogfood-agent-resilience-and-handoff-invariant",
+        "statement": "createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts."
+      }
+    },
+    {
+      "quote": "All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests.",
+      "says": {
+        "area": "metrics",
+        "behavior": "fix-dogfood-eval-regression-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Permanently eliminates three recurring @lionlang/agent dogfood worker failure classes (context-less format-repair retries, silent premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes plus transient .building.json gate false positives) with zero @lionlang/core LOC growth, resolving both fix-eval-regression-15f91642 and fix-eval-regression-0a4f09e0. All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests.",
+  "context": "Self-eval detected two consecutive proc-eval pass-rate drops in lion-self-eval-history.json: 94.6% -> 94.0% at 15f91642 (fix-eval-regression-15f91642) and 94.0% -> 93.5% at 0a4f09e0 (fix-eval-regression-0a4f09e0). Root-cause inspection of production work/telemetry traces and shared worker run reports pinned both drops to res-df-profiler-query-stats-and-autofix-dogfooding e1 and e2 under @lionlang/agent. Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations.",
+  "decision": "We will add kernel-proved selectAgyFormatRepairMode, computeDogfoodMaxToolSteps, shouldWarnDogfoodToolStepBudget, and buildWorkerSelfRepairPrompt so that createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts.",
+  "title": "Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions"
+}
