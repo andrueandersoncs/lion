@@ -529,6 +529,8 @@ describe("summarizeMutationVerdicts and parseMutateArgs", () => {
 });
 
 const REANCHORED_LOGIC_FILES = [
+  "packages/core/src/logic/aggregates.ts",
+  "packages/core/src/logic/symbolic.ts",
   "packages/core/src/logic/weights.ts",
   "packages/core/src/logic/maintain.ts",
   "packages/core/src/logic/certificate.ts",
@@ -783,6 +785,49 @@ describe("zero-stale full mutation catalog", () => {
       expect(
         findStaleMutations(subset, REPOSITORY, undefined, readCached)
       ).toEqual([]);
+    }
+  );
+});
+
+describe("full catalog zero-stale mutation anchors", () => {
+  const sourceCache = new Map<string, string>();
+  const readSource = (file: string): string => {
+    const cached = sourceCache.get(file);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const text = readFileSync(join(REPOSITORY, file), "utf8");
+    sourceCache.set(file, text);
+    return text;
+  };
+
+  it.prop(
+    "every mutation anchor in MUTATIONS matches its file uniquely and mutates it",
+    {
+      mutation: element(MUTATIONS),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = readSource(mutation.file);
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset of MUTATIONS",
+    {
+      indices: Arbitrary.array(between(0, MUTATIONS.length - 1), {
+        maxLength: 32,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => MUTATIONS[idx] as (typeof MUTATIONS)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY)).toEqual([]);
     }
   );
 });
