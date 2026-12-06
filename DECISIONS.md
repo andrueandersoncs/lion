@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 613 questions have been decided, 369 records explain them, and of what the records assert, 1908 hold when Lion is run, 0 are broken, 787 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 614 questions have been decided, 370 records explain them, and of what the records assert, 1913 hold when Lion is run, 0 are broken, 788 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -618,7 +618,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
 | 2026-12-05 | [`eventcatalog-cli-viewer-polish-design`](#eventcatalog-cli-viewer-polish-design) | `eventcatalog-cli-viewer-polish` | [EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests](#eventcatalog-cli-viewer-polish) |
 | 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
-| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-06 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
 
 <a id="program-representation"></a>
 
@@ -15507,7 +15508,7 @@ Recorded 2026-12-05 in `history/notes/teamwork-followups-and-guards.json`.
 
 Now: `eventcatalog-verified-research-and-dogfood-hardening`.
 
-- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+- 2026-12-06 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
 
 <a id="eventcatalog-research-dogfooding"></a>
 
@@ -15532,3 +15533,36 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
 - Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+
+<a id="research-self-review-and-auto-queue-design"></a>
+
+## research-self-review-and-auto-queue-design
+
+Now: `fail-closed-self-review-auto-land-and-queue`.
+
+- 2026-12-06 `research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue` over `manual-staged-research-review`: "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion" (`research-self-review-and-auto-queue.json`)
+
+<a id="research-self-review-and-auto-queue"></a>
+
+### Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion
+
+Recorded 2026-12-06 in `history/notes/research-self-review-and-auto-queue.json`.
+
+**Context.** Even with charter.json allowAutoMergeToMain=true and autoPromoteToQueue=true, the autonomous research pipeline still looked and behaved like a manual staging workflow: its adversarial review prompt produced no machine-verifiable verdict or fail-closed rejection gate, research run reports lived in worktree-local .cache/research-runs/ with phase hardcoded to staged, merged research/auto/* branches were never pruned and remained displayed as Staged Research Branches in Mission Control alongside stale copy claiming auto-merge to main stays disabled, and auto-promotion lacked semantic deduplication against existing work/task rows.
+
+**Decision.** We will replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion while keeping @lionlang/core at zero non-test LOC changes.
+
+**Consequences.** The autonomous research pipeline will enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks, deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically, remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts, and prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples.
+
+**Alternatives considered.**
+
+- Keep autonomous research stopping at a staged branch awaiting manual human review with an unstructured prompt-only critique pass and no semantic task deduplication. Forces manual review bottlenecks, leaves zombie merged research/auto/* branches displayed as staged in Mission Control, splits research reports across worktrees, and allows duplicate or unreviewed candidates into work/task.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue`. "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion"
+- Holds when Lion is run: rule `research-self-review-and-auto-queue-invariant` holds. "replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion"
+- Holds when Lion is run: `research-self-review-verdict-and-fail-closed-gate` is `supported`. "enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks"
+- Holds when Lion is run: `research-semantic-dedup-and-post-merge-cleanup` is `supported`. "deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically"
+- Holds when Lion is run: `ops-no-staging-ui-and-self-review-visibility` is `supported`. "remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts"
+- Holds when Lion is run: `research-self-review-formal-and-tla-proofs` is `supported`. "prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples"

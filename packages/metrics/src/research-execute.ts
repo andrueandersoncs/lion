@@ -11,15 +11,18 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, resolve } from "node:path";
 import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
-import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { gitExec, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
-import { cleanSourceTitle, deriveResearchSlug, deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, inferDomainFromText, inferLevelFromText, isCleanHttpUrl, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision, shouldAutoPromoteResearchRun } from "./research-quality-kernel.ts";
+import { cleanSourceTitle, deriveResearchSlug, deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, evaluateResearchSelfReviewVerdict, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, inferDomainFromText, inferLevelFromText, isCleanHttpUrl, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision, selectResearchSelfReviewDecision, shouldAutoPromoteAfterReview } from "./research-quality-kernel.ts";
+import { buildAdversarialReviewPrompt, parseResearchSelfReviewFile, type ResearchSelfReviewReport, resolveSharedResearchRunsDir, summarizeQueueForSelfReview, updateInboxLeadStatus } from "./research-self-review.ts";
 import { assertBranchIsolatedSafety, canAutoLandResearchBranch, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { enqueueMergeItem } from "./work-queue.ts";
+
+export { buildAdversarialReviewPrompt } from "./research-self-review.ts";
 
 export interface HydratedLeadMetadata {
   readonly abstract: string;
@@ -85,6 +88,7 @@ export interface AutonomousResearchRunOptions {
   readonly dateCompact: string;
   readonly deepReview?: boolean | undefined;
   readonly domain?: string | undefined;
+  readonly drainMergeNow?: boolean | undefined;
   readonly dryRun?: boolean | undefined;
   readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;
   readonly fetchFn?: typeof fetch | undefined;
@@ -96,6 +100,7 @@ export interface AutonomousResearchRunOptions {
   readonly printTimeout?: string | undefined;
   readonly relatedUrls?: readonly string[] | undefined;
   readonly repoRoot?: string | undefined;
+  readonly reviewerModel?: string | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
   readonly storePath?: string | undefined;
@@ -120,18 +125,24 @@ export interface AutonomousResearchRunReport {
   readonly error: string | undefined;
   readonly explorerAvailable?: boolean | undefined;
   readonly id: string;
+  readonly landedOnMain?: boolean | undefined;
   readonly leadId: string;
   readonly level: string;
   readonly mergeCommand: string;
   readonly mergeQueued?: boolean | undefined;
   readonly ok: boolean;
-  readonly phase?: "agent" | "failed" | "prefetch" | "repair" | "staged" | "verify" | undefined;
+  readonly phase?: "agent" | "failed" | "landed" | "prefetch" | "queued_merge" | "repair" | "review" | "staged" | "verify" | undefined;
   readonly prefix: string;
   readonly promotedTaskIds?: readonly string[] | undefined;
   readonly relatedUrls?: readonly string[] | undefined;
   readonly repairAttempted: boolean;
   readonly reportMarkdown: string;
   readonly reportPath: string;
+  readonly selfReview?: ResearchSelfReviewReport | undefined;
+  readonly selfReviewApproved?: boolean | undefined;
+  readonly selfReviewDepthScore?: number | undefined;
+  readonly selfReviewSummary?: string | undefined;
+  readonly selfReviewVerdict?: string | undefined;
   readonly slug: string;
   readonly title: string;
   readonly tokens: number;
@@ -640,39 +651,6 @@ export const findUnrelatedModifiedResearchFiles = (modifiedPaths: readonly strin
   return flagged;
 };
 
-/** Builds an independent principal-architect adversarial review & elevation prompt executed after baseline 12-gate verification passes when `--deep-review` is enabled. */
-export const buildAdversarialReviewPrompt = (meta: HydratedLeadMetadata, prefix: string): string => {
-  return `Independent Adversarial Principal-Architect Review Pass for research run \`${meta.slug}\` (prefix \`${prefix}\`, target ${meta.url}).\n\nAll baseline 12 mechanical gates passed. Perform one focused critique & elevation pass:\n1. **Primary-Source & Failure-Mode Depth:** Verify \`research/runs/${meta.slug}/report.md\` inspects concrete source code, algorithms, and failure modes rather than surface README claims; deepen any thin technical claim or counter-evidence with verbatim quotes.\n2. **Lion Host Audit Sharpness:** Check \`research/probes/${meta.slug}/run.mjs\` for missed Lion edge cases, security/policy blind spots, or \`@lionlang/core\` bloat boundaries.\n3. **Formal Proof Non-Triviality:** Ensure every \`proof/prove\`, \`proof/bounds\`, \`proof/invariant\`, \`proof/bmc\`, or \`proof/smt\` theorem in \`research/probes/${prefix}-*.json\` proves a genuine non-tautological domain property with \`proof/valid? = true\`.\n4. **Strict Isolation & Green Gates:** NEVER modify pre-existing files in \`research/steps/\`, \`research/notes/\`, \`research/sources/\`, or \`research/runs/\` belonging to earlier runs. Rebuild \`explorer.html\`, run \`bun run --cwd packages/site-runtime artifacts\`, verify \`replay.mjs --no-cache\`, \`check-quotes.mjs\`, \`bunx ultracite check research/probes/${meta.slug}\`, and \`bun run policy\` pass with 0 errors. Do NOT run \`git commit\`.`;
-};
-
-const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: string, meta: HydratedLeadMetadata, status: string, branchName: string, qualityScore: string): void => {
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  if (!(existsSync(inboxPath))) {
-    return;
-  }
-  try {
-    {
-      const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
-      const items = parsed.items ?? [];
-      let matched: boolean = false;
-      const nextItems = items.map(((it: Record<string, unknown>) => {
-  const same = (String((it["id"] ?? "")) === leadId) || (String((it["url"] ?? "")) === url);
-  if (!(same)) {
-    return it;
-  }
-  matched = true;
-  return { ...(it), branchName, "domain": meta.domain, "level": meta.level, qualityScore, "runId": meta.slug, status, "title": meta.title };
-}));
-      if (matched) {
-        writeFileSync(inboxPath, `${JSON.stringify({ "description": (parsed.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."), "items": nextItems, "version": (parsed.version ?? 1) }, null, 2)}\n`, "utf8");
-      }
-    }
-  } catch (inboxErr) {
-    undefined;
-  }
-  return;
-};
-
 /** Executes a complete branch-isolated autonomous deep research run for a target lead/URL: hydrates metadata, enforces charter safety & budget gates, prefetches primary sources, runs headless agent + 12-gate audit + optional self-repair, commits on research/auto/<date>-<slug>, records ledger & structured run report, and updates inbox status. */
 export const executeAutonomousResearchLead = async (options: AutonomousResearchRunOptions): Promise<AutonomousResearchRunReport> => {
   const repoRoot = options.repoRoot ?? REPOSITORY;
@@ -694,7 +672,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   }
   const runId = `${dateCompact}-${slug}`;
   const digestRel = join(charter.schedule.digestDir, `${runId}.md`);
-  const reportDir = join(repoRoot, ".cache/research-runs");
+  const reportDir = resolveSharedResearchRunsDir(repoRoot, options.storePath);
   const reportPath = join(reportDir, `${runId}.json`);
   const emptyChecks = { "artifactsOk": false, "corroboratedPublishersOk": false, "formalProofPresent": false, "hostProbePresent": false, "liveCapProbesPresent": false, "obligationsClosed": false, "pageBuiltOk": false, "policyOk": false, "quotesOk": false, "replayOk": false, "reportSubstantive": false, "zeroMisquoted": false, "zeroUnexamined": false, "zeroUnquoted": false };
   if (options.dryRun === true) {
@@ -734,7 +712,10 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   let reportMarkdown: string = "";
   let autoPromotedCount: number = 0;
   let promotedTaskIds: readonly string[] = [] as readonly string[];
-  const persistPhase = (phaseName: "agent" | "failed" | "prefetch" | "repair" | "staged" | "verify") => {
+  let selfReview: ResearchSelfReviewReport | undefined = undefined;
+  let selfReviewApproved: boolean = false;
+  let landedOnMain: boolean = false;
+  const persistPhase = (phaseName: "agent" | "failed" | "landed" | "prefetch" | "queued_merge" | "repair" | "review" | "staged" | "verify") => {
   try {
     {
       mkdirSync(reportDir, { "recursive": true });
@@ -773,12 +754,12 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       const prefetched = await prefetchPrimarySources(wtDir, prefix, meta, relatedUrls, options.fetchFn);
       const ontSummary = buildExistingOntologySummary(repoRoot);
       const initialPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), "", relatedUrls);
-      const invokeResearcher = async (prompt: string, isRepair: boolean) => {
+      const invokeResearcher = async (prompt: string, isRepair: boolean, modelOverride: string | undefined = undefined) => {
   if (options.executeAgent !== undefined) {
     return await options.executeAgent({ branchName, isRepair, prefix, prompt, slug, "worktreeDir": wtDir });
   }
   const runnerKind = options.runner ?? "agy";
-  const modelId = options.model ?? DEFAULT_RESEARCH_MODEL;
+  const modelId = modelOverride ?? options.model;
   process.stderr.write(`[research] launching ${runnerKind} (${modelId}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
   const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
   return { "cacheReadTokens": res.parsed.cacheReadTokens, "costUsd": res.parsed.costUsd, "error": (res.exitCode === 0 ? undefined : `agent-exit-${res.exitCode}:${res.rawStderr.slice(0, 200)}`), "finalText": res.parsed.finalText, "inputTokens": res.parsed.inputTokens, "ok": (res.exitCode === 0), "outputTokens": res.parsed.outputTokens, "tokens": res.parsed.totalTokens, "turns": res.parsed.turns };
@@ -839,22 +820,26 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
         {
           deepReviewApplied = true;
           criticApplied = true;
-          process.stderr.write("[research] running independent adversarial principal-architect critique pass...\n");
-          const revPass = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix), false);
+          persistPhase("review");
+          const reviewerModel = options.reviewerModel ?? options.model;
+          const queueSummary = await summarizeQueueForSelfReview(repoRoot, options.storePath);
+          process.stderr.write(`[research] running fail-closed independent self-review (${reviewerModel})...\n`);
+          const revPass = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix, queueSummary), false, reviewerModel);
           totalTurns += revPass.turns;
           totalTokens += revPass.tokens;
           totalInputTokens += (revPass.inputTokens ?? 0);
           totalOutputTokens += (revPass.outputTokens ?? 0);
           totalCacheReadTokens += (revPass.cacheReadTokens ?? 0);
           totalCostUsd += revPass.costUsd;
-          process.stderr.write("[research] re-running 12-gate quality audit after adversarial review...\n");
           audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
-          if (!(audit.scorecard.passedAll)) {
+          selfReview = parseResearchSelfReviewFile(wtDir, slug, audit.scorecard.passedAll, reviewerModel);
+          const revDec = selectResearchSelfReviewDecision(audit.scorecard.passedAll, selfReview.approved, false);
+          if (revDec === "run_revision") {
             {
               repairAttempted = true;
-              const revDiag = `Failing gates after adversarial review: ${audit.scorecard.failingGates.join(", ")}\nDetails:\n- ${audit.detailLog.join("\n- ")}`;
-              const postRevPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), revDiag, relatedUrls);
-              const postRev = await invokeResearcher(postRevPrompt, true);
+              persistPhase("repair");
+              const allBlockers = [...((audit.scorecard.passedAll ? [] : [`Failing 12-gate checks: ${audit.scorecard.failingGates.join(", ")}`])), ...(selfReview.blockingFindings)];
+              const postRev = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix, queueSummary, allBlockers), true, reviewerModel);
               totalTurns += postRev.turns;
               totalTokens += postRev.tokens;
               totalInputTokens += (postRev.inputTokens ?? 0);
@@ -862,16 +847,24 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
               totalCacheReadTokens += (postRev.cacheReadTokens ?? 0);
               totalCostUsd += postRev.costUsd;
               audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
+              selfReview = parseResearchSelfReviewFile(wtDir, slug, audit.scorecard.passedAll, reviewerModel);
             }
           }
+          selfReviewApproved = evaluateResearchSelfReviewVerdict(selfReview.verdict, selfReview.blockingFindings.length, audit.scorecard.passedAll, selfReview.depthScore);
+        }
+      } else if (!(shouldDeepReview)) {
+        selfReviewApproved = true;
+      }
+      const finalDec = selectResearchSelfReviewDecision(audit.scorecard.passedAll, selfReviewApproved, true);
+      ok = finalDec === "auto_land_and_queue";
+      if (!(ok)) {
+        if (!(audit.scorecard.passedAll)) {
+          errMsg = `quality-gates-failed (${audit.scorecard.passedCount}/${audit.scorecard.totalCount}): ${audit.scorecard.failingGates.join(", ")}`;
+        } else {
+          errMsg = `self-review-blocked (${selfReview !== undefined ? selfReview.verdict : "missing"}, depth=${selfReview !== undefined ? selfReview.depthScore : 0}): ${selfReview !== undefined ? selfReview.blockingFindings.join("; ") : "review not approved"}`;
         }
       }
-      const finalDec = selectResearchRunDecision(audit.scorecard.passedAll, true);
-      ok = finalDec === "commit_staged";
-      if (!(ok)) {
-        errMsg = `quality-gates-failed (${audit.scorecard.passedCount}/${audit.scorecard.totalCount}): ${audit.scorecard.failingGates.join(", ")}`;
-      }
-      if (shouldAutoPromoteResearchRun(ok, (charter.autoPromoteToQueue === true), audit.checks.zeroUnexamined, audit.candidatesCount)) {
+      if (shouldAutoPromoteAfterReview(ok, (charter.autoPromoteToQueue === true), selfReviewApproved, audit.checks.zeroUnexamined, audit.candidatesCount)) {
         try {
           {
             const targetStore = options.storePath ?? resolveSharedProjectDbPath(repoRoot);
@@ -951,13 +944,32 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
         const mqId = `mq-res-${runId}`;
         await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": branchName, "epoch": 1, "headSha": commitSha, "id": mqId, "status": "queued" })));
         mergeQueued = true;
-        process.stderr.write(`[research] 12/12 gates passed — auto-enqueued ${branchName} into speculative merge queue (${mqId})\n`);
+        process.stderr.write(`[research] self-review & 12/12 gates passed — auto-enqueued ${branchName} into speculative merge queue (${mqId})\n`);
+        if ((options.drainMergeNow !== false) && (options.executeAgent === undefined)) {
+          try {
+            {
+              const mqRes = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": true, "dryRun": false, repoRoot, "storePath": options.storePath, "targetBranch": "main", "useDb": true });
+              if (mqRes.cycle.merged.some(((m: { readonly branch: string }) => m.branch === branchName))) {
+                {
+                  landedOnMain = true;
+                  mergeQueued = false;
+                  const mergedPromos = Array.from(new Set<string>([...(promotedTaskIds), ...((mqRes.promotedTasks ?? []))]));
+                  promotedTaskIds = mergedPromos;
+                  autoPromotedCount = mergedPromos.length;
+                }
+              }
+            }
+          } catch (drainErr) {
+            process.stderr.write(`[research] immediate merge-queue drain deferred: ${String(drainErr)}\n`);
+          }
+        }
       }
     } catch (mqErr) {
       process.stderr.write(`[research] merge-queue auto-enqueue skipped: ${String(mqErr)}\n`);
     }
   }
-  const finalReport = { audit, autoPromotedCount, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, criticApplied, deepReviewApplied, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, explorerAvailable, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, mergeQueued, ok, "phase": ((ok ? "staged" : "failed") as "failed" | "staged"), prefix, promotedTaskIds, relatedUrls, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
+  const finalPhase = (ok ? (landedOnMain ? "landed" : (mergeQueued ? "queued_merge" : "landed")) : "failed") as "failed" | "landed" | "queued_merge";
+  const finalReport = { audit, autoPromotedCount, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, criticApplied, deepReviewApplied, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, explorerAvailable, "id": runId, landedOnMain, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, mergeQueued, ok, "phase": finalPhase, prefix, promotedTaskIds, relatedUrls, repairAttempted, reportMarkdown, reportPath, selfReview, selfReviewApproved, "selfReviewDepthScore": (selfReview !== undefined ? selfReview.depthScore : undefined), "selfReviewSummary": (selfReview !== undefined ? selfReview.summary : undefined), "selfReviewVerdict": (selfReview !== undefined ? selfReview.verdict : undefined), slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
   try {
     {
       mkdirSync(reportDir, { "recursive": true });
@@ -971,7 +983,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   } catch (ledErr) {
     undefined;
   }
-  updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, (ok ? "staged" : "failed"), branchName, `${audit.scorecard.passedCount}/${audit.scorecard.totalCount}`);
-  process.stderr.write(`[research] finished ${slug}: ok=${ok} score=${audit.scorecard.passedCount}/${audit.scorecard.totalCount} branch=${branchName}\n`);
+  updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, finalPhase, branchName, `${audit.scorecard.passedCount}/${audit.scorecard.totalCount}`);
+  process.stderr.write(`[research] finished ${slug}: ok=${ok} phase=${finalPhase} score=${audit.scorecard.passedCount}/${audit.scorecard.totalCount} branch=${branchName}\n`);
   return finalReport;
 };

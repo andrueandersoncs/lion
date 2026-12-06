@@ -146,6 +146,7 @@ export interface RunnerCliOptions {
   readonly printTimeout: string | undefined;
   readonly promoted: boolean;
   readonly relatedUrls: readonly string[];
+  readonly reviewerModel: string | undefined;
   readonly runId: string | undefined;
   readonly runner: AgentRunnerKind | undefined;
   readonly slots: number;
@@ -156,9 +157,9 @@ export interface RunnerCliOptions {
   readonly writeDigest: string | undefined;
 }
 
-export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "lead-id", "ledger", "level", "limit", "model", "notes", "outcome", "print-timeout", "related", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
+export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "lead-id", "ledger", "level", "limit", "model", "notes", "outcome", "print-timeout", "related", "reviewer-model", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
 
-export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "deep-review", "domain", "dry-run", "id", "json", "lead-id", "ledger", "level", "limit", "model", "no-git-stale", "notes", "outcome", "print-timeout", "promoted", "related", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
+export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "deep-review", "domain", "dry-run", "id", "json", "lead-id", "ledger", "level", "limit", "model", "no-deep-review", "no-git-stale", "notes", "outcome", "print-timeout", "promoted", "related", "reviewer-model", "run", "runner", "slots", "spent-today-cents", "spent-week-cents", "store", "url", "write-digest"];
 
 export const SLUG_SANITIZE_RE: RegExp = new RegExp("[^a-z0-9-]+", "g");
 
@@ -216,7 +217,7 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const runnerOpt = args.option("runner");
   const relOpt = args.option("related");
   const relatedUrls = relOpt ? parseRelatedUrlsText(relOpt) : [];
-  return { "allStage1": args.flag("all-stage1"), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": args.flag("deep-review"), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
+  return { "allStage1": args.flag("all-stage1"), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "execute" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "deepReview": !(args.flag("no-deep-review")), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "leadId": args.option("lead-id"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "model": args.option("model"), "notes": args.option("notes"), "outcome": args.option("outcome"), "printTimeout": args.option("print-timeout"), "promoted": args.flag("promoted"), relatedUrls, "reviewerModel": args.option("reviewer-model"), "runId": args.option("run"), "runner": (runnerOpt ? resolveRunnerKind(runnerOpt) : undefined), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "url": args.option("url"), "writeDigest": args.option("write-digest") };
 };
 
 /** Plans a branch-isolated nonstop research cycle combining charter constraints, MAP-Elites frontier leads, Lion demand-pull health signals, and per-level isolated yield calibration. */
@@ -518,7 +519,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       if (targetLeadId.length === 0) {
         targetLeadId = `url-${dc}`;
       }
-      const execRep = await executeAutonomousResearchLead({ charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
+      const execRep = await executeAutonomousResearchLead({ charter, "dateCompact": dc, "deepReview": options.deepReview, "domain": targetDomain, "dryRun": options.dryRun, "leadId": targetLeadId, "ledgerPath": options.ledgerPath, "level": targetLevel, "model": (options.model ?? DEFAULT_RESEARCH_MODEL), "notes": targetNotes, "printTimeout": options.printTimeout, "relatedUrls": targetRelated, "repoRoot": REPOSITORY, "reviewerModel": options.reviewerModel, "runner": options.runner, "storePath": options.storePath, "title": targetTitle, "url": targetUrl });
       if (!(execRep.ok)) {
         process.exitCode = 1;
       }

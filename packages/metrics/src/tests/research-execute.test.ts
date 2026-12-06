@@ -24,6 +24,7 @@ import {
   shouldAutoPromoteResearchRun,
 } from "../research-quality-kernel.ts";
 import { loadResearchCharter, parseRunnerArgs } from "../research-runner.ts";
+import { resolveSharedResearchRunsDir } from "../research-self-review.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const intRange = (minimum: number, maximum: number) =>
@@ -186,7 +187,10 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
         const tmpStore = join(tmpRepo, ".cache/test-queue.sqlite");
         const slug = "repair-auto-promo";
         const runId = `20261205-${slug}`;
-        const runJsonPath = join(tmpRepo, `.cache/research-runs/${runId}.json`);
+        const runJsonPath = join(
+          resolveSharedResearchRunsDir(tmpRepo, tmpStore),
+          `${runId}.json`
+        );
         const observedPhases: string[] = [];
         try {
           mkdirSync(join(tmpRepo, "research/probes"), { recursive: true });
@@ -411,7 +415,7 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
           });
 
           expect(rep.ok).toBe(true);
-          expect(rep.phase).toBe("staged");
+          expect(rep.phase).toBe("queued_merge");
           expect(rep.repairAttempted).toBe(true);
           expect(observedPhases).toEqual(["pass1:agent", "repair:repair"]);
           expect(rep.autoPromotedCount).toBe(1);

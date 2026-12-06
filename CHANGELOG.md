@@ -138,6 +138,10 @@
 - parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0 (`capability-atlas-cli-subcommands-synced` is `supported`)
 - surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs (`ops-child-approval-bubbling-live` is `supported`)
 - enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants (`policy-turbo-and-wal-guards-enforced` is `supported`)
+- remove stale staged-for-review copy in Mission Control and surface self-review verdict, landed status, and auto-queued task counts (`ops-no-staging-ui-and-self-review-visibility` is `supported`)
+- prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples (`research-self-review-formal-and-tla-proofs` is `supported`)
+- enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks (`research-self-review-verdict-and-fail-closed-gate` is `supported`)
+- deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically (`research-semantic-dedup-and-post-merge-cleanup` is `supported`)
 
 ### Documentation
 
@@ -216,6 +220,7 @@
 - Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC. (`eventcatalog-cli-viewer-polish-design`: `eventcatalog-cli-viewer-polish` over `external-yaml-dependency`, `library-only-without-cli-or-viewer-ux`)
 - wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants (`teamwork-followups-and-guards-design`: `ops-child-approval-and-modular-guards` over `in-process-only-approvals-and-manual-checks`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (`eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`)
+- replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion (`research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue` over `manual-staged-research-review`)
 
 ### Rules
 
@@ -296,6 +301,7 @@
 - Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate. (rule `research-promote-all-stage1-conjunctive-filter-rule`)
 - wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants (rule `teamwork-followups-and-guards-invariant`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (rule `eventcatalog-dogfooding-and-spec-return-invariant`)
+- replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion (rule `research-self-review-and-auto-queue-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

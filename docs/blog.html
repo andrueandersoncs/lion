@@ -136,6 +136,13 @@
         <p class="blog-lead">Measured releases, runnable Lion proofs, and architecture deep dives — compiled directly from Lion facts in <code>docs-model/blog/</code>.</p>
       </header>
       <section class="blog-index-grid" aria-label="Blog posts">
+<a class="blog-card" href="blog/self-reviewing-autonomous-research-and-auto-queue.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Fail-Closed Self-Reviewing Autonomous Research &amp; Deduplicated Auto-Queueing in Lion</h2>
+          <p class="blog-card-summary">Lion's autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">work-queue</span><span class="blog-tag">autonomy</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/agent-trace-memory-stage1.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Verifiable Agent Trace-to-Memory in Lion: Contrastive Guardrails, Fenced Consolidation, and PoEM Attestation</h2>

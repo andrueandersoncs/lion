@@ -11,7 +11,11 @@
     { "from": "./queue-cli.ts", "names": ["openSharedQueueSession", "queryQueueStatus"] },
     {
       "from": "./research-promote-kernel.ts",
-      "names": ["buildPromotionTaskTitle", "deriveTaskIdForCandidate", "inferCandidateMagnitude", "isCandidatePromotable", "shouldSelectRoadmapCandidate"]
+      "names": ["buildPromotionTaskTitle", "deriveTaskIdForCandidate", "inferCandidateMagnitude", "isCandidatePromotable", "isSemanticallyDuplicateTask", "shouldSelectRoadmapCandidate"]
+    },
+    {
+      "from": "./research-self-review.ts",
+      "names": ["countSharedTokens", "tokenizeTaskTitle"]
     },
     { "from": "./sources.ts", "names": ["REPOSITORY"] },
     { "from": "./work-queue.ts", "names": ["enqueueWorkTask"] }
@@ -20,7 +24,7 @@
     "RoadmapCandidateItem": "{\n  readonly blockedByCandidates: readonly string[];\n  readonly candidateId: string;\n  readonly caveats: readonly string[];\n  readonly isUnexamined: boolean;\n  readonly liveProbeIds: readonly string[];\n  readonly magnitude: \"S\" | \"M\" | \"L\";\n  readonly mitigations: readonly string[];\n  readonly runId: string;\n  readonly stage: number;\n  readonly taskId: string;\n  readonly title: string;\n  readonly verdict: string;\n}",
     "ResearchRoadmapReport": "{\n  readonly items: readonly RoadmapCandidateItem[];\n  readonly modelPath: string;\n  readonly runFilter: string | undefined;\n  readonly totalOpen: number;\n}",
     "PromoteCandidatesOptions": "{\n  readonly allStage1?: boolean;\n  readonly candidateIds?: readonly string[];\n  readonly dryRun?: boolean;\n  readonly repoRoot?: string;\n  readonly runId?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
-    "PromotedTaskSummary": "{\n  readonly blockedBy: readonly string[];\n  readonly candidateId: string;\n  readonly magnitude: \"S\" | \"M\" | \"L\";\n  readonly runId: string;\n  readonly status: \"enqueued\" | \"planned_dry_run\" | \"skipped_already_queued\" | \"skipped_unexamined\";\n  readonly taskId: string;\n  readonly title: string;\n}",
+    "PromotedTaskSummary": "{\n  readonly blockedBy: readonly string[];\n  readonly candidateId: string;\n  readonly magnitude: \"S\" | \"M\" | \"L\";\n  readonly runId: string;\n  readonly status: \"enqueued\" | \"planned_dry_run\" | \"skipped_already_queued\" | \"skipped_duplicate\" | \"skipped_unexamined\";\n  readonly taskId: string;\n  readonly title: string;\n}",
     "PromoteCandidatesReport": "{\n  readonly dryRun: boolean;\n  readonly enqueuedCount: number;\n  readonly results: readonly PromotedTaskSummary[];\n  readonly skippedCount: number;\n  readonly storePath: string;\n}"
   },
   "constants": [
@@ -312,6 +316,7 @@
             "block",
             ["define", "status", ["ts/await", ["queryQueueStatus", [".", "handle", "session"], [".", "handle", "storePath"]]]],
             ["define", "existingIds", ["new", "Set<string>"]],
+            ["define", "existingTokenSets", ["as", ["array/make"], "ReadonlySet<string>[]"]],
             [
               "for-of",
               "t",
@@ -319,7 +324,9 @@
               [
                 "block",
                 ["define", "tid", ["index", "t", ["quote", "id"]]],
-                ["if", ["=", ["typeof", "tid"], ["quote", "string"]], [".call", "existingIds", "add", "tid"]]
+                ["if", ["=", ["typeof", "tid"], ["quote", "string"]], [".call", "existingIds", "add", "tid"]],
+                ["define", "ttitle", ["index", "t", ["quote", "title"]]],
+                ["if", ["=", ["typeof", "ttitle"], ["quote", "string"]], [".call", "existingTokenSets", "push", ["tokenizeTaskTitle", "ttitle"]]]
               ]
             ],
             ["define", "selectedCandSet", ["new", "Set<string>", [".call", "selected", "map", ["lambda", [["x", "RoadmapCandidateItem"]], [".", "x", "candidateId"]]]]],
@@ -365,6 +372,28 @@
                     ["continue"]
                   ]
                 ],
+                ["define", "candTokens", ["tokenizeTaskTitle", [".", "item", "title"]]],
+                ["let", "semanticDup", false, "boolean"],
+                [
+                  "for-of",
+                  "exToks",
+                  "existingTokenSets",
+                  [
+                    "if",
+                    ["isSemanticallyDuplicateTask", ["countSharedTokens", "candTokens", "exToks"], [".", "candTokens", "size"], [".", "exToks", "size"], 650],
+                    ["block", ["set!", "semanticDup", true], ["break"]]
+                  ]
+                ],
+                [
+                  "if",
+                  "semanticDup",
+                  [
+                    "block",
+                    ["set!", "skippedCount", ["number/add", "skippedCount", 1]],
+                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "skipped_duplicate"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
+                    ["continue"]
+                  ]
+                ],
                 [
                   "if",
                   "dryRun",
@@ -376,6 +405,7 @@
                 ],
                 ["ts/await", ["enqueueWorkTask", [".", "handle", "session"], { "blockedBy": "blockedBy", "createdAtMs": [".call", ["global", "Date"], "now"], "id": [".", "item", "taskId"], "magnitude": [".", "item", "magnitude"], "title": "taskTitle" }]],
                 [".call", "existingIds", "add", [".", "item", "taskId"]],
+                [".call", "existingTokenSets", "push", "candTokens"],
                 ["set!", "enqueuedCount", ["number/add", "enqueuedCount", 1]],
                 [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "enqueued"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }]
               ]
