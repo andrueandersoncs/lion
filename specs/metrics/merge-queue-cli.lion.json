@@ -173,6 +173,7 @@
       "from": "./worker-procedure-kernel.ts",
       "names": [
         "canEnqueueReconcile",
+        "shouldRunCasConflictResolve",
         "shouldRunConflictResolve"
       ]
     },
@@ -192,7 +193,7 @@
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
     "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
-    "GitMergeCycleReport": "{\n  readonly closedReconciles?: readonly string[] | undefined;\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly prunedPhantoms?: readonly string[] | undefined;\n  readonly pushError?: string | undefined;\n  readonly pushed?: boolean | undefined;\n  readonly recoveredTesting?: readonly string[] | undefined;\n  readonly skippedBusy?: boolean | undefined;\n  readonly supersededMerged?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
+    "GitMergeCycleReport": "{\n  readonly closedReconciles?: readonly string[] | undefined;\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms?: readonly string[] | undefined;\n  readonly pushError?: string | undefined;\n  readonly pushed?: boolean | undefined;\n  readonly recoveredTesting?: readonly string[] | undefined;\n  readonly skippedBusy?: boolean | undefined;\n  readonly supersededMerged?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
     "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
@@ -1233,6 +1234,11 @@
         [
           "resolveStats",
           "{ count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }"
+        ],
+        [
+          "casTry",
+          "number",
+          0
         ]
       ],
       "returns": "Promise<MergeBatchValidationResult>",
@@ -1342,13 +1348,14 @@
                   ["not", [".", "genRes", "ok"]],
                   [
                     "block",
-                    ["define", "maxRes", [".call", ["global", "Math"], "min", 2, [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxConflictResolves"], 1]]]]],
+                    ["define", "maxRes", [".call", ["global", "Math"], "min", 2, [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxConflictResolves"], 2]]]]],
                     ["define", "prevAtt", ["??", [".call", [".", "resolveStats", "attemptsByBranch"], "get", [".", "item", "branch"]], 0]],
                     ["define", "hasHw", ["and", ["!=", [".", "genRes", "handwritten"], ["undefined"]], ["number/greaterThan", [".", [".", "genRes", "handwritten"], "length"], 0]]],
                     ["if", "hasHw", [".call", [".", "resolveStats", "conflictedFilesByBranch"], "set", [".", "item", "branch"], ["??", [".", "genRes", "handwritten"], ["array/make"]]]],
+                    ["define", "canAutoResolve", ["if", ["number/greaterThan", "casTry", 0], ["shouldRunCasConflictResolve", "hasHw", ["=", [".", "batch", "length"], 1], "prevAtt", "maxRes", "casTry", 3], ["and", ["=", [".", "batch", "length"], 1], ["shouldRunConflictResolve", "hasHw", "prevAtt", "maxRes"]]]],
                     [
                       "if",
-                      ["and", ["=", [".", "options", "autoResolveConflicts"], true], ["!=", [".", "options", "dryRun"], true], ["=", [".", "batch", "length"], 1], ["shouldRunConflictResolve", "hasHw", "prevAtt", "maxRes"]],
+                      ["and", ["=", [".", "options", "autoResolveConflicts"], true], ["!=", [".", "options", "dryRun"], true], "canAutoResolve"],
                       [
                         "block",
                         [".call", [".", "resolveStats", "attemptsByBranch"], "set", [".", "item", "branch"], ["number/add", "prevAtt", 1]],
@@ -1420,11 +1427,12 @@
               [
                 "block",
                 ["define", "singleItem", ["if", ["=", [".", "batch", "length"], 1], ["index", "batch", 0], ["undefined"]]],
-                ["define", "maxRes", [".call", ["global", "Math"], "min", 2, [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxConflictResolves"], 1]]]]],
+                ["define", "maxRes", [".call", ["global", "Math"], "min", 2, [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxConflictResolves"], 2]]]]],
                 ["define", "prevAtt", ["if", ["!=", "singleItem", ["undefined"]], ["??", [".call", [".", "resolveStats", "attemptsByBranch"], "get", [".", "singleItem", "branch"]], 0], 99]],
+                ["define", "canSemResolve", ["if", ["number/greaterThan", "casTry", 0], ["shouldRunCasConflictResolve", true, ["!=", "singleItem", ["undefined"]], "prevAtt", "maxRes", "casTry", 3], ["and", ["!=", "singleItem", ["undefined"]], ["shouldRunConflictResolve", true, "prevAtt", "maxRes"]]]],
                 [
                   "if",
-                  ["and", ["!=", "singleItem", ["undefined"]], ["=", [".", "options", "autoResolveConflicts"], true], ["!=", [".", "options", "dryRun"], true], ["shouldRunConflictResolve", true, "prevAtt", "maxRes"]],
+                  ["and", ["!=", "singleItem", ["undefined"]], ["=", [".", "options", "autoResolveConflicts"], true], ["!=", [".", "options", "dryRun"], true], "canSemResolve"],
                   [
                     "block",
                     [".call", [".", "resolveStats", "attemptsByBranch"], "set", [".", "singleItem", "branch"], ["number/add", "prevAtt", 1]],
@@ -1958,6 +1966,7 @@
           ]
         ],
         ["let", "prunedPhantoms", ["as", ["array/make"], "readonly string[]"], "readonly string[]"],
+        ["let", "prunedBranches", ["as", ["array/make"], "string[]"], "string[]"],
         ["let", "supersededMerged", ["as", ["array/make"], "string[]"], "string[]"],
         ["let", "closedReconciles", ["as", ["array/make"], "string[]"], "string[]"],
         [
@@ -1968,6 +1977,7 @@
             ["define", "recRep", ["ts/await", ["recoverStaleMergeQueueItems", "repoRoot", "targetBranch", [".", "options", "storePath"], true]]],
             ["set!", "recoveredTesting", ["array/make", ["spread", "recoveredTesting"], ["spread", [".", "recRep", "recoveredTesting"]]]],
             ["set!", "prunedPhantoms", [".", "recRep", "prunedPhantoms"]],
+            ["set!", "prunedBranches", ["array/make", ["spread", ["??", [".", "recRep", "prunedBranches"], ["array/make"]]]]],
             ["set!", "supersededMerged", ["array/make", ["spread", [".", "recRep", "supersededMerged"]]]],
             ["set!", "closedReconciles", ["array/make", ["spread", [".", "recRep", "closedReconciles"]]]]
           ]
@@ -2665,18 +2675,28 @@
                         ["let", "casTries", 0, "number"],
                         [
                           "while",
-                          ["number/lessThan", "casTries", 3],
+                          true,
                           [
                             "block",
                             ["define", "liveTargetSha", ["resolveGitSha", "repoRoot", "targetBranch"]],
-                            ["if", ["=", "liveTargetSha", "expectedBase"], ["break"]],
+                            [
+                              "if",
+                              ["=", "liveTargetSha", "expectedBase"],
+                              [
+                                "try",
+                                ["block", ["advanceTargetRefCas", "repoRoot", "targetBranch", "shaToLand", "expectedBase"], ["break"]],
+                                "updErr",
+                                ["if", ["or", ["=", ["resolveGitSha", "repoRoot", "targetBranch"], "expectedBase"], ["number/greaterThanOrEqualTo", "casTries", 3]], ["throw", "updErr"]]
+                              ]
+                            ],
+                            ["if", ["number/greaterThanOrEqualTo", "casTries", 3], ["throw", ["new", "Error", ["template", ["quote", "CAS-race retry budget exhausted (3) for "], "targetBranch"]]]],
                             ["set!", "casTries", ["number/add", "casTries", 1]],
                             ["define", "retryWt", ["mkdtempSync", ["join", ["tmpdir"], ["quote", "lion-mq-cas-"]]]],
                             [
                               "try",
                               [
                                 "begin",
-                                ["define", "retryRes", ["ts/await", ["validateBatchInWorktree", "repoRoot", "retryWt", "liveTargetSha", "batch", "options", "validatedShas", "resolveStats"]]],
+                                ["define", "retryRes", ["ts/await", ["validateBatchInWorktree", "repoRoot", "retryWt", ["resolveGitSha", "repoRoot", "targetBranch"], "batch", "options", "validatedShas", "resolveStats", "casTries"]]],
                                 ["cleanupDetachedWorktree", "repoRoot", "retryWt"],
                                 ["if", ["not", [".", "retryRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "CAS-race re-validation failed for "], "targetBranch", ["quote", ": "], ["??", [".", "retryRes", "error"], ["quote", "unknown"]]]]]],
                                 ["define", "nextEntry", [".call", "validatedShas", "get", ["batchKey", "batch"]]],
@@ -2687,7 +2707,6 @@
                             ]
                           ]
                         ],
-                        ["advanceTargetRefCas", "repoRoot", "targetBranch", "shaToLand", "expectedBase"],
                         ["set!", "currentTargetSha", "shaToLand"]
                       ]
                     ],
@@ -2957,9 +2976,10 @@
             "try",
             [
               "block",
-              ["define", "postDedup", ["ts/await", ["reconcileMergedBranchesInDb", "repoRoot", [".", "options", "storePath"], [".call", [".", "cycle", "merged"], "map", ["lambda", [["m", "MergeQueueCandidate"]], [".", "m", "branch"]]]]]],
+              ["define", "postDedup", ["ts/await", ["reconcileMergedBranchesInDb", "repoRoot", [".", "options", "storePath"], [".call", [".", "cycle", "merged"], "map", ["lambda", [["m", "MergeQueueCandidate"]], [".", "m", "branch"]]], "targetBranch"]]],
               ["for-of", "si", [".", "postDedup", "supersededItems"], [".call", "supersededMerged", "push", "si"]],
-              ["for-of", "cr", [".", "postDedup", "closedReconciles"], [".call", "closedReconciles", "push", "cr"]]
+              ["for-of", "cr", [".", "postDedup", "closedReconciles"], [".call", "closedReconciles", "push", "cr"]],
+              ["for-of", "pb", [".", "postDedup", "prunedBranches"], [".call", "prunedBranches", "push", "pb"]]
             ],
             "dedupErr",
             ["undefined"]
@@ -3020,6 +3040,7 @@
             "initialTargetSha": "initialTargetSha",
             "probesRefreshed": "probesRefreshed",
             "promotedTasks": "promotedTasks",
+            "prunedBranches": "prunedBranches",
             "prunedPhantoms": "prunedPhantoms",
             "pushError": "pushError",
             "pushed": "pushed",

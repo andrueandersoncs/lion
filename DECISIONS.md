@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 607 questions have been decided, 363 records explain them, and of what the records assert, 1887 hold when Lion is run, 0 are broken, 781 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 608 questions have been decided, 364 records explain them, and of what the records assert, 1890 hold when Lion is run, 0 are broken, 782 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -613,6 +613,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
 
 <a id="program-representation"></a>
 
@@ -15335,3 +15336,35 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
 - Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+
+<a id="merge-queue-cas-conflict-resolve-design"></a>
+
+## merge-queue-cas-conflict-resolve-design
+
+Now: `cas-conflict-resolve-and-orphan-branch-pruning`.
+
+- 2026-12-05 `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning` over `single-resolve-no-cas-budget`, `unbounded-cas-conflict-retries`: "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post." (`merge-queue-cas-conflict-resolve.json`)
+
+<a id="merge-queue-cas-conflict-resolve"></a>
+
+### CAS-race bounded conflict resolution and safe orphan worker-branch pruning
+
+Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
+
+**Context.** Live autonomous fleet dogfooding exposed two remaining high-concurrency landing stalls: (1) branches that used 1 initial conflict resolution exhausted the default maxConflictResolves=1 budget when main advanced mid-validation, failing with CAS-race re-validation git-merge-conflict while advanceTargetRefCas also sat outside the CAS retry loop; and (2) recoverStaleMergeQueueItems did not seed mergedSlugs from work/task done statuses or prune merged/superseded worker/* git branches, leaving stale reconcile tasks and 10+ dead worker branches behind.
+
+**Decision.** Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post.
+
+**Consequences.** Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Leave default maxConflictResolves at 1 and leave advanceTargetRefCas outside the CAS retry loop without orphan branch pruning. Branches that resolved one initial conflict immediately fail CAS-race re-validation under concurrent main updates, and completed/superseded worker/* branches and reconcile tasks pile up indefinitely.
+- Allow unbounded CAS-race conflict resolution retries per branch. Unbounded retries can livelock the merge queue on hot files; the shared kernel bound (<= 2 total conflict resolutions, <= 3 CAS retries) guarantees finite termination and fail-closed rejection.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post."
+- Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."

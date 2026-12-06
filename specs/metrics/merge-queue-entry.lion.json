@@ -224,7 +224,7 @@
             "help": [".call", "args", "flag", ["quote", "help"]],
             "json": [".call", "args", "flag", ["quote", "json"]],
             "maxAttempts": ["parseIntOr", [".call", "args", "option", ["quote", "max-attempts"]], 3],
-            "maxConflictResolves": ["parseIntOr", [".call", "args", "option", ["quote", "max-conflict-resolves"]], 1],
+            "maxConflictResolves": ["parseIntOr", [".call", "args", "option", ["quote", "max-conflict-resolves"]], 2],
             "maxWindow": ["clampMergeWindow", ["parseIntOr", [".call", "args", "option", ["quote", "max-window"]], 8]],
             "minEpoch": ["parseIntOr", [".call", "args", "option", ["quote", "min-epoch"]], 1],
             "noDefaultValidate": [".call", "args", "flag", ["quote", "no-default-validate"]],

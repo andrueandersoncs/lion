@@ -3500,6 +3500,121 @@
     ]
   ],
   [
+    "define",
+    "cas_race_conflict_budget_shared_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?single", "?conflict", "?att", "?max_res", "?cas_try", "?max_cas"],
+          [
+            "and",
+            ["schema/fits?", "?single", "value/integer?"],
+            ["schema/fits?", "?conflict", "value/integer?"],
+            ["schema/fits?", "?att", "value/integer?"],
+            ["schema/fits?", "?max_res", "value/integer?"],
+            ["schema/fits?", "?cas_try", "value/integer?"],
+            ["schema/fits?", "?max_cas", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?single", 0],
+            ["number/lessThanOrEqualTo", "?single", 1],
+            ["number/greaterThanOrEqualTo", "?conflict", 0],
+            ["number/lessThanOrEqualTo", "?conflict", 1],
+            [
+              "define",
+              "allowed",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?single", 1],
+                    ["=", "?conflict", 1],
+                    ["number/greaterThanOrEqualTo", "?att", 0],
+                    ["number/greaterThan", "?max_res", 0],
+                    ["number/lessThanOrEqualTo", "?max_res", 2],
+                    ["number/lessThan", "?att", "?max_res"],
+                    ["number/greaterThanOrEqualTo", "?cas_try", 1],
+                    ["number/greaterThanOrEqualTo", "?max_cas", 1],
+                    ["number/lessThanOrEqualTo", "?max_cas", 3],
+                    ["number/lessThanOrEqualTo", "?cas_try", "?max_cas"]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ]
+            ],
+            ["=", "allowed", 1],
+            [
+              "or",
+              ["=", "?single", 0],
+              ["=", "?conflict", 0],
+              ["number/greaterThan", ["number/add", "?att", 1], 2],
+              ["number/greaterThan", "?cas_try", 3]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "orphan_branch_prune_safety_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?is_worker", "?has_wt", "?merged", "?done", "?superseded"],
+          [
+            "and",
+            ["schema/fits?", "?is_worker", "value/integer?"],
+            ["schema/fits?", "?has_wt", "value/integer?"],
+            ["schema/fits?", "?merged", "value/integer?"],
+            ["schema/fits?", "?done", "value/integer?"],
+            ["schema/fits?", "?superseded", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?is_worker", 0],
+            ["number/lessThanOrEqualTo", "?is_worker", 1],
+            ["number/greaterThanOrEqualTo", "?has_wt", 0],
+            ["number/lessThanOrEqualTo", "?has_wt", 1],
+            ["number/greaterThanOrEqualTo", "?merged", 0],
+            ["number/lessThanOrEqualTo", "?merged", 1],
+            ["number/greaterThanOrEqualTo", "?done", 0],
+            ["number/lessThanOrEqualTo", "?done", 1],
+            ["number/greaterThanOrEqualTo", "?superseded", 0],
+            ["number/lessThanOrEqualTo", "?superseded", 1],
+            [
+              "define",
+              "prune",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?is_worker", 1],
+                    ["=", "?has_wt", 0],
+                    ["or", ["=", "?merged", 1], ["=", "?done", 1], ["=", "?superseded", 1]]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ]
+            ],
+            ["=", "prune", 1],
+            [
+              "or",
+              ["=", "?is_worker", 0],
+              ["=", "?has_wt", 1],
+              ["and", ["=", "?merged", 0], ["=", "?done", 0], ["=", "?superseded", 0]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -4499,6 +4614,34 @@
           "proof"
         ]
       ]
+    },
+    {
+      "detail": [
+        "quote",
+        "CAS-race conflict resolution shares the <= 2 total conflict budget across initial merge and <= 3 CAS retries, restricted to single-branch batches"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "cas_race_conflict_budget_shared_proof", "proved"],
+        true
+      ],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "cas_race_conflict_budget_shared"],
+      "valid": ["proof/valid?", "cas_race_conflict_budget_shared_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Orphan worker branch pruning never deletes non-worker branches, active-worktree branches, or unmerged active-task latest epochs"
+      ],
+      "holds": [
+        "=",
+        ["object/get", "orphan_branch_prune_safety_proof", "proved"],
+        true
+      ],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "orphan_branch_prune_safety"],
+      "valid": ["proof/valid?", "orphan_branch_prune_safety_proof"]
     }
   ]
 ]

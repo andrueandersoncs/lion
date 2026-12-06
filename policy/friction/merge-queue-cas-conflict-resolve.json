@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "cas-race-conflict-budget-and-orphan-branch-pruning",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/merge-queue-cas-conflict-resolve.json",
+      "probe:cas-conflict-resolve-and-orphan-pruning-kernel"
+    ]
+  ]
+]

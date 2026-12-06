@@ -25,7 +25,7 @@ import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, recordMergeRejection, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
-import { canEnqueueReconcile, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
+import { canEnqueueReconcile, shouldRunCasConflictResolve, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
 import type { WorkVerificationGateRow } from "./work-queue.ts";
 
@@ -79,6 +79,7 @@ export interface GitMergeCycleReport {
   readonly initialTargetSha: string;
   readonly probesRefreshed?: boolean | undefined;
   readonly promotedTasks?: readonly string[] | undefined;
+  readonly prunedBranches?: readonly string[] | undefined;
   readonly prunedPhantoms?: readonly string[] | undefined;
   readonly pushError?: string | undefined;
   readonly pushed?: boolean | undefined;
@@ -400,7 +401,7 @@ export const refreshResearchProbesAfterMerge = (repoRoot: string, mergedItems: r
   return res.status === 0;
 };
 
-const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>, resolveStats: { count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }): Promise<MergeBatchValidationResult> => {
+const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>, resolveStats: { count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }, casTry = 0): Promise<MergeBatchValidationResult> => {
   const addRes = gitExec(repoRoot, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", wtDir, baseSha]);
   if (!(addRes.ok)) {
     return { "error": `worktree-add-failed:${addRes.stderr}`, "ok": false };
@@ -415,13 +416,14 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
           const genRes = resolveGeneratedMergeConflicts(wtDir, item.branch, mRes.stderr);
           if (!(genRes.ok)) {
             {
-              const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 1))));
+              const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
               const prevAtt = resolveStats.attemptsByBranch.get(item.branch) ?? 0;
               const hasHw = (genRes.handwritten !== undefined) && (genRes.handwritten.length > 0);
               if (hasHw) {
                 resolveStats.conflictedFilesByBranch.set(item.branch, (genRes.handwritten ?? []));
               }
-              if ((options.autoResolveConflicts === true) && (options.dryRun !== true) && (batch.length === 1) && shouldRunConflictResolve(hasHw, prevAtt, maxRes)) {
+              const canAutoResolve = casTry > 0 ? shouldRunCasConflictResolve(hasHw, (batch.length === 1), prevAtt, maxRes, casTry, 3) : ((batch.length === 1) && shouldRunConflictResolve(hasHw, prevAtt, maxRes));
+              if ((options.autoResolveConflicts === true) && (options.dryRun !== true) && canAutoResolve) {
                 {
                   resolveStats.attemptsByBranch.set(item.branch, (prevAtt + 1));
                   const rRes = await resolveHandwrittenMergeConflicts(repoRoot, item.branch, (options.targetBranch ?? "main"), baseSha, options, undefined);
@@ -474,9 +476,10 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
       if (!(rRes.ok)) {
         {
           const singleItem = batch.length === 1 ? batch[0] : undefined;
-          const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 1))));
+          const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 2))));
           const prevAtt = singleItem !== undefined ? (resolveStats.attemptsByBranch.get(singleItem.branch) ?? 0) : 99;
-          if ((singleItem !== undefined) && (options.autoResolveConflicts === true) && (options.dryRun !== true) && shouldRunConflictResolve(true, prevAtt, maxRes)) {
+          const canSemResolve = casTry > 0 ? shouldRunCasConflictResolve(true, (singleItem !== undefined), prevAtt, maxRes, casTry, 3) : ((singleItem !== undefined) && shouldRunConflictResolve(true, prevAtt, maxRes));
+          if ((singleItem !== undefined) && (options.autoResolveConflicts === true) && (options.dryRun !== true) && canSemResolve) {
             {
               resolveStats.attemptsByBranch.set(singleItem.branch, (prevAtt + 1));
               const srRes = await resolveHandwrittenMergeConflicts(repoRoot, singleItem.branch, (options.targetBranch ?? "main"), baseSha, options, rRes.output);
@@ -634,6 +637,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   const seenIds = new Set<string>();
   const explicitBranches = options.branches ?? [];
   let prunedPhantoms: readonly string[] = [] as readonly string[];
+  let prunedBranches: string[] = [] as string[];
   let supersededMerged: string[] = [] as string[];
   let closedReconciles: string[] = [] as string[];
   if (useDb && !(dryRun) && (explicitBranches.length === 0)) {
@@ -641,6 +645,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       const recRep = await recoverStaleMergeQueueItems(repoRoot, targetBranch, options.storePath, true);
       recoveredTesting = [...(recoveredTesting), ...(recRep.recoveredTesting)];
       prunedPhantoms = recRep.prunedPhantoms;
+      prunedBranches = [...((recRep.prunedBranches ?? []))];
       supersededMerged = [...(recRep.supersededMerged)];
       closedReconciles = [...(recRep.closedReconciles)];
     }
@@ -725,16 +730,28 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       let shaToLand: string = entry.mergedSha;
       let expectedBase: string = entry.expectedBase;
       let casTries: number = 0;
-      while (casTries < 3) {
+      while (true) {
         {
           const liveTargetSha = resolveGitSha(repoRoot, targetBranch);
           if (liveTargetSha === expectedBase) {
-            break;
+            try {
+              {
+                advanceTargetRefCas(repoRoot, targetBranch, shaToLand, expectedBase);
+                break;
+              }
+            } catch (updErr) {
+              if ((resolveGitSha(repoRoot, targetBranch) === expectedBase) || (casTries >= 3)) {
+                throw updErr;
+              }
+            }
+          }
+          if (casTries >= 3) {
+            throw new Error(`CAS-race retry budget exhausted (3) for ${targetBranch}`);
           }
           casTries += 1;
           const retryWt = mkdtempSync(join(tmpdir(), "lion-mq-cas-"));
           try {
-            const retryRes = await validateBatchInWorktree(repoRoot, retryWt, liveTargetSha, batch, options, validatedShas, resolveStats);
+            const retryRes = await validateBatchInWorktree(repoRoot, retryWt, resolveGitSha(repoRoot, targetBranch), batch, options, validatedShas, resolveStats, casTries);
             cleanupDetachedWorktree(repoRoot, retryWt);
             if (!(retryRes.ok)) {
               throw new Error(`CAS-race re-validation failed for ${targetBranch}: ${retryRes.error ?? "unknown"}`);
@@ -754,7 +771,6 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
           }
         }
       }
-      advanceTargetRefCas(repoRoot, targetBranch, shaToLand, expectedBase);
       currentTargetSha = shaToLand;
     }
   }
@@ -829,12 +845,15 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (!(dryRun) && useDb && (cycle.merged.length > 0)) {
     try {
       {
-        const postDedup = await reconcileMergedBranchesInDb(repoRoot, options.storePath, cycle.merged.map(((m: MergeQueueCandidate) => m.branch)));
+        const postDedup = await reconcileMergedBranchesInDb(repoRoot, options.storePath, cycle.merged.map(((m: MergeQueueCandidate) => m.branch)), targetBranch);
         for (const si of postDedup.supersededItems) {
           supersededMerged.push(si);
         }
         for (const cr of postDedup.closedReconciles) {
           closedReconciles.push(cr);
+        }
+        for (const pb of postDedup.prunedBranches) {
+          prunedBranches.push(pb);
         }
       }
     } catch (dedupErr) {
@@ -871,7 +890,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       pushError = pRes.error;
     }
   }
-  return { closedReconciles, "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, prunedPhantoms, pushError, pushed, recoveredTesting, "skippedBusy": false, supersededMerged, targetBranch };
+  return { closedReconciles, "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, prunedBranches, prunedPhantoms, pushError, pushed, recoveredTesting, "skippedBusy": false, supersededMerged, targetBranch };
 };
 
 /** Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks live merge-queue compute slots before touching testing rows, and prunes stale worktrees safely. */
