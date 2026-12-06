@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import type { LionModuleSpec } from "../extract-ts-core.ts";
+import { SKIP_SPEC_HEADS } from "../spec-grammar-helpers.ts";
 import {
   type ArityRange,
+  findBareUndefinedOrNullStrings,
   SPECIAL_WALKER_HEADS,
   validateSpecAst,
 } from "../spec-grammar-rules.ts";
@@ -24,6 +26,10 @@ const patKindArb = Arbitrary.schema(
 
 const bareGlobalArb = Arbitrary.schema(
   Schema.Literals(["Array", "JSON", "Math", "Object", "Promise"] as const)
+);
+
+const bareNullishArb = Arbitrary.schema(
+  Schema.Literals(["undefined", "null"] as const)
 );
 
 const makeBaseSpec = (modSlug: string): LionModuleSpec => ({
@@ -417,6 +423,243 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
         ],
       };
       expect(validateSpecAst(truncatedSpec, arities)).toEqual([]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "skips non-expression binding and type slots for let-decl in SPECIAL_WALKERS while preserving statement-only enforcement",
+    {
+      bareNullish: bareNullishArb,
+      fnSlug: safeIdentArb,
+      localSlug: safeIdentArb,
+      modSlug: safeIdentArb,
+      propSlug: safeIdentArb,
+      typeMemberSlug: safeIdentArb,
+    },
+    ({ bareNullish, fnSlug, localSlug, modSlug, propSlug, typeMemberSlug }) => {
+      expect(SPECIAL_WALKER_HEADS.has("let-decl")).toBe(true);
+      expect(SKIP_SPEC_HEADS.has("let-decl")).toBe(false);
+
+      const fnName = `fn_${fnSlug}`;
+      const paramName = `ns_${localSlug}`;
+      const varName = `v_${localSlug}`;
+      const dottedType = `${paramName}.${typeMemberSlug}`;
+      const dottedBadExpr = `${paramName}.${propSlug}`;
+      const base = makeBaseSpec(modSlug);
+
+      // 1. Valid let-decl with dotted local-namespace type and bare nullish type passes across function, method, and top-level statements
+      const okSpec: LionModuleSpec = {
+        ...base,
+        classes: [
+          {
+            export: true,
+            methods: [
+              {
+                body: [
+                  "begin",
+                  ["let-decl", varName, dottedType],
+                  ["let-decl", `${varName}_n`, bareNullish],
+                  ["set!", varName, paramName],
+                  ["set!", `${varName}_n`, [bareNullish]],
+                  ["return", varName],
+                ],
+                name: `m_${fnSlug}`,
+                params: [[paramName, "unknown"]],
+                returns: "unknown",
+              },
+            ],
+            name: `Cls_${fnSlug}`,
+          },
+        ],
+        functions: [
+          {
+            body: [
+              "begin",
+              ["let-decl", varName, dottedType],
+              ["let-decl", `${varName}_n`, bareNullish],
+              ["set!", varName, paramName],
+              ["set!", `${varName}_n`, [bareNullish]],
+              ["return", varName],
+            ],
+            export: true,
+            name: fnName,
+            params: [[paramName, "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        statements: [
+          ["define", paramName, 1],
+          ["let-decl", varName, dottedType],
+          ["let-decl", `${varName}_n`, bareNullish],
+          ["set!", varName, paramName],
+          ["set!", `${varName}_n`, [bareNullish]],
+        ],
+      };
+      expect(validateSpecAst(okSpec, new Map())).toEqual([]);
+
+      // 2. Subsequent real expressions in the same block are still validated while let-decl's type slot is skipped
+      const badAfterSpec: LionModuleSpec = {
+        ...base,
+        functions: [
+          {
+            body: [
+              "begin",
+              ["let-decl", varName, dottedType],
+              ["set!", varName, dottedBadExpr],
+              ["return", varName],
+            ],
+            export: true,
+            name: fnName,
+            params: [[paramName, "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      const badAfterErrs = validateSpecAst(badAfterSpec, new Map());
+      expect(badAfterErrs).toEqual([
+        `function ${fnName}: bare dotted string "${dottedBadExpr}" looks like property access on local "${paramName}" (use [".", "${paramName}", "${propSlug}"] or ["quote", "${dottedBadExpr}"] for a literal string)`,
+      ]);
+
+      // 3. Statement-only enforcement still rejects let-decl in expression position (return, binding init, constant value)
+      const exprPosSpec: LionModuleSpec = {
+        ...base,
+        constants: [
+          {
+            export: true,
+            name: `C_${fnSlug}`,
+            runtimeOnly: true,
+            value: ["let-decl", varName, dottedType],
+          },
+        ],
+        functions: [
+          {
+            body: [
+              "begin",
+              ["define", "x", ["let-decl", varName, dottedType]],
+              ["return", ["let-decl", `${varName}_r`, dottedType]],
+            ],
+            export: true,
+            name: fnName,
+            params: [[paramName, "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      const exprPosErrs = validateSpecAst(exprPosSpec, new Map());
+      expect(
+        exprPosErrs.filter((e) =>
+          e.includes(
+            'statement-only form "let-decl" cannot be used in expression position'
+          )
+        ).length
+      ).toBe(3);
+
+      // 4. Truncated let-decl forms in statement position do not throw
+      const truncatedSpec: LionModuleSpec = {
+        ...base,
+        functions: [
+          {
+            body: [
+              "begin",
+              ["let-decl"],
+              ["let-decl", varName],
+              ["return", paramName],
+            ],
+            export: true,
+            name: fnName,
+            params: [[paramName, "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      expect(validateSpecAst(truncatedSpec, new Map())).toEqual([]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "skips non-expression type slots for let-decl and ts/inst in findBareUndefinedOrNullStrings while still validating ts/inst callees and surrounding expressions",
+    {
+      bareNullish: bareNullishArb,
+      calleeSlug: safeIdentArb,
+      varSlug: safeIdentArb,
+      whereSlug: safeIdentArb,
+    },
+    ({ bareNullish, calleeSlug, varSlug, whereSlug }) => {
+      const otherNullish = bareNullish === "undefined" ? "null" : "undefined";
+      const callee = `fn_${calleeSlug}`;
+      const varName = `v_${varSlug}`;
+      const where = `probe_${whereSlug}`;
+      const expectedDiag = `${where}: bare string "${bareNullish}" compiles as a string literal (use ["${bareNullish}"] or ["quote", "${bareNullish}"])`;
+      const expectedOtherDiag = `${where}: bare string "${otherNullish}" compiles as a string literal (use ["${otherNullish}"] or ["quote", "${otherNullish}"])`;
+
+      // 1. let-decl skips both name and type slots (including bare nullish types and truncated forms)
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["let-decl", varName, bareNullish],
+          where
+        )
+      ).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["let-decl", bareNullish, otherNullish],
+          where
+        )
+      ).toEqual([]);
+      expect(findBareUndefinedOrNullStrings(["let-decl"], where)).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(["let-decl", bareNullish], where)
+      ).toEqual([]);
+      // Subsequent statements in a begin block are still checked
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "begin",
+            ["let-decl", varName, bareNullish],
+            ["set!", varName, otherNullish],
+          ],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
+
+      // 2. ts/inst skips node[2] type-arg slot across simple and compound callees
+      expect(
+        findBareUndefinedOrNullStrings(["ts/inst", callee, bareNullish], where)
+      ).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["ts/inst", [".", callee, "run"], bareNullish],
+          where
+        )
+      ).toEqual([]);
+
+      // 3. ts/inst still validates node[1] callee expression (direct and nested) while ignoring node[2]
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["ts/inst", bareNullish, otherNullish],
+          where
+        )
+      ).toEqual([expectedDiag]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["ts/inst", ["??", callee, bareNullish], otherNullish],
+          where
+        )
+      ).toEqual([expectedDiag]);
+
+      // 4. Truncated ts/inst forms do not throw and still validate node[1] when present
+      expect(findBareUndefinedOrNullStrings(["ts/inst"], where)).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(["ts/inst", callee], where)
+      ).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(["ts/inst", bareNullish], where)
+      ).toEqual([expectedDiag]);
     },
     OPTIONS
   );
