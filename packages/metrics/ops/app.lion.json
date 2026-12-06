@@ -4466,6 +4466,7 @@
         ["define", "df_cnt", ["cond", [["=", "mb", null], 0], ["else", ["object/get", "mb", ["quote", "defectRegression"], 0]]]],
         ["define", "os_cnt", ["cond", [["=", "mb", null], 0], ["else", ["object/get", "mb", ["quote", "overengineeredScope"], 0]]]],
         ["define", "principles", ["cond", [["=", "al", null], ["array/make"]], ["else", ["object/get", "al", ["quote", "principles"], ["array/make"]]]]],
+        ["define", "proposed_principles", ["cond", [["=", "al", null], ["array/make"]], ["else", ["object/get", "al", ["quote", "proposedPrinciples"], ["array/make"]]]]],
         [
           "define",
           "align_tone",
@@ -4609,8 +4610,81 @@
             {
               "id": ["quote", "ops-principles-card"],
               "subtitle": ["quote", "Active principles are injected automatically into every autonomous worker prompt so execution stays aligned with your intent."],
-              "title": ["string/concat", ["quote", "User Principles ("], ["number/toString", ["array/length", "principles"]], ["quote", ")"]]
+              "title": ["string/concat", ["quote", "User Principles ("], ["number/toString", ["array/length", "principles"]], ["cond", [["number/greaterThan", ["array/length", "proposed_principles"], 0], ["string/concat", ["quote", " · "], ["number/toString", ["array/length", "proposed_principles"]], ["quote", " proposed"]]], ["else", ["quote", ""]]], ["quote", ")"]]
             },
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "proposed_principles"], 0],
+                [
+                  "ui/stack",
+                  { "gap": ["quote", "xs"], "id": ["quote", "ops-proposed-principles"] },
+                  [
+                    "ui/alert",
+                    {
+                      "id": ["quote", "ops-proposed-principles-alert"],
+                      "title": ["quote", "Proposed Principle Updates from Your Recent Misalignment Feedback (Adopt to Inject into Workers)"],
+                      "tone": ["quote", "warn"]
+                    },
+                    ["quote", "Draft principles are synthesized from wrong_intent / mental_model_gap feedback and stay inactive until you click Adopt Principle."]
+                  ],
+                  [
+                    "ui/table",
+                    {
+                      "columns": [
+                        "array/make",
+                        { "key": ["quote", "title"], "label": ["quote", "Proposed Principle"] },
+                        { "key": ["quote", "statement"], "label": ["quote", "Draft Rule"] },
+                        { "key": ["quote", "ctrl"], "label": ["quote", "Decision"] }
+                      ],
+                      "id": ["quote", "ops-proposed-principles-table"],
+                      "rowKey": ["quote", "id"],
+                      "rows": [
+                        "array/map",
+                        "proposed_principles",
+                        [
+                          "lambda",
+                          ["pp"],
+                          [
+                            "begin",
+                            ["define", "ppid", ["object/get", "pp", ["quote", "principleId"]]],
+                            {
+                              "ctrl": [
+                                "ui/row",
+                                { "gap": ["quote", "xs"], "id": ["string/concat", ["quote", "ops-pp-act-"], "ppid"] },
+                                [
+                                  "ui/button",
+                                  {
+                                    "action": { "principleId": "ppid", "type": ["quote", "adopt-user-principle"] },
+                                    "id": ["string/concat", ["quote", "ops-pp-adopt-"], "ppid"],
+                                    "label": ["quote", "Adopt Principle"],
+                                    "tone": ["quote", "ok"],
+                                    "variant": ["quote", "secondary"]
+                                  }
+                                ],
+                                [
+                                  "ui/button",
+                                  {
+                                    "action": { "principleId": "ppid", "type": ["quote", "dismiss-user-principle"] },
+                                    "id": ["string/concat", ["quote", "ops-pp-dismiss-"], "ppid"],
+                                    "label": ["quote", "Dismiss"],
+                                    "variant": ["quote", "ghost"]
+                                  }
+                                ]
+                              ],
+                              "id": "ppid",
+                              "statement": ["object/get", "pp", ["quote", "statement"]],
+                              "title": ["object/get", "pp", ["quote", "title"]]
+                            }
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              ["else", null]
+            ],
             [
               "ui/table",
               {
@@ -4764,7 +4838,8 @@
                       "array/make",
                       { "key": ["quote", "task"], "label": ["quote", "Task"] },
                       { "key": ["quote", "surface"], "label": ["quote", "Surface"] },
-                      { "key": ["quote", "commit"], "label": ["quote", "Main Commit & Files"] },
+                      { "key": ["quote", "commit"], "label": ["quote", "Diff & Landed Files"] },
+                      { "key": ["quote", "verify"], "label": ["quote", "Verify Live (10s)"] },
                       { "key": ["quote", "ctrl"], "label": ["quote", "Live QA Decision"] }
                     ],
                     "id": ["quote", "ops-qa-pending-table"],
@@ -4780,8 +4855,11 @@
                           ["define", "qid", ["object/get", "qa", ["quote", "taskId"]]],
                           ["define", "qsha", ["short_text", ["object/get", "qa", ["quote", "commitSha"], ["quote", ""]], 10]],
                           ["define", "qsurf", ["object/get", "qa", ["quote", "surface"], ["quote", "ui"]]],
+                          ["define", "qstat", ["object/get", "qa", ["quote", "diffStat"], ["object/get", "qa", ["quote", "touchedSummary"], ["quote", ""]]]],
+                          ["define", "qfiles", ["object/get", "qa", ["quote", "changedFiles"], ["array/make"]]],
+                          ["define", "qverify", ["object/get", "qa", ["quote", "verifyTarget"], ["quote", "Inspect landed commit live"]]],
                           {
-                            "commit": ["string/concat", "qsha", ["quote", " · "], ["short_text", ["object/get", "qa", ["quote", "touchedSummary"], ["quote", ""]], 70]],
+                            "commit": ["string/concat", "qsha", ["quote", " · "], ["short_text", "qstat", 64], ["cond", [["number/greaterThan", ["array/length", "qfiles"], 0], ["string/concat", ["quote", " ("], ["short_text", ["string/join", "qfiles", ["quote", ", "]], 64], ["quote", ")"]]], ["else", ["quote", ""]]]],
                             "ctrl": [
                               "ui/row",
                               { "gap": ["quote", "xs"], "id": ["string/concat", ["quote", "ops-qa-act-"], "qid"] },
@@ -4812,7 +4890,8 @@
                               { "id": ["string/concat", ["quote", "ops-qa-surf-"], "qid"], "tone": ["quote", "warn"] },
                               "qsurf"
                             ],
-                            "task": ["string/concat", "qid", ["quote", " — "], ["short_text", ["object/get", "qa", ["quote", "title"], "qid"], 72]]
+                            "task": ["string/concat", "qid", ["quote", " — "], ["short_text", ["object/get", "qa", ["quote", "title"], "qid"], 64]],
+                            "verify": ["short_text", "qverify", 84]
                           }
                         ]
                       ]
@@ -22323,7 +22402,11 @@
                   ],
                   0,
                   8
-                ]
+                ],
+                ["quote", " · Alignment: "],
+                ["fmt_pct_or", ["object/get", "ev_latest", ["quote", "alignmentScorePct"], null], ["quote", "Unmeasured"]],
+                ["quote", " · First-Pass QA: "],
+                ["fmt_pct_or", ["object/get", "ev_latest", ["quote", "firstPassQaPct"], null], ["quote", "Unmeasured"]]
               ]
             ]
           ]

@@ -7038,7 +7038,8 @@
                     ],
                     "tasks",
                     "workBriefs",
-                    "childApprovalDecisions"
+                    "childApprovalDecisions",
+                    "repoRoot"
                   ]
                 ]
               ],

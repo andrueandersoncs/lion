@@ -33,6 +33,10 @@
  * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
  * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
  * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
+ * - [prove] buildQaVerificationTarget produces actionable targets for UI/CLI/user-facing surfaces and clamps ports (proved: true, proof/valid?: true)
+ * - [prove] shouldProposePrincipleFromMismatch triggers exclusively for wrong_intent and mental_model_gap (proved: true, proof/valid?: true)
+ * - [prove] detectAlignmentEvalRegression never fires on unmeasured scores, below minVerdicts, or when both scores meet threshold (proved: true, proof/valid?: true)
+ * - [prove] canPruneTempWorktree never prunes active leases, non-tmp paths, fresh directories, or unmerged worker branches ahead of main (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -43,7 +47,7 @@ export type OpsQaMismatchKind = "none" | "wrong_intent" | "mental_model_gap" | "
 
 export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -320,3 +324,40 @@ export const computeAutonomyRatePct = (autoDoneCount: number, totalLandedCount: 
   const clamped = autoDoneCount < 0 ? 0 : (autoDoneCount > totalLandedCount ? totalLandedCount : autoDoneCount);
   return Math.floor(((clamped * 100) / totalLandedCount));
 };
+
+/** Returns a deterministic, actionable live verification target (URL or CLI command) for a landed UI, CLI, or user-facing task based on its surface, touched summary, and Mission Control port. */
+export const buildQaVerificationTarget = (surface: OpsQaSurface, touchedSummary: string, opsPort: number): string => {
+  const port = clampOpsPort(opsPort);
+  const pStr = String(port);
+  if ((touchedSummary).includes("packages/metrics/ops") || (touchedSummary).includes("specs/metrics/ops-") || (touchedSummary).includes("packages/metrics/src/ops-")) {
+    return `${"Open http://127.0.0.1:"}${pStr}${"/ (Mission Control live UI)"}`;
+  }
+  if ((touchedSummary).includes("packages/repl") || (touchedSummary).includes("specs/repl") || (touchedSummary).includes("packages/ui") || (touchedSummary).includes("specs/ui")) {
+    return "Run: bun run --cwd packages/repl dev (or open docs/playground.html)";
+  }
+  if ((touchedSummary).includes("packages/site-runtime") || (touchedSummary).includes("specs/site-runtime") || (surface === "user-facing")) {
+    return "Run: bun run docs && open docs/docs.html (or docs/index.html)";
+  }
+  if ((touchedSummary).includes("packages/rex") || (touchedSummary).includes("specs/rex")) {
+    return "Run: bun run --cwd packages/rex test (and verify rex CLI live)";
+  }
+  if ((surface === "cli") || (touchedSummary).includes("packages/cli") || (touchedSummary).includes("specs/cli")) {
+    return "Run: bun run --cwd packages/cli cli --help and test changed subcommand";
+  }
+  if (surface === "ui") {
+    return `${"Open http://127.0.0.1:"}${pStr}${"/ (or REPL UI) and verify changed view live"}`;
+  }
+  return "Internal change — auto-completes on merge (no manual QA needed)";
+};
+
+/** Returns true iff a human misalignment category reflects an intent or mental-model mismatch (wrong_intent or mental_model_gap) that should synthesize a draft User Principle proposal for 1-click adoption. */
+export const shouldProposePrincipleFromMismatch = (mismatchKind: string): boolean =>
+  (mismatchKind === "wrong_intent") || (mismatchKind === "mental_model_gap");
+
+/** Honest self-eval alignment regression guard: never fires below minVerdicts or when scores are unmeasured (-1); returns true iff verdictCount >= minVerdicts and either Intent Alignment % or First-Pass Live QA % drops below thresholdPct. */
+export const detectAlignmentEvalRegression = (alignmentScorePct: number, firstPassQaPct: number, verdictCount: number, qaReviewCount: number, minVerdicts: number, thresholdPct: number): boolean =>
+  (minVerdicts > 0) && (thresholdPct > 0) && (verdictCount >= minVerdicts) && (((alignmentScorePct >= 0) && (alignmentScorePct < thresholdPct)) || ((qaReviewCount >= minVerdicts) && (firstPassQaPct >= 0) && (firstPassQaPct < thresholdPct)));
+
+/** Fail-closed hygiene predicate for pruning orphaned Lion temporary worktrees strictly under tmpRoot matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes: never prunes non-tmp paths, active leased worktrees, fresh directories below minAgeMs, or unmerged worker branches ahead of main. */
+export const canPruneTempWorktree = (wtPath: string, tmpRoot: string, isDetached: boolean, hasActiveLease: boolean, aheadOfMain: number, mergedIntoMain: boolean, ageMs: number, minAgeMs: number, dirExists: boolean): boolean =>
+  ((tmpRoot).length > 0) && (wtPath).startsWith(tmpRoot) && ((wtPath).includes("/lion-mq-wt-") || (wtPath).includes("/lion-mq-cas-") || (wtPath).includes("/lion-mq-resolve-") || (wtPath).includes("/lion-worker-wt-") || (wtPath).includes("/lion-res-wt-")) && !(hasActiveLease) && (!(dirExists) || ((minAgeMs > 0) && (ageMs >= minAgeMs) && (isDetached || (mergedIntoMain && (aheadOfMain <= 0)))));

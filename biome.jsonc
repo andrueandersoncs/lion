@@ -531,6 +531,7 @@
       "!packages/metrics/src/vocabulary.ts",
       "!packages/metrics/src/wal-schema-evolution-kernel.ts",
       "!packages/metrics/src/wal-schema-evolution.ts",
+      "!packages/metrics/src/work-queue-hitl.ts",
       "!packages/metrics/src/work-queue.ts",
       "!packages/metrics/src/worker-cli-helpers.ts",
       "!packages/metrics/src/worker-cli.ts",

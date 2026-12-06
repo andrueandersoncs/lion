@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 636 questions have been decided, 392 records explain them, and of what the records assert, 2029 hold when Lion is run, 0 are broken, 811 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 640 questions have been decided, 393 records explain them, and of what the records assert, 2034 hold when Lion is run, 0 are broken, 815 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -642,6 +642,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
 | 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
+| 2026-12-06 | [`ops-ceiling-headroom-design`](#ops-ceiling-headroom-design) | `ops-ceiling-headroom-splits` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
+| 2026-12-06 | [`ops-qa-verify-and-alignment-loop-design`](#ops-qa-verify-and-alignment-loop-design) | `ops-qa-verify-cards-and-principle-loop` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
+| 2026-12-06 | [`ops-self-eval-alignment-design`](#ops-self-eval-alignment-design) | `ops-self-eval-alignment-integration` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
+| 2026-12-06 | [`ops-temp-worktree-hygiene-design`](#ops-temp-worktree-hygiene-design) | `ops-temp-worktree-and-branch-hygiene` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
 
 <a id="program-representation"></a>
 
@@ -16349,3 +16353,63 @@ Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage7.json`.
 - Holds when Lion is run: `metrics-zero-claude-runner-paths` is `supported`. "specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches."
 - Holds when Lion is run: rule `metrics-four-near-ceiling-files-under-850-rule` holds. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
 - Holds when Lion is run: `metrics-four-near-ceiling-files-trimmed-below-850` is `supported`. "Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each."
+
+<a id="ops-ceiling-headroom-design"></a>
+
+## ops-ceiling-headroom-design
+
+Now: `ops-ceiling-headroom-splits`.
+
+- 2026-12-06 `ops-ceiling-headroom-design`: `ops-ceiling-headroom-splits` over `raise-policy-ceilings`: "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)
+
+<a id="ops-qa-verify-hygiene-and-ceiling-headroom"></a>
+
+### Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom
+
+Recorded 2026-12-06 in `history/notes/ops-qa-verify-hygiene-and-ceiling-headroom.json`.
+
+**Context.** After unifying the Work Queue with selective UI/CLI live QA and honest Intent Alignment measurement, three concrete operational gaps remained: (1) Awaiting Live Manual QA items lacked exact landed files, diff stats, and 10-second live verification commands, and misalignment signals did not yet propose draft User Principles or feed Self-Improvement Eval; (2) crashed merge-queue/worker temp worktrees in /tmp accumulated over time; and (3) work-queue.ts (992/1000), ops-control-plane.test.ts (994/1000), and extract-ts-core.ts (2584/2600) sat above 99% of their policy ceilings.
+
+**Decision.** We will enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback, wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop, prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene, split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom, and verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post.
+
+**Consequences.** Operators verify landed UI/CLI tasks in ~10 seconds, approve or dismiss auto-proposed principles in one click, monitor honest alignment health in Self-Eval, never accumulate orphaned /tmp worktrees, and enjoy >150 lines of ceiling headroom across work-queue.ts, ops-control-plane.test.ts, and extract-ts-core.ts with 0 LOC in @lionlang/core.
+
+**Alternatives considered.**
+
+- Leave QA cards bare without verification targets, require manual principle authoring after every misalignment, clean temp worktrees manually, and leave tight >99% file ceilings untouched. Forces operators to hunt git diffs for live QA, breaks the feedback loop from misalignment to worker prompts, lets orphaned /tmp worktrees accumulate after crashes, and causes frequent 1,000-line ceiling collisions during concurrent merges.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-qa-verify-and-alignment-loop-design`: `ops-qa-verify-cards-and-principle-loop`. "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback"
+- Stated, not checked by running Lion: decided `ops-self-eval-alignment-design`: `ops-self-eval-alignment-integration`. "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop"
+- Stated, not checked by running Lion: decided `ops-temp-worktree-hygiene-design`: `ops-temp-worktree-and-branch-hygiene`. "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene"
+- Stated, not checked by running Lion: decided `ops-ceiling-headroom-design`: `ops-ceiling-headroom-splits`. "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom"
+- Holds when Lion is run: rule `ops-qa-verify-hygiene-and-ceiling-headroom-invariant` holds. "verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post"
+- Holds when Lion is run: `ops-qa-verify-cards-and-principle-loop` is `supported`. "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback"
+- Holds when Lion is run: `ops-self-eval-alignment-integration` is `supported`. "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop"
+- Holds when Lion is run: `ops-temp-worktree-and-branch-hygiene` is `supported`. "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene"
+- Holds when Lion is run: `ops-ceiling-headroom-splits` is `supported`. "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom"
+
+<a id="ops-qa-verify-and-alignment-loop-design"></a>
+
+## ops-qa-verify-and-alignment-loop-design
+
+Now: `ops-qa-verify-cards-and-principle-loop`.
+
+- 2026-12-06 `ops-qa-verify-and-alignment-loop-design`: `ops-qa-verify-cards-and-principle-loop` over `manual-diff-hunting-and-unclosed-alignment`: "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)
+
+<a id="ops-self-eval-alignment-design"></a>
+
+## ops-self-eval-alignment-design
+
+Now: `ops-self-eval-alignment-integration`.
+
+- 2026-12-06 `ops-self-eval-alignment-design`: `ops-self-eval-alignment-integration` over `quality-only-self-eval`: "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)
+
+<a id="ops-temp-worktree-hygiene-design"></a>
+
+## ops-temp-worktree-hygiene-design
+
+Now: `ops-temp-worktree-and-branch-hygiene`.
+
+- 2026-12-06 `ops-temp-worktree-hygiene-design`: `ops-temp-worktree-and-branch-hygiene` over `manual-worktree-cleanup`: "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)

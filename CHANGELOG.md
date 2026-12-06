@@ -201,6 +201,10 @@
 - specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control. (`metrics-jaz-eval-stage-proposals-to-ops-db` is `supported`)
 - specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (`metrics-stage7-mutation-anchors` is `supported`)
 - specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (`metrics-zero-claude-runner-paths` is `supported`)
+- split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom (`ops-ceiling-headroom-splits` is `supported`)
+- enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback (`ops-qa-verify-cards-and-principle-loop` is `supported`)
+- wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop (`ops-self-eval-alignment-integration` is `supported`)
+- prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene (`ops-temp-worktree-and-branch-hygiene` is `supported`)
 
 ### Documentation
 
@@ -309,6 +313,10 @@
 - Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`)
 - Collapse Mission Control's separate Merge tab into one unified Work Queue lifecycle (open -> claimed -> landing -> awaiting_qa -> done) where only UI, user-facing, and CLI tasks pause in awaiting_qa for live manual QA while internal tasks auto-complete on merge, and measure intent alignment alongside autonomy with formally verified Lion kernels and TLA+ proofs. (`unified-queue-selective-qa-and-intent-alignment-design`: `unified-single-queue-selective-qa-and-measurable-intent-alignment` over `separate-user-facing-merge-tab-without-qa-or-alignment`, `manual-qa-on-all-internal-tasks`)
 - Implement Stage 7 (Option C) upgrading @lionlang/agent to persistent bidirectional Agy stream-json + --json-schema + --resume sessions, wiring jaz-eval --stage-proposals into Mission Control, retiring remaining --runner claude paths, and trimming four near-ceiling metrics modules below 850 LOC strictly outside @lionlang/core (`agent-trace-memory-stage7-design`: `stage7-persistent-agy-stream-json-and-cleanup` over `keep-stateless-per-turn-agy-spawns`, `defer-near-ceiling-loc-splits-and-claude-runner-cleanup`)
+- split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom (`ops-ceiling-headroom-design`: `ops-ceiling-headroom-splits` over `raise-policy-ceilings`)
+- enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback (`ops-qa-verify-and-alignment-loop-design`: `ops-qa-verify-cards-and-principle-loop` over `manual-diff-hunting-and-unclosed-alignment`)
+- wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop (`ops-self-eval-alignment-design`: `ops-self-eval-alignment-integration` over `quality-only-self-eval`)
+- prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene (`ops-temp-worktree-hygiene-design`: `ops-temp-worktree-and-branch-hygiene` over `manual-worktree-cleanup`)
 
 ### Rules
 
@@ -434,6 +442,7 @@
 - specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control. (rule `metrics-jaz-eval-stage-proposals-rule`)
 - specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (rule `metrics-stage7-mutation-anchors-rule`)
 - specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (rule `metrics-zero-claude-runner-paths-rule`)
+- verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post (rule `ops-qa-verify-hygiene-and-ceiling-headroom-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

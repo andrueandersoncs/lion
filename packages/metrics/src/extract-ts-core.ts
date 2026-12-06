@@ -12,8 +12,11 @@
  */
 
 import {
+  alreadyTypedAs,
+  asDyn,
   BINARY_OPS,
   type CompileEnv,
+  coerceReturnExpr,
   collectImportedSet,
   compareImportKey,
   compileLiteral,
@@ -27,6 +30,10 @@ import {
   emitTypeDeclBlocks,
   escapeJsDoc,
   escapeTemplateChunk,
+  inferExprType,
+  isKnownIdent,
+  isNumberLitStr,
+  isSimpleStrLit,
   type LionClassFieldSpec,
   type LionClassMethodSpec,
   type LionClassSpec,
@@ -34,6 +41,8 @@ import {
   type LionFunctionSpec,
   type LionModuleSpec,
   type LionParamSpec,
+  paramMatchesType,
+  returnTypeMatches,
   STATEMENT_FORMS,
   STATEMENT_ONLY_FORMS as STATEMENT_ONLY_FORMS_IMPL,
   stripOuterParens as stripOuterParensImpl,
@@ -68,9 +77,6 @@ const isStatementForm = (expr: unknown): boolean =>
   Array.isArray(expr) &&
   typeof expr[0] === "string" &&
   STATEMENT_FORMS.has(expr[0]);
-
-const isKnownIdent = (name: string, env: CompileEnv): boolean =>
-  env.locals.has(name) || env.siblings.has(name) || env.imported.has(name);
 
 const isStringLiteralExpr = (
   expr: unknown,
@@ -239,81 +245,6 @@ const compileLogical = (
   }
   return `(${args.map((a) => compileExpr(a, env)).join(` ${op} `)})`;
 };
-
-const DIGIT_CHARS = "0123456789";
-
-const isNumberLitStr = (text: string): boolean => {
-  const digits = text.startsWith("-") ? text.slice(1) : text;
-  return (
-    digits.length > 0 &&
-    Array.from(digits).every((ch) => DIGIT_CHARS.includes(ch))
-  );
-};
-
-const isSimpleStrLit = (text: string): boolean =>
-  text.length >= 2 &&
-  text.startsWith('"') &&
-  text.endsWith('"') &&
-  !text.slice(1, -1).includes('"');
-
-const alreadyTypedAs = (ts: string, ty: string): boolean => {
-  if (ty === "boolean") {
-    return (
-      ts === "true" ||
-      ts === "false" ||
-      ts.startsWith("Array.isArray(") ||
-      ts.startsWith("Object.hasOwn(") ||
-      ts.startsWith("Number.isInteger(") ||
-      ts.startsWith("(typeof (") ||
-      ts.startsWith("!(")
-    );
-  }
-  if (ty === "number") {
-    return (
-      isNumberLitStr(ts) ||
-      ts.endsWith(".length") ||
-      ts.startsWith("Math.") ||
-      ts.startsWith("Number(")
-    );
-  }
-  if (ty === "string") {
-    return (
-      isSimpleStrLit(ts) ||
-      (ts.length >= 2 && ts.startsWith("`") && ts.endsWith("`")) ||
-      ts.startsWith("String(") ||
-      ts.startsWith("JSON.stringify(")
-    );
-  }
-  if (ty === "readonly unknown[]") {
-    return (
-      ts.startsWith("Object.keys(") ||
-      ts.startsWith("Object.values(") ||
-      ts.startsWith("Object.entries(") ||
-      ts.startsWith("Array.from(")
-    );
-  }
-  return false;
-};
-
-const paramMatchesType = (ts: string, ty: string, env: CompileEnv): boolean => {
-  const pTy = env.paramTypes?.[ts];
-  if (pTy === undefined) {
-    return false;
-  }
-  return (
-    pTy === ty ||
-    (ty === "readonly unknown[]" && pTy.endsWith("[]")) ||
-    (ty === "Record<string, unknown>" &&
-      pTy === "Readonly<Record<string, unknown>>")
-  );
-};
-
-const asDyn = (ts: string, type: string, env: CompileEnv): string =>
-  env.dynamicTypes === true &&
-  !alreadyTypedAs(ts, type) &&
-  !paramMatchesType(ts, type, env)
-    ? `(${ts} as unknown as ${type})`
-    : ts;
 
 const compileVariadicArith = (
   op: "+" | "*",
@@ -1172,223 +1103,6 @@ export const compileExpr = (expr: unknown, env: CompileEnv): string => {
     return `{ ${entries.join(", ")} }`;
   }
   throw new Error(`Unsupported Pure Lion Core literal: ${String(expr)}`);
-};
-
-const HEAD_RETURN_TYPES: Readonly<Record<string, string>> = {
-  "!=": "boolean",
-  "<": "boolean",
-  "<=": "boolean",
-  "=": "boolean",
-  ">": "boolean",
-  ">=": "boolean",
-  "array/concat": "readonly unknown[]",
-  "array/every?": "boolean",
-  "array/filter": "readonly unknown[]",
-  "array/flat-map": "readonly unknown[]",
-  "array/includes?": "boolean",
-  "array/indexOf": "number",
-  "array/length": "number",
-  "array/make": "readonly unknown[]",
-  "array/map": "readonly unknown[]",
-  "array/slice": "readonly unknown[]",
-  "array/some?": "boolean",
-  "array/sort": "readonly unknown[]",
-  "boolean/equals?": "boolean",
-  "boolean/not": "boolean",
-  "boolean/xor": "boolean",
-  not: "boolean",
-  "number/absolute": "num",
-  "number/add": "num",
-  "number/ceiling": "num",
-  "number/divide": "num",
-  "number/equals?": "boolean",
-  "number/floor": "num",
-  "number/fromString": "number",
-  "number/greaterThan": "boolean",
-  "number/greaterThanOrEqualTo": "boolean",
-  "number/lessThan": "boolean",
-  "number/lessThanOrEqualTo": "boolean",
-  "number/max": "num",
-  "number/min": "num",
-  "number/multiply": "num",
-  "number/negate": "num",
-  "number/power": "num",
-  "number/remainder": "num",
-  "number/round": "num",
-  "number/subtract": "num",
-  "number/toString": "string",
-  "object/entries": "readonly unknown[]",
-  "object/fromEntries": "Record<string, unknown>",
-  "object/has?": "boolean",
-  "object/json-stringify": "string",
-  "object/keys": "readonly unknown[]",
-  "object/merge": "Record<string, unknown>",
-  "object/remove": "Record<string, unknown>",
-  "object/set": "Record<string, unknown>",
-  "object/values": "readonly unknown[]",
-  "string/chars": "readonly unknown[]",
-  "string/concat": "string",
-  "string/endsWith": "boolean",
-  "string/equals?": "boolean",
-  "string/greaterThan": "boolean",
-  "string/greaterThanOrEqualTo": "boolean",
-  "string/includes": "boolean",
-  "string/indexOf": "number",
-  "string/join": "string",
-  "string/length": "number",
-  "string/lessThan": "boolean",
-  "string/lessThanOrEqualTo": "boolean",
-  "string/replaceAll": "string",
-  "string/slice": "string",
-  "string/split": "readonly unknown[]",
-  "string/startsWith": "boolean",
-  "string/toLowerCase": "string",
-  "string/toUpperCase": "string",
-  "string/trim": "string",
-  "value/array?": "boolean",
-  "value/boolean?": "boolean",
-  "value/equals?": "boolean",
-  "value/function?": "boolean",
-  "value/integer?": "boolean",
-  "value/null?": "boolean",
-  "value/number?": "boolean",
-  "value/object?": "boolean",
-  "value/string?": "boolean",
-  "value/undefined?": "boolean",
-};
-
-const inferCallbackReturn = (fnTy: string): string | undefined => {
-  if (fnTy.endsWith(") => boolean")) {
-    return "boolean";
-  }
-  if (fnTy.endsWith(") => string")) {
-    return "string";
-  }
-  if (fnTy.endsWith(") => number")) {
-    return "number";
-  }
-  return undefined;
-};
-
-const inferCondType = (
-  clauses: readonly unknown[],
-  env: CompileEnv
-): string | undefined => {
-  const last = clauses.at(-1);
-  if (
-    clauses.length === 0 ||
-    !Array.isArray(last) ||
-    last[0] !== "else" ||
-    !Array.isArray(clauses[0])
-  ) {
-    return undefined;
-  }
-  const firstTy = inferExprType(clauses[0][1], env);
-  return firstTy !== undefined &&
-    clauses.every(
-      (c) => Array.isArray(c) && inferExprType(c[1], env) === firstTy
-    )
-    ? firstTy
-    : undefined;
-};
-
-const inferCallType = (
-  head: string,
-  args: readonly unknown[],
-  env: CompileEnv
-): string | undefined => {
-  if (head === "quote") {
-    if (typeof args[0] === "string") {
-      return "string";
-    }
-    return typeof args[0] === "boolean" ? "boolean" : undefined;
-  }
-  if (
-    head === "and" ||
-    head === "or" ||
-    head === "boolean/and" ||
-    head === "boolean/or"
-  ) {
-    return args.every((a) => inferExprType(a, env) === "boolean")
-      ? "boolean"
-      : undefined;
-  }
-  if (head === "cond") {
-    return inferCondType(args, env);
-  }
-  const direct = HEAD_RETURN_TYPES[head];
-  if (direct !== undefined) {
-    if (direct === "num") {
-      return env.numericMode === "bigint" ? "bigint" : "number";
-    }
-    return direct;
-  }
-  const sibRet = env.fnReturns?.[head];
-  if (sibRet !== undefined) {
-    return sibRet;
-  }
-  const pTy = env.paramTypes?.[head];
-  return pTy === undefined ? undefined : inferCallbackReturn(pTy);
-};
-
-const inferExprType = (expr: unknown, env: CompileEnv): string | undefined => {
-  if (expr === null) {
-    return env.nullAsUndefined ? "undefined" : "null";
-  }
-  if (typeof expr === "boolean") {
-    return "boolean";
-  }
-  if (typeof expr === "number") {
-    return env.numericMode === "bigint" ? "bigint" : "number";
-  }
-  if (typeof expr === "string") {
-    return isKnownIdent(expr, env) ? env.paramTypes?.[expr] : "string";
-  }
-  if (Array.isArray(expr) && expr.length > 0 && typeof expr[0] === "string") {
-    return inferCallType(expr[0], expr.slice(1), env);
-  }
-  return undefined;
-};
-
-const returnTypeMatches = (inferred: string, target: string): boolean =>
-  inferred === target ||
-  target === `${inferred} | undefined` ||
-  (inferred === "undefined" && target.endsWith(" | undefined"));
-
-const BIGINT_LIT_REGEX = /^-?\d+n$/;
-
-const isAtomicReturnOfType = (exprTs: string, returnType: string): boolean =>
-  (returnType === "boolean" && (exprTs === "true" || exprTs === "false")) ||
-  (returnType === "number" && isNumberLitStr(exprTs)) ||
-  (returnType === "string" && isSimpleStrLit(exprTs));
-
-const coerceReturnExpr = (
-  expr: unknown,
-  exprTs: string,
-  env: CompileEnv
-): string => {
-  if (env.returnAsNumber === true) {
-    if (BIGINT_LIT_REGEX.test(exprTs)) {
-      return exprTs.slice(0, -1);
-    }
-    return `Number(${exprTs})`;
-  }
-  const ret = env.returnType;
-  if (
-    env.dynamicTypes === true &&
-    ret !== undefined &&
-    ret !== "unknown" &&
-    !ret.includes(" is ") &&
-    !isAtomicReturnOfType(exprTs, ret) &&
-    !paramMatchesType(exprTs, ret, env)
-  ) {
-    const inferred = inferExprType(expr, env);
-    if (inferred !== undefined && returnTypeMatches(inferred, ret)) {
-      return exprTs;
-    }
-    return `((${exprTs}) as unknown as ${ret})`;
-  }
-  return exprTs;
 };
 
 const emitStatementReturn = (

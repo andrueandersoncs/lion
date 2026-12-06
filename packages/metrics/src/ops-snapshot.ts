@@ -722,7 +722,7 @@ export const collectOpsSnapshot = async (options: {
       }
       tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
       try {
-        alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions);
+        alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions, repoRoot);
       } catch (alErr) {
         undefined;
       }
