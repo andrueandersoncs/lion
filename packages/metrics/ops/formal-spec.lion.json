@@ -489,6 +489,35 @@
   ],
   [
     "define",
+    "hitl_merge_requires_audited_pass_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?has_report", "?passed_gates"],
+          [
+            "and",
+            ["schema/fits?", "?has_report", "value/integer?"],
+            ["schema/fits?", "?passed_gates", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?has_report", 1], ["=", "?passed_gates", 12]], 1],
+                ["else", 0]
+              ],
+              1
+            ],
+            ["or", ["not", ["=", "?has_report", 1]], ["number/lessThan", "?passed_gates", 12]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "auto_land_merge_queue_guard_proof",
     [
       "proof/prove",
@@ -839,6 +868,70 @@
   ],
   [
     "define",
+    "worker_merge_typecheck_gate_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?extract_ok", "?typecheck_ok", "?policy_ok", "?tests_ok"],
+          [
+            "and",
+            ["schema/fits?", "?extract_ok", "value/integer?"],
+            ["schema/fits?", "?typecheck_ok", "value/integer?"],
+            ["schema/fits?", "?policy_ok", "value/integer?"],
+            ["schema/fits?", "?tests_ok", "value/integer?"],
+            ["not", ["=", "?typecheck_ok", 1]],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?extract_ok", 1],
+                    ["=", "?typecheck_ok", 1],
+                    ["=", "?policy_ok", 1],
+                    ["=", "?tests_ok", 1]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_item_branch_dedup_uniqueness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?prev_ep"],
+          [
+            "and",
+            ["schema/fits?", "?prev_ep", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?prev_ep", 0],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", ["number/add", "?prev_ep", 1], "?prev_ep"],
+              ["number/lessThan", ["number/add", "?prev_ep", 1], 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "shell_subst_fail_closed_smt",
     [
       "proof/smt",
@@ -1044,6 +1137,120 @@
     ]
   ],
   [
+    "define",
+    "hot_reload_drain_and_crash_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?en", "?chg", "?act", "?cr", "?maxc"],
+          [
+            "and",
+            ["schema/fits?", "?en", "value/integer?"],
+            ["schema/fits?", "?chg", "value/integer?"],
+            ["schema/fits?", "?act", "value/integer?"],
+            ["schema/fits?", "?cr", "value/integer?"],
+            ["schema/fits?", "?maxc", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?en", 0],
+            ["number/lessThanOrEqualTo", "?en", 1],
+            ["number/greaterThanOrEqualTo", "?chg", 0],
+            ["number/lessThanOrEqualTo", "?chg", 1],
+            ["number/greaterThanOrEqualTo", "?act", 0],
+            ["number/greaterThanOrEqualTo", "?cr", 0],
+            ["number/greaterThan", "?maxc", 0],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?en", 1],
+                    ["=", "?chg", 1],
+                    ["=", "?act", 0],
+                    ["number/lessThan", "?cr", "?maxc"]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["=", "?en", 0],
+              ["=", "?chg", 0],
+              ["number/greaterThan", "?act", 0],
+              ["number/greaterThanOrEqualTo", "?cr", "?maxc"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "clock_advance_no_spin_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?exp", "?el", "?min_iv", "?adv", "?sig"],
+          [
+            "and",
+            ["schema/fits?", "?exp", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?min_iv", "value/integer?"],
+            ["schema/fits?", "?adv", "value/integer?"],
+            ["schema/fits?", "?sig", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?exp", 0],
+            ["number/lessThanOrEqualTo", "?exp", 1],
+            ["number/greaterThanOrEqualTo", "?adv", 0],
+            ["number/lessThanOrEqualTo", "?adv", 1],
+            ["number/greaterThanOrEqualTo", "?sig", 0],
+            ["number/lessThanOrEqualTo", "?sig", 1],
+            ["number/greaterThan", "?min_iv", 0],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?exp", 1],
+                    [
+                      "or",
+                      ["=", "?adv", 0],
+                      ["=", "?sig", 1],
+                      ["number/greaterThanOrEqualTo", "?el", "?min_iv"]
+                    ]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["=", "?exp", 0],
+              [
+                "and",
+                ["=", "?adv", 1],
+                ["=", "?sig", 0],
+                ["number/lessThan", "?el", "?min_iv"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -1151,6 +1358,13 @@
       "valid": ["proof/valid?", "autonomy_budget_and_overlap_guard_proof"]
     },
     {
+      "detail": ["quote", "HITL Enqueue Merge on staged research/auto/* branches is enabled exclusively when an audited 12/12 report exists (digest-only and failing branches require audit)"],
+      "holds": ["=", ["object/get", "hitl_merge_requires_audited_pass_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "hitl_merge_requires_audited_pass"],
+      "valid": ["proof/valid?", "hitl_merge_requires_audited_pass_proof"]
+    },
+    {
       "detail": ["quote", "Automatic branch landing never triggers when disabled, with empty merge queue, overlapping an active merge-queue run, or inside cooldown"],
       "holds": ["=", ["object/get", "auto_land_merge_queue_guard_proof", "proved"], true],
       "kind": ["quote", "proof/prove"],
@@ -1207,6 +1421,20 @@
       "valid": ["proof/valid?", "fleet_snapshot_slot_conservation_proof"]
     },
     {
+      "detail": ["quote", "Default worker and merge validation gates fail closed unless typecheck_ok == 1 (preventing tsc errors from landing on main)"],
+      "holds": ["=", ["object/get", "worker_merge_typecheck_gate_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_merge_typecheck_gate"],
+      "valid": ["proof/valid?", "worker_merge_typecheck_gate_proof"]
+    },
+    {
+      "detail": ["quote", "Requeueing a branch into work/merge_item strictly increases epoch >= 1 while deduplicating superseded branch rows"],
+      "holds": ["=", ["object/get", "merge_item_branch_dedup_uniqueness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "merge_item_branch_dedup_uniqueness"],
+      "valid": ["proof/valid?", "merge_item_branch_dedup_uniqueness_proof"]
+    },
+    {
       "detail": ["quote", "Deny > Ask > Allow precedence fails closed on shell substitution tokens unless exact-allow matches (UNSAT)"],
       "holds": ["=", ["object/get", "shell_subst_fail_closed_smt", "satisfiable"], false],
       "kind": ["quote", "proof/smt"],
@@ -1240,6 +1468,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "auto_drain_slot_bounds"],
       "valid": ["proof/valid?", "auto_drain_slot_bounds_proof"]
+    },
+    {
+      "detail": ["quote", "shouldTriggerHotReload never fires when disabled, unchanged, activeChildren > 0, or crashCount >= maxCrashes"],
+      "holds": ["=", ["object/get", "hot_reload_drain_and_crash_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "hot_reload_drain_and_crash_guard"],
+      "valid": ["proof/valid?", "hot_reload_drain_and_crash_guard_proof"]
+    },
+    {
+      "detail": ["quote", "shouldAdvanceWorkClock never re-advances unchanged expired sets inside minIntervalMs, eliminating 2.5s DB spin loops"],
+      "holds": ["=", ["object/get", "clock_advance_no_spin_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "clock_advance_no_spin_guard"],
+      "valid": ["proof/valid?", "clock_advance_no_spin_guard_proof"]
     }
   ]
 ]

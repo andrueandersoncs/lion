@@ -1193,6 +1193,10 @@
       "target": "packages/metrics/src/harness-stats.ts"
     },
     {
+      "spec": "specs/metrics/hot-reload.lion.json",
+      "target": "packages/metrics/src/hot-reload.ts"
+    },
+    {
       "spec": "specs/metrics/jaz-eval-cli.lion.json",
       "target": "packages/metrics/src/jaz-eval-cli.ts"
     },
@@ -1243,6 +1247,10 @@
     {
       "spec": "specs/metrics/merge-queue-lock-kernel.lion.json",
       "target": "packages/metrics/src/merge-queue-lock-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/merge-queue-recovery.lion.json",
+      "target": "packages/metrics/src/merge-queue-recovery.ts"
     },
     {
       "spec": "specs/metrics/merge-queue.lion.json",
@@ -2424,6 +2432,7 @@
     "packages/metrics/src/grid.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
+    "packages/metrics/src/hot-reload.ts",
     "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
@@ -2437,6 +2446,7 @@
     "packages/metrics/src/merge-main.ts",
     "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/merge-queue-lock-kernel.ts",
+    "packages/metrics/src/merge-queue-recovery.ts",
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/message-rules.ts",
     "packages/metrics/src/mutation.ts",

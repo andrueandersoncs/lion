@@ -78,6 +78,20 @@
       ]
     },
     {
+      "from": "./hot-reload.ts",
+      "names": [
+        "computeCodeFingerprint",
+        "WORKER_WATCHED_PATHS"
+      ]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "HOT_RELOAD_EXIT_CODE",
+        "shouldTriggerHotReload"
+      ]
+    },
+    {
       "from": "./mcp-repo.ts",
       "names": [
         "queryStaleObservations",
@@ -240,9 +254,9 @@
   },
   "interfaces": {
     "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly blogUrls?: readonly string[] | undefined;\n  readonly branch: string;\n  readonly costUsd?: number | undefined;\n  readonly enqueuedFollowups?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly missingDeliverables?: readonly string[] | undefined;\n  readonly ok: boolean;\n  readonly reportPath?: string | undefined;\n  readonly resumedFromBranch?: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n  readonly verificationGate?: WorkerVerificationGateResult | undefined;\n  readonly wipSaved?: boolean | undefined;\n}",
-    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json?: boolean | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly matchPattern?: string | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexClient?: RexClient | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly runFilter?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly verifyTask?: WorkerVerifierExecutor | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
-    "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
-    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly effort?: string | undefined;\n  readonly help: boolean;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json: boolean;\n  readonly matchPattern?: string | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model: string;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly runFilter?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
+    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json?: boolean | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly matchPattern?: string | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexClient?: RexClient | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly runFilter?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly verifyTask?: WorkerVerifierExecutor | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
+    "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly hotReloadRequested?: boolean | undefined;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
+    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly effort?: string | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly help: boolean;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json: boolean;\n  readonly matchPattern?: string | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model: string;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noHotReload?: boolean | undefined;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly runFilter?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -266,7 +280,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run"
+        "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
       ]
     },
     {
@@ -275,7 +289,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd|lion> Headless agent runner (default: agy; lion dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude or lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
+        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd|lion> Headless agent runner (default: agy; lion dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude or lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     },
     {
@@ -632,7 +646,7 @@
         [
           "define",
           "workerLogPath",
-          ["join", "repoRoot", ["quote", ".cache/worker-runs"], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".log"]]]
+          ["join", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".log"]]]
         ],
         ["appendWorkerLogLine", "workerLogPath", ["template", ["quote", "["], "agentId", ["quote", "] claimed "], [".", "receipt", "taskId"], ["quote", " (epoch "], [".", "receipt", "epoch"], ["quote", ", pid "], "workerPid", ["quote", ", branch "], "branch", ["quote", ")"]]],
         [
@@ -973,7 +987,7 @@
                     ]
                   ]
                 ],
-                ["define", "liveLogDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
+                ["define", "liveLogDir", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"]],
                 ["define", "liveLogPath", ["join", "liveLogDir", ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".live.ndjson"]]]],
                 [
                   "try",
@@ -1161,7 +1175,8 @@
                               [
                                 "loadLiveFleetBriefingSection",
                                 "repoRoot",
-                                "agentId"
+                                "agentId",
+                                "storePath"
                               ]
                             ],
                             "rolloutId": [
@@ -1280,7 +1295,7 @@
                   ["set!", "selfRepairs", ["number/add", "selfRepairs", 1]],
                   ["define", "repairDiag", ["if", ["number/greaterThan", [".", [".", "gate", "diagnostic"], "length"], 0], [".", "gate", "diagnostic"], ["??", "errMsg", ["quote", "verification failed"]]]],
                   [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] starting self-repair pass "], "selfRepairs", ["quote", "/"], "maxRepairs", ["quote", " after "], ["??", "errMsg", ["quote", "failure"]], ["quote", "\n"]]],
-                  ["define", "repairPrompt", ["template", ["quote", "Self-repair continuation pass "], "selfRepairs", ["quote", "/"], "maxRepairs", ["quote", " for queued task `"], [".", "receipt", "taskId"], ["quote", "` ("], ["??", "taskTitle", [".", "receipt", "taskId"]], ["quote", ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"], "repairDiag", ["quote", "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run`, and leave clean changes without running `git commit`.\n"]]],
+                  ["define", "repairPrompt", ["template", ["quote", "Self-repair continuation pass "], "selfRepairs", ["quote", "/"], "maxRepairs", ["quote", " for queued task `"], [".", "receipt", "taskId"], ["quote", "` ("], ["??", "taskTitle", [".", "receipt", "taskId"]], ["quote", ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"], "repairDiag", ["quote", "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run`, and leave clean changes without running `git commit`.\n"]]],
                   [
                     "define",
                     "repRes",
@@ -1294,7 +1309,7 @@
                           "effort": ["??", [".", "options", "effort"], ["quote", "high"]],
                           "extraEnv": { "LION_PROJECT_DB": "storePath", "LION_TASK_ID": [".", "receipt", "taskId"], "LION_TASK_TITLE": ["??", "taskTitle", [".", "receipt", "taskId"]], "LION_WORKER_BRANCH": "branch", "LION_WORKER_EPOCH": ["ts/call", ["global", "String"], [".", "receipt", "epoch"]], "LION_WORKER_ID": "agentId" },
                           "lionModelAdapter": [".", "options", "lionModelAdapter"],
-                          "liveLogPath": ["join", ["join", "repoRoot", ["quote", ".cache/worker-runs"]], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", "-r"], "selfRepairs", ["quote", ".live.ndjson"]]],
+                          "liveLogPath": ["join", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", "-r"], "selfRepairs", ["quote", ".live.ndjson"]]],
                           "maxTurns": [".", "options", "maxTurns"],
                           "model": ["??", [".", "options", "model"], "DEFAULT_WORKER_MODEL"],
                           "onProgress": ["lambda", [["line", "string"]], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", ":repair] "], "line", ["quote", "\n"]]]],
@@ -2428,6 +2443,8 @@
             ]
           ]
         ],
+        ["define", "bootFingerprint", ["computeCodeFingerprint", "repoRoot", "WORKER_WATCHED_PATHS"]],
+        ["let", "hotReloadRequested", false, "boolean"],
         [".call", "osc7501", "reportAgentPhase", ["quote", "inferring"], ["template", ["quote", "Worker pool ("], "concurrency", ["quote", " slot(s))"]]],
         [
           "while",
@@ -2751,7 +2768,7 @@
           [
             "if",
             ["number/greaterThan", "waveAdded", 0],
-            ["recordLiveFleetWaveSnapshot", "repoRoot", "watchWaves", "concurrency", "outcomes"]
+            ["recordLiveFleetWaveSnapshot", "repoRoot", "watchWaves", "concurrency", "outcomes", {}, "storePath"]
           ],
           [
             "if",
@@ -2796,6 +2813,16 @@
             "if",
             ["not", "watchMode"],
             ["continue"]
+          ],
+          [
+            "if",
+            ["and", ["=", [".", "options", "exitOnHotReload"], true], ["shouldTriggerHotReload", true, ["!=", ["computeCodeFingerprint", "repoRoot", "WORKER_WATCHED_PATHS"], "bootFingerprint"], 0, 0, 3]],
+            [
+              "block",
+              ["set!", "hotReloadRequested", true],
+              [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[worker] Host code upgrade detected at wave boundary — hot-reloading cleanly...\n"]],
+              ["break"]
+            ]
           ],
           [
             "if",
@@ -2897,6 +2924,7 @@
               ],
               "completed"
             ],
+            "hotReloadRequested": "hotReloadRequested",
             "mergeReport": "mergeReport",
             "outcomes": "outcomes",
             "staleCount": "staleCount",
@@ -3045,6 +3073,11 @@
                   ".",
                   "args",
                   "effort"
+                ],
+                "exitOnHotReload": [
+                  ".",
+                  "args",
+                  "exitOnHotReload"
                 ],
                 "integrityMode": [
                   ".",
@@ -3287,6 +3320,7 @@
             ]
           ]
         ],
+        ["if", ["=", [".", "report", "hotReloadRequested"], true], [".call", ["global", "process"], "exit", "HOT_RELOAD_EXIT_CODE"]],
         ["if", ["number/greaterThan", [".", "report", "failed"], 0], ["set-prop!", ["global", "process"], "exitCode", 1]],
         [
           "return",

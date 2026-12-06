@@ -26,11 +26,14 @@
           ["s"],
           [
             "and",
-            ["or", ["=", ["object/get", "s", "selectOpen"], 0], ["=", ["object/get", "s", "selectOpen"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "selectOpen"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "selectOpen"], 1],
             ["=", ["object/get", "s", "pollClosedSelect"], 0],
-            ["or", ["=", ["object/get", "s", "draftDirty"], 0], ["=", ["object/get", "s", "draftDirty"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "draftDirty"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "draftDirty"], 1],
             ["=", ["object/get", "s", "pollClobberedDraft"], 0],
-            ["or", ["=", ["object/get", "s", "disconnected"], 0], ["=", ["object/get", "s", "disconnected"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "disconnected"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "disconnected"], 1],
             ["=", ["object/get", "s", "alertVisible"], ["object/get", "s", "disconnected"]],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "clientRev"], 1],
             ["number/lessThanOrEqualTo", ["object/get", "s", "clientRev"], ["object/get", "s", "serverRev"]]
@@ -246,8 +249,10 @@
             "and",
             ["number/greaterThanOrEqualTo", ["object/get", "s", "taskStatus"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "taskStatus"], 2],
-            ["or", ["=", ["object/get", "s", "leaseActive"], 0], ["=", ["object/get", "s", "leaseActive"], 1]],
-            ["or", ["=", ["object/get", "s", "shownExpired"], 0], ["=", ["object/get", "s", "shownExpired"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "leaseActive"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "leaseActive"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "shownExpired"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "shownExpired"], 1],
             ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 0]], ["and", ["=", ["object/get", "s", "leaseActive"], 0], ["=", ["object/get", "s", "shownExpired"], 0]]],
             ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 2]], ["and", ["=", ["object/get", "s", "leaseActive"], 0], ["=", ["object/get", "s", "shownExpired"], 0]]],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "workerFailed"], 0],
@@ -1095,7 +1100,8 @@
             ["number/greaterThanOrEqualTo", ["object/get", "s", "queued"], 0],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "landed"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "landed"], ["object/get", "s", "total"]],
-            ["or", ["=", ["object/get", "s", "runningMerge"], 0], ["=", ["object/get", "s", "runningMerge"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "runningMerge"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "runningMerge"], 1],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "reconcileAttempts"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "reconcileAttempts"], 2]
           ]
@@ -1210,7 +1216,8 @@
             "and",
             ["number/greaterThanOrEqualTo", ["object/get", "s", "taskStatus"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "taskStatus"], 4],
-            ["or", ["=", ["object/get", "s", "mergeMerged"], 0], ["=", ["object/get", "s", "mergeMerged"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "mergeMerged"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "mergeMerged"], 1],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "attempts"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "attempts"], 3],
             ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 3]], ["=", ["object/get", "s", "mergeMerged"], 1]],
@@ -1418,10 +1425,12 @@
           ["s"],
           [
             "and",
-            ["or", ["=", ["object/get", "s", "executed"], 0], ["=", ["object/get", "s", "executed"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "executed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "executed"], 1],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "gatesPassed"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "gatesPassed"], 12],
-            ["or", ["=", ["object/get", "s", "repairAttempted"], 0], ["=", ["object/get", "s", "repairAttempted"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "repairAttempted"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "repairAttempted"], 1],
             ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]],
             ["or", ["=", ["object/get", "s", "autoMerged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12], ["=", ["object/get", "s", "committedStaged"], 1]]]
           ]
@@ -1667,10 +1676,14 @@
             "and",
             ["number/greaterThanOrEqualTo", ["object/get", "s", "attempts"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "attempts"], 2],
-            ["or", ["=", ["object/get", "s", "cleanMarkers"], 0], ["=", ["object/get", "s", "cleanMarkers"], 1]],
-            ["or", ["=", ["object/get", "s", "validated"], 0], ["=", ["object/get", "s", "validated"], 1]],
-            ["or", ["=", ["object/get", "s", "merged"], 0], ["=", ["object/get", "s", "merged"], 1]],
-            ["or", ["=", ["object/get", "s", "quarantined"], 0], ["=", ["object/get", "s", "quarantined"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "cleanMarkers"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "cleanMarkers"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "validated"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "validated"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "merged"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "merged"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "quarantined"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "quarantined"], 1],
             ["or", ["=", ["object/get", "s", "merged"], 0], ["and", ["=", ["object/get", "s", "cleanMarkers"], 1], ["=", ["object/get", "s", "validated"], 1], ["=", ["object/get", "s", "quarantined"], 0]]]
           ]
         ],
@@ -1957,6 +1970,118 @@
   ],
   [
     "define",
+    "merge_rejection_dedup_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "rowsForBranch"], 0],
+            ["=", ["object/get", "s", "rejectedDiag"], 0],
+            ["=", ["object/get", "s", "status"], 0],
+            ["=", ["object/get", "s", "epoch"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 0],
+            ["or", ["=", ["object/get", "s", "rejectedDiag"], 0], ["=", ["object/get", "s", "rejectedDiag"], 1]],
+            ["or", ["=", ["object/get", "s", "status"], 2], ["=", ["object/get", "s", "rejectedDiag"], 0]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "status"], 1],
+              ["=", ["object/get", "s2", "rejectedDiag"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "status"], 2],
+              ["=", ["object/get", "s2", "rejectedDiag"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "status"], 3],
+              ["=", ["object/get", "s2", "rejectedDiag"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "rowsForBranch"], 0],
+              ["=", ["object/get", "s2", "status"], 0],
+              ["=", ["object/get", "s2", "rejectedDiag"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 1],
+            ["or", ["=", ["object/get", "s", "status"], 2], ["=", ["object/get", "s", "rejectedDiag"], 0]]
+          ]
+        ],
+        "vars": {
+          "epoch": "value/integer?",
+          "rejectedDiag": "value/integer?",
+          "rowsForBranch": "value/integer?",
+          "status": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_duplicate_branch_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "rowsForBranch"], 0]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["=", ["object/get", "s2", "rowsForBranch"], ["number/add", ["object/get", "s", "rowsForBranch"], 1]]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 1]
+        ],
+        "vars": {
+          "rowsForBranch": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
     "verified_queue_safety",
     [
       "proof/invariant",
@@ -1986,7 +2111,8 @@
             ["number/greaterThanOrEqualTo", ["object/get", "s", "verifiedEpoch"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "verifiedEpoch"], ["object/get", "s", "epoch"]],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "cheatingFlags"], 0],
-            ["or", ["=", ["object/get", "s", "merged"], 0], ["=", ["object/get", "s", "merged"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "merged"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "merged"], 1],
             [
               "or",
               ["=", ["object/get", "s", "merged"], 0],
@@ -2275,7 +2401,8 @@
           ["s"],
           [
             "and",
-            ["or", ["=", ["object/get", "s", "enabled"], 0], ["=", ["object/get", "s", "enabled"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "enabled"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "enabled"], 1],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "claimable"], 0],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
@@ -2411,6 +2538,329 @@
         "q": ["lambda", ["s"], ["=", "s", 2]],
         "step": "auto_drain_step",
         "wf": ["array/make", "spawn_wave", "complete_wave"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "hot_reload_zero_drop_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "active"], 0],
+            ["=", ["object/get", "s", "codeChanged"], 0],
+            ["=", ["object/get", "s", "tokenSaved"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "active"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "active"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "codeChanged"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "codeChanged"], 1],
+            ["=", ["object/get", "s", "tokenSaved"], 1],
+            ["or", ["not", ["=", ["object/get", "s", "phase"], 1]], ["=", ["object/get", "s", "codeChanged"], 1]],
+            ["or", ["not", ["=", ["object/get", "s", "phase"], 2]], ["and", ["=", ["object/get", "s", "active"], 0], ["=", ["object/get", "s", "codeChanged"], 1], ["=", ["object/get", "s", "tokenSaved"], 1]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["number/lessThan", ["object/get", "s", "active"], 2],
+              ["=", ["object/get", "s2", "phase"], 0],
+              ["=", ["object/get", "s2", "active"], ["number/add", ["object/get", "s", "active"], 1]],
+              ["=", ["object/get", "s2", "codeChanged"], ["object/get", "s", "codeChanged"]],
+              ["=", ["object/get", "s2", "tokenSaved"], ["object/get", "s", "tokenSaved"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "active"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s2", "phase"], ["object/get", "s", "phase"]],
+              ["=", ["object/get", "s2", "active"], ["number/subtract", ["object/get", "s", "active"], 1]],
+              ["=", ["object/get", "s2", "codeChanged"], ["object/get", "s", "codeChanged"]],
+              ["=", ["object/get", "s2", "tokenSaved"], ["object/get", "s", "tokenSaved"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 0],
+              ["=", ["object/get", "s", "codeChanged"], 0],
+              ["=", ["object/get", "s2", "phase"], 1],
+              ["=", ["object/get", "s2", "active"], ["object/get", "s", "active"]],
+              ["=", ["object/get", "s2", "codeChanged"], 1],
+              ["=", ["object/get", "s2", "tokenSaved"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 1],
+              ["=", ["object/get", "s", "codeChanged"], 1],
+              ["=", ["object/get", "s", "active"], 0],
+              ["=", ["object/get", "s", "tokenSaved"], 1],
+              ["=", ["object/get", "s2", "phase"], 2],
+              ["=", ["object/get", "s2", "active"], 0],
+              ["=", ["object/get", "s2", "codeChanged"], 1],
+              ["=", ["object/get", "s2", "tokenSaved"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "phase"], 2],
+              ["=", ["object/get", "s2", "phase"], 0],
+              ["=", ["object/get", "s2", "active"], 0],
+              ["=", ["object/get", "s2", "codeChanged"], 0],
+              ["=", ["object/get", "s2", "tokenSaved"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["not", ["=", ["object/get", "s", "phase"], 2]], ["and", ["=", ["object/get", "s", "active"], 0], ["=", ["object/get", "s", "codeChanged"], 1], ["=", ["object/get", "s", "tokenSaved"], 1]]]
+        ],
+        "vars": {
+          "active": "value/integer?",
+          "codeChanged": "value/integer?",
+          "phase": "value/integer?",
+          "tokenSaved": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "hot_reload_kills_active_worker_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "active"], 1],
+            ["=", ["object/get", "s", "codeChanged"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "codeChanged"], 1],
+            ["=", ["object/get", "s2", "phase"], 2],
+            ["=", ["object/get", "s2", "active"], ["object/get", "s", "active"]],
+            ["=", ["object/get", "s2", "codeChanged"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["not", ["=", ["object/get", "s", "phase"], 2]], ["=", ["object/get", "s", "active"], 0]]
+        ],
+        "vars": {
+          "active": "value/integer?",
+          "codeChanged": "value/integer?",
+          "phase": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "hot_reload_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "detect_upgrade"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "drain_worker"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "reload_respawn"], ["=", "s", 2]], 3],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hot_reload_self_upgrade_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "detect_upgrade", "drain_worker", "reload_respawn"],
+        "init": ["array/make", 0],
+        "p": 1,
+        "q": 3,
+        "step": "hot_reload_step",
+        "wf": ["array/make", "drain_worker", "reload_respawn"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_testing_crash_recovery_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "status"], 0],
+            ["=", ["object/get", "s", "mergerAlive"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "branchExists"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "branchExists"], 1],
+            ["=", ["object/get", "s", "recoveryLock"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "status"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "status"], 3],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "mergerAlive"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "mergerAlive"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "branchExists"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "branchExists"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "recoveryLock"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "recoveryLock"], 1],
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "mergerAlive"], ["object/get", "s", "recoveryLock"]], 1],
+            ["or", ["not", ["=", ["object/get", "s", "status"], 2]], ["=", ["object/get", "s", "branchExists"], 1]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 0],
+              ["=", ["object/get", "s", "mergerAlive"], 0],
+              ["=", ["object/get", "s", "recoveryLock"], 0],
+              ["=", ["object/get", "s", "branchExists"], 1],
+              ["=", ["object/get", "s2", "status"], 1],
+              ["=", ["object/get", "s2", "mergerAlive"], 1],
+              ["=", ["object/get", "s2", "branchExists"], 1],
+              ["=", ["object/get", "s2", "recoveryLock"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 1],
+              ["=", ["object/get", "s", "mergerAlive"], 1],
+              ["=", ["object/get", "s", "branchExists"], 1],
+              ["=", ["object/get", "s", "recoveryLock"], 0],
+              ["=", ["object/get", "s2", "status"], 2],
+              ["=", ["object/get", "s2", "mergerAlive"], 0],
+              ["=", ["object/get", "s2", "branchExists"], 1],
+              ["=", ["object/get", "s2", "recoveryLock"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 1],
+              ["=", ["object/get", "s", "mergerAlive"], 1],
+              ["=", ["object/get", "s", "recoveryLock"], 0],
+              ["=", ["object/get", "s2", "status"], 1],
+              ["=", ["object/get", "s2", "mergerAlive"], 0],
+              ["=", ["object/get", "s2", "branchExists"], ["object/get", "s", "branchExists"]],
+              ["=", ["object/get", "s2", "recoveryLock"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "status"], 1],
+              ["=", ["object/get", "s", "mergerAlive"], 0],
+              ["=", ["object/get", "s", "branchExists"], 1],
+              ["=", ["object/get", "s2", "status"], 0],
+              ["=", ["object/get", "s2", "mergerAlive"], 0],
+              ["=", ["object/get", "s2", "branchExists"], 1],
+              ["=", ["object/get", "s2", "recoveryLock"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "mergerAlive"], 0],
+              ["=", ["object/get", "s", "branchExists"], 0],
+              ["=", ["object/get", "s2", "status"], 3],
+              ["=", ["object/get", "s2", "mergerAlive"], 0],
+              ["=", ["object/get", "s2", "branchExists"], 0],
+              ["=", ["object/get", "s2", "recoveryLock"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "recoveryLock"], 1],
+              ["=", ["object/get", "s2", "status"], ["object/get", "s", "status"]],
+              ["=", ["object/get", "s2", "mergerAlive"], 0],
+              ["=", ["object/get", "s2", "branchExists"], ["object/get", "s", "branchExists"]],
+              ["=", ["object/get", "s2", "recoveryLock"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "mergerAlive"], ["object/get", "s", "recoveryLock"]], 1],
+            ["or", ["not", ["=", ["object/get", "s", "status"], 2]], ["=", ["object/get", "s", "branchExists"], 1]]
+          ]
+        ],
+        "vars": {
+          "branchExists": "value/integer?",
+          "mergerAlive": "value/integer?",
+          "recoveryLock": "value/integer?",
+          "status": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_crash_recovery_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "crash"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "recover_testing"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "land_branch"], ["=", "s", 2]], 3],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_testing_crash_recovery_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "crash", "recover_testing", "land_branch"],
+        "init": ["array/make", 0],
+        "p": 1,
+        "q": 3,
+        "step": "merge_crash_recovery_step",
+        "wf": ["array/make", "recover_testing", "land_branch"]
       }
     ]
   ],
@@ -2662,6 +3112,20 @@
       "valid": ["proof/valid?", "fleet_ops_telemetry_safety"]
     },
     {
+      "detail": ["quote", "Merge queue deduplicates work/merge_item to <= 1 row per branch and clears stale work/merge_rejection diagnostics on requeue, merge, or dismiss"],
+      "holds": ["=", ["object/get", "merge_rejection_dedup_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "merge_rejection_dedup_safety"],
+      "valid": ["proof/valid?", "merge_rejection_dedup_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches legacy un-deduplicated enqueueMergeItem creating duplicate rowsForBranch = 2 at depth 2"],
+      "holds": ["and", ["=", ["object/get", "merge_duplicate_branch_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "merge_duplicate_branch_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "merge_duplicate_branch_bug_caught"],
+      "valid": ["=", ["object/get", "merge_duplicate_branch_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
       "detail": ["quote", "Epoch-fenced work/verification_gate keeps <= 1 active writer, monotonic epoch >= minFenced, and merged => verifiedEpoch == epoch && cheatingFlags == 0"],
       "holds": ["=", ["object/get", "verified_queue_safety", "proved"], true],
       "kind": ["quote", "TLA+ proof/invariant"],
@@ -2716,6 +3180,41 @@
       "kind": ["quote", "TLA+ proof/liveness"],
       "name": ["quote", "auto_drain_workers_liveness"],
       "valid": ["proof/valid?", "auto_drain_workers_liveness"]
+    },
+    {
+      "detail": ["quote", "Zero-downtime hot-reload only transitions to reloading when activeChildren == 0, codeChanged == 1, and bearer token is preserved"],
+      "holds": ["=", ["object/get", "hot_reload_zero_drop_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "hot_reload_zero_drop_safety"],
+      "valid": ["proof/valid?", "hot_reload_zero_drop_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches injected hot-reload bug restarting while activeChildren == 1 with counterexample trace"],
+      "holds": ["and", ["=", ["object/get", "hot_reload_kills_active_worker_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "hot_reload_kills_active_worker_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "hot_reload_kills_active_worker_bug_caught"],
+      "valid": ["=", ["object/get", "hot_reload_kills_active_worker_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(drain_worker, reload_respawn), pending host code upgrades always drain and respawn cleanly"],
+      "holds": ["=", ["object/get", "hot_reload_self_upgrade_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "hot_reload_self_upgrade_liveness"],
+      "valid": ["proof/valid?", "hot_reload_self_upgrade_liveness"]
+    },
+    {
+      "detail": ["quote", "PID-fenced crash recovery maintains mutual exclusion with live mergers and never marks phantom branches merged"],
+      "holds": ["=", ["object/get", "merge_testing_crash_recovery_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "merge_testing_crash_recovery_safety"],
+      "valid": ["proof/valid?", "merge_testing_crash_recovery_safety"]
+    },
+    {
+      "detail": ["quote", "Under WF(recover_testing, land_branch), crash-stranded testing items always requeue and settle on main"],
+      "holds": ["=", ["object/get", "merge_testing_crash_recovery_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "merge_testing_crash_recovery_liveness"],
+      "valid": ["proof/valid?", "merge_testing_crash_recovery_liveness"]
     }
   ]
 ]

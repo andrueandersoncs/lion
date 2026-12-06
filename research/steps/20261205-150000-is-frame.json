@@ -1,0 +1,192 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "loopback-server-defense-in-depth",
+      "Harden Lion loopback HTTP servers (ops-server, rex/bridge, cli/server) with Host pinning, Sec-Fetch-Site same-origin, one-time launch ticket -> HttpOnly SameSite=Strict cookie, and nonce CSP"
+    ],
+    [
+      "candidate",
+      "transcript-redaction-and-review-gated-export",
+      "Upgrade @lionlang/agent diagnostics and trace export with ANSI/BiDi stripping, ReDoS MAX_TEXT cap, sensitive-file exclusion, expanded secret patterns, and SHA-256 review-code export gating"
+    ],
+    [
+      "candidate",
+      "progressive-disclosure-skill-router-and-validator",
+      "Add a max-3-skill progressive-disclosure root router, opencode.json manifest, and mechanical Lion policy validator enforcing Agent Skills frontmatter and <=500-line SKILL.md budgets"
+    ],
+    [
+      "candidate",
+      "proof-gated-ui-audit-and-rendered-measurement",
+      "Adopt read-only 3-proof UI audits (Contract+Runtime+Correction), opt-in headless CDP rendered visual checks, DESIGN.md-to-DesignTokensSpec sync, and site-runtime canonical/OG image checks"
+    ],
+    [
+      "candidate",
+      "hardened-spatial-canvas-gestures",
+      "Harden <lion-rex-canvas> with rAF-coalesced gesture ownership, overscroll-behavior-x swipe guards, pointercancel/blur recovery, keyboard camera nav, and a Shadow DOM @lionlang/ui component canvas"
+    ],
+    [
+      "candidate",
+      "local-session-reel-visual-recap",
+      "Stage-2 local-only visual recap feed and storyboard renderer over Lion agent session journals, gated on loopback hardening, ANSI/BiDi redaction, and SHA-256 export review codes"
+    ],
+    [
+      "candidate",
+      "declarative-ui-craft-motion-and-a11y-verification",
+      "Formal Datalog UI craft, compositor-only motion, prefers-reduced-motion, and WCAG accessibility verification (already covered in @lionlang/ui)"
+    ],
+    [
+      "candidate",
+      "react-tailwind-framer-stack-mandate",
+      "Mandate React, Tailwind CSS, motion/react, and Base UI primitives across Lion UI skills (deferred: unmitigated dual-stack complexity)"
+    ],
+    [
+      "candidate",
+      "photorealistic-3d-marketing-media-pipeline",
+      "Build a WebGL 3D HDRI device-photography and multi-shot ffmpeg marketing film pipeline in Lion (deferred: unmitigated asset/dependency bloat)"
+    ],
+    [
+      "candidate",
+      "remote-cdp-and-skill-exec-in-core",
+      "Embed headless Chrome DevTools Protocol pipes and third-party skill script execution inside @lionlang/core (rejected: conflicts with evaluates entirely in memory)"
+    ],
+
+    ["weighed_in", "loopback-server-defense-in-depth", ["quote", "ibelick-skills"]],
+    ["weighed_in", "transcript-redaction-and-review-gated-export", ["quote", "ibelick-skills"]],
+    ["weighed_in", "progressive-disclosure-skill-router-and-validator", ["quote", "ibelick-skills"]],
+    ["weighed_in", "proof-gated-ui-audit-and-rendered-measurement", ["quote", "ibelick-skills"]],
+    ["weighed_in", "hardened-spatial-canvas-gestures", ["quote", "ibelick-skills"]],
+    ["weighed_in", "local-session-reel-visual-recap", ["quote", "ibelick-skills"]],
+    ["weighed_in", "declarative-ui-craft-motion-and-a11y-verification", ["quote", "ibelick-skills"]],
+    ["weighed_in", "react-tailwind-framer-stack-mandate", ["quote", "ibelick-skills"]],
+    ["weighed_in", "photorealistic-3d-marketing-media-pipeline", ["quote", "ibelick-skills"]],
+    ["weighed_in", "remote-cdp-and-skill-exec-in-core", ["quote", "ibelick-skills"]],
+
+    ["uses", "loopback-server-defense-in-depth", ["quote", "loopback host-pinning, Sec-Fetch-Site, strict session cookie, and nonce CSP"]],
+    ["uses", "transcript-redaction-and-review-gated-export", ["quote", "bounded ANSI/BiDi secret redaction, sensitive-file filter, and SHA-256 export review code"]],
+    ["uses", "progressive-disclosure-skill-router-and-validator", ["quote", "three-tier progressive disclosure skill routing and Agent Skills frontmatter validation"]],
+    ["uses", "proof-gated-ui-audit-and-rendered-measurement", ["quote", "read-only 3-proof UI audit, headless CDP rendered check gate, DESIGN.md token sync, and metadata lint"]],
+    ["uses", "hardened-spatial-canvas-gestures", ["quote", "rAF-coalesced canvas gesture ownership, overscroll swipe guard, and Shadow DOM component sandbox"]],
+    ["uses", "local-session-reel-visual-recap", ["quote", "local-only session storyboard and frame-by-frame visual recap renderer"]],
+    ["uses", "declarative-ui-craft-motion-and-a11y-verification", ["quote", "compositor-only motion, prefers-reduced-motion, and WCAG accessibility craft rules"]],
+    ["uses", "react-tailwind-framer-stack-mandate", ["quote", "React, Tailwind CSS, motion/react, and Base UI stack mandate inside UI skills"]],
+    ["uses", "photorealistic-3d-marketing-media-pipeline", ["quote", "WebGL 3D HDRI device photography and offline ffmpeg launch film pipeline"]],
+    ["uses", "remote-cdp-and-skill-exec-in-core", ["quote", "in-core CDP headless browser pipe and third-party skill script execution"]],
+
+    ["offers", "loopback-server-defense-in-depth", ["quote", "loopback Host header pinning, Sec-Fetch-Site same-origin enforcement, and nonce CSP frame-ancestors none across Lion local HTTP servers"]],
+    ["offers", "loopback-server-defense-in-depth", ["quote", "one-time launch ticket to HttpOnly SameSite=Strict session cookie auth replacing ambient localhost CORS and query-string tokens"]],
+    ["offers", "transcript-redaction-and-review-gated-export", ["quote", "ANSI/OSC and Unicode BiDi/invisible-tag sanitization with ReDoS input caps and sensitive-file diff exclusion in @lionlang/agent diagnostics"]],
+    ["offers", "transcript-redaction-and-review-gated-export", ["quote", "content-addressed SHA-256 review-code gate preventing TOCTOU drift between human-reviewed artifacts and external export"]],
+    ["offers", "progressive-disclosure-skill-router-and-validator", ["quote", "max-3-skill progressive-disclosure root router and opencode.json manifest alongside Lion Claude plugin manifests"]],
+    ["offers", "progressive-disclosure-skill-router-and-validator", ["quote", "mechanical Lion policy validator enforcing Agent Skills frontmatter, <=500-line SKILL.md budgets, and manifest version parity"]],
+    ["offers", "proof-gated-ui-audit-and-rendered-measurement", ["quote", "read-only three-proof UI audit workflow (Contract, Runtime, Correction) emitting commit-pinned self-contained design plans"]],
+    ["offers", "proof-gated-ui-audit-and-rendered-measurement", ["quote", "headless CDP rendered visual-check gate and DESIGN.md-to-DesignTokensSpec validation in @lionlang/ui"]],
+    ["offers", "proof-gated-ui-audit-and-rendered-measurement", ["quote", "canonical URL, Open Graph og:image, and Twitter card image completeness checks in @lionlang/site-runtime"]],
+    ["offers", "hardened-spatial-canvas-gestures", ["quote", "rAF-coalesced gesture ownership, overscroll-behavior-x swipe guard, pointercancel/blur recovery, keyboard camera nav, and bounded layout persistence in <lion-rex-canvas>"]],
+    ["offers", "hardened-spatial-canvas-gestures", ["quote", "source-owned zero-mutation component-variant canvas harness over @lionlang/ui primitives with Shadow DOM isolation"]],
+    ["offers", "local-session-reel-visual-recap", ["quote", "local-only visual recap feed and frame-by-frame storyboard renderer over Lion agent session journals"]],
+    ["offers", "declarative-ui-craft-motion-and-a11y-verification", ["quote", "formal Datalog UI craft, compositor-only motion, prefers-reduced-motion, and WCAG accessibility verification in @lionlang/ui"]],
+    ["offers", "react-tailwind-framer-stack-mandate", ["quote", "framework-specific React/Tailwind/motion/react UI cleanup presets"]],
+    ["offers", "photorealistic-3d-marketing-media-pipeline", ["quote", "automated 3D photographed device mockups and multi-shot cinematic product launch films"]],
+    ["offers", "remote-cdp-and-skill-exec-in-core", ["quote", "in-core browser measurement and skill script execution primitives"]],
+
+    ["on", "local-session-reel-visual-recap", ["quote", "loopback Host header pinning, Sec-Fetch-Site same-origin enforcement, and nonce CSP frame-ancestors none across Lion local HTTP servers"]],
+    ["on", "local-session-reel-visual-recap", ["quote", "ANSI/OSC and Unicode BiDi/invisible-tag sanitization with ReDoS input caps and sensitive-file diff exclusion in @lionlang/agent diagnostics"]],
+    ["on", "local-session-reel-visual-recap", ["quote", "content-addressed SHA-256 review-code gate preventing TOCTOU drift between human-reviewed artifacts and external export"]],
+
+    ["concern", "is-c-loopback-dx-friction"],
+    ["concern", "is-c-samesite-strict-redirect-bounce"],
+    ["concern", "is-c-regex-redaction-floor-only"],
+    ["concern", "is-c-redaction-false-positive-garbling"],
+    ["concern", "is-c-router-misrouting-latency"],
+    ["concern", "is-c-untrusted-skill-supply-chain"],
+    ["concern", "is-c-headless-chrome-env-dependency"],
+    ["concern", "is-c-prose-audit-nondeterminism"],
+    ["concern", "is-c-portal-transform-clipping"],
+    ["concern", "is-c-canvas-gesture-vs-nested-input"],
+    ["concern", "is-c-unredacted-screenshot-leak-risk"],
+    ["concern", "is-c-ffmpeg-chrome-export-footprint"],
+    ["concern", "is-c-react-tailwind-dual-stack"],
+    ["concern", "is-c-3d-webgl-media-pipeline-bloat"],
+
+    ["concern_meta", "is-c-loopback-dx-friction", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "is-c-samesite-strict-redirect-bounce", "inherent_limit", "always_on"],
+    ["concern_meta", "is-c-regex-redaction-floor-only", "inherent_limit", "always_on"],
+    ["concern_meta", "is-c-redaction-false-positive-garbling", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "is-c-router-misrouting-latency", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "is-c-untrusted-skill-supply-chain", "inherent_limit", "always_on"],
+    ["concern_meta", "is-c-headless-chrome-env-dependency", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "is-c-prose-audit-nondeterminism", "inherent_limit", "always_on"],
+    ["concern_meta", "is-c-portal-transform-clipping", "inherent_limit", "always_on"],
+    ["concern_meta", "is-c-canvas-gesture-vs-nested-input", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "is-c-unredacted-screenshot-leak-risk", "inherent_limit", "always_on"],
+    ["concern_meta", "is-c-ffmpeg-chrome-export-footprint", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "is-c-react-tailwind-dual-stack", "complexity_cost", "always_on"],
+    ["concern_meta", "is-c-3d-webgl-media-pipeline-bloat", "complexity_cost", "opt_in_mode"],
+
+    ["mitigation", "is-c-loopback-dx-friction", ["quote", "Print a clickable one-time session ticket URL at startup, allow non-browser CLI callers with explicit Bearer header when Sec-Fetch-Site is absent, and keep a typed test client helper (0 @lionlang/core LOC)"]],
+    ["mitigation", "is-c-redaction-false-positive-garbling", ["quote", "Guard heuristic redactors with isWord/common-username allowlists and a negative-regression suite asserting ordinary code, versions, and prose remain untouched (matching session-reels/test/security.mjs)"]],
+    ["mitigation", "is-c-router-misrouting-latency", ["quote", "Benchmark routing recall and latency in bun run proc-eval, cap active selection at 1-3 skills, and provide deterministic category listing fallback when ambiguous"]],
+    ["mitigation", "is-c-headless-chrome-env-dependency", ["quote", "Keep CDP visual check strictly opt-in outside bun run test via CHROME_PATH auto-detection while pure-Lion verifyUiUx + verifyDomVNode remain the deterministic hard CI gate"]],
+    ["mitigation", "is-c-canvas-gesture-vs-nested-input", ["quote", "Suppress Space-to-pan whenever an editable control or xterm terminal has focus, let nested scroll areas consume wheel events first, and gate on browser pointercancel/focus e2e tests"]],
+    ["mitigation", "is-c-ffmpeg-chrome-export-footprint", ["quote", "Gate MP4 export behind explicit opt-in CLI invocation with preflight chrome/ffmpeg checks and atomic .part.mp4 rename so core agent/CLI installs carry zero binary dependencies"]],
+
+    ["alternative_in_lion", "declarative-ui-craft-motion-and-a11y-verification", ["quote", "@lionlang/ui verifyUiUx, craft-rules.ts (20 Datalog rules), vdom-verify.ts (5 VDOM rules), and skills.ts (10 built-in formal skills with SMT consistency proving)"]],
+    ["alternative_in_lion", "react-tailwind-framer-stack-mandate", ["quote", "@lionlang/ui pure-JSON primitives + Custom Elements (adopted in repl-on-lion-ui)"]],
+    ["alternative_in_lion", "remote-cdp-and-skill-exec-in-core", ["quote", "Outer-package host probes in @lionlang/ui, @lionlang/cli, and @lionlang/metrics keeping @lionlang/core 100% pure in-memory"]],
+
+    ["comprehensiveness_proof", "ibelick-skills", 59, 59, ["quote", "research/probes/is-comprehensiveness-proof.json"]],
+
+    ["assumption", "is-a-no-claude-manifests", ["quote", "Lion has zero cross-harness Claude plugin manifests installed at HEAD"]],
+    ["assumption", "is-a-ops-server-hardened", ["quote", "Lion's local loopback HTTP servers already enforce Host header pinning and Sec-Fetch-Site same-origin checks"]],
+    ["assumption", "is-a-skills-within-500-lines", ["quote", "All Lion SKILL.md files fit within the Agent Skills 500-line progressive-disclosure guideline"]],
+    ["assumption", "is-a-ui-already-verifies-craft", ["quote", "Lion's @lionlang/ui already covers formal Datalog craft, compositor-only motion, and WCAG accessibility verification"]],
+
+    ["expects", "is-a-no-claude-manifests", {"counted": "is cross harness manifests present"}, 0],
+    ["expects", "is-a-ops-server-hardened", {"counted": "is loopback servers with host pinning"}, 3],
+    ["expects", "is-a-skills-within-500-lines", {"counted": "is lion skills over 500 lines"}, 0],
+    ["expects", "is-a-ui-already-verifies-craft", {"lion has": "formal Datalog UI craft, compositor-only motion, prefers-reduced-motion, and WCAG accessibility verification in @lionlang/ui"}, true],
+
+    ["obligation", "is-ob-loopback-and-export-safety", ["quote", "Prove that combining Host pinning, Sec-Fetch-Site, strict session cookie, CSRF header, single-use launch tickets, and SHA-256 review-code gates blocks DNS rebinding, ticket replay, and TOCTOU unreviewed exports while BMC catches injected TOCTOU regressions"]],
+    ["obligation", "is-ob-progressive-disclosure-bounds", ["quote", "Prove exact token-budget reduction bounds for max-3-skill progressive disclosure over a 14-skill catalog and ReDoS input-cap scaling factor for MAX_TEXT=12,000"]],
+    ["obligation", "is-ob-canvas-refinement-and-audit-gate", ["quote", "Prove that create-canvas gesture ownership refines Lion's canonical ready<->busy contract with guaranteed cancel/blur recovery and that improve-ui's 3-proof Datalog gate filters unproven or falsified candidates"]],
+    ["obligation", "is-ob-zero-core-bloat-and-caveats", ["quote", "Verify 0 @lionlang/core I/O or CDP contamination, 100% comprehensiveness over all 40 ibelick/skills blobs + 10 Lion host surfaces + 5 publishers + 4 obligations, and 0 unexamined adoptions"]]
+  ],
+
+  [
+    "rule",
+    ["closed_obligation", "is-ob-loopback-and-export-safety", "proved", "loopback 4-check safety (proof/prove), ticket no-replay (proof/smt unsat), review-gate invariant + monotonic actionProperty (proof/invariant), and injected TOCTOU bug caught (proof/bmc) all kernel-valid"],
+    ["stated", {"counted": "is valid safety and refinement proofs"}, 4],
+    ["stated", {"counted": "is loopback servers with host pinning"}, 0],
+    ["stated", {"counted": "is agent diagnostic review hash gate"}, 0]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "is-ob-progressive-disclosure-bounds", "bounded", "max-3-skill progressive disclosure bounds active context to 3,737-8,411 tokens (3.89x-8.76x reduction vs 32,725 eager) and MAX_TEXT=12,000 caps 120k-400k hostile strings by 10x-33.33x (proof/valid? = true)"],
+    ["stated", {"counted": "is prog disclosure tokens min"}, 3737],
+    ["stated", {"counted": "is prog disclosure tokens max"}, 8411],
+    ["stated", {"counted": "is redaction cap factor min"}, 10]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "is-ob-canvas-refinement-and-audit-gate", "proved", "canvas gesture state machine refines ready<->busy with cancel/blur recovery (proof/valid? = true) and Datalog 3-proof UI audit gate passes 1 of 4 candidates"],
+    ["stated", {"counted": "is valid safety and refinement proofs"}, 4],
+    ["stated", {"counted": "is three proof audit survivors"}, 1]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "is-ob-zero-core-bloat-and-caveats", "proved", "0 forbidden I/O/CDP hits across 174 @lionlang/core files, 59/59 universe items verified comprehensive (all 8 proofs valid), and 0 unexamined adoptions"],
+    ["stated", {"counted": "is core forbidden io or cdp hits"}, 0],
+    ["stated", {"counted": "is comprehensiveness universe total"}, 59],
+    ["not", ["and", ["weighed_in", "?c", ["quote", "ibelick-skills"]], ["unexamined_adoption", "?c"]]]
+  ],
+
+  [
+    "invariant",
+    ["and", ["weighed_in", "?c", ["quote", "ibelick-skills"]], ["unexamined_adoption", "?c"]],
+    {"assert": "none"}
+  ],
+  "is-framed"
+]
