@@ -90,7 +90,7 @@
             "kind": "callout",
             "text": "Upfront caveats and tradeoffs: (1) The default local embedder (`embedMemoryTextLocal`) uses signed unigram + character-trigram feature hashing (64 dims) for 100% offline deterministic retrieval without API keys; synonym-heavy semantic recall benefits from plugging a neural `MemoryEmbedder` into `hybridSearchMemoryRows`; (2) `ShadowSystemOneProxy`'s kernel-proved `clampAuditRatePermille >= 100` enforces a minimum 10% continuous drift-audit rate on graduated `DECIDE` nodes, trading 1-in-10 teacher spot-checks for guaranteed drift detection; (3) `lion_memory_approve` stays fail-closed unless the host explicitly configures `LionMcpOptions.operatorToken`; (4) On-disk PoEM benchmarks (`0.871 ms/row` sqlite, `1.002 ms/row` file, `34.5 ms` / `13.2 ms` 50-row reopen verify) were measured on local macOS SSD without remote S3 network RTT; and (5) The live Claude `jaz-eval --suite trace-memory` benchmark evaluates structured clean-pass vs contaminated guardrail recovery and deterministic workflow dispatch rather than open-ended multi-hour repo refactoring.",
             "title": "Tradeoffs & Measured Caveats",
-            "tone": "note"
+            "tone": "info"
           }
         ]
       ]

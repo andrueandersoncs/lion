@@ -90,7 +90,7 @@
             "kind": "callout",
             "text": "Upfront caveats and tradeoffs: (1) The 61.2x workflow speedup (15.1 ms vs 924.0 ms over 50 tasks) was measured locally against a zero-latency in-process fake `ModelAdapter` double; against real remote LLM APIs, wall-clock savings are substantially larger, while workflows containing a terminal `GENERATE` node still incur one non-routing LLM call per run; (2) `@lionlang/cli`'s `mcp-memory-tools.ts` remains intentionally decoupled from private `@lionlang/agent` so published CLI builds stay light without cross-package circular deps; (3) Cross-process PoEM continuity requires supplying the same host-managed `attestationSecretKey` outside the database, and `excise()` permanently erases matching trace payloads so excised runs cannot be re-distilled later.",
             "title": "Tradeoffs & Measured Caveats",
-            "tone": "note"
+            "tone": "info"
           }
         ]
       ]

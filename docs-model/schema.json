@@ -59,6 +59,11 @@
   ],
   [
     "schema",
+    "BlogCalloutTone",
+    ["schema/anyOf", "amber", "emerald", "info", "warn"]
+  ],
+  [
+    "schema",
     "BlogMetricItem",
     {
       "label": "value/string?",
@@ -90,7 +95,6 @@
         "rows": ["schema/arrayOf", ["schema/arrayOf", "value/string?"]]
       },
       {
-        "caption": ["schema/optional", "value/string?"],
         "code": "value/string?",
         "kind": "code",
         "label": ["schema/optional", "value/string?"],
@@ -100,7 +104,7 @@
         "kind": "callout",
         "text": "value/string?",
         "title": ["schema/optional", "value/string?"],
-        "tone": ["schema/optional", "value/string?"]
+        "tone": ["schema/optional", "BlogCalloutTone"]
       },
       {
         "items": ["schema/arrayOf", "value/string?"],

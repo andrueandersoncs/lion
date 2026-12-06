@@ -90,7 +90,7 @@
             "kind": "callout",
             "text": "Upfront caveats and tradeoffs: (1) `createAgyModelAdapter` spawns one isolated headless `agy --output-format json --disable-slash-commands` invocation per turn from `os.tmpdir()` (~5–7 s per turn including Gemini 4 Neon reasoning; `34.1 s` total for a 5-turn live bugfix), trading per-turn subprocess startup latency for zero-API-key auth and strict host-workspace confinement; (2) `agy --output-format json` reports exact token counts (`input`/`output`/`thinking`/`cache_read`) rather than billing USD, so `dogfood-runner` computes estimated cost from `AGY_NEON_PRICING_PER_MILLION`; (3) `createClaudeCliModelAdapter` remains exported in `packages/agent/src/models.ts` strictly for backward compatibility with existing Stage-4 history probes and tests, while never being selected as a default or surfaced in Mission Control; and (4) `specs/metrics/worker-cli-helpers.lion.json` and `specs/metrics/ops-server-helpers.lion.json` are pure leaf extractions keeping `@lionlang/core` untouched (`0 LOC` delta across Stages 1–5).",
             "title": "Tradeoffs & Measured Caveats",
-            "tone": "note"
+            "tone": "info"
           }
         ]
       ]

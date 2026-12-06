@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -167,7 +168,7 @@ bun run ops --autonomy --auto-workers 2 --worker-run code-redundancy
 
 # One-shot stuck-state reconcile + conflict-resolving merge drain
 bun run merge-queue --drain-all --auto-resolve-conflicts --json</code></pre></div></div>
-<aside class="blog-callout"><div class="blog-callout-title">Formal TLA+ Crash-Recovery Proofs &amp; Policy Gate</div><p>Four new TLA+ behavioral checks (<code>merge_crash_recovery_safety</code>, negative <code>split_brain_reject_strand_bug_bmc</code>, <code>merge_crash_recovery_liveness</code> under <code>wf</code>, and <code>merge_crash_recovery_refines_settlement</code>) plus expanded fail-closed checks in <code>policy/invariants/worker-autonomy-guards.json</code> permanently guard every transition.</p></aside>
+<aside class="blog-callout blog-callout-emerald"><div class="blog-callout-title">Formal TLA+ Crash-Recovery Proofs &amp; Policy Gate</div><p>Four new TLA+ behavioral checks (<code>merge_crash_recovery_safety</code>, negative <code>split_brain_reject_strand_bug_bmc</code>, <code>merge_crash_recovery_liveness</code> under <code>wf</code>, and <code>merge_crash_recovery_refines_settlement</code>) plus expanded fail-closed checks in <code>policy/invariants/worker-autonomy-guards.json</code> permanently guard every transition.</p></aside>
 <h2 id="4-caveats-tradeoffs">4. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Compute-slot liveness horizon</strong>: <code>countActiveLabeledComputeSlots</code> relies on OS PID liveness (<code>process.kill(pid, 0)</code>) and the slot stale TTL (<code>staleMs</code>); a dead merge runner recovers immediately once its PID exits.</li>

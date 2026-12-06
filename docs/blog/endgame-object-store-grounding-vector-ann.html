@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -187,7 +188,7 @@ await Effect.runPromise(
     console.log({ waves: result.stats.waves, hits: result.hits.map((h) =&gt; h.id) });
   })
 );</code></pre></div></div>
-<aside class="blog-callout"><div class="blog-callout-title">Logic-layer coherence with excise() and db/filter</div><p>Every vector search result enforces both persisted tombstones and live <code>LogicDatabase</code> <code>excise()</code> checks before returning hits, so retracted or excised facts can never resurface through an out-of-date vector slab.</p></aside>
+<aside class="blog-callout blog-callout-emerald"><div class="blog-callout-title">Logic-layer coherence with excise() and db/filter</div><p>Every vector search result enforces both persisted tombstones and live <code>LogicDatabase</code> <code>excise()</code> checks before returning hits, so retracted or excised facts can never resurface through an out-of-date vector slab.</p></aside>
 <h2 id="grounding-and-shadow-proxy-governance-in-lion">Grounding and shadow-proxy governance in Lion</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Waves 2 and 3 pair code-attached provenance with fail-closed cost and model-graduation controls. Instead of trusting prose citations or hand-tuned LLM routing heuristics, Lion verifies both symbolically and records every decision as queryable Datalog facts:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Citation-backed standing facts with explicit retraction in Lion JSON</div><div class="code-block"><pre><code data-highlight="lion">[

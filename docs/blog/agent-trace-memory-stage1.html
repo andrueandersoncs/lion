@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -184,7 +185,7 @@
   [&quot;fact&quot;, [&quot;execution_attestation&quot;, &quot;run-1&quot;, &quot;vitest&quot;, &quot;repo&quot;, &quot;abc12345&quot;, 50000, 300000, &quot;0000&quot;, &quot;hmac_ok&quot;]],
   [&quot;query&quot;, [&quot;allow_skip_safety_check&quot;, &quot;vitest&quot;, &quot;repo&quot;, &quot;?sha&quot;]]
 ]</code></pre></div></div>
-<aside class="blog-callout"><div class="blog-callout-title">Tradeoffs &amp; Boundaries</div><p>Upfront caveats and tradeoffs: (1) Trace ingestion is duplicated lightly between <code>@lionlang/cli</code> (<code>trace-ingest.ts</code>) and <code>@lionlang/agent</code> (<code>trace-memory.ts</code>) to keep the published <code>@lionlang/cli</code> package decoupled from private <code>@lionlang/agent</code> and avoid pulling UI/REPL build graphs into agent tests; (2) HMAC-SHA256 attestation keys live strictly in host process memory so cross-process verification requires injecting a shared host key via <code>createExecutionAttestationLedger(journal, nowMs, secretKey)</code>; (3) Stage 1 focuses on deterministic/symbolic extraction, Datalog taint, and CoW consolidation — semantic embedding retrieval, graph-guided skill induction, and live benchmark evals are slated for Stage 2.</p></aside>
+<aside class="blog-callout blog-callout-info"><div class="blog-callout-title">Tradeoffs &amp; Boundaries</div><p>Upfront caveats and tradeoffs: (1) Trace ingestion is duplicated lightly between <code>@lionlang/cli</code> (<code>trace-ingest.ts</code>) and <code>@lionlang/agent</code> (<code>trace-memory.ts</code>) to keep the published <code>@lionlang/cli</code> package decoupled from private <code>@lionlang/agent</code> and avoid pulling UI/REPL build graphs into agent tests; (2) HMAC-SHA256 attestation keys live strictly in host process memory so cross-process verification requires injecting a shared host key via <code>createExecutionAttestationLedger(journal, nowMs, secretKey)</code>; (3) Stage 1 focuses on deterministic/symbolic extraction, Datalog taint, and CoW consolidation — semantic embedding retrieval, graph-guided skill induction, and live benchmark evals are slated for Stage 2.</p></aside>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">
         <div class="blog-cta-copy">

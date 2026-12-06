@@ -59,9 +59,9 @@
             ]
           },
           {
-            "caption": "Exact rational Datalog analytics over nanosecond-timestamped telemetry",
             "code": "[\"begin\",\n  [\"relation\", \"telemetry\", [\"service\", \"ts\", \"latency\", \"cpu\"]],\n  [\"fact\",\n    [\"telemetry\", \"api\", 1700000000000000001, 10, 20],\n    [\"telemetry\", \"api\", 1700000000000000002, 50, 80],\n    [\"telemetry\", \"api\", 1700000000000000003, 20, 35],\n    [\"telemetry\", \"api\", 1700000000000000004, 40, 65],\n    [\"telemetry\", \"api\", 1700000000000000005, 30, 50]],\n  [\"relation\", \"stats\", [\"service\", \"p90\", \"var\", \"cov\", \"downsampled\"]],\n  [\"rule\",\n    [\"stats\", \"?svc\",\n      [\"aggregate/quantile\", [\"array/make\", 0.9, \"?lat\"]],\n      [\"aggregate/variance\", \"?lat\"],\n      [\"aggregate/covar\", [\"array/make\", \"?lat\", \"?cpu\"]],\n      [\"aggregate/lttb\", [\"array/make\", 3, \"?ts\", \"?lat\"]]],\n    [\"telemetry\", \"?svc\", \"?ts\", \"?lat\", \"?cpu\"]],\n  [\"query\", [\"stats\", \"api\", \"?p90\", \"?var\", \"?cov\", \"?downsampled\"]]]",
             "kind": "code",
+            "label": "Exact rational Datalog analytics over nanosecond-timestamped telemetry",
             "lang": "json"
           },
           {

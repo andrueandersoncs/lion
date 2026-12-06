@@ -97,7 +97,7 @@
             "kind": "callout",
             "text": "When we ran `bun run release tag --dry-run` right after landing the state machine, it immediately inspected npm live, confirmed `@lionlang/core@0.26.0` and `@lionlang/typesafe-ai@0.1.1` were `already-tagged` at `fd4811f7`, and marked `@lionlang/cli@0.26.0`, `@lionlang/rex@0.1.0`, and `@lionlang/ui@0.4.0` as `blocked-unpublished` bound to release commit `746a180a` — making premature tag split-brain impossible.",
             "title": "State machine proof on live workspace packages",
-            "tone": "green"
+            "tone": "emerald"
           },
           {
             "kind": "heading",
