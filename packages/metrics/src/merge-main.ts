@@ -548,7 +548,7 @@ export const planPreCommitMergeRegen = (input: {
   const actions = regenActionsFor(allGenerated);
   const buildPrefixes = input.buildPrefixes ?? DEFAULT_BUILD_TRIGGER_PREFIXES;
   const needsBuild = input.changedFiles.some(((file) => buildPrefixes.some(((prefix) => file.startsWith(prefix)))));
-  const needsDocs = actions.docs || input.changedFiles.some(isDocSourcePath);
+  const needsDocs = (actions.docs || actions.artifacts) || input.changedFiles.some(isDocSourcePath);
   const needsExtract = ([...(input.changedFiles), ...(allGenerated)]).some(((file) => isSpecExtractTriggerPath(file, input.specTargets)));
   const needsHistory = actions.history || input.changedFiles.some(isHistorySourcePath);
   const needsInstall = input.changedFiles.some(isDependencyManifestPath);

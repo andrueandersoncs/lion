@@ -3528,9 +3528,17 @@
           [
             "or",
             [
-              ".",
-              "actions",
-              "docs"
+              "or",
+              [
+                ".",
+                "actions",
+                "docs"
+              ],
+              [
+                ".",
+                "actions",
+                "artifacts"
+              ]
             ],
             [
               ".call",

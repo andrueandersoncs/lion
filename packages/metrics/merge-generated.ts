@@ -126,6 +126,59 @@ const runExtractIfNeeded = (
   }
 };
 
+const runRegenStep = (
+  label: string,
+  kind: string,
+  paths: readonly string[],
+  args: readonly string[]
+): void => {
+  console.log(
+    `[lion-generated] Regenerating ${label} after ${kind} (${paths.join(", ")})...`
+  );
+  const code = runChecked("bun", args);
+  if (code !== 0) {
+    process.exit(code);
+  }
+};
+
+const amendRebasedGeneratedOutputs = (root: string): void => {
+  if (process.env.LION_AUTO_AMEND_GENERATED === "0") {
+    return;
+  }
+  const status = spawnSync("git", ["status", "--porcelain=v1"], {
+    cwd: root,
+    encoding: "utf8",
+    env: gitEnvForCwd(root),
+  });
+  const modified = status.stdout
+    .split("\n")
+    .map((line) => line.slice(3).trim())
+    .filter((line) => line.length > 0);
+  const generatedTargets = generatedPathsOf(root);
+  const generatedOnly =
+    modified.length > 0 &&
+    modified.every((file) => isGeneratedPath(file, generatedTargets));
+  if (!generatedOnly) {
+    return;
+  }
+  const addCode = runChecked("git", ["add", "--", ...modified]);
+  if (addCode !== 0) {
+    process.exit(addCode);
+  }
+  const amendCode = runChecked("git", [
+    "commit",
+    "--amend",
+    "--no-edit",
+    "--no-verify",
+  ]);
+  if (amendCode !== 0) {
+    process.exit(amendCode);
+  }
+  console.log(
+    `[lion-generated] Updated rebased commit with regenerated ${modified.join(", ")}.`
+  );
+};
+
 const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   const root = activeRoot();
   const gitDir = resolveGitDir(root);
@@ -144,55 +197,21 @@ const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   runExtractIfNeeded(root, paths, kind);
   const actions = regenActionsFor(paths);
   if (actions.docs) {
-    console.log(
-      `[lion-generated] Regenerating docs after ${kind} (${paths.join(", ")})...`
-    );
-    const code = runChecked("bun", ["run", "docs"]);
-    if (code !== 0) {
-      process.exit(code);
-    }
+    runRegenStep("docs", kind, paths, ["run", "docs"]);
+  }
+  if (actions.artifacts) {
+    runRegenStep("site artifacts", kind, paths, [
+      "run",
+      "--cwd",
+      "packages/site-runtime",
+      "artifacts",
+    ]);
   }
   if (actions.history) {
-    console.log(
-      `[lion-generated] Regenerating history outputs after ${kind} (${paths.join(", ")})...`
-    );
-    const code = runChecked("bun", ["run", "history", "write"]);
-    if (code !== 0) {
-      process.exit(code);
-    }
+    runRegenStep("history outputs", kind, paths, ["run", "history", "write"]);
   }
-  if (kind === "rebase" && process.env.LION_AUTO_AMEND_GENERATED !== "0") {
-    const status = spawnSync("git", ["status", "--porcelain=v1"], {
-      cwd: root,
-      encoding: "utf8",
-      env: gitEnvForCwd(root),
-    });
-    const modified = status.stdout
-      .split("\n")
-      .map((line) => line.slice(3).trim())
-      .filter((line) => line.length > 0);
-    const generatedTargets = generatedPathsOf(root);
-    const generatedOnly =
-      modified.length > 0 &&
-      modified.every((file) => isGeneratedPath(file, generatedTargets));
-    if (generatedOnly) {
-      const addCode = runChecked("git", ["add", "--", ...modified]);
-      if (addCode !== 0) {
-        process.exit(addCode);
-      }
-      const amendCode = runChecked("git", [
-        "commit",
-        "--amend",
-        "--no-edit",
-        "--no-verify",
-      ]);
-      if (amendCode !== 0) {
-        process.exit(amendCode);
-      }
-      console.log(
-        `[lion-generated] Updated rebased commit with regenerated ${modified.join(", ")}.`
-      );
-    }
+  if (kind === "rebase") {
+    amendRebasedGeneratedOutputs(root);
   }
 };
 
