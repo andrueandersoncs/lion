@@ -1,0 +1,367 @@
+{
+  "module": "ui-dynamic-document-kernel",
+  "target": "packages/ui/src/dynamic-document-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified gradual-enrichment dynamic document kernel for @lionlang/ui and @lionlang/repl: span overlap detection, ambiguity gating (mux-c-text-parsing-ambiguity), suggestion review state transitions, formula metrics, and bounded enrichment progress.",
+  "types": {
+    "EnrichmentStatus": "\"suggested\" | \"accepted\" | \"edited\" | \"rejected\"",
+    "EnrichmentTone": "\"ok\" | \"warn\" | \"error\" | \"accent\" | \"muted\"",
+    "AnnotationPlacement": "\"inline_after\" | \"line_end\" | \"summary_banner\"",
+    "FormulaOp": "\"sum\" | \"count\" | \"avg\" | \"min\" | \"max\" | \"ratio\""
+  },
+  "functions": [
+    {
+      "name": "spansOverlap",
+      "doc": "Returns true iff two half-open character spans [startA, endA) and [startB, endB) are both non-empty and overlap.",
+      "params": [
+        ["startA", "number"],
+        ["endA", "number"],
+        ["startB", "number"],
+        ["endB", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThan", "startA", "endA"],
+        ["number/lessThan", "startB", "endB"],
+        ["number/lessThan", "startA", "endB"],
+        ["number/lessThan", "startB", "endA"]
+      ]
+    },
+    {
+      "name": "classifySuggestionAmbiguity",
+      "doc": "Flags an extracted freeform prose suggestion as ambiguous whenever it overlaps another match span, duplicates a relation key, or carries parser warnings.",
+      "params": [
+        ["overlapCount", "number"],
+        ["duplicateKeyCount", "number"],
+        ["parseWarnings", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/greaterThan", "overlapCount", 0],
+        ["number/greaterThan", "duplicateKeyCount", 0],
+        ["number/greaterThan", "parseWarnings", 0]
+      ]
+    },
+    {
+      "name": "canCommitSuggestion",
+      "doc": "Safety gate mitigating mux-c-text-parsing-ambiguity: only explicitly edited suggestions or non-ambiguous accepted suggestions may compile into exact deterministic Lion JSON facts.",
+      "params": [
+        ["status", "EnrichmentStatus"],
+        ["isAmbiguous", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["=", "status", ["quote", "edited"]], true],
+        [["=", "status", ["quote", "accepted"]], ["not", "isAmbiguous"]],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "nextSuggestionStatus",
+      "doc": "Deterministic suggestion review transition: ambiguous suggested items cannot be blind-accepted and must be explicitly edited or rejected.",
+      "params": [
+        ["current", "EnrichmentStatus"],
+        ["action", "string"],
+        ["isAmbiguous", "boolean"]
+      ],
+      "returns": "EnrichmentStatus",
+      "body": [
+        "cond",
+        [["=", "action", ["quote", "edit"]], ["quote", "edited"]],
+        [["=", "action", ["quote", "reject"]], ["quote", "rejected"]],
+        [["=", "action", ["quote", "reset"]], ["quote", "suggested"]],
+        [
+          ["=", "action", ["quote", "accept"]],
+          [
+            "cond",
+            [
+              ["and", "isAmbiguous", ["=", "current", ["quote", "suggested"]]],
+              ["quote", "suggested"]
+            ],
+            ["else", ["quote", "accepted"]]
+          ]
+        ],
+        ["else", "current"]
+      ]
+    },
+    {
+      "name": "classifySuggestionTone",
+      "doc": "Maps suggestion enrichment status and ambiguity flag deterministically to @lionlang/ui semantic tones.",
+      "params": [
+        ["status", "EnrichmentStatus"],
+        ["isAmbiguous", "boolean"]
+      ],
+      "returns": "EnrichmentTone",
+      "body": [
+        "cond",
+        [["canCommitSuggestion", "status", "isAmbiguous"], ["quote", "ok"]],
+        [["=", "status", ["quote", "rejected"]], ["quote", "muted"]],
+        ["isAmbiguous", ["quote", "warn"]],
+        ["else", ["quote", "accent"]]
+      ]
+    },
+    {
+      "name": "computeFormulaMetric",
+      "doc": "Evaluates a total live formula aggregation (sum, count, avg, min, max, ratio) with zero-denominator protection.",
+      "params": [
+        ["op", "FormulaOp"],
+        ["sum", "number"],
+        ["count", "number"],
+        ["minVal", "number"],
+        ["maxVal", "number"],
+        ["denominator", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["=", "op", ["quote", "sum"]], "sum"],
+        [["=", "op", ["quote", "count"]], "count"],
+        [
+          ["=", "op", ["quote", "avg"]],
+          [
+            "cond",
+            [["number/greaterThan", "count", 0], ["number/divide", "sum", "count"]],
+            ["else", 0]
+          ]
+        ],
+        [
+          ["=", "op", ["quote", "min"]],
+          [
+            "cond",
+            [["number/greaterThan", "count", 0], "minVal"],
+            ["else", 0]
+          ]
+        ],
+        [
+          ["=", "op", ["quote", "max"]],
+          [
+            "cond",
+            [["number/greaterThan", "count", 0], "maxVal"],
+            ["else", 0]
+          ]
+        ],
+        [
+          ["=", "op", ["quote", "ratio"]],
+          [
+            "cond",
+            [
+              ["number/greaterThan", "denominator", 0],
+              ["number/divide", "sum", "denominator"]
+            ],
+            ["else", 0]
+          ]
+        ],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "enrichmentProgressPct",
+      "doc": "Computes bounded integer enrichment progress percentage in [0, 100] over non-rejected extracted suggestions (excluding explicitly rejected false positives from the active denominator).",
+      "params": [
+        ["committedCount", "number"],
+        ["totalCount", "number"],
+        ["rejectedCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "safeRejected",
+          [
+            "cond",
+            [["number/greaterThan", "rejectedCount", 0], "rejectedCount"],
+            ["else", 0]
+          ]
+        ],
+        ["define", "activeTotal", ["number/subtract", "totalCount", "safeRejected"]],
+        [
+          "cond",
+          [["number/lessThanOrEqualTo", "totalCount", 0], 0],
+          [["number/lessThanOrEqualTo", "committedCount", 0], 0],
+          [["number/lessThanOrEqualTo", "activeTotal", 0], 100],
+          [["number/greaterThanOrEqualTo", "committedCount", "activeTotal"], 100],
+          [
+            "else",
+            [
+              "number/floor",
+              [
+                "number/divide",
+                ["number/multiply", "committedCount", 100],
+                "activeTotal"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "spansOverlap is symmetric, irreflexive on empty spans, and exact on overlapping intervals",
+      "goal": [
+        "and",
+        ["=", ["spansOverlap", 0, 5, 3, 8], true],
+        ["=", ["spansOverlap", 3, 8, 0, 5], true],
+        ["=", ["spansOverlap", 0, 5, 5, 10], false],
+        ["=", ["spansOverlap", 4, 4, 0, 10], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?a", "?b", "?c", "?d"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["schema/fits?", "?c", "value/integer?"],
+              ["schema/fits?", "?d", "value/integer?"],
+              [
+                "not",
+                [
+                  "=",
+                  ["spansOverlap", "?a", "?b", "?c", "?d"],
+                  ["spansOverlap", "?c", "?d", "?a", "?b"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifySuggestionAmbiguity flags any positive overlap, duplicate key, or warning count",
+      "goal": [
+        "and",
+        ["=", ["classifySuggestionAmbiguity", 0, 0, 0], false],
+        ["=", ["classifySuggestionAmbiguity", 1, 0, 0], true],
+        ["=", ["classifySuggestionAmbiguity", 0, 1, 0], true],
+        ["=", ["classifySuggestionAmbiguity", 0, 0, 1], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?o", "?d", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?o", "value/integer?"],
+              ["schema/fits?", "?d", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["number/greaterThan", "?o", 0],
+              ["=", ["classifySuggestionAmbiguity", "?o", "?d", "?w"], false]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canCommitSuggestion blocks unreviewed, rejected, and unedited ambiguous suggestions",
+      "goal": [
+        "and",
+        ["=", ["canCommitSuggestion", ["quote", "suggested"], false], false],
+        ["=", ["canCommitSuggestion", ["quote", "suggested"], true], false],
+        ["=", ["canCommitSuggestion", ["quote", "rejected"], false], false],
+        ["=", ["canCommitSuggestion", ["quote", "rejected"], true], false],
+        ["=", ["canCommitSuggestion", ["quote", "accepted"], true], false],
+        ["=", ["canCommitSuggestion", ["quote", "accepted"], false], true],
+        ["=", ["canCommitSuggestion", ["quote", "edited"], false], true],
+        ["=", ["canCommitSuggestion", ["quote", "edited"], true], true]
+      ]
+    },
+    {
+      "name": "nextSuggestionStatus prevents blind acceptance of ambiguous suggestions while allowing explicit edit resolution",
+      "goal": [
+        "and",
+        [
+          "=",
+          ["nextSuggestionStatus", ["quote", "suggested"], ["quote", "accept"], true],
+          ["quote", "suggested"]
+        ],
+        [
+          "=",
+          ["nextSuggestionStatus", ["quote", "suggested"], ["quote", "accept"], false],
+          ["quote", "accepted"]
+        ],
+        [
+          "=",
+          ["nextSuggestionStatus", ["quote", "suggested"], ["quote", "edit"], true],
+          ["quote", "edited"]
+        ],
+        [
+          "=",
+          ["nextSuggestionStatus", ["quote", "accepted"], ["quote", "reject"], false],
+          ["quote", "rejected"]
+        ],
+        [
+          "=",
+          ["nextSuggestionStatus", ["quote", "rejected"], ["quote", "reset"], true],
+          ["quote", "suggested"]
+        ]
+      ]
+    },
+    {
+      "name": "classifySuggestionTone aligns ok tone strictly with committable suggestions and warn with unresolved ambiguity",
+      "goal": [
+        "and",
+        ["=", ["classifySuggestionTone", ["quote", "accepted"], false], ["quote", "ok"]],
+        ["=", ["classifySuggestionTone", ["quote", "edited"], true], ["quote", "ok"]],
+        ["=", ["classifySuggestionTone", ["quote", "suggested"], true], ["quote", "warn"]],
+        ["=", ["classifySuggestionTone", ["quote", "accepted"], true], ["quote", "warn"]],
+        ["=", ["classifySuggestionTone", ["quote", "suggested"], false], ["quote", "accent"]],
+        ["=", ["classifySuggestionTone", ["quote", "rejected"], false], ["quote", "muted"]]
+      ]
+    },
+    {
+      "name": "computeFormulaMetric safely guards zero counts and zero denominators across all ops",
+      "goal": [
+        "and",
+        ["=", ["computeFormulaMetric", ["quote", "sum"], 15, 3, 2, 8, 10], 15],
+        ["=", ["computeFormulaMetric", ["quote", "count"], 15, 3, 2, 8, 10], 3],
+        ["=", ["computeFormulaMetric", ["quote", "avg"], 15, 3, 2, 8, 10], 5],
+        ["=", ["computeFormulaMetric", ["quote", "avg"], 15, 0, 2, 8, 10], 0],
+        ["=", ["computeFormulaMetric", ["quote", "min"], 15, 3, 2, 8, 10], 2],
+        ["=", ["computeFormulaMetric", ["quote", "min"], 15, 0, 2, 8, 10], 0],
+        ["=", ["computeFormulaMetric", ["quote", "max"], 15, 3, 2, 8, 10], 8],
+        ["=", ["computeFormulaMetric", ["quote", "ratio"], 5, 1, 5, 5, 0], 0]
+      ]
+    },
+    {
+      "name": "enrichmentProgressPct is always clamped to [0, 100] and excludes rejected false positives from the active denominator",
+      "goal": [
+        "and",
+        ["=", ["enrichmentProgressPct", 0, 0, 0], 0],
+        ["=", ["enrichmentProgressPct", 2, 4, 0], 50],
+        ["=", ["enrichmentProgressPct", 3, 4, 1], 100],
+        ["=", ["enrichmentProgressPct", 5, 4, 0], 100],
+        ["=", ["enrichmentProgressPct", -3, 4, 0], 0],
+        [
+          "not",
+          [
+            "exists",
+            ["?c", "?t", "?r"],
+            [
+              "and",
+              ["schema/fits?", "?c", "value/integer?"],
+              ["schema/fits?", "?t", "value/integer?"],
+              ["schema/fits?", "?r", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?c", -1],
+              ["number/lessThanOrEqualTo", "?c", 6],
+              ["number/greaterThanOrEqualTo", "?t", -1],
+              ["number/lessThanOrEqualTo", "?t", 6],
+              ["number/greaterThanOrEqualTo", "?r", 0],
+              ["number/lessThanOrEqualTo", "?r", 3],
+              [
+                "or",
+                ["number/lessThan", ["enrichmentProgressPct", "?c", "?t", "?r"], 0],
+                ["number/greaterThan", ["enrichmentProgressPct", "?c", "?t", "?r"], 100]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

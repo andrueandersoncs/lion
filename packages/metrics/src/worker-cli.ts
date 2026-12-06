@@ -21,6 +21,7 @@ import { DEFAULT_MERGE_REGEN_CMD, DEFAULT_MERGE_VALIDATE_CMD, gitExec as gitInDi
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
+import { type OpsUserPrincipleItem, queryUserPrinciples } from "./ops-alignment.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
 import { buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
@@ -267,6 +268,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   let finalText: string = "";
   let atifTrajectory: unknown = undefined;
   let preloadedGuardrails: readonly PromptMemoryGuardrailItem[] = [] as readonly PromptMemoryGuardrailItem[];
+  let preloadedPrinciples: readonly OpsUserPrincipleItem[] | undefined = undefined;
   let changedFiles: readonly string[] = [] as readonly string[];
   let blogUrls: readonly string[] = [] as readonly string[];
   let missingDeliverables: readonly string[] = [] as readonly string[];
@@ -363,6 +365,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         } catch (memLoadErr) {
           undefined;
         }
+        try {
+          preloadedPrinciples = await withSharedQueueRetry(repoRoot, storePath, (async (s) => await queryUserPrinciples(s)), 2);
+        } catch (princLoadErr) {
+          undefined;
+        }
         const seedMemoryForms = buildSeedMemoryFormsForLionAgent(preloadedGuardrails);
         process.stderr.write(`[${agentId}] invoking ${options.runner ?? "agy"} model=${options.model ?? DEFAULT_WORKER_MODEL} effort=${options.effort ?? "high"} (timeout ${options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT}, live log: ${liveLogPath})...\n`);
         if ((options.rex === true) && (options.runner === "cmd") && (options.customCmd !== undefined) && ((options.rexClient !== undefined) || (findRexBinary() !== null))) {
@@ -383,7 +390,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const formatted = `[${agentId}] ${line}`;
   process.stderr.write(`${formatted}\n`);
   appendWorkerLogLine(workerLogPath, formatted);
-}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails)}${loadLiveFleetBriefingSection(repoRoot, agentId, storePath)}${await loadBoardBriefingForWorker(repoRoot, storePath, agentId, receipt.taskId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin, seedMemoryForms, agentId, "boardStorePath": storePath });
+}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails, preloadedPrinciples)}${loadLiveFleetBriefingSection(repoRoot, agentId, storePath)}${await loadBoardBriefingForWorker(repoRoot, storePath, agentId, receipt.taskId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin, seedMemoryForms, agentId, "boardStorePath": storePath });
           if (runRes.atifTrajectory !== undefined) {
             atifTrajectory = runRes.atifTrajectory;
           }

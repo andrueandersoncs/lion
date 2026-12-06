@@ -30,13 +30,23 @@
  * - [prove] shouldBroadcastTabUpdate never broadcasts with zero clients or when neither tab fingerprint nor UI state changed (proved: true, proof/valid?: true)
  * - [prove] shouldAutoHarvestResearchInbox never harvests when inbox is non-empty, frontier is full, scout is active, or spend hits cap (proved: true, proof/valid?: true)
  * - [prove] shouldEnqueueCeilingSplitTask never enqueues below threshold or when an open split task already exists (proved: true, proof/valid?: true)
+ * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
+ * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
+ * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
+ * - [prove] workTaskLaneLabel, workTaskLaneTone, and opsQueueDisplayGroup partition lanes cleanly and place active and claimable tasks ahead of blocked, quarantined, and done rows (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db"];
+export type OpsQaMismatchKind = "none" | "wrong_intent" | "mental_model_gap" | "defect_regression" | "overengineered_scope";
+
+export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
+
+export type OpsTaskLane = "urgent" | "roadmap" | "followup";
+
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -72,10 +82,13 @@ export const taskStatusTone = (status: string, isBlocked: boolean, hasExpiredLea
   if ((status === "claimed") && hasExpiredLease) {
     return "error";
   }
+  if (status === "awaiting_qa") {
+    return "warn";
+  }
   if (isBlocked) {
     return "warn";
   }
-  if ((status === "claimed") || (status === "open")) {
+  if ((status === "claimed") || (status === "open") || (status === "merging")) {
     return "accent";
   }
   return "muted";
@@ -237,3 +250,115 @@ export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncover
 /** Decides whether self-eval should proactively enqueue a deduplicated fix-ceiling-* modular split task when a tooling/test file reaches or exceeds thresholdBps (default 9800 = 98.0%). */
 export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>
   (thresholdBps > 0) && (usedPctBps >= thresholdBps) && !(existingOpenSplit);
+
+/** Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property test files are always internal so test-only edits never interrupt human operators. */
+export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
+  const raw = (filePath).trim();
+  const p = (raw).startsWith("./") ? (raw).slice(2) : raw;
+  if ((p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p === "")) {
+    return "internal";
+  }
+  if ((p).startsWith("packages/ui/") || (p).startsWith("specs/ui/") || (p).startsWith("packages/repl/") || (p).startsWith("specs/repl/") || (p).startsWith("packages/metrics/ops/") || (p).startsWith("specs/metrics/ops-ui") || (p).startsWith("specs/metrics/ops-server") || (p).startsWith("specs/metrics/ops-snapshot") || (p).startsWith("specs/metrics/ops-kernel") || (p).startsWith("specs/metrics/ops-alignment") || (p).startsWith("packages/metrics/src/ops-")) {
+    return "ui";
+  }
+  if ((p).startsWith("packages/cli/") || (p).startsWith("specs/cli/") || (p).startsWith("packages/rex/") || (p).startsWith("specs/rex/")) {
+    return "cli";
+  }
+  if ((p).startsWith("packages/site-runtime/") || (p).startsWith("specs/site-runtime/")) {
+    return "user-facing";
+  }
+  return "internal";
+};
+
+/** Fail-closed selective live QA gate: returns true iff the task touches a UI, CLI, or user-facing surface (or carries [qa:manual]), and does not carry an explicit [qa:auto] override. */
+export const taskRequiresManualQa = (surface: OpsQaSurface, title: string): boolean => {
+  const lower = (title).toLowerCase();
+  if ((lower).includes("[qa:auto]")) {
+    return false;
+  }
+  if ((lower).includes("[qa:manual]")) {
+    return true;
+  }
+  return surface !== "internal";
+};
+
+/** Maps whether a landed branch requires live manual QA into its authoritative post-merge work/task status: awaiting_qa for UI/CLI/user-facing tasks, done for internal tasks. */
+export const postMergeTaskStatus = (requiresManualQa: boolean): "awaiting_qa" | "done" =>
+  requiresManualQa ? "awaiting_qa" : "done";
+
+/** Deterministic severity weight for structured QA/intent misalignment categories: wrong_intent and mental_model_gap carry 2x weight over routine defects or scope creep; none carries 0. */
+export const alignmentMisalignmentWeight = (mismatchKind: string): number => {
+  if ((mismatchKind === "wrong_intent") || (mismatchKind === "mental_model_gap")) {
+    return 2;
+  }
+  if ((mismatchKind === "defect_regression") || (mismatchKind === "overengineered_scope")) {
+    return 1;
+  }
+  return 0;
+};
+
+/** Honest bounded integer intent-alignment percentage in [0, 100]: returns -1 (unmeasured) when alignedWeight + misalignedWeight <= 0, never faking 100% on zero human observations. */
+export const computeAlignmentScorePct = (alignedWeight: number, misalignedWeight: number): number => {
+  const a = alignedWeight < 0 ? 0 : alignedWeight;
+  const m = misalignedWeight < 0 ? 0 : misalignedWeight;
+  const total = a + m;
+  if (total <= 0) {
+    return -1;
+  }
+  const raw = Math.floor(((a * 100) / total));
+  if (raw < 0) {
+    return 0;
+  }
+  if (raw > 100) {
+    return 100;
+  }
+  return raw;
+};
+
+/** Honest bounded integer autonomy rate in [0, 100] representing the share of landed tasks that completed with zero human intervention; returns -1 when totalLandedCount <= 0. */
+export const computeAutonomyRatePct = (autoDoneCount: number, totalLandedCount: number): number => {
+  if (totalLandedCount <= 0) {
+    return -1;
+  }
+  const clamped = autoDoneCount < 0 ? 0 : (autoDoneCount > totalLandedCount ? totalLandedCount : autoDoneCount);
+  return Math.floor(((clamped * 100) / totalLandedCount));
+};
+
+/** Maps a numeric scheduling lane (0 = urgent, 1 = roadmap, 2 = followup) to its canonical Mission Control lane badge label. */
+export const workTaskLaneLabel = (lane: number): OpsTaskLane => {
+  if (lane <= 0) {
+    return "urgent";
+  }
+  if (lane === 1) {
+    return "roadmap";
+  }
+  return "followup";
+};
+
+/** Maps a numeric scheduling lane (0 = urgent, 1 = roadmap, 2 = followup) to its deterministic @lionlang/ui semantic badge tone. */
+export const workTaskLaneTone = (lane: number): OpsTone => {
+  if (lane <= 0) {
+    return "error";
+  }
+  if (lane === 1) {
+    return "accent";
+  }
+  return "muted";
+};
+
+/** Maps a work/task status, claimable flag, and expired-lease flag into Mission Control #queue row group order: 0 = active in-flight (awaiting_qa, merging, live claimed), 1 = claimable (live fair-share scheduling order), 2 = blocked open, 3 = quarantined, 4 = done/other. */
+export const opsQueueDisplayGroup = (status: string, isClaimable: boolean, hasExpiredLease: boolean): number => {
+  if ((status === "awaiting_qa") || (status === "merging") || ((status === "claimed") && !(isClaimable) && !(hasExpiredLease))) {
+    return 0;
+  }
+  if (isClaimable) {
+    return 1;
+  }
+  if (status === "open") {
+    return 2;
+  }
+  if (status === "quarantined") {
+    return 3;
+  }
+  return 4;
+};

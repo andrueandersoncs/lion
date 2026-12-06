@@ -17,15 +17,19 @@ import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./researc
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
+import { resolveSharedResearchRunsDir } from "./research-self-review.ts";
 import { REPOSITORY } from "./sources.ts";
 import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
-import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
+import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlignmentSummary } from "./ops-alignment.ts";
+import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readFrontierMatrix, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
+import { classifyWorkTaskLane, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
+export { readResearchExplorerHtml } from "./research-self-review.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -37,6 +41,10 @@ export interface OpsTaskItem {
   readonly leaseAgent: string | undefined;
   readonly leaseEpoch: number | undefined;
   readonly magnitude: string;
+  readonly qaSurface?: string | undefined;
+  readonly requiresManualQa?: boolean | undefined;
+  readonly scheduleLane?: OpsTaskLane | undefined;
+  readonly scheduleOrder?: number | undefined;
   readonly status: string;
   readonly title: string;
 }
@@ -151,6 +159,7 @@ export interface OpsResearchRunReport {
   readonly externalPublishersCount: number;
   readonly failingGates: readonly string[];
   readonly id: string;
+  readonly landedOnMain?: boolean | undefined;
   readonly leadId: string;
   readonly level: string;
   readonly liveCapProbesCount: number;
@@ -163,6 +172,10 @@ export interface OpsResearchRunReport {
   readonly relatedUrls?: readonly string[] | undefined;
   readonly repairAttempted: boolean;
   readonly reportMarkdown: string;
+  readonly selfReviewApproved?: boolean | undefined;
+  readonly selfReviewDepthScore?: number | undefined;
+  readonly selfReviewSummary?: string | undefined;
+  readonly selfReviewVerdict?: string | undefined;
   readonly slug: string;
   readonly title: string;
   readonly tokens: number;
@@ -252,6 +265,7 @@ export interface OpsTraceMemorySummary {
 }
 
 export interface OpsSnapshot {
+  readonly alignment?: OpsAlignmentSummary | undefined;
   readonly board?: BoardSnapshot | undefined;
   readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;
   readonly branches: OpsBranchSummary;
@@ -326,45 +340,44 @@ const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = 
   return out.slice(0, 25);
 };
 
-/** Reads a persisted .cache/research-runs/<runId>.explorer.html file safely after rejecting path traversal and whitespace. */
-export const readResearchExplorerHtml = (repoRoot: string, runIdParam: string): { readonly error?: string; readonly html?: string; readonly status: number } => {
-  const safeId = (runIdParam.length > 0) && !(runIdParam.includes("..")) && !(runIdParam.includes("/")) && !(runIdParam.includes("\\")) && !(runIdParam.includes(" "));
-  if (!(safeId)) {
-    return { "error": "Invalid research run id", "status": 400 };
-  }
-  const expPath = join(repoRoot, ".cache/research-runs", `${runIdParam}.explorer.html`);
-  if (!(existsSync(expPath))) {
-    return { "error": "Interactive explorer not found for run", "status": 404 };
-  }
-  return { "html": readFileSync(expPath, "utf8"), "status": 200 };
-};
-
-const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
-  const dir = join(repoRoot, ".cache/research-runs");
-  if (!(existsSync(dir))) {
-    return [];
-  }
-  const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+const readResearchRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsResearchRunReport[] => {
+  const sharedDir = resolveSharedResearchRunsDir(repoRoot, storePath);
+  const legacyDir = join(repoRoot, ".cache/research-runs");
+  const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
+  const seenIds = new Set<string>();
   const out = [] as OpsResearchRunReport[];
-  for (const f of (files.slice(-20)).reverse()) {
-    try {
-      {
-        const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-        const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
-        const metrics = (raw["metrics"] ?? {  }) as Record<string, unknown>;
-        const sc = (audit["scorecard"] ?? (raw["scorecard"] ?? {  })) as Record<string, unknown>;
-        const scGates = Array.isArray(sc["gates"]) ? (sc["gates"] as readonly Record<string, unknown>[]) : [];
-        const gatePassedCount = (scGates.filter(((g: Record<string, unknown>) => g["passed"] === true))).length;
-        const gateFailingList = (scGates.filter(((g: Record<string, unknown>) => g["passed"] !== true))).map(((g: Record<string, unknown>) => String((g["id"] ?? ""))));
-        const repMd = String((raw["reportMarkdown"] ?? ""));
-        const rawVerdict = String((raw["verdictSummary"] ?? ""));
-        const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
-        const runIdVal = String((raw["id"] ?? f));
-        const expOnDisk = existsSync(join(dir, `${runIdVal}.explorer.html`));
-        out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? (metrics["candidateCount"] ?? 0))), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? (metrics["closedObligations"] ?? 0))), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? (raw["finishedAt"] ?? ""))), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? (metrics["distinctPublishers"] ?? 0))), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : gateFailingList), "id": runIdVal, "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? (metrics["liveProbeCount"] ?? 0))), "branchDeleted": (raw["branchDeleted"] === true), "merged": (raw["merged"] === true), "mergedSha": ((typeof raw["mergedSha"]) === "string" ? (raw["mergedSha"] as string) : undefined), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? (scGates.length > 0 ? gatePassedCount : 0))), "phase": ((raw["merged"] === true) || (raw["phase"] === "merged") ? "merged" : ((typeof raw["phase"]) === "string" ? (((raw["phase"] as string)).startsWith("staged") ? "staged" : (raw["phase"] as string)) : (raw["ok"] === true ? "staged" : "failed"))), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": ((raw["repairAttempted"] === true) || (Number((raw["repairAttempts"] ?? 0)) > 0)), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? (scGates.length > 0 ? scGates.length : 12))), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
+  for (const dir of dirs) {
+    {
+      if (!(existsSync(dir))) {
+        continue;
       }
-    } catch (parseErr) {
-      undefined;
+      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+      for (const f of (files.slice(-20)).reverse()) {
+        try {
+          {
+            const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
+            const runIdVal = String((raw["id"] ?? f));
+            if (seenIds.has(runIdVal)) {
+              continue;
+            }
+            seenIds.add(runIdVal);
+            const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
+            const metrics = (raw["metrics"] ?? {  }) as Record<string, unknown>;
+            const sc = (audit["scorecard"] ?? (raw["scorecard"] ?? {  })) as Record<string, unknown>;
+            const scGates = Array.isArray(sc["gates"]) ? (sc["gates"] as readonly Record<string, unknown>[]) : [];
+            const gatePassedCount = (scGates.filter(((g: Record<string, unknown>) => g["passed"] === true))).length;
+            const gateFailingList = (scGates.filter(((g: Record<string, unknown>) => g["passed"] !== true))).map(((g: Record<string, unknown>) => String((g["id"] ?? ""))));
+            const repMd = String((raw["reportMarkdown"] ?? ""));
+            const rawVerdict = String((raw["verdictSummary"] ?? ""));
+            const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
+            const expOnDisk = existsSync(join(dir, `${runIdVal}.explorer.html`));
+            const srObj = ((typeof raw["selfReview"]) === "object") && (raw["selfReview"] !== null) ? (raw["selfReview"] as Record<string, unknown>) : undefined;
+            out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchDeleted": (raw["branchDeleted"] === true), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? (metrics["candidateCount"] ?? 0))), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? (metrics["closedObligations"] ?? 0))), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? (raw["finishedAt"] ?? ""))), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? (metrics["distinctPublishers"] ?? 0))), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : gateFailingList), "id": runIdVal, "landedOnMain": ((raw["landedOnMain"] === true) || (raw["phase"] === "landed")), "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? (metrics["liveProbeCount"] ?? 0))), "merged": ((raw["merged"] === true) || (raw["landedOnMain"] === true) || (raw["phase"] === "merged") || (raw["phase"] === "landed")), "mergedSha": ((typeof raw["mergedSha"]) === "string" ? (raw["mergedSha"] as string) : undefined), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? (scGates.length > 0 ? gatePassedCount : 0))), "phase": ((typeof raw["phase"]) === "string" ? (((raw["phase"] as string)).startsWith("staged") ? "staged" : (raw["phase"] as string)) : (raw["ok"] === true ? "landed" : "failed")), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": ((raw["repairAttempted"] === true) || (Number((raw["repairAttempts"] ?? 0)) > 0)), "reportMarkdown": repMd, "selfReviewApproved": ((typeof raw["selfReviewApproved"]) === "boolean" ? (raw["selfReviewApproved"] as boolean) : (srObj !== undefined ? (srObj["approved"] === true) : undefined)), "selfReviewDepthScore": ((typeof raw["selfReviewDepthScore"]) === "number" ? (raw["selfReviewDepthScore"] as number) : ((srObj !== undefined) && ((typeof srObj["depthScore"]) === "number") ? (srObj["depthScore"] as number) : undefined)), "selfReviewSummary": ((typeof raw["selfReviewSummary"]) === "string" ? (raw["selfReviewSummary"] as string) : ((srObj !== undefined) && ((typeof srObj["summary"]) === "string") ? (srObj["summary"] as string) : undefined)), "selfReviewVerdict": ((typeof raw["selfReviewVerdict"]) === "string" ? (raw["selfReviewVerdict"] as string) : ((srObj !== undefined) && ((typeof srObj["verdict"]) === "string") ? (srObj["verdict"] as string) : undefined)), "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? (scGates.length > 0 ? scGates.length : 12))), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
+          }
+        } catch (parseErr) {
+          undefined;
+        }
+      }
     }
   }
   return out;
@@ -388,80 +401,6 @@ export const readLatestScoutLeads = (repoRoot: string): readonly OpsScoutLeadIte
     undefined;
   }
   return out;
-};
-
-const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
-  const taxPath = join(repoRoot, "research/frontier/taxonomy.json");
-  const domains = [] as string[];
-  const levels = [] as string[];
-  const countsMap = new Map<string, number>();
-  if (existsSync(taxPath)) {
-    try {
-      {
-        const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
-        for (const form of tax) {
-          {
-            if (!(Array.isArray(form)) || (form[0] !== "fact")) {
-              continue;
-            }
-            for (const atom of form.slice(1)) {
-              {
-                if (!(Array.isArray(atom))) {
-                  continue;
-                }
-                const rel = atom[0];
-                if (rel === "research_domain") {
-                  {
-                    const d = String(atom[1]);
-                    if (!(domains.includes(d))) {
-                      domains.push(d);
-                    }
-                  }
-                }
-                if (rel === "abstraction_level") {
-                  {
-                    const lv = String(atom[1]);
-                    if (!(levels.includes(lv))) {
-                      levels.push(lv);
-                    }
-                  }
-                }
-                if (rel === "explored_run") {
-                  {
-                    const k = `${String(atom[2])}::${String(atom[3])}`;
-                    countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    } catch (taxErr) {
-      undefined;
-    }
-  }
-  const rows = [] as OpsFrontierMatrixRow[];
-  let coveredNiches: number = 0;
-  for (const d of domains) {
-    {
-      const counts = {  } as Record<string, number>;
-      let total: number = 0;
-      for (const lv of levels) {
-        {
-          const c = countsMap.get(`${d}::${lv}`) ?? 0;
-          counts[lv] = c;
-          total += c;
-          if (c > 0) {
-            coveredNiches += 1;
-          }
-        }
-      }
-      rows.push({ counts, "domain": d, total });
-    }
-  }
-  const totalNiches = domains.length * levels.length;
-  return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };
 };
 
 /** Reads research/inbox.json entries cleanly, returning an empty list when absent. */
@@ -650,6 +589,7 @@ export const collectOpsSnapshot = async (options: {
   const childApprovalDecisions = [] as WorkChildApprovalDecisionRow[];
   const hbRows = [] as Record<string, unknown>[];
   let boardSnapshot: BoardSnapshot | undefined = undefined as BoardSnapshot | undefined;
+  let alignmentSnapshot: OpsAlignmentSummary | undefined = undefined as OpsAlignmentSummary | undefined;
   let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
@@ -763,8 +703,14 @@ export const collectOpsSnapshot = async (options: {
         blockedSet.add(String((b["id"] ?? "")));
       }
       const claimableSet = new Set<string>();
+      const claimableOrderById = new Map<string, number>();
+      let claimableRankIdx = 0;
       for (const c of qSnap.claimable) {
-        claimableSet.add(c.taskId);
+        {
+          claimableRankIdx += 1;
+          claimableSet.add(c.taskId);
+          claimableOrderById.set(c.taskId, claimableRankIdx);
+        }
       }
       claimableCount = qSnap.claimable.length;
       const leaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
@@ -786,10 +732,43 @@ export const collectOpsSnapshot = async (options: {
           const st = String((t["status"] ?? "open"));
           const liveLease = leaseByTask.get(tid);
           const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "scheduleLane": workTaskLaneLabel(classifyWorkTaskLane(tid)), "scheduleOrder": claimableOrderById.get(tid), "title": String((t["title"] ?? tid)) });
         }
       }
-      tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
+      tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => {
+  const ga = opsQueueDisplayGroup(a.status, a.isClaimable, a.hasExpiredLease);
+  const gb = opsQueueDisplayGroup(b.status, b.isClaimable, b.hasExpiredLease);
+  if (ga !== gb) {
+    return ga - gb;
+  }
+  if (ga === 1) {
+    {
+      const oa = a.scheduleOrder ?? 1_000_000;
+      const ob = b.scheduleOrder ?? 1_000_000;
+      if (oa !== ob) {
+        return oa - ob;
+      }
+    }
+  }
+  if (ga === 2) {
+    {
+      const la = classifyWorkTaskLane(a.id);
+      const lb = classifyWorkTaskLane(b.id);
+      if (la !== lb) {
+        return la - lb;
+      }
+      if (a.createdAt !== b.createdAt) {
+        return a.createdAt - b.createdAt;
+      }
+    }
+  }
+  return a.id.localeCompare(b.id);
+}));
+      try {
+        alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions);
+      } catch (alErr) {
+        undefined;
+      }
       for (const sl of qSnap.scopeLocks) {
         scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
       }
@@ -988,5 +967,5 @@ export const collectOpsSnapshot = async (options: {
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
   const dbRevision = options.handle !== undefined ? options.handle.session.revision : 0;
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision) };
+  return { "alignment": alignmentSnapshot, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision) };
 };

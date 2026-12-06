@@ -87,16 +87,30 @@
         "deriveShortPrefixFromSlug",
         "estimateResearchRunCostCents",
         "evaluateResearchQualityGates",
+        "evaluateResearchSelfReviewVerdict",
         "extractArxivIdFromUrl",
         "extractGitHubRepoFromUrl",
         "extractVerdictExcerpt",
         "isCleanHttpUrl",
         "selectResearchRunDecision",
-        "shouldAutoPromoteResearchRun"
+        "selectResearchSelfReviewDecision",
+        "shouldAutoPromoteAfterReview"
       ],
       "typeNames": [
         "ResearchQualityChecks",
         "ResearchQualityScorecard"
+      ]
+    },
+    {
+      "from": "./research-self-review.ts",
+      "names": [
+        "buildAdversarialReviewPrompt",
+        "parseResearchSelfReviewFile",
+        "resolveSharedResearchRunsDir",
+        "summarizeQueueForSelfReview"
+      ],
+      "typeNames": [
+        "ResearchSelfReviewReport"
       ]
     },
     {
@@ -118,7 +132,6 @@
     {
       "from": "./research-execute-helpers.ts",
       "names": [
-        "buildAdversarialReviewPrompt",
         "buildAutonomousResearchPrompt",
         "buildExistingOntologySummary",
         "hydrateResearchLeadMetadata",
@@ -143,8 +156,8 @@
   "interfaces": {
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
-    "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
-    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"failed\" | \"merged\" | \"prefetch\" | \"queued\" | \"repair\" | \"staged\" | \"verify\" | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
+    "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly drainMergeNow?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly reviewerModel?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
+    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"failed\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"review\" | \"staged\" | \"verify\" | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly selfReview?: ResearchSelfReviewReport | undefined;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
   "constants": [
     {
@@ -4613,14 +4626,7 @@
         [
           "define",
           "reportDir",
-          [
-            "join",
-            "repoRoot",
-            [
-              "quote",
-              ".cache/research-runs"
-            ]
-          ]
+          ["resolveSharedResearchRunsDir", "repoRoot", [".", "options", "storePath"]]
         ],
         [
           "define",
@@ -5129,6 +5135,8 @@
           ],
           "readonly string[]"
         ],
+        ["let", "selfReview", ["undefined"], "ResearchSelfReviewReport | undefined"],
+        ["let", "selfReviewApproved", false, "boolean"],
         [
           "define",
           "persistPhase",
@@ -5137,7 +5145,7 @@
             [
               [
                 "phaseName",
-                "\"agent\" | \"failed\" | \"merged\" | \"prefetch\" | \"queued\" | \"repair\" | \"staged\" | \"verify\""
+                "\"agent\" | \"failed\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"review\" | \"staged\" | \"verify\""
               ]
             ],
             [
@@ -5534,14 +5542,9 @@
               [
                 "ts/async-lambda",
                 [
-                  [
-                    "prompt",
-                    "string"
-                  ],
-                  [
-                    "isRepair",
-                    "boolean"
-                  ]
+                  ["prompt", "string"],
+                  ["isRepair", "boolean"],
+                  ["modelOverride", "string | undefined = undefined"]
                 ],
                 [
                   "begin",
@@ -5597,15 +5600,7 @@
                   [
                     "define",
                     "modelId",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "options",
-                        "model"
-                      ],
-                      "DEFAULT_RESEARCH_MODEL"
-                    ]
+                    ["??", "modelOverride", [".", "options", "model"], "DEFAULT_RESEARCH_MODEL"]
                   ],
                   [
                     ".call",
@@ -6572,567 +6567,66 @@
                 ]
               ]
             ],
-            [
-              "define",
-              "shouldDeepReview",
-              [
-                "or",
-                [
-                  "=",
-                  [
-                    ".",
-                    "options",
-                    "deepReview"
-                  ],
-                  true
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    "options",
-                    "critic"
-                  ],
-                  true
-                ],
-                [
-                  "and",
-                  [
-                    "!=",
-                    [
-                      ".",
-                      "options",
-                      "critic"
-                    ],
-                    false
-                  ],
-                  [
-                    "!=",
-                    [
-                      ".",
-                      "options",
-                      "deepReview"
-                    ],
-                    false
-                  ],
-                  [
-                    "=",
-                    [
-                      ".",
-                      "options",
-                      "executeAgent"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              ]
-            ],
+            ["define", "shouldDeepReview", ["or", ["=", [".", "options", "deepReview"], true], ["=", [".", "options", "critic"], true], ["and", ["!=", [".", "options", "critic"], false], ["!=", [".", "options", "deepReview"], false], ["=", [".", "options", "executeAgent"], ["undefined"]]]]],
             [
               "if",
-              [
-                "and",
-                "shouldDeepReview",
-                [
-                  ".",
-                  [
-                    ".",
-                    "audit",
-                    "scorecard"
-                  ],
-                  "passedAll"
-                ]
-              ],
+              ["and", "shouldDeepReview", [".", [".", "audit", "scorecard"], "passedAll"]],
               [
                 "block",
-                [
-                  "set!",
-                  "deepReviewApplied",
-                  true
-                ],
-                [
-                  "set!",
-                  "criticApplied",
-                  true
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    [
-                      "global",
-                      "process"
-                    ],
-                    "stderr"
-                  ],
-                  "write",
-                  [
-                    "quote",
-                    "[research] running independent adversarial principal-architect critique pass...\n"
-                  ]
-                ],
-                [
-                  "define",
-                  "revPass",
-                  [
-                    "ts/await",
-                    [
-                      "ts/call",
-                      "invokeResearcher",
-                      [
-                        "buildAdversarialReviewPrompt",
-                        "meta",
-                        "prefix"
-                      ],
-                      false
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalTurns",
-                  [
-                    "number/add",
-                    "totalTurns",
-                    [
-                      ".",
-                      "revPass",
-                      "turns"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalTokens",
-                  [
-                    "number/add",
-                    "totalTokens",
-                    [
-                      ".",
-                      "revPass",
-                      "tokens"
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalInputTokens",
-                  [
-                    "number/add",
-                    "totalInputTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "revPass",
-                        "inputTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalOutputTokens",
-                  [
-                    "number/add",
-                    "totalOutputTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "revPass",
-                        "outputTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalCacheReadTokens",
-                  [
-                    "number/add",
-                    "totalCacheReadTokens",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "revPass",
-                        "cacheReadTokens"
-                      ],
-                      0
-                    ]
-                  ]
-                ],
-                [
-                  "set!",
-                  "totalCostUsd",
-                  [
-                    "number/add",
-                    "totalCostUsd",
-                    [
-                      ".",
-                      "revPass",
-                      "costUsd"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    [
-                      "global",
-                      "process"
-                    ],
-                    "stderr"
-                  ],
-                  "write",
-                  [
-                    "quote",
-                    "[research] re-running 12-gate quality audit after adversarial review...\n"
-                  ]
-                ],
-                [
-                  "set!",
-                  "audit",
-                  [
-                    "auditAutonomousResearchWorktree",
-                    "wtDir",
-                    "slug",
-                    "prefix"
-                  ]
-                ],
+                ["set!", "deepReviewApplied", true],
+                ["set!", "criticApplied", true],
+                ["ts/call", "persistPhase", ["quote", "review"]],
+                ["define", "reviewerModel", ["??", [".", "options", "reviewerModel"], [".", "options", "model"], "DEFAULT_RESEARCH_MODEL"]],
+                ["define", "queueSummary", ["ts/await", ["summarizeQueueForSelfReview", "repoRoot", [".", "options", "storePath"]]]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] running fail-closed independent self-review ("], "reviewerModel", ["quote", ")...\n"]]],
+                ["define", "revPass", ["ts/await", ["ts/call", "invokeResearcher", ["buildAdversarialReviewPrompt", "meta", "prefix", "queueSummary"], false, "reviewerModel"]]],
+                ["set!", "totalTurns", ["number/add", "totalTurns", [".", "revPass", "turns"]]],
+                ["set!", "totalTokens", ["number/add", "totalTokens", [".", "revPass", "tokens"]]],
+                ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "revPass", "inputTokens"], 0]]],
+                ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "revPass", "outputTokens"], 0]]],
+                ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "revPass", "cacheReadTokens"], 0]]],
+                ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "revPass", "costUsd"]]],
+                ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
+                ["set!", "selfReview", ["parseResearchSelfReviewFile", "wtDir", "slug", [".", [".", "audit", "scorecard"], "passedAll"], "reviewerModel"]],
+                ["define", "revDec", ["selectResearchSelfReviewDecision", [".", [".", "audit", "scorecard"], "passedAll"], [".", "selfReview", "approved"], false]],
                 [
                   "if",
-                  [
-                    "not",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "audit",
-                        "scorecard"
-                      ],
-                      "passedAll"
-                    ]
-                  ],
+                  ["=", "revDec", ["quote", "run_revision"]],
                   [
                     "block",
-                    [
-                      "set!",
-                      "repairAttempted",
-                      true
-                    ],
-                    [
-                      "define",
-                      "revDiag",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "Failing gates after adversarial review: "
-                        ],
-                        [
-                          ".call",
-                          [
-                            ".",
-                            [
-                              ".",
-                              "audit",
-                              "scorecard"
-                            ],
-                            "failingGates"
-                          ],
-                          "join",
-                          [
-                            "quote",
-                            ", "
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "\nDetails:\n- "
-                        ],
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "audit",
-                            "detailLog"
-                          ],
-                          "join",
-                          [
-                            "quote",
-                            "\n- "
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "define",
-                      "postRevPrompt",
-                      [
-                        "buildAutonomousResearchPrompt",
-                        "meta",
-                        "prefix",
-                        "dateCompact",
-                        "ontSummary",
-                        "prefetched",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "options",
-                            "notes"
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ],
-                        "revDiag",
-                        "relatedUrls"
-                      ]
-                    ],
-                    [
-                      "define",
-                      "postRev",
-                      [
-                        "ts/await",
-                        [
-                          "ts/call",
-                          "invokeResearcher",
-                          "postRevPrompt",
-                          true
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalTurns",
-                      [
-                        "number/add",
-                        "totalTurns",
-                        [
-                          ".",
-                          "postRev",
-                          "turns"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalTokens",
-                      [
-                        "number/add",
-                        "totalTokens",
-                        [
-                          ".",
-                          "postRev",
-                          "tokens"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalInputTokens",
-                      [
-                        "number/add",
-                        "totalInputTokens",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "postRev",
-                            "inputTokens"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalOutputTokens",
-                      [
-                        "number/add",
-                        "totalOutputTokens",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "postRev",
-                            "outputTokens"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalCacheReadTokens",
-                      [
-                        "number/add",
-                        "totalCacheReadTokens",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "postRev",
-                            "cacheReadTokens"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "totalCostUsd",
-                      [
-                        "number/add",
-                        "totalCostUsd",
-                        [
-                          ".",
-                          "postRev",
-                          "costUsd"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "audit",
-                      [
-                        "auditAutonomousResearchWorktree",
-                        "wtDir",
-                        "slug",
-                        "prefix"
-                      ]
-                    ]
+                    ["set!", "repairAttempted", true],
+                    ["ts/call", "persistPhase", ["quote", "repair"]],
+                    ["define", "allBlockers", ["array/make", ["spread", ["if", [".", [".", "audit", "scorecard"], "passedAll"], ["array/make"], ["array/make", ["template", ["quote", "Failing 12-gate checks: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]]]]]], ["spread", [".", "selfReview", "blockingFindings"]]]],
+                    ["define", "postRev", ["ts/await", ["ts/call", "invokeResearcher", ["buildAdversarialReviewPrompt", "meta", "prefix", "queueSummary", "allBlockers"], true, "reviewerModel"]]],
+                    ["set!", "totalTurns", ["number/add", "totalTurns", [".", "postRev", "turns"]]],
+                    ["set!", "totalTokens", ["number/add", "totalTokens", [".", "postRev", "tokens"]]],
+                    ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "postRev", "inputTokens"], 0]]],
+                    ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "postRev", "outputTokens"], 0]]],
+                    ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "postRev", "cacheReadTokens"], 0]]],
+                    ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "postRev", "costUsd"]]],
+                    ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
+                    ["set!", "selfReview", ["parseResearchSelfReviewFile", "wtDir", "slug", [".", [".", "audit", "scorecard"], "passedAll"], "reviewerModel"]]
                   ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "finalDec",
-              [
-                "selectResearchRunDecision",
-                [
-                  ".",
-                  [
-                    ".",
-                    "audit",
-                    "scorecard"
-                  ],
-                  "passedAll"
                 ],
-                true
-              ]
+                ["set!", "selfReviewApproved", ["evaluateResearchSelfReviewVerdict", [".", "selfReview", "verdict"], [".", [".", "selfReview", "blockingFindings"], "length"], [".", [".", "audit", "scorecard"], "passedAll"], [".", "selfReview", "depthScore"]]]
+              ],
+              ["if", ["not", "shouldDeepReview"], ["set!", "selfReviewApproved", true]]
             ],
+            ["define", "finalDec", ["selectResearchSelfReviewDecision", [".", [".", "audit", "scorecard"], "passedAll"], "selfReviewApproved", true]],
+            ["set!", "ok", ["=", "finalDec", ["quote", "auto_land_and_queue"]]],
             [
-              "set!",
-              "ok",
+              "if",
+              ["not", "ok"],
               [
-                "=",
-                "finalDec",
-                [
-                  "quote",
-                  "commit_staged"
-                ]
+                "if",
+                ["not", [".", [".", "audit", "scorecard"], "passedAll"]],
+                ["set!", "errMsg", ["template", ["quote", "quality-gates-failed ("], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", "): "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]]]],
+                ["set!", "errMsg", ["template", ["quote", "self-review-blocked ("], ["if", ["!=", "selfReview", ["undefined"]], [".", "selfReview", "verdict"], ["quote", "missing"]], ["quote", ", depth="], ["if", ["!=", "selfReview", ["undefined"]], [".", "selfReview", "depthScore"], 0], ["quote", "): "], ["if", ["!=", "selfReview", ["undefined"]], [".call", [".", "selfReview", "blockingFindings"], "join", ["quote", "; "]], ["quote", "review not approved"]]]]
               ]
             ],
             [
               "if",
-              [
-                "not",
-                "ok"
-              ],
-              [
-                "set!",
-                "errMsg",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "quality-gates-failed ("
-                  ],
-                  [
-                    ".",
-                    [
-                      ".",
-                      "audit",
-                      "scorecard"
-                    ],
-                    "passedCount"
-                  ],
-                  [
-                    "quote",
-                    "/"
-                  ],
-                  [
-                    ".",
-                    [
-                      ".",
-                      "audit",
-                      "scorecard"
-                    ],
-                    "totalCount"
-                  ],
-                  [
-                    "quote",
-                    "): "
-                  ],
-                  [
-                    ".call",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "audit",
-                        "scorecard"
-                      ],
-                      "failingGates"
-                    ],
-                    "join",
-                    [
-                      "quote",
-                      ", "
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "shouldAutoPromoteResearchRun",
-                "ok",
-                [
-                  "=",
-                  [
-                    ".",
-                    "charter",
-                    "autoPromoteToQueue"
-                  ],
-                  true
-                ],
-                [
-                  ".",
-                  [
-                    ".",
-                    "audit",
-                    "checks"
-                  ],
-                  "zeroUnexamined"
-                ],
-                [
-                  ".",
-                  "audit",
-                  "candidatesCount"
-                ]
-              ],
+              ["shouldAutoPromoteAfterReview", "ok", ["=", [".", "charter", "autoPromoteToQueue"], true], "selfReviewApproved", [".", [".", "audit", "checks"], "zeroUnexamined"], [".", "audit", "candidatesCount"]],
               [
                 "try",
                 [
@@ -8286,6 +7780,7 @@
             "error": "errMsg",
             "explorerAvailable": "explorerAvailable",
             "id": "runId",
+            "landedOnMain": [".", "landRes", "merged"],
             "leadId": [
               ".",
               "options",
@@ -8328,6 +7823,11 @@
             "repairAttempted": "repairAttempted",
             "reportMarkdown": "reportMarkdown",
             "reportPath": "reportPath",
+            "selfReview": "selfReview",
+            "selfReviewApproved": "selfReviewApproved",
+            "selfReviewDepthScore": ["if", ["!=", "selfReview", ["undefined"]], [".", "selfReview", "depthScore"], ["undefined"]],
+            "selfReviewSummary": ["if", ["!=", "selfReview", ["undefined"]], [".", "selfReview", "summary"], ["undefined"]],
+            "selfReviewVerdict": ["if", ["!=", "selfReview", ["undefined"]], [".", "selfReview", "verdict"], ["undefined"]],
             "slug": "slug",
             "title": [
               ".",
@@ -8559,12 +8059,17 @@
         "parseRelatedUrlsText",
         "hydrateResearchLeadMetadata",
         "buildAutonomousResearchPrompt",
-        "buildAdversarialCriticPrompt",
-        "buildAdversarialReviewPrompt"
+        "buildAdversarialCriticPrompt"
       ],
       "typeNames": [
         "HydratedLeadMetadata",
         "ResearchExecutionCharter"
+      ]
+    },
+    {
+      "from": "./research-self-review.ts",
+      "names": [
+        "buildAdversarialReviewPrompt"
       ]
     }
   ]

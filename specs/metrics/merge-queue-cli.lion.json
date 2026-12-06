@@ -127,9 +127,21 @@
       ]
     },
     {
+      "from": "./ops-alignment.ts",
+      "names": [
+        "settleMergedItemWithSelectiveQa"
+      ]
+    },
+    {
       "from": "./research-promote.ts",
       "names": [
         "promoteRoadmapCandidatesToQueue"
+      ]
+    },
+    {
+      "from": "./research-self-review.ts",
+      "names": [
+        "finalizeLandedResearchBranch"
       ]
     },
     {
@@ -1725,22 +1737,19 @@
                       [
                         "ts/await",
                         [
-                          "settleMergeItemAndTaskAtomic",
+                          "settleMergedItemWithSelectiveQa",
                           [
                             ".",
                             "h",
                             "session"
                           ],
+                          "repoRoot",
                           {
                             "baseSha": "baseSha",
                             "branch": "branch",
                             "epoch": "epoch",
                             "headSha": "rawHeadSha",
-                            "id": "id",
-                            "outcome": [
-                              "quote",
-                              "merged"
-                            ]
+                            "id": "id"
                           }
                         ]
                       ]
@@ -3989,12 +3998,13 @@
                               [
                                 "ts/await",
                                 [
-                                  "settleMergeItemAndTaskAtomic",
+                                  "settleMergedItemWithSelectiveQa",
                                   [
                                     ".",
                                     "h",
                                     "session"
                                   ],
+                                  "repoRoot",
                                   {
                                     "agentId": [
                                       "quote",
@@ -4025,11 +4035,7 @@
                                       "mergedItem",
                                       "id"
                                     ],
-                                    "maxAttempts": "maxAttempts",
-                                    "outcome": [
-                                      "quote",
-                                      "merged"
-                                    ]
+                                    "maxAttempts": "maxAttempts"
                                   }
                                 ]
                               ]
@@ -5059,117 +5065,22 @@
             ],
             [
               "if",
+              [".call", [".", "mItem", "branch"], "startsWith", ["quote", "research/auto/"]],
               [
-                ".call",
+                "block",
+                ["define", "branchPromoted", ["as", ["array/make"], "string[]"]],
                 [
-                  ".",
-                  "mItem",
-                  "branch"
+                  "try",
+                  [
+                    "block",
+                    ["define", "runSlug", [".call", [".call", [".", "mItem", "branch"], "slice", 14], "replace", ["new", "RegExp", ["quote", "^\\d{8}-"]], ["quote", ""]]],
+                    ["define", "promRep", ["ts/await", ["promoteRoadmapCandidatesToQueue", { "dryRun": false, "repoRoot": "repoRoot", "runId": "runSlug", "storePath": [".", "options", "storePath"] }]]],
+                    ["for-of", "pRow", [".", "promRep", "results"], ["if", ["=", [".", "pRow", "status"], ["quote", "enqueued"]], ["block", [".call", "promotedTasks", "push", [".", "pRow", "taskId"]], [".call", "branchPromoted", "push", [".", "pRow", "taskId"]]]]]
+                  ],
+                  "promErr",
+                  ["undefined"]
                 ],
-                "startsWith",
-                [
-                  "quote",
-                  "research/auto/"
-                ]
-              ],
-              [
-                "try",
-                [
-                  "block",
-                  [
-                    "define",
-                    "rawTail",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "mItem",
-                        "branch"
-                      ],
-                      "slice",
-                      14
-                    ]
-                  ],
-                  [
-                    "define",
-                    "runSlug",
-                    [
-                      ".call",
-                      "rawTail",
-                      "replace",
-                      [
-                        "new",
-                        "RegExp",
-                        [
-                          "quote",
-                          "^\\d{8}-"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "promRep",
-                    [
-                      "ts/await",
-                      [
-                        "promoteRoadmapCandidatesToQueue",
-                        {
-                          "dryRun": false,
-                          "repoRoot": "repoRoot",
-                          "runId": "runSlug",
-                          "storePath": [
-                            ".",
-                            "options",
-                            "storePath"
-                          ]
-                        }
-                      ]
-                    ]
-                  ],
-                  [
-                    "for-of",
-                    "pRow",
-                    [
-                      ".",
-                      "promRep",
-                      "results"
-                    ],
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "pRow",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "enqueued"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "promotedTasks",
-                        "push",
-                        [
-                          ".",
-                          "pRow",
-                          "taskId"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                "promErr",
-                [
-                  "undefined"
-                ]
+                ["try", ["finalizeLandedResearchBranch", "repoRoot", [".", "mItem", "branch"], "targetBranch", [".", "options", "storePath"], "branchPromoted"], "finErr", ["undefined"]]
               ]
             ]
           ]

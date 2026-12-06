@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "self-reviewing-autonomous-research-and-auto-queue",
+      "2026-12-06",
+      "Fail-Closed Self-Reviewing Autonomous Research & Deduplicated Auto-Queueing in Lion",
+      "Lion's autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore >= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.",
+      [
+        "quote",
+        ["research", "mission-control", "formal-verification", "tla-plus", "work-queue", "autonomy"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Previously, even when `research/charter.json` enabled `allowAutoMergeToMain: true` and `autoPromoteToQueue: true`, five structural gaps made autonomous research still look and behave like a manual staging queue: `--deep-review` defaulted off in `research-runner`, adversarial critique lacked a machine-checked verdict, merged `research/auto/*` branches were left behind and rendered under \"Staged Research Branches\", worktree-local `.cache/research-runs/` split run state across worktrees, and near-duplicate candidates could collide into duplicate `work/task` rows.",
+              "We eliminated the entire manual-staging class at the root across Lion's declarative `@lionlang/metrics` specs and pure-Lion Mission Control UI (`0` lines added to `@lionlang/core`)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Strictly in @lionlang/metrics specs & pure-Lion ops UI",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "11 research-quality + 6 research-promote proofs",
+                "value": "17/17 ok"
+              },
+              {
+                "label": "Mission Control Proofs",
+                "note": "Including 4 new self-review SMT & TLA+ checks",
+                "value": "112/112 ok"
+              },
+              {
+                "label": "Duplicate Task Collisions",
+                "note": "Jaccard >= 650 permille & >= 3 shared tokens",
+                "value": "Blocked"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Fail-Closed Structured Self-Review Gate (review.json)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every autonomous research run now runs independent self-review by default (`--no-deep-review` to opt out, `--reviewer-model <model>` for cross-model critique). The reviewer inspects existing `work/task` rows via `summarizeQueueForSelfReview`, audits primary sources, host probes, non-trivial formal proofs, caveats, and queue overlap, and must emit `research/runs/<slug>/review.json`.",
+              "The verified kernel `evaluateResearchSelfReviewVerdict` (`specs/metrics/research-quality-kernel.lion.json`) fails closed unless `verdict === \"approved\"`, all 5 `checkedAxes` pass, `blockingFindings.length === 0`, all 12 mechanical gates hold, and `depthScore >= 70`. When review finds gaps, `selectResearchSelfReviewDecision` grants at most one bounded revision turn before saving WIP and blocking both merge and task promotion."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"approved\", [\"and\", [\"=\", \"verdict\", \"approved\"], [\"=\", \"blocking_findings\", 0], [\"=\", \"gates_passed\", 12], [\">=\", \"depth_score\", 70]]],\n  [\"proof/smt\", {\n    \"formula\": [\"quote\", [\"and\", [\"number/greaterThanOrEqualTo\", \"gates_ok\", 0], [\"number/lessThanOrEqualTo\", \"gates_ok\", 1], [\"number/greaterThanOrEqualTo\", \"review_approved\", 0], [\"number/lessThanOrEqualTo\", \"review_approved\", 1], [\"number/greaterThanOrEqualTo\", \"zero_blockers\", 0], [\"number/lessThanOrEqualTo\", \"zero_blockers\", 1], [\"number/lessThanOrEqualTo\", \"auto_land\", \"gates_ok\"], [\"number/lessThanOrEqualTo\", \"auto_land\", \"review_approved\"], [\"number/lessThanOrEqualTo\", \"auto_land\", \"zero_blockers\"], [\"=\", \"auto_land\", 1], [\"=\", \"ready_sum\", [\"number/add\", \"gates_ok\", \"review_approved\"]], [\"number/lessThanOrEqualTo\", [\"number/add\", \"ready_sum\", \"zero_blockers\"], 2]]],\n    \"sorts\": [\"quote\", { \"auto_land\": \"int\", \"gates_ok\": \"int\", \"ready_sum\": \"int\", \"review_approved\": \"int\", \"zero_blockers\": \"int\" }]\n  }]\n]",
+            "kind": "code",
+            "label": "SMT proof in formal-spec.lion.json: auto-landing without 12 gates + approved self-review + 0 blockers is UNSAT",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Semantic Queue Deduplication, Immediate Landing & Cross-Worktree State"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "- **Semantic task deduplication (`computeJaccardPermille` & `isSemanticallyDuplicateTask`):** Before enqueuing a promoted `work/task`, `promoteRoadmapCandidatesToQueue` compares normalized domain tokens (stripping `Implement [run] id:` and `(see research/runs/...)` boilerplate) against existing open/claimed/done tasks and skips near-duplicates (`>= 650` permille overlap and `>= 3` shared tokens) as `skipped_duplicate`.",
+              "- **Immediate speculative merge + branch pruning (`finalizeLandedResearchBranch`):** Passing runs enqueue into the speculative merge queue, drain immediately onto `main`, verify `git merge-base --is-ancestor`, safely delete the merged `research/auto/*` branch, and update both the shared run report (`<git-common-dir>/lion-research-runs/<runId>.json`) and `research/inbox.json` to `landed`.",
+              "- **Accurate Mission Control UI (`packages/metrics/ops/app.lion.json`):** Removed stale `\"auto-merge to main stays disabled\"` and `\"Staged Research Branches\"` copy. Researchers now shows `3. Self-Review & 12-Gate`, `4. Merged` / `4. Landed` / `4. Merging`, `Self-Review: approved (<score>/100)`, and `Auto-Promoted N tasks`; Merge shows only unmerged `ahead > 0` branches under `Pending Research Branches`."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Single bounded revision pass:** Self-review permits at most 1 revision attempt after initial critique to cap token spend; runs still failing depth or blocking axes save WIP and fail closed rather than looping indefinitely.",
+              "**Token-Jaccard deduplication threshold (`650` permille, `>= 3` shared tokens):** Chosen after stripping promotion title boilerplate (`Implement [run] id:` and `(see research/runs/...)`) to block colliding titles like `content-addressed-spec-early-cutoff-cache` vs `content-addressed-spec-extractor-cache` without false-positive suppression on distinct tasks in the same domain; truly synonymous tasks with completely disjoint vocabulary still rely on the LLM self-reviewer's live queue summary.",
+              "**Shared cross-worktree reports with legacy fallback:** New runs persist to `<git-common-dir>/lion-research-runs/`; Mission Control continues reading legacy `.cache/research-runs/` reports transparently for backwards compatibility."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

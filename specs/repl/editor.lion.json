@@ -504,6 +504,19 @@
         ],
         [
           "let",
+          "dynamicDocOpen",
+          false
+        ],
+        [
+          "let",
+          "dynamicDocState",
+          [
+            "createDynamicDocWorkbenchState"
+          ],
+          "DynamicDocWorkbenchState"
+        ],
+        [
+          "let",
           "serverPanel",
           {
             "activeTab": [
@@ -2356,6 +2369,20 @@
                       "Open Live Lion Server panel"
                     ]
                   },
+                  {
+                    "group": [
+                      "quote",
+                      "Document"
+                    ],
+                    "id": [
+                      "quote",
+                      "dynamic-doc"
+                    ],
+                    "label": [
+                      "quote",
+                      "Open dynamic document notes (gradual enrichment)"
+                    ]
+                  },
                   [
                     "object/spread",
                     [
@@ -2799,6 +2826,26 @@
                   [
                     "set!",
                     "serverOpen",
+                    true
+                  ],
+                  [
+                    "render"
+                  ],
+                  [
+                    "break"
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "dynamic-doc"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "dynamicDocOpen",
                     true
                   ],
                   [
@@ -5247,6 +5294,156 @@
               [
                 "if",
                 [
+                  "=",
+                  [
+                    ".",
+                    "action",
+                    "type"
+                  ],
+                  [
+                    "quote",
+                    "dynamic-doc-close"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "dynamicDocOpen",
+                    false
+                  ],
+                  [
+                    "render"
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "action",
+                    "type"
+                  ],
+                  [
+                    "quote",
+                    "dynamic-doc-commit"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    ".call",
+                    "editor",
+                    "replaceSource",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "dynamicDocState",
+                        "snapshot"
+                      ],
+                      "lionSource"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "dynamicDocOpen",
+                    false
+                  ],
+                  [
+                    "render"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "runCurrentRevision"
+                    ],
+                    "catch",
+                    "handleError"
+                  ],
+                  [
+                    "showToast",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "Loaded "
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "dynamicDocState",
+                          "snapshot"
+                        ],
+                        "committedCount"
+                      ],
+                      [
+                        "quote",
+                        " enriched facts into Lion"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "ok"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "action",
+                    "type"
+                  ],
+                  "startsWith",
+                  [
+                    "quote",
+                    "dynamic-doc-"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "dynamicDocState",
+                    [
+                      "reduceDynamicDocAction",
+                      "dynamicDocState",
+                      [
+                        "object/spread",
+                        [
+                          "...",
+                          "action"
+                        ],
+                        {
+                          "value": "value"
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "render"
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
                   "or",
                   [
                     "handleServerAction",
@@ -6242,6 +6439,68 @@
         ],
         [
           "define",
+          "notesBtn",
+          [
+            "createEl",
+            [
+              "quote",
+              "button"
+            ],
+            [
+              "quote",
+              "repl-btn repl-btn-outline"
+            ],
+            {
+              "aria-label": [
+                "quote",
+                "Open dynamic document notes"
+              ],
+              "data-testid": [
+                "quote",
+                "open-dynamic-doc"
+              ],
+              "type": [
+                "quote",
+                "button"
+              ]
+            }
+          ]
+        ],
+        [
+          "set-prop!",
+          "notesBtn",
+          "textContent",
+          [
+            "quote",
+            "Notes"
+          ]
+        ],
+        [
+          ".call",
+          "notesBtn",
+          "addEventListener",
+          [
+            "quote",
+            "click"
+          ],
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "set!",
+                "dynamicDocOpen",
+                true
+              ],
+              [
+                "render"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "serverBtn",
           [
             "createEl",
@@ -6426,6 +6685,7 @@
           "rightGroup",
           "append",
           "proofsWrap",
+          "notesBtn",
           "jevBtn",
           "liveLabel",
           "jevBadge",
@@ -10033,6 +10293,8 @@
                   {
                     "conflictOpen": "conflictOpen",
                     "deleteOpen": "deleteOpen",
+                    "dynamicDoc": "dynamicDocState",
+                    "dynamicDocOpen": "dynamicDocOpen",
                     "editor": "ed",
                     "jevKeyError": "jevKeyError",
                     "jevKeyInput": "jevKeyInput",
@@ -10479,6 +10741,16 @@
       ]
     },
     {
+      "from": "./dynamic-doc-workbench",
+      "names": [
+        "createDynamicDocWorkbenchState",
+        "reduceDynamicDocAction"
+      ],
+      "typeNames": [
+        "DynamicDocWorkbenchState"
+      ]
+    },
+    {
       "from": "./live-server-panel",
       "typeNames": [
         "LiveServerPanelUiState"
@@ -10555,7 +10827,7 @@
     }
   ],
   "interfaces": {
-    "private:ActionPayload": "{\n  readonly action?: string;\n  readonly field?: string;\n  readonly mode?: string;\n  readonly source?: string;\n  readonly step?: number;\n  readonly type: string;\n  readonly viewId?: string;\n}",
+    "private:ActionPayload": "{\n  readonly action?: string;\n  readonly field?: string;\n  readonly mode?: string;\n  readonly presetId?: string;\n  readonly searchId?: string;\n  readonly source?: string;\n  readonly step?: number;\n  readonly suggestionId?: string;\n  readonly type: string;\n  readonly viewId?: string;\n}",
     "MountedReplApp": "{\n  readonly dispose: () => void;\n}"
   },
   "constants": [
