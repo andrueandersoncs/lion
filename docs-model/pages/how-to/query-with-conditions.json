@@ -17,11 +17,50 @@
       "doc_block",
       "query-with-conditions",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to go beyond matching facts: filter answers with conditions, compute values, accept alternatives, and match items of a list.</p>\n\n<h2>Filter answers with a condition</h2>\n<p>Call a function that answers <code>true</code> or <code>false</code> on a logic variable, and it becomes a filter. Combine goals with <code>and</code>:</p>"
+          "name": "query-with-conditions-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to go beyond matching facts: filter answers with conditions, compute values, accept alternatives, and match items of a list."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Filter answers with a condition"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Call a function that answers `true` or `false` on a logic variable, and it becomes a filter. Combine goals with `and`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,14 +78,46 @@
           "name": "Filter",
           "program": [
             "begin",
-            ["relation", "order", ["id", "amount"]],
-            ["fact", ["order", 1, 30], ["order", 2, 120], ["order", 3, 75]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "amount"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                30
+              ],
+              [
+                "order",
+                2,
+                120
+              ],
+              [
+                "order",
+                3,
+                75
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["order", "?id", "?amount"],
-                ["number/greaterThan", "?amount", 50]
+                [
+                  "order",
+                  "?id",
+                  "?amount"
+                ],
+                [
+                  "number/greaterThan",
+                  "?amount",
+                  50
+                ]
               ],
               {
                 "order": "id"
@@ -64,11 +135,22 @@
       "doc_block",
       "query-with-conditions",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A filter runs as soon as its variables are bound, so it can come before the goal that binds them. Filters that are ready together run in the order written. When some values would make a filter fail, put a guard before it:</p>"
+          "name": "query-with-conditions-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A filter runs as soon as its variables are bound, so it can come before the goal that binds them. Filters that are ready together run in the order written. When some values would make a filter fail, put a guard before it:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -86,20 +168,50 @@
           "name": "Guard",
           "program": [
             "begin",
-            ["relation", "reading", ["sensor", "value"]],
+            [
+              "relation",
+              "reading",
+              [
+                "sensor",
+                "value"
+              ]
+            ],
             [
               "fact",
-              ["reading", "s1", 21],
-              ["reading", "s2", "offline"],
-              ["reading", "s3", 34]
+              [
+                "reading",
+                "s1",
+                21
+              ],
+              [
+                "reading",
+                "s2",
+                "offline"
+              ],
+              [
+                "reading",
+                "s3",
+                34
+              ]
             ],
             [
               "query",
               [
                 "and",
-                ["reading", "?sensor", "?value"],
-                ["value/number?", "?value"],
-                ["number/greaterThan", "?value", 30]
+                [
+                  "reading",
+                  "?sensor",
+                  "?value"
+                ],
+                [
+                  "value/number?",
+                  "?value"
+                ],
+                [
+                  "number/greaterThan",
+                  "?value",
+                  30
+                ]
               ]
             ]
           ],
@@ -114,11 +226,39 @@
       "doc_block",
       "query-with-conditions",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Compute a value</h2>\n<p>Use <code>=</code> to bind a variable to a computed value:</p>"
+          "name": "query-with-conditions-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Compute a value"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Use `=` to bind a variable to a computed value:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -136,14 +276,45 @@
           "name": "Compute",
           "program": [
             "begin",
-            ["relation", "order", ["id", "amount"]],
-            ["fact", ["order", 1, 30], ["order", 2, 120]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "amount"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                30
+              ],
+              [
+                "order",
+                2,
+                120
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["order", "?id", "?amount"],
-                ["=", "?withTax", ["number/multiply", "?amount", 1.25]]
+                [
+                  "order",
+                  "?id",
+                  "?amount"
+                ],
+                [
+                  "=",
+                  "?withTax",
+                  [
+                    "number/multiply",
+                    "?amount",
+                    1.25
+                  ]
+                ]
               ],
               {
                 "order": "id"
@@ -161,11 +332,22 @@
       "doc_block",
       "query-with-conditions",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>In a rule, a computed value can also go straight into the head:</p>"
+          "name": "query-with-conditions-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "In a rule, a computed value can also go straight into the head:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -183,25 +365,67 @@
           "name": "Compute in a rule",
           "program": [
             "begin",
-            ["relation", "user", ["id", "first", "last"]],
-            ["relation", "fullName", ["id", "name"]],
+            [
+              "relation",
+              "user",
+              [
+                "id",
+                "first",
+                "last"
+              ]
+            ],
+            [
+              "relation",
+              "fullName",
+              [
+                "id",
+                "name"
+              ]
+            ],
             [
               "fact",
-              ["user", 1, "Ada", "Lovelace"],
-              ["user", 2, "Alan", "Turing"]
+              [
+                "user",
+                1,
+                "Ada",
+                "Lovelace"
+              ],
+              [
+                "user",
+                2,
+                "Alan",
+                "Turing"
+              ]
             ],
             [
               "rule",
               [
                 "fullName",
                 "?id",
-                ["string/concat", ["string/concat", "?first", " "], "?last"]
+                [
+                  "string/concat",
+                  [
+                    "string/concat",
+                    "?first",
+                    " "
+                  ],
+                  "?last"
+                ]
               ],
-              ["user", "?id", "?first", "?last"]
+              [
+                "user",
+                "?id",
+                "?first",
+                "?last"
+              ]
             ],
             [
               "query",
-              ["fullName", "?id", "?name"],
+              [
+                "fullName",
+                "?id",
+                "?name"
+              ],
               {
                 "order": "id"
               }
@@ -218,11 +442,39 @@
       "doc_block",
       "query-with-conditions",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Choose between values</h2>\n<p><code>cond</code>, <code>match</code>, and records work on logic variables too. Each waits until its variables are bound, then computes what it would with the values in place:</p>"
+          "name": "query-with-conditions-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Choose between values"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`cond`, `match`, and records work on logic variables too. Each waits until its variables are bound, then computes what it would with the values in place:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -240,23 +492,60 @@
           "name": "Choose",
           "program": [
             "begin",
-            ["relation", "order", ["id", "amount"]],
-            ["fact", ["order", 1, 30], ["order", 2, 120]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "amount"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                30
+              ],
+              [
+                "order",
+                2,
+                120
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["order", "?id", "?amount"],
+                [
+                  "order",
+                  "?id",
+                  "?amount"
+                ],
                 [
                   "=",
                   "?summary",
                   {
                     "size": [
                       "cond",
-                      [["number/greaterThan", "?amount", 100], "large"],
-                      ["else", "small"]
+                      [
+                        [
+                          "number/greaterThan",
+                          "?amount",
+                          100
+                        ],
+                        "large"
+                      ],
+                      [
+                        "else",
+                        "small"
+                      ]
                     ],
-                    "withTax": ["number/multiply", "?amount", 1.25]
+                    "withTax": [
+                      "number/multiply",
+                      "?amount",
+                      1.25
+                    ]
                   }
                 ]
               ],
@@ -276,11 +565,22 @@
       "doc_block",
       "query-with-conditions",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Your own lambdas work the same way, including ones that branch or call themselves:</p>"
+          "name": "query-with-conditions-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Your own lambdas work the same way, including ones that branch or call themselves:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -303,16 +603,32 @@
               "factorial",
               [
                 "lambda",
-                ["n"],
+                [
+                  "n"
+                ],
                 [
                   "cond",
-                  [["number/lessThan", "n", 2], 1],
+                  [
+                    [
+                      "number/lessThan",
+                      "n",
+                      2
+                    ],
+                    1
+                  ],
                   [
                     "else",
                     [
                       "number/multiply",
                       "n",
-                      ["factorial", ["number/subtract", "n", 1]]
+                      [
+                        "factorial",
+                        [
+                          "number/subtract",
+                          "n",
+                          1
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -322,8 +638,23 @@
               "query",
               [
                 "and",
-                ["in", "?n", ["array/range", 1, 6]],
-                ["=", "?f", ["factorial", "?n"]]
+                [
+                  "in",
+                  "?n",
+                  [
+                    "array/range",
+                    1,
+                    6
+                  ]
+                ],
+                [
+                  "=",
+                  "?f",
+                  [
+                    "factorial",
+                    "?n"
+                  ]
+                ]
               ]
             ]
           ],
@@ -338,11 +669,39 @@
       "doc_block",
       "query-with-conditions",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Leave answers out</h2>\n<p><code>not</code> takes any goal: a relation call, a filter, or goals combined with <code>and</code> and <code>or</code>:</p>"
+          "name": "query-with-conditions-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Leave answers out"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`not` takes any goal: a relation call, a filter, or goals combined with `and` and `or`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -360,21 +719,68 @@
           "name": "Not",
           "program": [
             "begin",
-            ["relation", "order", ["id", "amount"]],
-            ["relation", "refunded", ["id"]],
-            ["fact", ["order", 1, 30], ["order", 2, 120], ["order", 3, 75]],
-            ["fact", ["refunded", 3]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "amount"
+              ]
+            ],
+            [
+              "relation",
+              "refunded",
+              [
+                "id"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                30
+              ],
+              [
+                "order",
+                2,
+                120
+              ],
+              [
+                "order",
+                3,
+                75
+              ]
+            ],
+            [
+              "fact",
+              [
+                "refunded",
+                3
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["order", "?id", "?amount"],
+                [
+                  "order",
+                  "?id",
+                  "?amount"
+                ],
                 [
                   "not",
                   [
                     "or",
-                    ["refunded", "?id"],
-                    ["number/lessThan", "?amount", 50]
+                    [
+                      "refunded",
+                      "?id"
+                    ],
+                    [
+                      "number/lessThan",
+                      "?amount",
+                      50
+                    ]
                   ]
                 ]
               ]
@@ -391,11 +797,39 @@
       "doc_block",
       "query-with-conditions",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Accept alternatives</h2>\n<p><code>or</code> holds when any of its goals does:</p>"
+          "name": "query-with-conditions-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Accept alternatives"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`or` holds when any of its goals does:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -413,16 +847,47 @@
           "name": "Or",
           "program": [
             "begin",
-            ["relation", "order", ["id", "status"]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "status"
+              ]
+            ],
             [
               "fact",
-              ["order", 1, "open"],
-              ["order", 2, "paid"],
-              ["order", 3, "held"]
+              [
+                "order",
+                1,
+                "open"
+              ],
+              [
+                "order",
+                2,
+                "paid"
+              ],
+              [
+                "order",
+                3,
+                "held"
+              ]
             ],
             [
               "query",
-              ["or", ["order", "?id", "open"], ["order", "?id", "held"]],
+              [
+                "or",
+                [
+                  "order",
+                  "?id",
+                  "open"
+                ],
+                [
+                  "order",
+                  "?id",
+                  "held"
+                ]
+              ],
               {
                 "order": "id"
               }
@@ -439,11 +904,39 @@
       "doc_block",
       "query-with-conditions",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Match items of a list</h2>\n<p>When a fact holds a list, <code>in</code> binds a variable to each item:</p>"
+          "name": "query-with-conditions-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Match items of a list"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "When a fact holds a list, `in` binds a variable to each item:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -461,15 +954,50 @@
           "name": "In",
           "program": [
             "begin",
-            ["relation", "post", ["id", "tags"]],
+            [
+              "relation",
+              "post",
+              [
+                "id",
+                "tags"
+              ]
+            ],
             [
               "fact",
-              ["post", "p1", ["array/make", "lisp", "json"]],
-              ["post", "p2", ["array/make", "json", "logic"]]
+              [
+                "post",
+                "p1",
+                [
+                  "array/make",
+                  "lisp",
+                  "json"
+                ]
+              ],
+              [
+                "post",
+                "p2",
+                [
+                  "array/make",
+                  "json",
+                  "logic"
+                ]
+              ]
             ],
             [
               "query",
-              ["and", ["post", "?post", "?tags"], ["in", "json", "?tags"]],
+              [
+                "and",
+                [
+                  "post",
+                  "?post",
+                  "?tags"
+                ],
+                [
+                  "in",
+                  "json",
+                  "?tags"
+                ]
+              ],
               {
                 "order": "post"
               }
@@ -486,11 +1014,50 @@
       "doc_block",
       "query-with-conditions",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>With an unbound first argument, <code>in</code> binds it to each item; with a bound one, it tests membership, as above.</p>\n\n<h2>Keep goals safe</h2>\n<p>Every variable in a filter, a computed value, or a <code>not</code> must be bound by a relation, <code>=</code>, <code>in</code>, or a <a href=\"#take-data-apart\"><code>schema/fits?</code> whose schema lists the values it allows</a> somewhere in the same goal. Otherwise there would be infinitely many answers, so Lion refuses the goal and names the variable:</p>"
+          "name": "query-with-conditions-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "With an unbound first argument, `in` binds it to each item; with a bound one, it tests membership, as above."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep goals safe"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every variable in a filter, a computed value, or a `not` must be bound by a relation, `=`, `in`, or a [`schema/fits?` whose schema lists the values it allows](#take-data-apart) somewhere in the same goal. Otherwise there would be infinitely many answers, so Lion refuses the goal and names the variable:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -507,7 +1074,14 @@
         {
           "name": "Unsafe goal",
           "expect": "error",
-          "program": ["query", ["number/greaterThan", "?amount", 50]],
+          "program": [
+            "query",
+            [
+              "number/greaterThan",
+              "?amount",
+              50
+            ]
+          ],
           "source": "[\"query\", [\"number/greaterThan\", \"?amount\", 50]]"
         }
       ]
@@ -519,11 +1093,40 @@
       "doc_block",
       "query-with-conditions",
       21,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#logic-forms\">Logic forms</a> describes <code>and</code>, <code>or</code>, <code>=</code>, and <code>in</code> exactly.</li>\n  <li><a href=\"#logic-guarantees\">Logic database guarantees</a> lists the safety rules.</li>\n</ul>"
+          "name": "query-with-conditions-section-21",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[Logic forms](#logic-forms) describes `and`, `or`, `=`, and `in` exactly.",
+                    "[Logic database guarantees](#logic-guarantees) lists the safety rules."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

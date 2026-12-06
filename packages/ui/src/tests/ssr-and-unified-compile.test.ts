@@ -265,6 +265,120 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
     { arbitrary: { runs: 50 } }
   );
 
+  it.prop(
+    "ui/prose lists, inline links, nested bold+code, kbd, ui/heading data-*, ui/table structured rows, and ui/kv entries lower safely without XSS leaks",
+    {
+      badHref: pick([
+        "javascript:alert(1)",
+        "data:text/html,boom",
+        "//evil.example/x",
+      ]),
+      entryName: pick(["number/add", "proof/valid?", "run", "watch"]),
+      headingId: pick(["form-quote", "release-0-27", "guarantees-limits"]),
+      keyLabel: pick(["Ctrl", "Enter", "/"]),
+      ordered: pick([true, false] as const),
+      safeHref: pick([
+        "#logic-asking",
+        "https://diataxis.fr/",
+        "./playground.html",
+      ]),
+      xss: pick([
+        "<script>alert(1)</script>",
+        '"><img src=x onerror=alert(1)>',
+      ]),
+    },
+    ({ badHref, entryName, headingId, keyLabel, ordered, safeHref, xss }) => {
+      const tree: UiNode = {
+        $ui: "prose",
+        children: [
+          {
+            $ui: "heading",
+            children: [],
+            props: {
+              data: {
+                "bad key!": "drop",
+                cliRelease: "0.27.0",
+                release: "0.27.0",
+              },
+              id: headingId,
+              inline: true,
+              level: 2,
+              text: `\`${entryName}\` ${xss}`,
+            },
+          },
+          {
+            $ui: "table",
+            children: [],
+            props: {
+              columns: ["Fn", "Desc"],
+              inline: true,
+              rows: [
+                {
+                  cells: [`\`${entryName}\`\n\`second\``, `[see](${safeHref})`],
+                  data: {
+                    guaranteeLimit: "DEFAULT_MAX_BODY_BYTES",
+                    guaranteeValue: "67108864",
+                  },
+                  entry: entryName,
+                },
+              ],
+            },
+          },
+          {
+            $ui: "kv",
+            children: [],
+            props: {
+              inline: true,
+              items: [
+                {
+                  entry: entryName,
+                  label: `\`${entryName}\``,
+                  value: [`**\`${entryName}\` doc**`, `Bad [link](${badHref})`],
+                },
+              ],
+              variant: "entries",
+            },
+          },
+        ],
+        props: {
+          items: [
+            {
+              entry: entryName,
+              text: `Press [[${keyLabel}]] for [docs](${safeHref})`,
+            },
+            `Blocked [evil](${badHref}) and ${xss}`,
+          ],
+          lead: `Lead **\`${entryName}\`**`,
+          ordered,
+        },
+      };
+
+      const html = renderUiToHtml(tree);
+      expect(html).toContain(`id="${headingId}"`);
+      expect(html).toContain('data-release="0.27.0"');
+      expect(html).toContain('data-cli-release="0.27.0"');
+      expect(html).not.toContain("bad key!");
+      expect(html).toContain(`data-entry="${entryName}"`);
+      expect(html).toContain('data-guarantee-limit="DEFAULT_MAX_BODY_BYTES"');
+      expect(html).toContain(`href="${safeHref}"`);
+      expect(html).toContain('href="#"');
+      expect(html).not.toContain("javascript:");
+      expect(html).not.toContain("data:text/html");
+      expect(html).not.toContain("<script>alert(1)</script>");
+      expect(html).not.toContain('"><img src=x');
+      expect(html).toContain(`<kbd>${keyLabel}</kbd>`);
+      expect(html).toContain("<strong><code>");
+      expect(html).toContain("<br>");
+      expect(html).toContain(
+        ordered
+          ? '<ol class="lion-ui-prose-list">'
+          : '<ul class="lion-ui-prose-list">'
+      );
+      expect(html).toContain('class="lion-ui-kv-entries entries"');
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
   it.effect.prop(
     "packages/ui/formal-spec.lion.json and packages/ui/tla-model.lion.json pass all kernel-checked formal and TLA+ proofs",
     {

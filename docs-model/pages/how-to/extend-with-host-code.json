@@ -17,11 +17,50 @@
       "doc_block",
       "extend-with-host-code",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to extend the environment from TypeScript. It assumes you can already <a href=\"#run-from-typescript\">run Lion from TypeScript</a>.</p>\n\n<h2>Add a function</h2>\n<p>Bind a function under a namespaced name. It receives evaluated arguments and returns a plain value or an Effect:</p>"
+          "name": "extend-with-host-code-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to extend the environment from TypeScript. It assumes you can already [run Lion from TypeScript](#run-from-typescript)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Add a function"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Bind a function under a namespaced name. It receives evaluated arguments and returns a plain value or an Effect:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -48,11 +87,23 @@
       "doc_block",
       "extend-with-host-code",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Return an Effect for anything asynchronous or anything that can fail, so Lion can wait for it and report failures as typed errors.</p>\n<p>A function may return any value, also one JSON cannot hold, such as a <code>Date</code>, a <code>Map</code>, a <code>bigint</code>, an instance of a class, or <code>undefined</code>. Plain code carries it as it is, through names, lists, records, and lambdas, and <code>=</code> is true of it only for the same value. The logic database and a question's answers hold data only, so a fact, a derived row, or an answer that holds such a value fails, and the message shows the value as its kind, as it shows a function as <code>&lt;function&gt;</code>:</p>"
+          "name": "extend-with-host-code-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Return an Effect for anything asynchronous or anything that can fail, so Lion can wait for it and report failures as typed errors.",
+                  "A function may return any value, also one JSON cannot hold, such as a `Date`, a `Map`, a `bigint`, an instance of a class, or `undefined`. Plain code carries it as it is, through names, lists, records, and lambdas, and `=` is true of it only for the same value. The logic database and a question's answers hold data only, so a fact, a derived row, or an answer that holds such a value fails, and the message shows the value as its kind, as it shows a function as `<function>`:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -79,11 +130,39 @@
       "doc_block",
       "extend-with-host-code",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Add a module of functions</h2>\n<p><code>namespaceEntries</code> prefixes every key of a record, the way the standard library is built:</p>"
+          "name": "extend-with-host-code-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Add a module of functions"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`namespaceEntries` prefixes every key of a record, the way the standard library is built:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -110,11 +189,39 @@
       "doc_block",
       "extend-with-host-code",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Use functions inside rules</h2>\n<p>A host function needs nothing more to work in a rule or query. Like every function, it waits when it is called with a logic variable, and runs once the variable is bound, so it works as a filter or a computed value:</p>"
+          "name": "extend-with-host-code-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Use functions inside rules"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A host function needs nothing more to work in a rule or query. Like every function, it waits when it is called with a logic variable, and runs once the variable is bound, so it works as a filter or a computed value:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -141,11 +248,52 @@
       "doc_block",
       "extend-with-host-code",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Use functions that return the same result for the same arguments and have no side effects; the engine may call them any number of times, in any order. A function used as a filter must return <code>true</code> or <code>false</code>.</p>\n<p>A goal given to your function is <a href=\"#logic-asking\">asked</a> first, so the function receives <code>true</code> or <code>false</code>.</p>\n\n<p>A string of the form <code>module/name</code> that nothing is bound to is an error when its module has other names, so a program that misspells one of your functions is told which name it probably meant.</p>\n\n<h2>Use a function as a schema</h2>\n<p>A function is a predicate, so a function you add is a <a href=\"#check-data\">schema</a> for the values it returns <code>true</code> for. It works wherever a schema does: in <code>schema/fits?</code>, in <code>match</code>, as a part of a record, and as an argument of a relation call. To check a value against a schema from your own code, use <code>fits</code>:</p>"
+          "name": "extend-with-host-code-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Use functions that return the same result for the same arguments and have no side effects; the engine may call them any number of times, in any order. A function used as a filter must return `true` or `false`.",
+                    "A goal given to your function is [asked](#logic-asking) first, so the function receives `true` or `false`.",
+                    "A string of the form `module/name` that nothing is bound to is an error when its module has other names, so a program that misspells one of your functions is told which name it probably meant."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Use a function as a schema"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A function is a predicate, so a function you add is a [schema](#check-data) for the values it returns `true` for. It works wherever a schema does: in `schema/fits?`, in `match`, as a part of a record, and as an argument of a relation call. To check a value against a schema from your own code, use `fits`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -172,11 +320,39 @@
       "doc_block",
       "extend-with-host-code",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Tell Lion what a function reads</h2>\n<p>An <a href=\"#enforce-rules\">invariant</a> is asked again only when a change can have broken it, which takes knowing what its goal reads. Lion cannot see inside your function: it might read the database on its own. So an invariant whose goal calls a host function, in the goal itself, inside a schema, or through a rule, is asked in full after every change to facts. That is always correct, and costs more on a large database. A function that reads nothing but its arguments can say so:</p>"
+          "name": "extend-with-host-code-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Tell Lion what a function reads"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An [invariant](#enforce-rules) is asked again only when a change can have broken it, which takes knowing what its goal reads. Lion cannot see inside your function: it might read the database on its own. So an invariant whose goal calls a host function, in the goal itself, inside a schema, or through a rule, is asked in full after every change to facts. That is always correct, and costs more on a large database. A function that reads nothing but its arguments can say so:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -203,11 +379,50 @@
       "doc_block",
       "extend-with-host-code",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The invariant is then treated like one over the standard library: a change to <code>contact</code> checks the new rows, and a change to any other relation does not ask it at all.</p>\n\n<h2>Call back into Lion</h2>\n<p>A function that takes a Lion function, such as a lambda or a relation, calls it with <code>call</code>. It gives the callback's value, with a goal asked, and lets the whole call wait when that value is not known yet:</p>"
+          "name": "extend-with-host-code-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The invariant is then treated like one over the standard library: a change to `contact` checks the new rows, and a change to any other relation does not ask it at all."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Call back into Lion"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A function that takes a Lion function, such as a lambda or a relation, calls it with `call`. It gives the callback's value, with a goal asked, and lets the whole call wait when that value is not known yet:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -234,11 +449,39 @@
       "doc_block",
       "extend-with-host-code",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Build goals from host code</h2>\n<p>A function that should receive logic variables as they are, to build a goal from them, is marked with <code>logicFunction</code>:</p>"
+          "name": "extend-with-host-code-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Build goals from host code"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A function that should receive logic variables as they are, to build a goal from them, is marked with `logicFunction`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -265,11 +508,39 @@
       "doc_block",
       "extend-with-host-code",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Add an algorithm</h2>\n<p>For work that rules do badly, <code>defineAlgorithm</code> turns a function over whole relations into a goal, like those in the <code>graph</code> module. It receives each relation input as its tuples and each value input as itself, and returns rows, or a string that explains why it cannot. A value input can be a variable that another goal binds; the function then runs once for each value. An input must be JSON data. The columns the function returns are matched like a relation's, so a goal can give a <a href=\"#logic-patterns\">schema</a> for one:</p>"
+          "name": "extend-with-host-code-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Add an algorithm"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "For work that rules do badly, `defineAlgorithm` turns a function over whole relations into a goal, like those in the `graph` module. It receives each relation input as its tuples and each value input as itself, and returns rows, or a string that explains why it cannot. A value input can be a variable that another goal binds; the function then runs once for each value. An input must be JSON data. The columns the function returns are matched like a relation's, so a goal can give a [schema](#logic-patterns) for one:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -296,11 +567,51 @@
       "doc_block",
       "extend-with-host-code",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The engine runs the algorithm once its input relations are complete, and its rows can feed rules, <code>not</code>, <code>find</code>, and aggregates. <code>why</code> marks them as computed.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#typescript-api\">TypeScript API</a> describes <code>logicFunction</code>, <code>namespaceEntries</code>, and <code>defineAlgorithm</code>.</li>\n  <li><a href=\"#logic-waiting\">Waiting for values</a> says exactly what waits for a logic variable.</li>\n</ul>"
+          "name": "extend-with-host-code-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The engine runs the algorithm once its input relations are complete, and its rows can feed rules, `not`, `find`, and aggregates. `why` marks them as computed."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[TypeScript API](#typescript-api) describes `logicFunction`, `namespaceEntries`, and `defineAlgorithm`.",
+                    "[Waiting for values](#logic-waiting) says exactly what waits for a logic variable."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

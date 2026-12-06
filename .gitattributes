@@ -421,6 +421,7 @@ packages/metrics/src/policy/bundled-asset-paths.ts merge=lion-generated
 packages/metrics/src/policy/cli-docs-parity.ts merge=lion-generated
 packages/metrics/src/policy/component-boundaries.ts merge=lion-generated
 packages/metrics/src/policy/composite-vitest-tsconfig.ts merge=lion-generated
+packages/metrics/src/policy/docs-model-declarative-ui.ts merge=lion-generated
 packages/metrics/src/policy/docs-model-merge-safety.ts merge=lion-generated
 packages/metrics/src/policy/dom-boundary-hygiene.ts merge=lion-generated
 packages/metrics/src/policy/duplicate-tooling-exports.ts merge=lion-generated

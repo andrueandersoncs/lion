@@ -17,11 +17,249 @@
       "doc_block",
       "consistent-semantics",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Lion is small, and its value comes from features that combine: a query option inside an invariant, a graph algorithm under <code>not</code>, a snapshot run by the command line. Features only combine well if they agree on the basics. This page explains the rules they share, and the principle behind them.</p>\n\n<h2>The principle of least astonishment</h2>\n<p>A feature should do what someone who already knows Lion expects, both on its own and next to every other feature. In practice that means reusing what exists before inventing more, and when a feature needs a rule, following the rule a similar feature already has. A user who learns one rule then knows how every feature behaves.</p>\n\n<h2>Reuse before invention</h2>\n<p>Invariants are the clearest example. Lion already had a way to say \"this question must have no answers\": the query option <code>\"assert\": \"none\"</code>. An invariant is that same assertion, kept by the database. It takes the same option, compiles its goal like a query, is answered by the same engine, and fails with the same words. There is no second vocabulary to learn, and anything a query can ask, an invariant can require.</p>\n\n<h2>Changes are all or nothing</h2>\n<p>Every form that changes the database, <code>fact</code>, <code>retract</code>, or <code>rule</code>, either completes or changes nothing. This one rule answers many questions at once. What happens to the facts before a bad one in a <code>retract</code>? Nothing, because the form fails as a whole. What does a broken invariant leave behind? Nothing, because the change is undone, down to the order facts come back in. What if checking an invariant itself fails? The same: the change is undone.</p>\n<p>The unit of change is one form, not one run. That keeps the rule simple and lets several facts that only make sense together go in a single <code>fact</code> form, while each later form is checked against the result.</p>\n\n<h2>Adding what is held changes nothing</h2>\n<p>Facts are a set, so adding a fact twice changes nothing; declaring a relation twice the same way changes nothing. Rules and invariants follow the same rule: adding one the database already holds, one a snapshot would write the same way, changes nothing. Before this was true for rules, running a setup program twice against a saved database added each rule again, and aggregates silently counted every match twice. One rule for every kind of definition removed that whole class of surprise.</p>\n\n<h2>One rule for everything that waits</h2>\n<p>Inside a rule or query, a logic variable has no value yet. Lion has one answer to that everywhere: whatever needs the value waits until the variable is bound, and then computes what it would compute with the value in its place. That holds for a standard function and a host function, for <code>cond</code>, <code>match</code>, and <code>eval</code>, for a record, and for a lambda passed to <code>array/map</code>. No function has to be marked for it, and no form behaves differently inside a rule than outside.</p>\n<p>The forms that test truth follow one rule too. <code>and</code>, <code>or</code>, and <code>not</code> accept only <code>true</code>, <code>false</code>, and goals, and so does a filter: a filter that gives a number is an error, not a guess at what the number means. <code>and</code> and <code>or</code> stop at the first argument that decides them, as booleans and as goals.</p>\n\n<h2>One rule for every question</h2>\n<p>A goal is a question, and Lion has one answer to \"who may ask it\": anything. A rule or query asks a goal for its matches. <code>not</code> asks whether it has none. A <code>cond</code> condition, a function argument, or a value of a record asks whether it has any. <code>find</code> asks for all of them, as a list. There is no separate way to \"call the database\" from an expression, and no place where a relation call is refused.</p>\n<p>Wherever a question is asked, the same thing happens to its variables: the ones the surroundings have bound keep their values, and the rest belong to the question. In plain code nothing is bound, so the question is asked as it stands. In a rule, it is asked once for each answer of the rule. That one rule replaced three special ones. <code>not</code> no longer has its own restriction on variables. A relation works as a predicate without being marked as one. And an aggregate needs no second meaning to be used in a query or to count zero: it combines the list that <code>find</code> gives it.</p>\n<p>One limit follows from asking: a rule cannot ask a value-returning question—such as a <code>find</code>, a goal used as a value, <code>why</code>, or <code>assuming</code>—about a relation that depends on the rule's own head, because the answer would not be settled when the rule needs it. Pure negative goals (<code>not</code>) in plain Datalog rules are the one exception: Lion gives them their unique three-valued well-founded model via alternating fixpoint.</p>\n\n<h2>One rule for what fits</h2>\n<p>Checking data is usually a second language beside the first: a schema library at the edge of a program, with its own types, its own combinators, and its own errors. Lion has no second language. A schema is anything a value can fit, and one rule says what fits: a function is a predicate, a record or list fits part by part, and any other value fits a value equal to it. <code>match</code> already chose its branches this way, so its patterns and schemas are the same thing. Data is then a schema for itself, since a value with no function in it fits exactly the values equal to it.</p>\n<p>The other rules then do the rest. A schema check is a call, so it waits for logic variables, and a rule can use it as a goal with nothing added. A logic variable in a schema is the value it meets, so the schema that checks a record is the pattern that takes it apart, and a relation call is a schema for a row: each argument says what its column must be. A relation is a predicate, so a relation is a schema, and as the schema of a column it is a foreign key. The schema of a relation's rows is an invariant, written in the vocabulary invariants already have, so it is all or nothing, reported in the same words, and saved by a snapshot like any other.</p>\n\n<h2>Equivalent programs behave the same</h2>\n<p>A snapshot is a program that rebuilds the database, so loading one must give the same answers, and saving again must give the same program. Goal-directed and full evaluation must give the same answers. A name and the value bound to it are the same inside a rule, because rules hold values as evaluated; that goes for a function as much as for a number. An expression over a logic variable must give what it gives with the value in the variable's place, and that includes every question the expression asks. What a database has already derived must never change an answer. A schema fits the same values under its name, and a relation's schema keeps exactly what the invariant it stands for keeps. Each of these is tested as a property over generated programs, so a change that breaks one fails the test suite.</p>\n\n<h2>Where JavaScript and JSON disagree</h2>\n<p>Lion runs on JavaScript, but its values are JSON, and the two disagree in a few places. Each time, Lion follows JSON, and applies the choice everywhere it comes up:</p>\n<ul>\n  <li><strong>Numbers are exact.</strong> JavaScript's numbers are doubles, which round: <code>0.1 + 0.2</code> is <code>0.30000000000000004</code>, and <code>9007199254740991 + 2</code> is <code>9007199254740992</code>. A JSON number is decimal digits, of any size and precision. So a Lion number is the exact value its digits write, and arithmetic is exact, as Scheme's exact numbers are: <code>0.1 + 0.2</code> is <code>0.3</code>, an integer of any size is itself, and <code>1 ÷ 3</code> is the fraction one third. That is also why what the solver proves about numbers holds of plain code: both work with the same exact numbers. JSON cannot hold a fraction no decimal writes, so writing one as JSON fails with <code>ArithmeticError</code>, and a snapshot writes it as the division that makes it.</li>\n  <li><strong>Numbers are finite.</strong> JavaScript has <code>Infinity</code> and <code>NaN</code>; JSON does not. So arithmetic with no result, such as dividing by zero, fails with <code>ArithmeticError</code> rather than producing a value that cannot be printed, stored as a fact, or saved in a snapshot. Exact numbers never overflow.</li>\n  <li><strong>Nothing is <code>null</code>.</strong> JavaScript has both <code>undefined</code> and <code>null</code>; JSON only has <code>null</code>. So every \"there is nothing here\" answer is <code>null</code>: the mean of no values, a <code>cond</code> with no match. Where nothing is there to give, a function fails instead of giving a <code>null</code> that could be a value: <code>object/get</code> of a key a record does not have, unless it is given a value for that, and <code>array/head</code> of an empty list.</li>\n  <li><strong>Records and lists are different kinds.</strong> To JavaScript's <code>typeof</code>, a list is an object; to JSON, it is not. So <code>value/object?</code> is true for records and not for lists, and <code>value/array?</code> is the test for lists.</li>\n  <li><strong>Keys belong to objects; methods belong to any value.</strong> Reading a key needs an object, so <code>object/get</code> and paths pass only through objects. But a string has methods, as JavaScript's <code>\"lion\".toUpperCase()</code> shows, so every method function works on any value except <code>null</code>.</li>\n</ul>\n<p>One difference remains by design: without the <code>\"order\"</code> query option, the order of a query's answers is deterministic for a given program and version of Lion, but not part of the language. Sort when order matters. A <code>find</code> returns a value that rules can store, so its list is always sorted.</p>"
+          "name": "consistent-semantics-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lion is small, and its value comes from features that combine: a query option inside an invariant, a graph algorithm under `not`, a snapshot run by the command line. Features only combine well if they agree on the basics. This page explains the rules they share, and the principle behind them."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "The principle of least astonishment"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A feature should do what someone who already knows Lion expects, both on its own and next to every other feature. In practice that means reusing what exists before inventing more, and when a feature needs a rule, following the rule a similar feature already has. A user who learns one rule then knows how every feature behaves."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Reuse before invention"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Invariants are the clearest example. Lion already had a way to say \"this question must have no answers\": the query option `\"assert\": \"none\"`. An invariant is that same assertion, kept by the database. It takes the same option, compiles its goal like a query, is answered by the same engine, and fails with the same words. There is no second vocabulary to learn, and anything a query can ask, an invariant can require."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Changes are all or nothing"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every form that changes the database, `fact`, `retract`, or `rule`, either completes or changes nothing. This one rule answers many questions at once. What happens to the facts before a bad one in a `retract`? Nothing, because the form fails as a whole. What does a broken invariant leave behind? Nothing, because the change is undone, down to the order facts come back in. What if checking an invariant itself fails? The same: the change is undone.",
+                    "The unit of change is one form, not one run. That keeps the rule simple and lets several facts that only make sense together go in a single `fact` form, while each later form is checked against the result."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Adding what is held changes nothing"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Facts are a set, so adding a fact twice changes nothing; declaring a relation twice the same way changes nothing. Rules and invariants follow the same rule: adding one the database already holds, one a snapshot would write the same way, changes nothing. Before this was true for rules, running a setup program twice against a saved database added each rule again, and aggregates silently counted every match twice. One rule for every kind of definition removed that whole class of surprise."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "One rule for everything that waits"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Inside a rule or query, a logic variable has no value yet. Lion has one answer to that everywhere: whatever needs the value waits until the variable is bound, and then computes what it would compute with the value in its place. That holds for a standard function and a host function, for `cond`, `match`, and `eval`, for a record, and for a lambda passed to `array/map`. No function has to be marked for it, and no form behaves differently inside a rule than outside.",
+                    "The forms that test truth follow one rule too. `and`, `or`, and `not` accept only `true`, `false`, and goals, and so does a filter: a filter that gives a number is an error, not a guess at what the number means. `and` and `or` stop at the first argument that decides them, as booleans and as goals."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "One rule for every question"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A goal is a question, and Lion has one answer to \"who may ask it\": anything. A rule or query asks a goal for its matches. `not` asks whether it has none. A `cond` condition, a function argument, or a value of a record asks whether it has any. `find` asks for all of them, as a list. There is no separate way to \"call the database\" from an expression, and no place where a relation call is refused.",
+                    "Wherever a question is asked, the same thing happens to its variables: the ones the surroundings have bound keep their values, and the rest belong to the question. In plain code nothing is bound, so the question is asked as it stands. In a rule, it is asked once for each answer of the rule. That one rule replaced three special ones. `not` no longer has its own restriction on variables. A relation works as a predicate without being marked as one. And an aggregate needs no second meaning to be used in a query or to count zero: it combines the list that `find` gives it.",
+                    "One limit follows from asking: a rule cannot ask a value-returning question—such as a `find`, a goal used as a value, `why`, or `assuming`—about a relation that depends on the rule's own head, because the answer would not be settled when the rule needs it. Pure negative goals (`not`) in plain Datalog rules are the one exception: Lion gives them their unique three-valued well-founded model via alternating fixpoint."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "One rule for what fits"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Checking data is usually a second language beside the first: a schema library at the edge of a program, with its own types, its own combinators, and its own errors. Lion has no second language. A schema is anything a value can fit, and one rule says what fits: a function is a predicate, a record or list fits part by part, and any other value fits a value equal to it. `match` already chose its branches this way, so its patterns and schemas are the same thing. Data is then a schema for itself, since a value with no function in it fits exactly the values equal to it.",
+                    "The other rules then do the rest. A schema check is a call, so it waits for logic variables, and a rule can use it as a goal with nothing added. A logic variable in a schema is the value it meets, so the schema that checks a record is the pattern that takes it apart, and a relation call is a schema for a row: each argument says what its column must be. A relation is a predicate, so a relation is a schema, and as the schema of a column it is a foreign key. The schema of a relation's rows is an invariant, written in the vocabulary invariants already have, so it is all or nothing, reported in the same words, and saved by a snapshot like any other."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Equivalent programs behave the same"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A snapshot is a program that rebuilds the database, so loading one must give the same answers, and saving again must give the same program. Goal-directed and full evaluation must give the same answers. A name and the value bound to it are the same inside a rule, because rules hold values as evaluated; that goes for a function as much as for a number. An expression over a logic variable must give what it gives with the value in the variable's place, and that includes every question the expression asks. What a database has already derived must never change an answer. A schema fits the same values under its name, and a relation's schema keeps exactly what the invariant it stands for keeps. Each of these is tested as a property over generated programs, so a change that breaks one fails the test suite."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Where JavaScript and JSON disagree"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lion runs on JavaScript, but its values are JSON, and the two disagree in a few places. Each time, Lion follows JSON, and applies the choice everywhere it comes up:"
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Numbers are exact.** JavaScript's numbers are doubles, which round: `0.1 + 0.2` is `0.30000000000000004`, and `9007199254740991 + 2` is `9007199254740992`. A JSON number is decimal digits, of any size and precision. So a Lion number is the exact value its digits write, and arithmetic is exact, as Scheme's exact numbers are: `0.1 + 0.2` is `0.3`, an integer of any size is itself, and `1 ÷ 3` is the fraction one third. That is also why what the solver proves about numbers holds of plain code: both work with the same exact numbers. JSON cannot hold a fraction no decimal writes, so writing one as JSON fails with `ArithmeticError`, and a snapshot writes it as the division that makes it.",
+                    "**Numbers are finite.** JavaScript has `Infinity` and `NaN`; JSON does not. So arithmetic with no result, such as dividing by zero, fails with `ArithmeticError` rather than producing a value that cannot be printed, stored as a fact, or saved in a snapshot. Exact numbers never overflow.",
+                    "**Nothing is `null`.** JavaScript has both `undefined` and `null`; JSON only has `null`. So every \"there is nothing here\" answer is `null`: the mean of no values, a `cond` with no match. Where nothing is there to give, a function fails instead of giving a `null` that could be a value: `object/get` of a key a record does not have, unless it is given a value for that, and `array/head` of an empty list.",
+                    "**Records and lists are different kinds.** To JavaScript's `typeof`, a list is an object; to JSON, it is not. So `value/object?` is true for records and not for lists, and `value/array?` is the test for lists.",
+                    "**Keys belong to objects; methods belong to any value.** Reading a key needs an object, so `object/get` and paths pass only through objects. But a string has methods, as JavaScript's `\"lion\".toUpperCase()` shows, so every method function works on any value except `null`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "One difference remains by design: without the `\"order\"` query option, the order of a query's answers is deterministic for a given program and version of Lion, but not part of the language. Sort when order matters. A `find` returns a value that rules can store, so its list is always sorted."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

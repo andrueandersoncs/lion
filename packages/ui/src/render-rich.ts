@@ -61,6 +61,10 @@ export interface GraphLayoutResult {
 
 export type RichLowerer = (node: UiNode, ctx: LowerRichContext) => DomVNode;
 
+const INLINE_PROSE_RE: RegExp = /`([^`]+)`|\[\[([^\[\]\n]+)\]\]|\[((?:`[^`]+`|[^\]])+)\]\(([^)\s]+)\)|\*\*((?:`[^`]+`|[^*])+)\*\*|\*([^\s*][^\n*<>]*?)\*|(\n)/g;
+
+const SAFE_DATA_KEY_RE: RegExp = /^[a-zA-Z][a-zA-Z0-9-]*$/;
+
 export const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
 
 export const lowerGraph: RichLowerer = (node, ctx) => {
@@ -138,6 +142,70 @@ const nodeClass = (ctx: LowerRichContext, slot: string, base: string, node: UiNo
 export const sanitizeHref = (raw: unknown): string => {
   const href = (str(raw)).trim();
   return isSafeHrefProtocol(href) ? href : "#";
+};
+
+export const safeDataset = (raw: unknown): Record<string, string> => {
+  if ((((typeof raw) !== "object") || (raw === null)) || Array.isArray(raw)) {
+    return {  };
+  }
+  const out = {  } as Record<string, string>;
+  for (const entry of Object.entries((raw as Record<string, unknown>))) {
+    {
+      const k = entry[0];
+      const v = entry[1];
+      if (SAFE_DATA_KEY_RE.test(k) && (((typeof v) === "string") || (((typeof v) === "number") || ((typeof v) === "boolean")))) {
+        out[k] = String(v);
+      }
+    }
+  }
+  return out;
+};
+
+export const parseInlineProse = (raw: string): DomVChild[] => {
+  const out = [] as DomVChild[];
+  let lastIndex = 0;
+  for (const match of raw.matchAll(INLINE_PROSE_RE)) {
+    {
+      const idx = match.index ?? 0;
+      if (idx > lastIndex) {
+        out.push(raw.slice(lastIndex, idx));
+      }
+      if (match[1] !== undefined) {
+        out.push(h("code", {  }, match[1]));
+      } else if (match[2] !== undefined) {
+        out.push(h("kbd", {  }, match[2]));
+      } else if ((match[3] !== undefined) && (match[4] !== undefined)) {
+        {
+          const href = sanitizeHref(match[4]);
+          const isExt = href.startsWith("https://") || href.startsWith("http://");
+          out.push(h("a", { "attrs": (isExt ? { href, "rel": "noopener", "target": "_blank" } : { href }) }, parseInlineProse(match[3])));
+        }
+      } else if (match[5] !== undefined) {
+        out.push(h("strong", {  }, parseInlineProse(match[5])));
+      } else if (match[6] !== undefined) {
+        out.push(h("em", {  }, parseInlineProse(match[6])));
+      } else if (match[7] !== undefined) {
+        out.push(h("br", {  }));
+      } else {
+        out.push((match[0] ?? ""));
+      }
+      lastIndex = idx + ((match[0] ?? "")).length;
+    }
+  }
+  if (lastIndex < raw.length) {
+    out.push(raw.slice(lastIndex));
+  }
+  return out;
+};
+
+const lowerKvEntryValue = (val: unknown, inlineOn: boolean, ctx: LowerRichContext): DomVChild | DomVChild[] => {
+  if (isUiNode(val)) {
+    return ctx.lowerChild(val);
+  }
+  if (Array.isArray(val)) {
+    return val.map(((part) => isUiNode(part) ? ctx.lowerChild(part) : h("p", {  }, (inlineOn ? parseInlineProse(str(part)) : [str(part)]))));
+  }
+  return inlineOn ? parseInlineProse(str(val)) : str(val);
 };
 
 export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], layout: string, minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult =>
@@ -402,8 +470,21 @@ export const lowerSection: RichLowerer = (node, ctx) => {
 
 export const lowerKv: RichLowerer = (node, ctx) => {
   const key = keyOf(node);
+  const variant = str(node.props.variant);
+  const isEntries = (variant === "entries") || (variant === "ref");
+  const inlineOn = node.props.inline === true;
   const cols = Math.max(1, Math.min(6, Math.round(num(node.props.columns, 2))));
   const items = Array.isArray(node.props.items) ? (node.props.items as readonly Record<string, unknown>[]) : [];
+  if (isEntries) {
+    return h("div", { "className": nodeClass(ctx, "kv", "lion-ui-kv", node), "dataset": { "uiKey": key, "uiKind": "kv" }, key }, (node.props.title ? h("div", { "className": "lion-ui-kv-title" }, str(node.props.title)) : null), h("dl", { "className": (variant === "ref" ? "lion-ui-kv-entries ref" : "lion-ui-kv-entries entries") }, items.flatMap(((item) => {
+  const entryVal = str(item.entry);
+  const idVal = str(item.id);
+  const dtData = { ...(safeDataset(item.data)), ...((entryVal !== "" ? { "entry": entryVal } : {  })) };
+  const hasData = (Object.keys(dtData)).length > 0;
+  const labelContent = inlineOn ? parseInlineProse(str(item.label)) : [str(item.label)];
+  return [h("dt", { "attrs": (idVal !== "" ? { "id": idVal } : undefined), "dataset": (hasData ? dtData : undefined) }, labelContent), h("dd", {  }, lowerKvEntryValue(item.value, inlineOn, ctx))];
+}))));
+  }
   return h("div", { "className": nodeClass(ctx, "kv", "lion-ui-kv", node), "dataset": { "uiKey": key, "uiKind": "kv" }, key }, (node.props.title ? h("div", { "className": "lion-ui-kv-title" }, str(node.props.title)) : null), h("dl", { "className": "lion-ui-kv-grid", "style": { "--ui-kv-cols": String(cols) } }, items.map(((item) => h("div", { "className": (`lion-ui-kv-item ${toneClass(item.tone)}`).trim() }, h("dt", { "className": "lion-ui-kv-label" }, str(item.label)), h("dd", { "className": (`lion-ui-kv-value ${item.mono === true ? "is-mono" : ""}`).trim() }, str(item.value)))))));
 };
 

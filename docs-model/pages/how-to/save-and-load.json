@@ -17,11 +17,39 @@
       "doc_block",
       "save-and-load",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to persist a logic database. A saved database is a snapshot: an ordinary Lion program of <code>relation</code>, <code>schema</code>, <code>fact</code>, <code>rule</code>, and <code>invariant</code> forms that rebuilds it when run.</p>\n\n<h2>Take a snapshot in Lion</h2>"
+          "name": "save-and-load-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to persist a logic database. A saved database is a snapshot: an ordinary Lion program of `relation`, `schema`, `fact`, `rule`, and `invariant` forms that rebuilds it when run."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Take a snapshot in Lion"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,18 +67,62 @@
           "name": "Snapshot",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["relation", "path", ["from", "to"]],
-            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
-            ["rule", ["path", "?x", "?y"], ["edge", "?x", "?y"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "path",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "b",
+                "c"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "path",
+                "?x",
+                "?y"
+              ],
+              [
+                "edge",
+                "?x",
+                "?y"
+              ]
+            ],
             [
               "invariant",
-              ["edge", "?x", "?x"],
+              [
+                "edge",
+                "?x",
+                "?x"
+              ],
               {
                 "assert": "none"
               }
             ],
-            ["snapshot"]
+            [
+              "snapshot"
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"path\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"c\"]],\n  [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"invariant\", [\"edge\", \"?x\", \"?x\"], {\"assert\": \"none\"}],\n  [\"snapshot\"]]"
         }
@@ -63,11 +135,50 @@
       "doc_block",
       "save-and-load",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The rules come before the facts, which are written in one <code>fact</code> form, and the invariants come last, so loading a snapshot checks the facts and the invariants once, against the whole program, as the database was checked. Strings that would load as something else, such as relation names, logic variable names, and namespaced names, are written inside <code>quote</code>, and so are lists and records. Rules are written with values as they were evaluated, and a rule that <a href=\"#say-something-exists\">invents</a> with its <code>exists</code> head. An unknown in a fact is written as its <code>some</code> form. A named <a href=\"#form-schema\">schema</a> is written with its shape, schemas that one form declared in one form, and the schema of a relation's rows as the invariant it stands for.</p>\n\n<h2>Save schemas with the data</h2>\n<p>A database holds its <a href=\"#check-data\">schemas</a> too, so a snapshot writes them. Schemas that one form declared are written in one form, a rule keeps the <a href=\"#take-data-apart\">pattern</a> it was written with, and the schema of a relation's rows is written as the invariant it stands for, so a loaded database refuses the same rows:</p>"
+          "name": "save-and-load-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The rules come before the facts, which are written in one `fact` form, and the invariants come last, so loading a snapshot checks the facts and the invariants once, against the whole program, as the database was checked. Strings that would load as something else, such as relation names, logic variable names, and namespaced names, are written inside `quote`, and so are lists and records. Rules are written with values as they were evaluated, and a rule that [invents](#say-something-exists) with its `exists` head. An unknown in a fact is written as its `some` form. A named [schema](#form-schema) is written with its shape, schemas that one form declared in one form, and the schema of a relation's rows as the invariant it stands for."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Save schemas with the data"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A database holds its [schemas](#check-data) too, so a snapshot writes them. Schemas that one form declared are written in one form, a rule keeps the [pattern](#take-data-apart) it was written with, and the schema of a relation's rows is written as the invariant it stands for, so a loaded database refuses the same rows:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -88,10 +199,17 @@
             [
               "schema",
               "Expr",
-              ["schema/anyOf", "value/number?", "Sum"],
+              [
+                "schema/anyOf",
+                "value/number?",
+                "Sum"
+              ],
               "Sum",
               {
-                "add": ["schema/arrayOf", "Expr"]
+                "add": [
+                  "schema/arrayOf",
+                  "Expr"
+                ]
               }
             ],
             [
@@ -108,13 +226,23 @@
             [
               "relation",
               "order",
-              ["id", "total", "note"],
+              [
+                "id",
+                "total",
+                "note"
+              ],
               {
                 "key": "id",
                 "schema": "Order"
               }
             ],
-            ["relation", "summed", ["id"]],
+            [
+              "relation",
+              "summed",
+              [
+                "id"
+              ]
+            ],
             [
               "fact",
               [
@@ -123,7 +251,10 @@
                 [
                   "quote",
                   {
-                    "add": [2, 3]
+                    "add": [
+                      2,
+                      3
+                    ]
                   }
                 ],
                 "gift"
@@ -131,7 +262,10 @@
             ],
             [
               "rule",
-              ["summed", "?id"],
+              [
+                "summed",
+                "?id"
+              ],
               [
                 "order",
                 "?id",
@@ -141,7 +275,9 @@
                 "?_"
               ]
             ],
-            ["snapshot"]
+            [
+              "snapshot"
+            ]
           ],
           "source": "[\"begin\",\n  [\"schema\",\n    \"Expr\", [\"schema/anyOf\", \"value/number?\", \"Sum\"],\n    \"Sum\", {\"add\": [\"schema/arrayOf\", \"Expr\"]}],\n  [\"schema\", \"Order\", [\"schema/open\", {\"id\": \"value/integer?\", \"total\": \"Expr\"}]],\n  [\"relation\", \"order\", [\"id\", \"total\", \"note\"], {\"key\": \"id\", \"schema\": \"Order\"}],\n  [\"relation\", \"summed\", [\"id\"]],\n  [\"fact\", [\"order\", 1, [\"quote\", {\"add\": [2, 3]}], \"gift\"]],\n  [\"rule\", [\"summed\", \"?id\"], [\"order\", \"?id\", {\"add\": \"?parts\"}, \"?_\"]],\n  [\"snapshot\"]]"
         }
@@ -154,11 +290,39 @@
       "doc_block",
       "save-and-load",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Restore facts from a snapshot</h2>\n<p>A snapshot is a program, so evaluating it puts back what it holds. Here a fact is removed after the snapshot, and running the snapshot with <code>eval</code> restores it:</p>"
+          "name": "save-and-load-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Restore facts from a snapshot"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A snapshot is a program, so evaluating it puts back what it holds. Here a fact is removed after the snapshot, and running the snapshot with `eval` restores it:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -176,16 +340,65 @@
           "name": "Restore",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
-            ["define", "saved", ["snapshot"]],
-            ["retract", ["edge", "a", "b"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "b",
+                "c"
+              ]
+            ],
+            [
+              "define",
+              "saved",
+              [
+                "snapshot"
+              ]
+            ],
+            [
+              "retract",
+              [
+                "edge",
+                "a",
+                "b"
+              ]
+            ],
             {
-              "before": ["query", ["edge", "?from", "?to"]],
+              "before": [
+                "query",
+                [
+                  "edge",
+                  "?from",
+                  "?to"
+                ]
+              ],
               "restored": [
                 "begin",
-                ["eval", "saved"],
-                ["query", ["edge", "?from", "?to"]]
+                [
+                  "eval",
+                  "saved"
+                ],
+                [
+                  "query",
+                  [
+                    "edge",
+                    "?from",
+                    "?to"
+                  ]
+                ]
               ]
             }
           ],
@@ -200,11 +413,50 @@
       "doc_block",
       "save-and-load",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Evaluating a snapshot adds to the database; it does not remove facts the snapshot lacks. To start over, load it into an empty database.</p>\n\n<h2>Persist helper definitions in a snapshot</h2>\n<p>Top-level <code>define</code> bindings marked with <code>{\"persist\": true}</code> are written into the snapshot alongside relations, rules, and invariants so restored databases keep their helper constants and functions:</p>"
+          "name": "save-and-load-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Evaluating a snapshot adds to the database; it does not remove facts the snapshot lacks. To start over, load it into an empty database."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Persist helper definitions in a snapshot"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Top-level `define` bindings marked with `{\"persist\": true}` are written into the snapshot alongside relations, rules, and invariants so restored databases keep their helper constants and functions:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -235,16 +487,31 @@
               "with_tax",
               [
                 "lambda",
-                ["price"],
-                ["number/multiply", "price", ["number/add", 1, "tax_rate"]]
+                [
+                  "price"
+                ],
+                [
+                  "number/multiply",
+                  "price",
+                  [
+                    "number/add",
+                    1,
+                    "tax_rate"
+                  ]
+                ]
               ],
               {
                 "persist": true
               }
             ],
             {
-              "total": ["with_tax", 100],
-              "saved": ["snapshot"]
+              "total": [
+                "with_tax",
+                100
+              ],
+              "saved": [
+                "snapshot"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"tax_rate\", 0.08, {\"persist\": true}],\n  [\"define\", \"with_tax\", [\"lambda\", [\"price\"], [\"number/multiply\", \"price\", [\"number/add\", 1, \"tax_rate\"]]], {\"persist\": true}],\n  {\"total\": [\"with_tax\", 100], \"saved\": [\"snapshot\"]}]"
@@ -258,11 +525,39 @@
       "doc_block",
       "save-and-load",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Save and load from TypeScript</h2>\n<p><code>saveDatabase</code> and <code>loadDatabase</code> do the same with a <code>LogicDatabase</code>:</p>"
+          "name": "save-and-load-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Save and load from TypeScript"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`saveDatabase` and `loadDatabase` do the same with a `LogicDatabase`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -289,11 +584,39 @@
       "doc_block",
       "save-and-load",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A rule is saved with everything it holds: a function under the name the environment gives it, and a <code>cond</code>, record, or lambda that waits for a logic variable as its own form. Two things have no written form, a lambda that calls itself and a function made while the program ran, and <code>saveDatabase</code> fails with an error that names them.</p>\n\n<h2>Save from the command line</h2>"
+          "name": "save-and-load-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A rule is saved with everything it holds: a function under the name the environment gives it, and a `cond`, record, or lambda that waits for a logic variable as its own form. Two things have no written form, a lambda that calls itself and a function made while the program ran, and `saveDatabase` fails with an error that names them."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Save from the command line"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -320,11 +643,51 @@
       "doc_block",
       "save-and-load",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The command loads <code>store.json</code>, runs the program against it, and saves it back one form and one fact per line, unless the program fails.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-snapshot\"><code>snapshot</code></a> in the reference.</li>\n  <li><a href=\"#use-the-cli\">Run programs from the command line</a>.</li>\n</ul>"
+          "name": "save-and-load-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The command loads `store.json`, runs the program against it, and saves it back one form and one fact per line, unless the program fails."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[`snapshot`](#form-snapshot) in the reference.",
+                    "[Run programs from the command line](#use-the-cli)."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

@@ -1,0 +1,41 @@
+[
+  "begin",
+  [
+    "relation",
+    "docs_page_raw_html_block",
+    ["file_path", "seq"],
+    {
+      "certified": true,
+      "description": "Raw html doc_block found inside docs-model/pages/**/*.json instead of declarative @lionlang/ui ui/prose or ui/* blocks",
+      "key": ["file_path", "seq"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "docs-page-raw-html-block",
+      "replace raw html doc_block in {subject} ({detail}) with declarative @lionlang/ui ui/prose, ui/heading, ui/table, or ui/kv blocks and run `bun run docs`"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "docs-page-raw-html-block",
+      "?file",
+      "?detail"
+    ],
+    ["docs_page_raw_html_block", "?file", "?seq"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "doc_block seq ",
+        "?seq",
+        " uses raw kind \"html\" instead of declarative @lionlang/ui"
+      ]
+    ]
+  ]
+]

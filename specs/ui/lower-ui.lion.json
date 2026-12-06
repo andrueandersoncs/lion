@@ -36,6 +36,8 @@
         "lowerToast",
         "lowerTooltip",
         "num",
+        "parseInlineProse",
+        "safeDataset",
         "str",
         "toneClass"
       ],
@@ -2357,6 +2359,7 @@
       "export": false,
       "runtimeOnly": true,
       "type": "NodeLowerer",
+      "afterFunctions": true,
       "value": [
         "lambda",
         [
@@ -2377,6 +2380,23 @@
             [
               "keyOf",
               "node"
+            ]
+          ],
+          [
+            "define",
+            "inlineOn",
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "inline"
+              ],
+              true
             ]
           ],
           [
@@ -2736,6 +2756,200 @@
                         ],
                         [
                           "define",
+                          "rowRec",
+                          [
+                            "cond",
+                            [
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    [
+                                      "typeof",
+                                      "row"
+                                    ],
+                                    [
+                                      "quote",
+                                      "object"
+                                    ]
+                                  ],
+                                  [
+                                    "not",
+                                    [
+                                      "=",
+                                      "row",
+                                      [
+                                        "null"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "and",
+                                  [
+                                    "not",
+                                    [
+                                      ".call",
+                                      [
+                                        "global",
+                                        "Array"
+                                      ],
+                                      "isArray",
+                                      "row"
+                                    ]
+                                  ],
+                                  [
+                                    "not",
+                                    [
+                                      "isUiNode",
+                                      "row"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "as",
+                                "row",
+                                "Record<string, unknown>"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "rowEntry",
+                          [
+                            "cond",
+                            [
+                              "rowRec",
+                              [
+                                "str",
+                                [
+                                  ".",
+                                  "rowRec",
+                                  "entry"
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "rowHtmlId",
+                          [
+                            "cond",
+                            [
+                              "rowRec",
+                              [
+                                "str",
+                                [
+                                  ".",
+                                  "rowRec",
+                                  "id"
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "rowData",
+                          [
+                            "object/spread",
+                            [
+                              "...",
+                              [
+                                "cond",
+                                [
+                                  "rowRec",
+                                  [
+                                    "safeDataset",
+                                    [
+                                      ".",
+                                      "rowRec",
+                                      "data"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  {}
+                                ]
+                              ]
+                            ],
+                            [
+                              "...",
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "not",
+                                    [
+                                      "=",
+                                      "rowEntry",
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ]
+                                  ],
+                                  {
+                                    "entry": "rowEntry"
+                                  }
+                                ],
+                                [
+                                  "else",
+                                  {}
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "hasRowData",
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Object"
+                                ],
+                                "keys",
+                                "rowData"
+                              ],
+                              "length"
+                            ],
+                            0
+                          ]
+                        ],
+                        [
+                          "define",
                           "classes",
                           [
                             "array/make"
@@ -2830,6 +3044,31 @@
                               "tr"
                             ],
                             {
+                              "attrs": [
+                                "cond",
+                                [
+                                  [
+                                    "not",
+                                    [
+                                      "=",
+                                      "rowHtmlId",
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ]
+                                  ],
+                                  {
+                                    "id": "rowHtmlId"
+                                  }
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
                               "className": [
                                 ".call",
                                 "classes",
@@ -2837,6 +3076,19 @@
                                 [
                                   "quote",
                                   " "
+                                ]
+                              ],
+                              "dataset": [
+                                "cond",
+                                [
+                                  "hasRowData",
+                                  "rowData"
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "undefined"
+                                  ]
                                 ]
                               ],
                               "events": [
@@ -2902,6 +3154,16 @@
                                       ]
                                     ],
                                     [
+                                      "inlineOn",
+                                      [
+                                        "parseInlineProse",
+                                        [
+                                          "str",
+                                          "cell"
+                                        ]
+                                      ]
+                                    ],
+                                    [
                                       "else",
                                       [
                                         "str",
@@ -2922,14 +3184,14 @@
             ]
           ]
         ]
-      ],
-      "afterFunctions": true
+      ]
     },
     {
       "name": "lowerHeading",
       "export": false,
       "runtimeOnly": true,
       "type": "NodeLowerer",
+      "afterFunctions": true,
       "value": [
         "lambda",
         [
@@ -3037,6 +3299,67 @@
           ],
           [
             "define",
+            "inlineOn",
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "inline"
+              ],
+              true
+            ]
+          ],
+          [
+            "define",
+            "entryVal",
+            [
+              "str",
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "entry"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "rawText",
+            [
+              "str",
+              [
+                "??",
+                [
+                  ".",
+                  [
+                    ".",
+                    "node",
+                    "props"
+                  ],
+                  "text"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "node",
+                    "props"
+                  ],
+                  "title"
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
             "content",
             [
               "cond",
@@ -3065,33 +3388,17 @@
                 ]
               ],
               [
+                "inlineOn",
+                [
+                  "parseInlineProse",
+                  "rawText"
+                ]
+              ],
+              [
                 "else",
                 [
                   "array/make",
-                  [
-                    "str",
-                    [
-                      "??",
-                      [
-                        ".",
-                        [
-                          ".",
-                          "node",
-                          "props"
-                        ],
-                        "text"
-                      ],
-                      [
-                        ".",
-                        [
-                          ".",
-                          "node",
-                          "props"
-                        ],
-                        "title"
-                      ]
-                    ]
-                  ]
+                  "rawText"
                 ]
               ]
             ]
@@ -3155,21 +3462,64 @@
                     "level"
                   ]
                 ],
-                "dataset": {
-                  "uiKey": "key",
-                  "uiKind": [
-                    "quote",
-                    "heading"
-                  ]
-                },
+                "dataset": [
+                  "object/spread",
+                  [
+                    "...",
+                    [
+                      "safeDataset",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "node",
+                          "props"
+                        ],
+                        "data"
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "not",
+                          [
+                            "=",
+                            "entryVal",
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        ],
+                        {
+                          "entry": "entryVal"
+                        }
+                      ],
+                      [
+                        "else",
+                        {}
+                      ]
+                    ]
+                  ],
+                  {
+                    "uiKey": "key",
+                    "uiKind": [
+                      "quote",
+                      "heading"
+                    ]
+                  }
+                ],
                 "key": "key"
               },
               "content"
             ]
           ]
         ]
-      ],
-      "afterFunctions": true
+      ]
     },
     {
       "name": "lowerCode",
@@ -3409,22 +3759,11 @@
       "afterFunctions": true
     },
     {
-      "name": "INLINE_PROSE_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "type": "RegExp",
-      "value": [
-        "regex",
-        "`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^\\s*][^\\n*<>]*?)\\*",
-        "g"
-      ],
-      "afterFunctions": true
-    },
-    {
       "name": "lowerProse",
       "export": false,
       "runtimeOnly": true,
       "type": "NodeLowerer",
+      "afterFunctions": true,
       "value": [
         "lambda",
         [
@@ -3481,6 +3820,59 @@
                 ],
                 "title"
               ]
+            ]
+          ],
+          [
+            "define",
+            "titleId",
+            [
+              "str",
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "titleId"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "titleData",
+            [
+              "safeDataset",
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "titleData"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "hasTitleData",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "keys",
+                  "titleData"
+                ],
+                "length"
+              ],
+              0
             ]
           ],
           [
@@ -3608,6 +4000,61 @@
           ],
           [
             "define",
+            "rawItems",
+            [
+              ".",
+              [
+                ".",
+                "node",
+                "props"
+              ],
+              "items"
+            ]
+          ],
+          [
+            "define",
+            "listItems",
+            [
+              "cond",
+              [
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "rawItems"
+                ],
+                "rawItems"
+              ],
+              [
+                "else",
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "ordered",
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "ordered"
+              ],
+              true
+            ]
+          ],
+          [
+            "define",
             "formatLine",
             [
               "lambda",
@@ -3632,6 +4079,307 @@
                     "array/make",
                     "line"
                   ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "listNode",
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "listItems",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "h",
+                  [
+                    "cond",
+                    [
+                      "ordered",
+                      [
+                        "quote",
+                        "ol"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "ul"
+                      ]
+                    ]
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "lion-ui-prose-list"
+                    ]
+                  },
+                  [
+                    ".call",
+                    "listItems",
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "item",
+                          ""
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "if",
+                          [
+                            "and",
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                "item"
+                              ],
+                              [
+                                "quote",
+                                "object"
+                              ]
+                            ],
+                            [
+                              "and",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  "item",
+                                  [
+                                    "null"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "not",
+                                [
+                                  "isUiNode",
+                                  "item"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "define",
+                              "rec",
+                              [
+                                "as",
+                                "item",
+                                "Record<string, unknown>"
+                              ]
+                            ],
+                            [
+                              "define",
+                              "itemEntry",
+                              [
+                                "str",
+                                [
+                                  ".",
+                                  "rec",
+                                  "entry"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "itemId",
+                              [
+                                "str",
+                                [
+                                  ".",
+                                  "rec",
+                                  "id"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "itemData",
+                              [
+                                "object/spread",
+                                [
+                                  "...",
+                                  [
+                                    "safeDataset",
+                                    [
+                                      ".",
+                                      "rec",
+                                      "data"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "...",
+                                  [
+                                    "cond",
+                                    [
+                                      [
+                                        "not",
+                                        [
+                                          "=",
+                                          "itemEntry",
+                                          [
+                                            "quote",
+                                            ""
+                                          ]
+                                        ]
+                                      ],
+                                      {
+                                        "entry": "itemEntry"
+                                      }
+                                    ],
+                                    [
+                                      "else",
+                                      {}
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "hasItemData",
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  [
+                                    ".call",
+                                    [
+                                      "global",
+                                      "Object"
+                                    ],
+                                    "keys",
+                                    "itemData"
+                                  ],
+                                  "length"
+                                ],
+                                0
+                              ]
+                            ],
+                            [
+                              "return",
+                              [
+                                "h",
+                                [
+                                  "quote",
+                                  "li"
+                                ],
+                                {
+                                  "attrs": [
+                                    "cond",
+                                    [
+                                      [
+                                        "not",
+                                        [
+                                          "=",
+                                          "itemId",
+                                          [
+                                            "quote",
+                                            ""
+                                          ]
+                                        ]
+                                      ],
+                                      {
+                                        "id": "itemId"
+                                      }
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ]
+                                  ],
+                                  "dataset": [
+                                    "cond",
+                                    [
+                                      "hasItemData",
+                                      "itemData"
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ]
+                                  ]
+                                },
+                                [
+                                  "formatLine",
+                                  [
+                                    "str",
+                                    [
+                                      ".",
+                                      "rec",
+                                      "text"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "return",
+                          [
+                            "h",
+                            [
+                              "quote",
+                              "li"
+                            ],
+                            {},
+                            [
+                              "cond",
+                              [
+                                [
+                                  "isUiNode",
+                                  "item"
+                                ],
+                                [
+                                  "lowerElement",
+                                  "item",
+                                  "ctx"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "formatLine",
+                                  [
+                                    "str",
+                                    "item"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
                 ]
               ]
             ]
@@ -3748,9 +4496,47 @@
                       "headingLevel"
                     ],
                     {
+                      "attrs": [
+                        "cond",
+                        [
+                          [
+                            "not",
+                            [
+                              "=",
+                              "titleId",
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          {
+                            "id": "titleId"
+                          }
+                        ],
+                        [
+                          "else",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
                       "className": [
                         "quote",
                         "lion-ui-prose-title"
+                      ],
+                      "dataset": [
+                        "cond",
+                        [
+                          "hasTitleData",
+                          "titleData"
+                        ],
+                        [
+                          "else",
+                          [
+                            "undefined"
+                          ]
+                        ]
                       ]
                     },
                     [
@@ -3821,12 +4607,12 @@
                   ]
                 ]
               ],
+              "listNode",
               "childNodes"
             ]
           ]
         ]
-      ],
-      "afterFunctions": true
+      ]
     },
     {
       "name": "lowerPlayground",
@@ -7482,6 +8268,34 @@
               ]
             ],
             [
+              "if",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  ".",
+                  "rec",
+                  "cells"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "as",
+                  [
+                    ".",
+                    "rec",
+                    "cells"
+                  ],
+                  "readonly unknown[]"
+                ]
+              ]
+            ],
+            [
               "return",
               [
                 "cond",
@@ -7827,274 +8641,6 @@
         ],
         "node",
         "ctx"
-      ]
-    },
-    {
-      "name": "parseInlineProse",
-      "export": false,
-      "params": [
-        [
-          "raw",
-          "string"
-        ]
-      ],
-      "returns": "DomVChild[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "out",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "DomVChild[]"
-          ]
-        ],
-        [
-          "let",
-          "lastIndex",
-          0
-        ],
-        [
-          "for-of",
-          "match",
-          [
-            ".call",
-            "raw",
-            "matchAll",
-            "INLINE_PROSE_RE"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "idx",
-              [
-                "??",
-                [
-                  ".",
-                  "match",
-                  "index"
-                ],
-                0
-              ]
-            ],
-            [
-              "if",
-              [
-                "number/greaterThan",
-                "idx",
-                "lastIndex"
-              ],
-              [
-                "stmt",
-                [
-                  ".call",
-                  "out",
-                  "push",
-                  [
-                    ".call",
-                    "raw",
-                    "slice",
-                    "lastIndex",
-                    "idx"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    "index",
-                    "match",
-                    1
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  ".call",
-                  "out",
-                  "push",
-                  [
-                    "h",
-                    [
-                      "quote",
-                      "code"
-                    ],
-                    {},
-                    [
-                      "index",
-                      "match",
-                      1
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      "index",
-                      "match",
-                      2
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "stmt",
-                  [
-                    ".call",
-                    "out",
-                    "push",
-                    [
-                      "h",
-                      [
-                        "quote",
-                        "strong"
-                      ],
-                      {},
-                      [
-                        "index",
-                        "match",
-                        2
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "=",
-                      [
-                        "index",
-                        "match",
-                        3
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "stmt",
-                    [
-                      ".call",
-                      "out",
-                      "push",
-                      [
-                        "h",
-                        [
-                          "quote",
-                          "em"
-                        ],
-                        {},
-                        [
-                          "index",
-                          "match",
-                          3
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "stmt",
-                    [
-                      ".call",
-                      "out",
-                      "push",
-                      [
-                        "??",
-                        [
-                          "index",
-                          "match",
-                          0
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "lastIndex",
-              [
-                "number/add",
-                "idx",
-                [
-                  ".",
-                  [
-                    "??",
-                    [
-                      "index",
-                      "match",
-                      0
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ],
-                  "length"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/lessThan",
-            "lastIndex",
-            [
-              ".",
-              "raw",
-              "length"
-            ]
-          ],
-          [
-            "stmt",
-            [
-              ".call",
-              "out",
-              "push",
-              [
-                ".call",
-                "raw",
-                "slice",
-                "lastIndex"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "out"
-        ]
       ]
     },
     {

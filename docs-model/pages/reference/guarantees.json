@@ -17,11 +17,199 @@
       "doc_block",
       "guarantees",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Every numeric limit and HTTP error code on this page is checked by <code>bun run policy</code> against the runtime constants in <code>packages/cli/src/admission.ts</code> and <code>packages/core/src/logic/object-store.ts</code>. If code and documentation diverge, the policy gate fails.</p>\n\n<h2 id=\"guarantees-durability\">Durability and content integrity</h2>\n<ul>\n  <li><strong>Single-writer fenced WAL &amp; manifest CAS</strong>: <code>ObjectStoreJournalStore</code> claims ownership via a CAS-bumped <code>writerEpoch</code> and commits every WAL segment and manifest update using conditional create-if-not-exists (<code>If-None-Match: *</code> / POSIX <code>O_CREAT | O_EXCL</code> / SQLite primary-key <code>INSERT OR IGNORE</code>). Each WAL record carries a writer-instance-scoped content <code>writeId</code> so retrying an ambiguously timed-out commit matches its own WAL object without spurious fencing, while rival writers and conflicting payloads still fence; <code>JournaledDatabase</code> rolls back uncommitted in-memory state whenever <code>store.append</code> or <code>store.appendBatch</code> fails.</li>\n  <li><strong>Startup S3 CAS capability probe</strong>: writable <code>openStoreFromSpec(\"s3://...\")</code> runs <code>probeObjectStoreConditionalWrites</code> to verify <code>If-None-Match: *</code> enforcement (cleaning up its scratch key) and fails closed if the endpoint silently overwrites unless <code>allowSingleWriterFallback: true</code> is explicitly passed; read-only replicas (<code>replica: true</code>) and <code>skipCasProbe: true</code> skip the probe.</li>\n  <li><strong>Byte-range reads &amp; single-flight disk cache</strong>: <code>ObjectStore</code> exposes optional <code>getRange(path, start, end)</code> (with <code>readObjectRange</code> fallback, HTTP <code>Range</code> / <code>HEAD</code> on <code>S3ObjectStore</code>, positional reads on <code>FsObjectStore</code>, and <code>SqlObjectStore</code>); <code>DiskCachedObjectStore</code> coalesces concurrent cold misses into one backing fetch and caches aligned range blocks.</li>\n  <li><strong>Code-attached prose citation ingest &amp; grounding (outer packages)</strong>: <code>@lionlang/cli</code> <code>extractFacts</code> resolves numbered passages in code under verified conjunctive non-averaged <code>DecisionFloors</code> with optional <code>situateChunk</code> contextualization, zero-text SHA-256 <code>fetchText</code> hydration, atomic pending-to-current journal commits, multi-witness <code>withdrawDocument</code>, order-independent <code>retractUndo</code>, and MCP <code>lion_facts_since_written</code> invalidation reporting; <code>@lionlang/agent</code> <code>auditSentenceGrounding</code> verifies standing Lion facts via zero-cost <code>why</code> + <code>proof/valid?</code> before external entailment scoring against <code>minGrounding</code> and emits explicit <code>[^unsupported]</code> / <code>[^unscored-*]</code> tags.</li>\n  <li><strong>Outer shadow distillation, workload spend caps, &amp; contradiction benchmarks</strong>: <code>@lionlang/typesafe-ai</code> <code>createUnderstudyProxy</code> provides verified-kernel Wilson lower-bound graduation, calibrated confidence abstention, 20-audit drift demotion (default 25% audit rate), deterministic Lion Datalog rule export, and crash-safe <code>snapshotFallback</code>; <code>@lionlang/agent</code> enforces independent per-workload daily micro-USD spend caps (<code>extraction</code>, <code>compilation</code>, <code>evaluation</code>) and a human-gated <code>proposalQueue</code> defaulting authority to <code>false</code> and blocking re-proposal after rejection until strictly newer evidence arrives; <code>@lionlang/metrics</code> <code>runSalesWorldsEval</code> benchmarks revised-corpus contradiction resolution and trap-claim resistance with <code>proof/valid?</code> certificates.</li>\n  <li><strong>Outer object-store SPANN/IVF+RaBitQ ANN &amp; persistent BM25 hybrid RRF</strong>: <code>@lionlang/cli/vector-ann</code> (strictly outside <code>@lionlang/core</code>) persists immutable binary vector slabs, deterministic FWHT + 1-bit RaBitQ codes, two-level paged slab directories, and BM25 lexical segments to any <code>ObjectStore</code>, bounding cold byte-range queries to at most 4 sequential waves (verified by 6 universal kernel theorems), fusing candidates via opt-in <code>fuseRrfLists</code> outside <code>proof/prove</code> / <code>proof/valid?</code>, and enforcing <code>db/filter</code>, manifest tombstones, and live <code>LogicDatabase</code> <code>excise()</code> exclusions on every read and <code>recluster()</code> compaction.</li>\n  <li><strong>SHA-256 block verification</strong>: <code>ObjectStoreBlockStore.get(hash)</code> recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with <code>LogicError</code> on any byte mismatch instead of returning corrupted state.</li>\n  <li><strong>Two-phase commit markers</strong>: <code>writeCommitMarker(objectPath)</code> writes a <code>_COMMIT</code> marker only after verifying the target object exists; <code>verifyCommitMarker(objectPath)</code> distinguishes committed objects from partial uploads.</li>\n  <li><strong>Grace-windowed garbage collection</strong>: <code>ObjectStoreJournalStore.gc(options)</code> retires superseded objects in the manifest with <code>retiredAtMs</code>, waits for <code>graceMs</code> before deleting retired objects, protects unreferenced objects younger than <code>orphanGraceMs</code>, re-checks manifest version before physical deletion, and supports <code>dryRun: true</code>.</li>\n</ul>\n\n<h2 id=\"guarantees-consistency\">Replica read consistency</h2>\n<ul>\n  <li><strong><code>consistency: \"eventual\"</code> (default)</strong>: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting <code>stalenessMs</code>.</li>\n  <li><strong><code>consistency: \"strong\"</code></strong>: calls <code>sync()</code> against the authoritative journal before evaluating, guaranteeing visibility of every commit acknowledged before the read started.</li>\n  <li><strong><code>maxStalenessMs</code> &amp; <code>minRevision</code></strong>: trigger a targeted <code>sync()</code> when local staleness exceeds <code>maxStalenessMs</code> or local revision trails <code>minRevision</code>.</li>\n  <li><strong>Graceful fallback</strong>: setting <code>allowFallback: true</code> permits serving last-known-good local state when backing storage is unavailable or has not reached <code>minRevision</code>, explicitly surfacing <code>consistencyFallback: true</code> and <code>fallbackReason</code>.</li>\n</ul>\n\n<h2 id=\"guarantees-limits\">Runtime defaults and hard limits</h2>\n<table>\n  <thead><tr><th>Constant</th><th>Default</th><th>Enforcement</th></tr></thead>\n  <tbody>\n    <tr data-guarantee-limit=\"DEFAULT_MAX_BODY_BYTES\" data-guarantee-value=\"67108864\"><td><code>DEFAULT_MAX_BODY_BYTES</code></td><td><code>67108864</code> (64 MiB)</td><td>Hard HTTP request body cap in <code>lion serve</code>; both <code>Content-Length</code> and streaming chunks above the limit abort with <code>413 payload_too_large</code>.</td></tr>\n    <tr data-guarantee-limit=\"DEFAULT_MAX_CONCURRENT_REQUESTS\" data-guarantee-value=\"16\"><td><code>DEFAULT_MAX_CONCURRENT_REQUESTS</code></td><td><code>16</code></td><td>Concurrent execution permits in <code>FairSemaphore</code> before requests enter per-tenant deficit-round-robin queues.</td></tr>\n    <tr data-guarantee-limit=\"DEFAULT_MAX_QUEUE_DEPTH\" data-guarantee-value=\"64\"><td><code>DEFAULT_MAX_QUEUE_DEPTH</code></td><td><code>64</code></td><td>Total queued requests across all tenants; when full, the newest waiter in the longest tenant queue is shed with <code>429 overloaded</code>.</td></tr>\n    <tr data-guarantee-limit=\"DEFAULT_MAX_TENANT_QUEUE_DEPTH\" data-guarantee-value=\"16\"><td><code>DEFAULT_MAX_TENANT_QUEUE_DEPTH</code></td><td><code>16</code></td><td>Maximum queued waiters for any single tenant before rejecting immediately with <code>429 overloaded</code>.</td></tr>\n    <tr data-guarantee-limit=\"DEFAULT_QUEUE_TIMEOUT_MS\" data-guarantee-value=\"10000\"><td><code>DEFAULT_QUEUE_TIMEOUT_MS</code></td><td><code>10000</code> (10 s)</td><td>Maximum time a request waits in the admission queue before returning <code>429 overloaded</code> with <code>Retry-After</code>.</td></tr>\n    <tr data-guarantee-limit=\"DEFAULT_RETRY_AFTER_MS\" data-guarantee-value=\"1000\"><td><code>DEFAULT_RETRY_AFTER_MS</code></td><td><code>1000</code> (1 s)</td><td>Default retry backoff emitted in <code>retry_after_ms</code> and the HTTP <code>Retry-After</code> header on retryable errors.</td></tr>\n    <tr data-guarantee-limit=\"DEFAULT_GC_GRACE_MS\" data-guarantee-value=\"3600000\"><td><code>DEFAULT_GC_GRACE_MS</code></td><td><code>3600000</code> (1 h)</td><td>Default reader grace window for <code>POST /v1/compact</code> with <code>{\"gc\": true}</code> before retired objects are physically deleted.</td></tr>\n    <tr data-guarantee-limit=\"DEFAULT_GC_ORPHAN_GRACE_MS\" data-guarantee-value=\"86400000\"><td><code>DEFAULT_GC_ORPHAN_GRACE_MS</code></td><td><code>86400000</code> (24 h)</td><td>Default orphan protection window preventing GC from deleting newly uploaded objects not yet referenced by a manifest.</td></tr>\n  </tbody>\n</table>"
+          "name": "guarantees-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every numeric limit and HTTP error code on this page is checked by `bun run policy` against the runtime constants in `packages/cli/src/admission.ts` and `packages/core/src/logic/object-store.ts`. If code and documentation diverge, the policy gate fails."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantees-durability",
+                  "text": "Durability and content integrity"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Single-writer fenced WAL & manifest CAS**: `ObjectStoreJournalStore` claims ownership via a CAS-bumped `writerEpoch` and commits every WAL segment and manifest update using conditional create-if-not-exists (`If-None-Match: *` / POSIX `O_CREAT | O_EXCL` / SQLite primary-key `INSERT OR IGNORE`). Each WAL record carries a writer-instance-scoped content `writeId` so retrying an ambiguously timed-out commit matches its own WAL object without spurious fencing, while rival writers and conflicting payloads still fence; `JournaledDatabase` rolls back uncommitted in-memory state whenever `store.append` or `store.appendBatch` fails.",
+                    "**Startup S3 CAS capability probe**: writable `openStoreFromSpec(\"s3://...\")` runs `probeObjectStoreConditionalWrites` to verify `If-None-Match: *` enforcement (cleaning up its scratch key) and fails closed if the endpoint silently overwrites unless `allowSingleWriterFallback: true` is explicitly passed; read-only replicas (`replica: true`) and `skipCasProbe: true` skip the probe.",
+                    "**Byte-range reads & single-flight disk cache**: `ObjectStore` exposes optional `getRange(path, start, end)` (with `readObjectRange` fallback, HTTP `Range` / `HEAD` on `S3ObjectStore`, positional reads on `FsObjectStore`, and `SqlObjectStore`); `DiskCachedObjectStore` coalesces concurrent cold misses into one backing fetch and caches aligned range blocks.",
+                    "**Code-attached prose citation ingest & grounding (outer packages)**: `@lionlang/cli` `extractFacts` resolves numbered passages in code under verified conjunctive non-averaged `DecisionFloors` with optional `situateChunk` contextualization, zero-text SHA-256 `fetchText` hydration, atomic pending-to-current journal commits, multi-witness `withdrawDocument`, order-independent `retractUndo`, and MCP `lion_facts_since_written` invalidation reporting; `@lionlang/agent` `auditSentenceGrounding` verifies standing Lion facts via zero-cost `why` + `proof/valid?` before external entailment scoring against `minGrounding` and emits explicit `[^unsupported]` / `[^unscored-*]` tags.",
+                    "**Outer shadow distillation, workload spend caps, & contradiction benchmarks**: `@lionlang/typesafe-ai` `createUnderstudyProxy` provides verified-kernel Wilson lower-bound graduation, calibrated confidence abstention, 20-audit drift demotion (default 25% audit rate), deterministic Lion Datalog rule export, and crash-safe `snapshotFallback`; `@lionlang/agent` enforces independent per-workload daily micro-USD spend caps (`extraction`, `compilation`, `evaluation`) and a human-gated `proposalQueue` defaulting authority to `false` and blocking re-proposal after rejection until strictly newer evidence arrives; `@lionlang/metrics` `runSalesWorldsEval` benchmarks revised-corpus contradiction resolution and trap-claim resistance with `proof/valid?` certificates.",
+                    "**Outer object-store SPANN/IVF+RaBitQ ANN & persistent BM25 hybrid RRF**: `@lionlang/cli/vector-ann` (strictly outside `@lionlang/core`) persists immutable binary vector slabs, deterministic FWHT + 1-bit RaBitQ codes, two-level paged slab directories, and BM25 lexical segments to any `ObjectStore`, bounding cold byte-range queries to at most 4 sequential waves (verified by 6 universal kernel theorems), fusing candidates via opt-in `fuseRrfLists` outside `proof/prove` / `proof/valid?`, and enforcing `db/filter`, manifest tombstones, and live `LogicDatabase` `excise()` exclusions on every read and `recluster()` compaction.",
+                    "**SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.",
+                    "**Two-phase commit markers**: `writeCommitMarker(objectPath)` writes a `_COMMIT` marker only after verifying the target object exists; `verifyCommitMarker(objectPath)` distinguishes committed objects from partial uploads.",
+                    "**Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantees-consistency",
+                  "text": "Replica read consistency"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**`consistency: \"eventual\"` (default)**: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting `stalenessMs`.",
+                    "**`consistency: \"strong\"`**: calls `sync()` against the authoritative journal before evaluating, guaranteeing visibility of every commit acknowledged before the read started.",
+                    "**`maxStalenessMs` & `minRevision`**: trigger a targeted `sync()` when local staleness exceeds `maxStalenessMs` or local revision trails `minRevision`.",
+                    "**Graceful fallback**: setting `allowFallback: true` permits serving last-known-good local state when backing storage is unavailable or has not reached `minRevision`, explicitly surfacing `consistencyFallback: true` and `fallbackReason`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantees-limits",
+                  "text": "Runtime defaults and hard limits"
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Constant",
+                    "Default",
+                    "Enforcement"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`DEFAULT_MAX_BODY_BYTES`",
+                        "`67108864` (64 MiB)",
+                        "Hard HTTP request body cap in `lion serve`; both `Content-Length` and streaming chunks above the limit abort with `413 payload_too_large`."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_MAX_BODY_BYTES",
+                        "guaranteeValue": "67108864"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`DEFAULT_MAX_CONCURRENT_REQUESTS`",
+                        "`16`",
+                        "Concurrent execution permits in `FairSemaphore` before requests enter per-tenant deficit-round-robin queues."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_MAX_CONCURRENT_REQUESTS",
+                        "guaranteeValue": "16"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`DEFAULT_MAX_QUEUE_DEPTH`",
+                        "`64`",
+                        "Total queued requests across all tenants; when full, the newest waiter in the longest tenant queue is shed with `429 overloaded`."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_MAX_QUEUE_DEPTH",
+                        "guaranteeValue": "64"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`DEFAULT_MAX_TENANT_QUEUE_DEPTH`",
+                        "`16`",
+                        "Maximum queued waiters for any single tenant before rejecting immediately with `429 overloaded`."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_MAX_TENANT_QUEUE_DEPTH",
+                        "guaranteeValue": "16"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`DEFAULT_QUEUE_TIMEOUT_MS`",
+                        "`10000` (10 s)",
+                        "Maximum time a request waits in the admission queue before returning `429 overloaded` with `Retry-After`."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_QUEUE_TIMEOUT_MS",
+                        "guaranteeValue": "10000"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`DEFAULT_RETRY_AFTER_MS`",
+                        "`1000` (1 s)",
+                        "Default retry backoff emitted in `retry_after_ms` and the HTTP `Retry-After` header on retryable errors."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_RETRY_AFTER_MS",
+                        "guaranteeValue": "1000"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`DEFAULT_GC_GRACE_MS`",
+                        "`3600000` (1 h)",
+                        "Default reader grace window for `POST /v1/compact` with `{\"gc\": true}` before retired objects are physically deleted."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_GC_GRACE_MS",
+                        "guaranteeValue": "3600000"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`DEFAULT_GC_ORPHAN_GRACE_MS`",
+                        "`86400000` (24 h)",
+                        "Default orphan protection window preventing GC from deleting newly uploaded objects not yet referenced by a manifest."
+                      ],
+                      "data": {
+                        "guaranteeLimit": "DEFAULT_GC_ORPHAN_GRACE_MS",
+                        "guaranteeValue": "86400000"
+                      }
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -32,11 +220,271 @@
       "doc_block",
       "guarantees",
       2,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"guarantees-auth\">Authentication and network safety</h2>\n<ul>\n  <li><strong>Fail-closed non-loopback bind &amp; 4-predicate loopback guard</strong>: <code>lion serve</code> refuses to start on any host other than <code>127.0.0.1</code>, <code>localhost</code>, or <code>::1</code> when neither <code>--auth-token</code> nor <code>apiKeys</code> is configured, unless <code>--allow-insecure-no-auth</code> is explicitly passed; on loopback binds, Lion's verified 4-predicate guard (<code>classifyLoopbackHttpAdmission</code>) enforces exact <code>Host</code> pinning (<code>421 misdirected_request</code>), W3C <code>Sec-Fetch-Site: cross-site</code> and cross-origin rejection (<code>403</code>, zero wildcard <code>*</code> CORS; exact opt-in <code>corsOrigins</code> only), constant-time per-instance mode-<code>0600</code> bearer tokens (<code>401</code>), and bounded Slowloris timeouts (<code>headersTimeout = 5000</code>, <code>requestTimeout = 10000</code>).</li>\n  <li><strong>Scoped tenant-bound API keys</strong>: <code>ApiKeyRegistry</code> stores only SHA-256 hashes of secrets, enforces independent <code>read</code>, <code>write</code>, and <code>admin</code> scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation.</li>\n</ul>\n\n<h2 id=\"guarantees-errors\">Machine-readable HTTP error contract</h2>\n<p>Every HTTP response carries an <code>X-Request-Id</code> header (propagated from the request or generated as a UUID). Every error body is JSON with <code>{\"error\", \"code\", \"retryable\", \"request_id\", \"details\", \"tag\"}</code>, plus <code>retry_after_ms</code> and an HTTP <code>Retry-After</code> header <em>if and only if</em> <code>retryable === true</code>. Any error with <code>details.outcome === \"unknown\"</code> forces <code>retryable: false</code>.</p>\n<table>\n  <thead><tr><th>Code</th><th>HTTP status</th><th>Retryable</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-guarantee-error=\"bad_request\" data-guarantee-status=\"400\" data-guarantee-retryable=\"false\"><td><code>bad_request</code></td><td><code>400</code></td><td><code>false</code></td><td>Malformed JSON, invalid Lion syntax, or failed query/program evaluation.</td></tr>\n    <tr data-guarantee-error=\"unauthorized\" data-guarantee-status=\"401\" data-guarantee-retryable=\"false\"><td><code>unauthorized</code></td><td><code>401</code></td><td><code>false</code></td><td>Missing, invalid, revoked, or expired bearer token / API key.</td></tr>\n    <tr data-guarantee-error=\"forbidden\" data-guarantee-status=\"403\" data-guarantee-retryable=\"false\"><td><code>forbidden</code></td><td><code>403</code></td><td><code>false</code></td><td>Authenticated principal lacks required scope, tenant access, or database permission.</td></tr>\n    <tr data-guarantee-error=\"not_found\" data-guarantee-status=\"404\" data-guarantee-retryable=\"false\"><td><code>not_found</code></td><td><code>404</code></td><td><code>false</code></td><td>Unknown route, branch, API key, or idempotency commit receipt.</td></tr>\n    <tr data-guarantee-error=\"conflict\" data-guarantee-status=\"409\" data-guarantee-retryable=\"true\"><td><code>conflict</code></td><td><code>409</code></td><td><code>true</code></td><td>Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry.</td></tr>\n    <tr data-guarantee-error=\"payload_too_large\" data-guarantee-status=\"413\" data-guarantee-retryable=\"false\"><td><code>payload_too_large</code></td><td><code>413</code></td><td><code>false</code></td><td>Request body exceeds <code>maxBodyBytes</code>.</td></tr>\n    <tr data-guarantee-error=\"misdirected_request\" data-guarantee-status=\"421\" data-guarantee-retryable=\"false\"><td><code>misdirected_request</code></td><td><code>421</code></td><td><code>false</code></td><td>Loopback HTTP request carried an untrusted or wrong-port <code>Host</code> header (DNS-rebinding protection).</td></tr>\n    <tr data-guarantee-error=\"overloaded\" data-guarantee-status=\"429\" data-guarantee-retryable=\"true\"><td><code>overloaded</code></td><td><code>429</code></td><td><code>true</code></td><td>Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout.</td></tr>\n    <tr data-guarantee-error=\"rate_limited\" data-guarantee-status=\"429\" data-guarantee-retryable=\"true\"><td><code>rate_limited</code></td><td><code>429</code></td><td><code>true</code></td><td>Execution step, fact, or resource limit exceeded.</td></tr>\n    <tr data-guarantee-error=\"internal_error\" data-guarantee-status=\"500\" data-guarantee-retryable=\"false\"><td><code>internal_error</code></td><td><code>500</code></td><td><code>false</code></td><td>Unexpected server error.</td></tr>\n    <tr data-guarantee-error=\"service_unavailable\" data-guarantee-status=\"503\" data-guarantee-retryable=\"true\"><td><code>service_unavailable</code></td><td><code>503</code></td><td><code>true</code></td><td>Backing object store or quorum peer temporarily unreachable.</td></tr>\n    <tr data-guarantee-error=\"unknown_outcome\" data-guarantee-status=\"504\" data-guarantee-retryable=\"false\"><td><code>unknown_outcome</code></td><td><code>504</code></td><td><code>false</code></td><td>Commit outcome is ambiguous; never blindly retry without checking idempotency receipt.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"guarantees-not-measured\">Explicitly not yet measured</h2>\n<p>Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are <strong>not yet measured</strong> in this repository:</p>\n<ul>\n  <li><strong>Multi-region S3 / R2 WAN tail latency</strong>: object-store persistence is verified against local filesystem, SQLite, and in-memory/mock S3 stores, not measured across cross-region cloud object stores under live packet loss.</li>\n  <li><strong>Multi-million-document disk-backed BM25 latency</strong>: <code>db/search</code> builds an in-memory block-max WAND inverted index over the target relation's facts; persistent disk-segmented posting lists for multi-million-row corpora are not yet implemented or benchmarked.</li>\n  <li><strong>Byzantine fault tolerance</strong>: quorum consensus and single-writer fencing assume crash-stop (non-Byzantine) participants with authenticated transport.</li>\n</ul>"
+          "name": "guarantees-section-2",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantees-auth",
+                  "text": "Authentication and network safety"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Fail-closed non-loopback bind & 4-predicate loopback guard**: `lion serve` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed; on loopback binds, Lion's verified 4-predicate guard (`classifyLoopbackHttpAdmission`) enforces exact `Host` pinning (`421 misdirected_request`), W3C `Sec-Fetch-Site: cross-site` and cross-origin rejection (`403`, zero wildcard `*` CORS; exact opt-in `corsOrigins` only), constant-time per-instance mode-`0600` bearer tokens (`401`), and bounded Slowloris timeouts (`headersTimeout = 5000`, `requestTimeout = 10000`).",
+                    "**Scoped tenant-bound API keys**: `ApiKeyRegistry` stores only SHA-256 hashes of secrets, enforces independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantees-errors",
+                  "text": "Machine-readable HTTP error contract"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every HTTP response carries an `X-Request-Id` header (propagated from the request or generated as a UUID). Every error body is JSON with `{\"error\", \"code\", \"retryable\", \"request_id\", \"details\", \"tag\"}`, plus `retry_after_ms` and an HTTP `Retry-After` header *if and only if* `retryable === true`. Any error with `details.outcome === \"unknown\"` forces `retryable: false`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Code",
+                    "HTTP status",
+                    "Retryable",
+                    "Meaning"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`bad_request`",
+                        "`400`",
+                        "`false`",
+                        "Malformed JSON, invalid Lion syntax, or failed query/program evaluation."
+                      ],
+                      "data": {
+                        "guaranteeError": "bad_request",
+                        "guaranteeStatus": "400",
+                        "guaranteeRetryable": "false"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`unauthorized`",
+                        "`401`",
+                        "`false`",
+                        "Missing, invalid, revoked, or expired bearer token / API key."
+                      ],
+                      "data": {
+                        "guaranteeError": "unauthorized",
+                        "guaranteeStatus": "401",
+                        "guaranteeRetryable": "false"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`forbidden`",
+                        "`403`",
+                        "`false`",
+                        "Authenticated principal lacks required scope, tenant access, or database permission."
+                      ],
+                      "data": {
+                        "guaranteeError": "forbidden",
+                        "guaranteeStatus": "403",
+                        "guaranteeRetryable": "false"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`not_found`",
+                        "`404`",
+                        "`false`",
+                        "Unknown route, branch, API key, or idempotency commit receipt."
+                      ],
+                      "data": {
+                        "guaranteeError": "not_found",
+                        "guaranteeStatus": "404",
+                        "guaranteeRetryable": "false"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`conflict`",
+                        "`409`",
+                        "`true`",
+                        "Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry."
+                      ],
+                      "data": {
+                        "guaranteeError": "conflict",
+                        "guaranteeStatus": "409",
+                        "guaranteeRetryable": "true"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`payload_too_large`",
+                        "`413`",
+                        "`false`",
+                        "Request body exceeds `maxBodyBytes`."
+                      ],
+                      "data": {
+                        "guaranteeError": "payload_too_large",
+                        "guaranteeStatus": "413",
+                        "guaranteeRetryable": "false"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`misdirected_request`",
+                        "`421`",
+                        "`false`",
+                        "Loopback HTTP request carried an untrusted or wrong-port `Host` header (DNS-rebinding protection)."
+                      ],
+                      "data": {
+                        "guaranteeError": "misdirected_request",
+                        "guaranteeStatus": "421",
+                        "guaranteeRetryable": "false"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`overloaded`",
+                        "`429`",
+                        "`true`",
+                        "Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout."
+                      ],
+                      "data": {
+                        "guaranteeError": "overloaded",
+                        "guaranteeStatus": "429",
+                        "guaranteeRetryable": "true"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`rate_limited`",
+                        "`429`",
+                        "`true`",
+                        "Execution step, fact, or resource limit exceeded."
+                      ],
+                      "data": {
+                        "guaranteeError": "rate_limited",
+                        "guaranteeStatus": "429",
+                        "guaranteeRetryable": "true"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`internal_error`",
+                        "`500`",
+                        "`false`",
+                        "Unexpected server error."
+                      ],
+                      "data": {
+                        "guaranteeError": "internal_error",
+                        "guaranteeStatus": "500",
+                        "guaranteeRetryable": "false"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`service_unavailable`",
+                        "`503`",
+                        "`true`",
+                        "Backing object store or quorum peer temporarily unreachable."
+                      ],
+                      "data": {
+                        "guaranteeError": "service_unavailable",
+                        "guaranteeStatus": "503",
+                        "guaranteeRetryable": "true"
+                      }
+                    },
+                    {
+                      "cells": [
+                        "`unknown_outcome`",
+                        "`504`",
+                        "`false`",
+                        "Commit outcome is ambiguous; never blindly retry without checking idempotency receipt."
+                      ],
+                      "data": {
+                        "guaranteeError": "unknown_outcome",
+                        "guaranteeStatus": "504",
+                        "guaranteeRetryable": "false"
+                      }
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantees-not-measured",
+                  "text": "Explicitly not yet measured"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are **not yet measured** in this repository:"
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Multi-region S3 / R2 WAN tail latency**: object-store persistence is verified against local filesystem, SQLite, and in-memory/mock S3 stores, not measured across cross-region cloud object stores under live packet loss.",
+                    "**Multi-million-document disk-backed BM25 latency**: `db/search` builds an in-memory block-max WAND inverted index over the target relation's facts; persistent disk-segmented posting lists for multi-million-row corpora are not yet implemented or benchmarked.",
+                    "**Byzantine fault tolerance**: quorum consensus and single-writer fencing assume crash-stop (non-Byzantine) participants with authenticated transport."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -54,18 +502,60 @@
           "name": "Lexical BM25 and fuzzy search via db/search",
           "program": [
             "begin",
-            ["relation", "doc", ["id", "body"], { "key": ["id"] }],
+            [
+              "relation",
+              "doc",
+              [
+                "id",
+                "body"
+              ],
+              {
+                "key": [
+                  "id"
+                ]
+              }
+            ],
             [
               "fact",
-              ["doc", "d1", "breach of contract notice"],
-              ["doc", "d2", "receive the settlement notice"],
-              ["doc", "d3", "antitrust merger filing"]
+              [
+                "doc",
+                "d1",
+                "breach of contract notice"
+              ],
+              [
+                "doc",
+                "d2",
+                "receive the settlement notice"
+              ],
+              [
+                "doc",
+                "d3",
+                "antitrust merger filing"
+              ]
             ],
             {
               "bm25": [
                 "array/map",
-                ["db/search", "doc", "body", "breach notice", { "limit": 2 }],
-                ["lambda", ["h"], ["object/get", "h", "id"]]
+                [
+                  "db/search",
+                  "doc",
+                  "body",
+                  "breach notice",
+                  {
+                    "limit": 2
+                  }
+                ],
+                [
+                  "lambda",
+                  [
+                    "h"
+                  ],
+                  [
+                    "object/get",
+                    "h",
+                    "id"
+                  ]
+                ]
               ],
               "fuzzy": [
                 "array/map",
@@ -74,9 +564,22 @@
                   "doc",
                   "body",
                   "recieve",
-                  { "fuzziness": 1, "limit": 2 }
+                  {
+                    "fuzziness": 1,
+                    "limit": 2
+                  }
                 ],
-                ["lambda", ["h"], ["object/get", "h", "id"]]
+                [
+                  "lambda",
+                  [
+                    "h"
+                  ],
+                  [
+                    "object/get",
+                    "h",
+                    "id"
+                  ]
+                ]
               ]
             }
           ],

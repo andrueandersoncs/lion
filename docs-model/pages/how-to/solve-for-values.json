@@ -17,11 +17,50 @@
       "doc_block",
       "solve-for-values",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to ask about every value of a type, not only the values your facts hold. A variable that a schema such as <code>value/integer?</code> types, and that no relation goal binds, is solved for: the filters about it become constraints, and Lion works out exactly which numbers meet them.</p>\n\n<h2>Solve for the values that meet some filters</h2>\n<p>Type the variable with <code>schema/fits?</code>, then filter it as you would a bound one. When the filters leave finitely many whole numbers, each is an answer:</p>"
+          "name": "solve-for-values-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to ask about every value of a type, not only the values your facts hold. A variable that a schema such as `value/integer?` types, and that no relation goal binds, is solved for: the filters about it become constraints, and Lion works out exactly which numbers meet them."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Solve for the values that meet some filters"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Type the variable with `schema/fits?`, then filter it as you would a bound one. When the filters leave finitely many whole numbers, each is an answer:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -43,9 +82,21 @@
               "?x",
               [
                 "and",
-                ["schema/fits?", "?x", "value/integer?"],
-                ["number/greaterThan", "?x", 2],
-                ["number/lessThan", "?x", 6]
+                [
+                  "schema/fits?",
+                  "?x",
+                  "value/integer?"
+                ],
+                [
+                  "number/greaterThan",
+                  "?x",
+                  2
+                ],
+                [
+                  "number/lessThan",
+                  "?x",
+                  6
+                ]
               ]
             ],
             "solved for": [
@@ -53,20 +104,64 @@
               "?x",
               [
                 "and",
-                ["schema/fits?", "?x", "value/integer?"],
-                ["=", 7, ["number/add", ["number/multiply", 2, "?x"], 1]]
+                [
+                  "schema/fits?",
+                  "?x",
+                  "value/integer?"
+                ],
+                [
+                  "=",
+                  7,
+                  [
+                    "number/add",
+                    [
+                      "number/multiply",
+                      2,
+                      "?x"
+                    ],
+                    1
+                  ]
+                ]
               ]
             ],
             "pairs": [
               "find",
-              ["array/make", "?x", "?y"],
+              [
+                "array/make",
+                "?x",
+                "?y"
+              ],
               [
                 "and",
-                ["schema/fits?", "?x", "value/integer?"],
-                ["schema/fits?", "?y", "value/integer?"],
-                ["number/greaterThanOrEqualTo", "?x", 0],
-                ["number/greaterThanOrEqualTo", "?y", 0],
-                ["=", ["number/add", "?x", "?y"], 3]
+                [
+                  "schema/fits?",
+                  "?x",
+                  "value/integer?"
+                ],
+                [
+                  "schema/fits?",
+                  "?y",
+                  "value/integer?"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?x",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?y",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "number/add",
+                    "?x",
+                    "?y"
+                  ],
+                  3
+                ]
               ]
             ]
           },
@@ -81,11 +176,23 @@
       "doc_block",
       "solve-for-values",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The filters can add, subtract, multiply and divide by known numbers, take <code>number/floor</code>, <code>number/ceiling</code>, <code>number/round</code>, and <code>number/remainder</code> by a known non-zero divisor, check <code>value/integer?</code>, compare, and use <code>number/min</code>, <code>number/max</code>, <code>number/absolute</code>, <code>cond</code>, and <code>match</code>. <code>value/number?</code> types a variable that may be any number.</p>\n<p>As with values a schema lists, a <code>find</code> gives one value for every match, so a value the solver works out counts even when the template leaves it out. A rule gives each row once:</p>"
+          "name": "solve-for-values-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The filters can add, subtract, multiply and divide by known numbers, take `number/floor`, `number/ceiling`, `number/round`, and `number/remainder` by a known non-zero divisor, check `value/integer?`, compare, and use `number/min`, `number/max`, `number/absolute`, `cond`, and `match`. `value/number?` types a variable that may be any number.",
+                  "As with values a schema lists, a `find` gives one value for every match, so a value the solver works out counts even when the template leaves it out. A rule gives each row once:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -103,18 +210,41 @@
           "name": "One value for every match",
           "program": [
             "begin",
-            ["relation", "sign", ["s"]],
+            [
+              "relation",
+              "sign",
+              [
+                "s"
+              ]
+            ],
             [
               "rule",
-              ["sign", "?s"],
-              ["schema/fits?", "?x", "value/integer?"],
+              [
+                "sign",
+                "?s"
+              ],
+              [
+                "schema/fits?",
+                "?x",
+                "value/integer?"
+              ],
               [
                 "=",
                 "?s",
                 [
                   "cond",
-                  [["number/greaterThan", "?x", 0], "positive"],
-                  ["else", "not positive"]
+                  [
+                    [
+                      "number/greaterThan",
+                      "?x",
+                      0
+                    ],
+                    "positive"
+                  ],
+                  [
+                    "else",
+                    "not positive"
+                  ]
                 ]
               ]
             ],
@@ -124,21 +254,50 @@
                 "?s",
                 [
                   "and",
-                  ["schema/fits?", "?x", "value/integer?"],
-                  ["number/greaterThanOrEqualTo", "?x", -1],
-                  ["number/lessThanOrEqualTo", "?x", 2],
+                  [
+                    "schema/fits?",
+                    "?x",
+                    "value/integer?"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?x",
+                    -1
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?x",
+                    2
+                  ],
                   [
                     "=",
                     "?s",
                     [
                       "cond",
-                      [["number/greaterThan", "?x", 0], "positive"],
-                      ["else", "not positive"]
+                      [
+                        [
+                          "number/greaterThan",
+                          "?x",
+                          0
+                        ],
+                        "positive"
+                      ],
+                      [
+                        "else",
+                        "not positive"
+                      ]
                     ]
                   ]
                 ]
               ],
-              "each row": ["find", "?s", ["sign", "?s"]]
+              "each row": [
+                "find",
+                "?s",
+                [
+                  "sign",
+                  "?s"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"sign\", [\"s\"]],\n  [\"rule\", [\"sign\", \"?s\"], [\"schema/fits?\", \"?x\", \"value/integer?\"],\n    [\"=\", \"?s\", [\"cond\", [[\"number/greaterThan\", \"?x\", 0], \"positive\"], [\"else\", \"not positive\"]]]],\n  {\"each match\": [\"find\", \"?s\",\n     [\"and\", [\"schema/fits?\", \"?x\", \"value/integer?\"],\n       [\"number/greaterThanOrEqualTo\", \"?x\", -1], [\"number/lessThanOrEqualTo\", \"?x\", 2],\n       [\"=\", \"?s\", [\"cond\", [[\"number/greaterThan\", \"?x\", 0], \"positive\"], [\"else\", \"not positive\"]]]]],\n   \"each row\": [\"find\", \"?s\", [\"sign\", \"?s\"]]}]"
@@ -152,11 +311,39 @@
       "doc_block",
       "solve-for-values",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Ask whether a value exists, or prove that none does</h2>\n<p>When there are infinitely many values, they cannot each be an answer, but <code>exists</code> can still ask whether there is one, and <code>not</code> whether there is none. Lion decides it for every number, not only the ones it tried:</p>"
+          "name": "solve-for-values-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Ask whether a value exists, or prove that none does"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "When there are infinitely many values, they cannot each be an answer, but `exists` can still ask whether there is one, and `not` whether there is none. Lion decides it for every number, not only the ones it tried:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -177,17 +364,40 @@
               "query",
               [
                 "exists",
-                ["?n", "?k"],
+                [
+                  "?n",
+                  "?k"
+                ],
                 [
                   "and",
-                  ["schema/fits?", "?n", "value/integer?"],
-                  ["number/greaterThan", "?n", 10],
+                  [
+                    "schema/fits?",
+                    "?n",
+                    "value/integer?"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?n",
+                    10
+                  ],
                   [
                     "=",
-                    ["number/subtract", "?n", ["number/multiply", 2, "?k"]],
+                    [
+                      "number/subtract",
+                      "?n",
+                      [
+                        "number/multiply",
+                        2,
+                        "?k"
+                      ]
+                    ],
                     1
                   ],
-                  ["schema/fits?", "?k", "value/integer?"]
+                  [
+                    "schema/fits?",
+                    "?k",
+                    "value/integer?"
+                  ]
                 ]
               ]
             ],
@@ -197,11 +407,25 @@
                 "not",
                 [
                   "exists",
-                  ["?n"],
+                  [
+                    "?n"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?n", "value/integer?"],
-                    ["=", ["number/multiply", 2, "?n"], 7]
+                    [
+                      "schema/fits?",
+                      "?n",
+                      "value/integer?"
+                    ],
+                    [
+                      "=",
+                      [
+                        "number/multiply",
+                        2,
+                        "?n"
+                      ],
+                      7
+                    ]
                   ]
                 ]
               ]
@@ -218,11 +442,50 @@
       "doc_block",
       "solve-for-values",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Each query gives <code>[{}]</code> when its goal holds and <code>[]</code> when it does not.</p>\n\n<h2>Reason about remainders, rounding, and lists</h2>\n<p>The solver decides <code>number/floor</code>, <code>number/ceiling</code>, <code>number/round</code>, <code>number/remainder</code> by a known non-zero divisor, and <code>value/integer?</code> on any number, as well as lambdas with local <code>define</code>, <code>match</code>, and recursion over bounded lists:</p>"
+          "name": "solve-for-values-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Each query gives `[{}]` when its goal holds and `[]` when it does not."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Reason about remainders, rounding, and lists"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The solver decides `number/floor`, `number/ceiling`, `number/round`, `number/remainder` by a known non-zero divisor, and `value/integer?` on any number, as well as lambdas with local `define`, `match`, and recursion over bounded lists:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -245,14 +508,40 @@
                 "not",
                 [
                   "exists",
-                  ["?n"],
+                  [
+                    "?n"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?n", "value/integer?"],
-                    ["=", ["number/remainder", "?n", 2], 0],
+                    [
+                      "schema/fits?",
+                      "?n",
+                      "value/integer?"
+                    ],
+                    [
+                      "=",
+                      [
+                        "number/remainder",
+                        "?n",
+                        2
+                      ],
+                      0
+                    ],
                     [
                       "not",
-                      ["=", ["number/remainder", ["number/add", "?n", 2], 2], 0]
+                      [
+                        "=",
+                        [
+                          "number/remainder",
+                          [
+                            "number/add",
+                            "?n",
+                            2
+                          ],
+                          2
+                        ],
+                        0
+                      ]
                     ]
                   ]
                 ]
@@ -264,12 +553,36 @@
                 "not",
                 [
                   "exists",
-                  ["?n"],
+                  [
+                    "?n"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?n", "value/integer?"],
-                    ["=", ["number/remainder", "?n", 2], 0],
-                    ["not", ["value/integer?", ["number/divide", "?n", 2]]]
+                    [
+                      "schema/fits?",
+                      "?n",
+                      "value/integer?"
+                    ],
+                    [
+                      "=",
+                      [
+                        "number/remainder",
+                        "?n",
+                        2
+                      ],
+                      0
+                    ],
+                    [
+                      "not",
+                      [
+                        "value/integer?",
+                        [
+                          "number/divide",
+                          "?n",
+                          2
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -280,14 +593,26 @@
                 "not",
                 [
                   "exists",
-                  ["?x"],
+                  [
+                    "?x"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?x", "value/number?"],
+                    [
+                      "schema/fits?",
+                      "?x",
+                      "value/number?"
+                    ],
                     [
                       "number/greaterThan",
-                      ["number/floor", "?x"],
-                      ["number/ceiling", "?x"]
+                      [
+                        "number/floor",
+                        "?x"
+                      ],
+                      [
+                        "number/ceiling",
+                        "?x"
+                      ]
                     ]
                   ]
                 ]
@@ -299,20 +624,35 @@
                 "not",
                 [
                   "exists",
-                  ["?xs"],
+                  [
+                    "?xs"
+                  ],
                   [
                     "and",
                     [
                       "schema/fits?",
                       "?xs",
-                      ["schema/arrayOf", "value/integer?", 3]
+                      [
+                        "schema/arrayOf",
+                        "value/integer?",
+                        3
+                      ]
                     ],
                     [
                       "not",
                       [
                         "=",
-                        ["array/length", ["array/sort", "?xs"]],
-                        ["array/length", "?xs"]
+                        [
+                          "array/length",
+                          [
+                            "array/sort",
+                            "?xs"
+                          ]
+                        ],
+                        [
+                          "array/length",
+                          "?xs"
+                        ]
                       ]
                     ]
                   ]
@@ -331,11 +671,39 @@
       "doc_block",
       "solve-for-values",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Solve quadratics and reason about records, aggregates, and units</h2>\n<p>The solver cancels higher-degree polynomial terms automatically and solves univariate quadratic equations and inequalities exactly (including integer root bracketing). It also reasons symbolically over <code>object/set</code>, <code>object/merge</code>, <code>object/remove</code>, <code>object/entries</code>, <code>func/partial</code>, guarded <code>schema/assert</code> and contracted lambdas, <code>array/at</code>, <code>array/indexOf</code>, <code>array/find</code>, <code>aggregate/*</code>, and <code>quantity/*</code>:</p>"
+          "name": "solve-for-values-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Solve quadratics and reason about records, aggregates, and units"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The solver cancels higher-degree polynomial terms automatically and solves univariate quadratic equations and inequalities exactly (including integer root bracketing). It also reasons symbolically over `object/set`, `object/merge`, `object/remove`, `object/entries`, `func/partial`, guarded `schema/assert` and contracted lambdas, `array/at`, `array/indexOf`, `array/find`, `aggregate/*`, and `quantity/*`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -357,15 +725,27 @@
               "?x",
               [
                 "and",
-                ["schema/fits?", "?x", "value/integer?"],
+                [
+                  "schema/fits?",
+                  "?x",
+                  "value/integer?"
+                ],
                 [
                   "=",
                   [
                     "number/add",
                     [
                       "number/subtract",
-                      ["number/power", "?x", 2],
-                      ["number/multiply", 5, "?x"]
+                      [
+                        "number/power",
+                        "?x",
+                        2
+                      ],
+                      [
+                        "number/multiply",
+                        5,
+                        "?x"
+                      ]
                     ],
                     6
                   ],
@@ -379,21 +759,51 @@
                 "not",
                 [
                   "exists",
-                  ["?n"],
+                  [
+                    "?n"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?n", "value/integer?"],
-                    ["number/greaterThanOrEqualTo", "?n", 0],
+                    [
+                      "schema/fits?",
+                      "?n",
+                      "value/integer?"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "?n",
+                      0
+                    ],
                     [
                       "not",
                       [
                         "=",
                         [
                           "number/add",
-                          ["number/power", "?n", 2],
-                          ["number/add", ["number/multiply", 2, "?n"], 1]
+                          [
+                            "number/power",
+                            "?n",
+                            2
+                          ],
+                          [
+                            "number/add",
+                            [
+                              "number/multiply",
+                              2,
+                              "?n"
+                            ],
+                            1
+                          ]
                         ],
-                        ["number/power", ["number/add", "?n", 1], 2]
+                        [
+                          "number/power",
+                          [
+                            "number/add",
+                            "?n",
+                            1
+                          ],
+                          2
+                        ]
                       ]
                     ]
                   ]
@@ -406,7 +816,10 @@
                 "not",
                 [
                   "exists",
-                  ["?s", "?d"],
+                  [
+                    "?s",
+                    "?d"
+                  ],
                   [
                     "and",
                     [
@@ -416,7 +829,11 @@
                         "n": "value/integer?"
                       }
                     ],
-                    ["schema/fits?", "?d", "value/integer?"],
+                    [
+                      "schema/fits?",
+                      "?d",
+                      "value/integer?"
+                    ],
                     [
                       "not",
                       [
@@ -427,11 +844,27 @@
                             "object/set",
                             "?s",
                             "n",
-                            ["number/add", ["object/get", "?s", "n"], "?d"]
+                            [
+                              "number/add",
+                              [
+                                "object/get",
+                                "?s",
+                                "n"
+                              ],
+                              "?d"
+                            ]
                           ],
                           "n"
                         ],
-                        ["number/add", ["object/get", "?s", "n"], "?d"]
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "?s",
+                            "n"
+                          ],
+                          "?d"
+                        ]
                       ]
                     ]
                   ]
@@ -444,17 +877,42 @@
                 "not",
                 [
                   "exists",
-                  ["?a", "?b"],
+                  [
+                    "?a",
+                    "?b"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?a", "value/integer?"],
-                    ["schema/fits?", "?b", "value/integer?"],
+                    [
+                      "schema/fits?",
+                      "?a",
+                      "value/integer?"
+                    ],
+                    [
+                      "schema/fits?",
+                      "?b",
+                      "value/integer?"
+                    ],
                     [
                       "not",
                       [
                         "number/lessThanOrEqualTo",
-                        ["aggregate/min", ["array/make", "?a", "?b"]],
-                        ["aggregate/mean", ["array/make", "?a", "?b"]]
+                        [
+                          "aggregate/min",
+                          [
+                            "array/make",
+                            "?a",
+                            "?b"
+                          ]
+                        ],
+                        [
+                          "aggregate/mean",
+                          [
+                            "array/make",
+                            "?a",
+                            "?b"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -473,11 +931,39 @@
       "doc_block",
       "solve-for-values",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Prove something about decimals</h2>\n<p>Numbers are exact, in the solver and in plain code alike, so what the solver proves about decimals holds of what plain code computes. No number between 0 and 1 changes when 0.2 is added and taken away, and plain code gives 0.1 back:</p>"
+          "name": "solve-for-values-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Prove something about decimals"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Numbers are exact, in the solver and in plain code alike, so what the solver proves about decimals holds of what plain code computes. No number between 0 and 1 changes when 0.2 is added and taken away, and plain code gives 0.1 back:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -500,17 +986,39 @@
                 "not",
                 [
                   "exists",
-                  ["?x"],
+                  [
+                    "?x"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?x", "value/number?"],
-                    ["number/greaterThan", "?x", 0],
-                    ["number/lessThan", "?x", 1],
+                    [
+                      "schema/fits?",
+                      "?x",
+                      "value/number?"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "?x",
+                      0
+                    ],
+                    [
+                      "number/lessThan",
+                      "?x",
+                      1
+                    ],
                     [
                       "not",
                       [
                         "number/equals?",
-                        ["number/subtract", ["number/add", "?x", 0.2], 0.2],
+                        [
+                          "number/subtract",
+                          [
+                            "number/add",
+                            "?x",
+                            0.2
+                          ],
+                          0.2
+                        ],
                         "?x"
                       ]
                     ]
@@ -518,7 +1026,15 @@
                 ]
               ]
             ],
-            "in plain code": ["number/subtract", ["number/add", 0.1, 0.2], 0.2]
+            "in plain code": [
+              "number/subtract",
+              [
+                "number/add",
+                0.1,
+                0.2
+              ],
+              0.2
+            ]
           },
           "source": "{\"proved\": [\"query\", [\"not\", [\"exists\", [\"?x\"],\n   [\"and\", [\"schema/fits?\", \"?x\", \"value/number?\"],\n     [\"number/greaterThan\", \"?x\", 0], [\"number/lessThan\", \"?x\", 1],\n     [\"not\", [\"number/equals?\", [\"number/subtract\", [\"number/add\", \"?x\", 0.2], 0.2], \"?x\"]]]]]],\n \"in plain code\": [\"number/subtract\", [\"number/add\", 0.1, 0.2], 0.2]}"
         }
@@ -531,11 +1047,39 @@
       "doc_block",
       "solve-for-values",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Check what a function does for every input</h2>\n<p>A lambda you defined runs on the values the solver stands for, by its body, so a rule about what it returns is checked for every input at once. A schema of a record with typed fields stands for every such record. Here a careful withdrawal never leaves an open account below zero, for any balance and any amount, while a careless one can:</p>"
+          "name": "solve-for-values-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Check what a function does for every input"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A lambda you defined runs on the values the solver stands for, by its body, so a rule about what it returns is checked for every input at once. A schema of a record with typed fields stands for every such record. Here a careful withdrawal never leaves an open account below zero, for any balance and any amount, while a careless one can:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -558,13 +1102,20 @@
               "careful",
               [
                 "lambda",
-                ["account", "amount"],
+                [
+                  "account",
+                  "amount"
+                ],
                 [
                   "cond",
                   [
                     [
                       "number/lessThan",
-                      ["object/get", "account", "balance"],
+                      [
+                        "object/get",
+                        "account",
+                        "balance"
+                      ],
                       "amount"
                     ],
                     "account"
@@ -574,7 +1125,11 @@
                     {
                       "balance": [
                         "number/subtract",
-                        ["object/get", "account", "balance"],
+                        [
+                          "object/get",
+                          "account",
+                          "balance"
+                        ],
                         "amount"
                       ]
                     }
@@ -587,11 +1142,18 @@
               "careless",
               [
                 "lambda",
-                ["account", "amount"],
+                [
+                  "account",
+                  "amount"
+                ],
                 {
                   "balance": [
                     "number/subtract",
-                    ["object/get", "account", "balance"],
+                    [
+                      "object/get",
+                      "account",
+                      "balance"
+                    ],
                     "amount"
                   ]
                 }
@@ -602,12 +1164,17 @@
               "overdraws",
               [
                 "lambda",
-                ["withdraw"],
+                [
+                  "withdraw"
+                ],
                 [
                   "query",
                   [
                     "exists",
-                    ["?account", "?amount"],
+                    [
+                      "?account",
+                      "?amount"
+                    ],
                     [
                       "and",
                       [
@@ -617,18 +1184,34 @@
                           "balance": "value/integer?"
                         }
                       ],
-                      ["schema/fits?", "?amount", "value/integer?"],
+                      [
+                        "schema/fits?",
+                        "?amount",
+                        "value/integer?"
+                      ],
                       [
                         "number/greaterThanOrEqualTo",
-                        ["object/get", "?account", "balance"],
+                        [
+                          "object/get",
+                          "?account",
+                          "balance"
+                        ],
                         0
                       ],
-                      ["number/greaterThan", "?amount", 0],
+                      [
+                        "number/greaterThan",
+                        "?amount",
+                        0
+                      ],
                       [
                         "number/lessThan",
                         [
                           "object/get",
-                          ["withdraw", "?account", "?amount"],
+                          [
+                            "withdraw",
+                            "?account",
+                            "?amount"
+                          ],
                           "balance"
                         ],
                         0
@@ -639,8 +1222,14 @@
               ]
             ],
             {
-              "careful": ["overdraws", "careful"],
-              "careless": ["overdraws", "careless"]
+              "careful": [
+                "overdraws",
+                "careful"
+              ],
+              "careless": [
+                "overdraws",
+                "careless"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"careful\", [\"lambda\", [\"account\", \"amount\"],\n    [\"cond\", [[\"number/lessThan\", [\"object/get\", \"account\", \"balance\"], \"amount\"], \"account\"],\n             [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"account\", \"balance\"], \"amount\"]}]]]],\n  [\"define\", \"careless\", [\"lambda\", [\"account\", \"amount\"],\n    {\"balance\": [\"number/subtract\", [\"object/get\", \"account\", \"balance\"], \"amount\"]}]],\n  [\"define\", \"overdraws\", [\"lambda\", [\"withdraw\"],\n    [\"query\", [\"exists\", [\"?account\", \"?amount\"],\n      [\"and\",\n        [\"schema/fits?\", \"?account\", {\"balance\": \"value/integer?\"}],\n        [\"schema/fits?\", \"?amount\", \"value/integer?\"],\n        [\"number/greaterThanOrEqualTo\", [\"object/get\", \"?account\", \"balance\"], 0],\n        [\"number/greaterThan\", \"?amount\", 0],\n        [\"number/lessThan\", [\"object/get\", [\"withdraw\", \"?account\", \"?amount\"], \"balance\"], 0]]]]]],\n  {\"careful\": [\"overdraws\", \"careful\"],\n   \"careless\": [\"overdraws\", \"careless\"]}]"
@@ -654,11 +1243,39 @@
       "doc_block",
       "solve-for-values",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>See an example</h2>\n<p><code>why</code> explains a row a rule gave through the solver with values that meet its goals:</p>"
+          "name": "solve-for-values-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "See an example"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`why` explains a row a rule gave through the solver with values that meet its goals:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -676,27 +1293,82 @@
           "name": "An example in why",
           "program": [
             "begin",
-            ["relation", "limit", ["n"]],
-            ["relation", "room", ["n"]],
-            ["fact", ["limit", 5], ["limit", 1]],
+            [
+              "relation",
+              "limit",
+              [
+                "n"
+              ]
+            ],
+            [
+              "relation",
+              "room",
+              [
+                "n"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "limit",
+                5
+              ],
+              [
+                "limit",
+                1
+              ]
+            ],
             [
               "rule",
-              ["room", "?n"],
-              ["limit", "?n"],
+              [
+                "room",
+                "?n"
+              ],
+              [
+                "limit",
+                "?n"
+              ],
               [
                 "exists",
-                ["?x"],
+                [
+                  "?x"
+                ],
                 [
                   "and",
-                  ["schema/fits?", "?x", "value/integer?"],
-                  ["number/greaterThan", "?x", 2],
-                  ["number/lessThan", "?x", "?n"]
+                  [
+                    "schema/fits?",
+                    "?x",
+                    "value/integer?"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?x",
+                    2
+                  ],
+                  [
+                    "number/lessThan",
+                    "?x",
+                    "?n"
+                  ]
                 ]
               ]
             ],
             {
-              "rooms": ["find", "?n", ["room", "?n"]],
-              "why": ["why", ["room", 5]]
+              "rooms": [
+                "find",
+                "?n",
+                [
+                  "room",
+                  "?n"
+                ]
+              ],
+              "why": [
+                "why",
+                [
+                  "room",
+                  5
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"limit\", [\"n\"]],\n  [\"relation\", \"room\", [\"n\"]],\n  [\"fact\", [\"limit\", 5], [\"limit\", 1]],\n  [\"rule\", [\"room\", \"?n\"], [\"limit\", \"?n\"],\n    [\"exists\", [\"?x\"],\n      [\"and\", [\"schema/fits?\", \"?x\", \"value/integer?\"],\n        [\"number/greaterThan\", \"?x\", 2], [\"number/lessThan\", \"?x\", \"?n\"]]]],\n  {\"rooms\": [\"find\", \"?n\", [\"room\", \"?n\"]],\n   \"why\": [\"why\", [\"room\", 5]]}]"
@@ -710,11 +1382,39 @@
       "doc_block",
       "solve-for-values",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Know what it cannot decide</h2>\n<p>Lion decides sums of numbers times known numbers, comparisons of them, and equality of values, so every question it decides has one answer. Anything else, such as a product of two unknowns or a string function, waits for values: the solver lists the values of the variables it needs, from what it can decide, and runs it on each, as plain code would:</p>"
+          "name": "solve-for-values-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Know what it cannot decide"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lion decides sums of numbers times known numbers, comparisons of them, and equality of values, so every question it decides has one answer. Anything else, such as a product of two unknowns or a string function, waits for values: the solver lists the values of the variables it needs, from what it can decide, and runs it on each, as plain code would:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -733,16 +1433,52 @@
           "program": {
             "factors of 6": [
               "find",
-              ["array/make", "?x", "?y"],
+              [
+                "array/make",
+                "?x",
+                "?y"
+              ],
               [
                 "and",
-                ["schema/fits?", "?x", "value/integer?"],
-                ["schema/fits?", "?y", "value/integer?"],
-                ["number/greaterThanOrEqualTo", "?x", 1],
-                ["number/lessThanOrEqualTo", "?x", 6],
-                ["number/greaterThanOrEqualTo", "?y", 1],
-                ["number/lessThanOrEqualTo", "?y", 6],
-                ["=", ["number/multiply", "?x", "?y"], 6]
+                [
+                  "schema/fits?",
+                  "?x",
+                  "value/integer?"
+                ],
+                [
+                  "schema/fits?",
+                  "?y",
+                  "value/integer?"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?x",
+                  1
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?x",
+                  6
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?y",
+                  1
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?y",
+                  6
+                ],
+                [
+                  "=",
+                  [
+                    "number/multiply",
+                    "?x",
+                    "?y"
+                  ],
+                  6
+                ]
               ]
             ],
             "names": [
@@ -750,13 +1486,32 @@
               "?name",
               [
                 "and",
-                ["schema/fits?", "?x", "value/integer?"],
-                ["number/greaterThan", "?x", 7],
-                ["number/lessThan", "?x", 11],
+                [
+                  "schema/fits?",
+                  "?x",
+                  "value/integer?"
+                ],
+                [
+                  "number/greaterThan",
+                  "?x",
+                  7
+                ],
+                [
+                  "number/lessThan",
+                  "?x",
+                  11
+                ],
                 [
                   "=",
                   "?name",
-                  ["string/concat", "room ", ["number/toString", "?x"]]
+                  [
+                    "string/concat",
+                    "room ",
+                    [
+                      "number/toString",
+                      "?x"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -772,11 +1527,22 @@
       "doc_block",
       "solve-for-values",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>When the values a waiting goal needs are infinitely many, they cannot each be tried, and the question fails, naming what the solver cannot reason about. A variable whose filters allow infinitely many values cannot be an answer either:</p>"
+          "name": "solve-for-values-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "When the values a waiting goal needs are infinitely many, they cannot each be tried, and the question fails, naming what the solver cannot reason about. A variable whose filters allow infinitely many values cannot be an answer either:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -797,12 +1563,31 @@
             "query",
             [
               "exists",
-              ["?x", "?y"],
+              [
+                "?x",
+                "?y"
+              ],
               [
                 "and",
-                ["schema/fits?", "?x", "value/integer?"],
-                ["schema/fits?", "?y", "value/integer?"],
-                ["=", ["number/multiply", "?x", "?y"], 6]
+                [
+                  "schema/fits?",
+                  "?x",
+                  "value/integer?"
+                ],
+                [
+                  "schema/fits?",
+                  "?y",
+                  "value/integer?"
+                ],
+                [
+                  "=",
+                  [
+                    "number/multiply",
+                    "?x",
+                    "?y"
+                  ],
+                  6
+                ]
               ]
             ]
           ],
@@ -828,8 +1613,16 @@
             "?x",
             [
               "and",
-              ["schema/fits?", "?x", "value/integer?"],
-              ["number/greaterThan", "?x", 2]
+              [
+                "schema/fits?",
+                "?x",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThan",
+                "?x",
+                2
+              ]
             ]
           ],
           "source": "[\"find\", \"?x\", [\"and\", [\"schema/fits?\", \"?x\", \"value/integer?\"], [\"number/greaterThan\", \"?x\", 2]]]"
@@ -843,11 +1636,41 @@
       "doc_block",
       "solve-for-values",
       22,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#take-data-apart\">Take data apart</a>: a schema that lists its values binds the value it checks to each of them.</li>\n  <li><a href=\"#logic-solving\">Solving for values</a>: what the solver decides, exactly.</li>\n  <li><a href=\"#enforce-rules\">Enforce rules on your data</a>: invariants check the facts you have.</li>\n</ul>"
+          "name": "solve-for-values-section-22",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[Take data apart](#take-data-apart): a schema that lists its values binds the value it checks to each of them.",
+                    "[Solving for values](#logic-solving): what the solver decides, exactly.",
+                    "[Enforce rules on your data](#enforce-rules): invariants check the facts you have."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

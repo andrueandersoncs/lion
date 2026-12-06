@@ -3795,61 +3795,157 @@
                 ]
               ],
               [
-                ".call",
+                "define",
+                "uiCount",
                 [
-                  ".",
-                  "acc",
-                  "htmlParts"
-                ],
-                "push",
+                  "countUiPrimitives"
+                ]
+              ],
+              [
+                "define",
+                "renderedHtml",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "<div class=\"lion-ui-block\" data-ui-block=\""
-                  ],
-                  [
-                    "escapeHtmlAttr",
-                    "name"
-                  ],
-                  [
-                    "quote",
-                    "\">"
-                  ],
+                  "expandSiteCatalogTokens",
                   [
                     "renderUiNodeToHtml",
                     "uiNode"
                   ],
-                  [
-                    "quote",
-                    "</div>"
-                  ]
+                  "ARTIFACT_SPECS",
+                  "uiCount"
                 ]
               ],
               [
-                ".call",
-                [
-                  ".",
-                  "acc",
-                  "uiMarkdown"
-                ],
-                "push",
+                "let",
+                "renderedMd",
                 [
                   "renderUiNodeToMarkdown",
                   "uiNode"
                 ]
               ],
               [
-                ".call",
+                "if",
                 [
-                  ".",
-                  "acc",
-                  "rawParts"
+                  ".call",
+                  "renderedMd",
+                  "includes",
+                  [
+                    "quote",
+                    "{{ARTIFACT_CATALOG_HTML}}"
+                  ]
                 ],
-                "push",
                 [
-                  "quote",
-                  "<lion-ui-block></lion-ui-block>"
+                  "set!",
+                  "renderedMd",
+                  [
+                    ".call",
+                    "renderedMd",
+                    "replaceAll",
+                    [
+                      "quote",
+                      "{{ARTIFACT_CATALOG_HTML}}"
+                    ],
+                    [
+                      "htmlToMarkdown",
+                      [
+                        "renderArtifactCatalogHtml",
+                        "ARTIFACT_SPECS"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "renderedMd",
+                  "includes",
+                  [
+                    "quote",
+                    "{{UI_PRIMITIVE_COUNT}}"
+                  ]
+                ],
+                [
+                  "set!",
+                  "renderedMd",
+                  [
+                    ".call",
+                    "renderedMd",
+                    "replaceAll",
+                    [
+                      "quote",
+                      "{{UI_PRIMITIVE_COUNT}}"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "uiCount"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "acc",
+                    "htmlParts"
+                  ],
+                  "push",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "<div class=\"lion-ui-block\" data-ui-block=\""
+                    ],
+                    [
+                      "escapeHtmlAttr",
+                      "name"
+                    ],
+                    [
+                      "quote",
+                      "\">"
+                    ],
+                    "renderedHtml",
+                    [
+                      "quote",
+                      "</div>"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "acc",
+                    "uiMarkdown"
+                  ],
+                  "push",
+                  "renderedMd"
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "acc",
+                    "rawParts"
+                  ],
+                  "push",
+                  [
+                    "quote",
+                    "<lion-ui-block></lion-ui-block>"
+                  ]
                 ]
               ],
               [
@@ -4896,6 +4992,7 @@
     {
       "from": "./src/llms-txt.ts",
       "names": [
+        "htmlToMarkdown",
         "renderLlmsFullTxt",
         "renderLlmsTxt"
       ],
@@ -4944,6 +5041,7 @@
         "ARTIFACT_SPECS",
         "countUiPrimitives",
         "expandSiteCatalogTokens",
+        "renderArtifactCatalogHtml",
         "renderSiteNav"
       ]
     }
