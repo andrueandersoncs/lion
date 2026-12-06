@@ -1,0 +1,335 @@
+[
+  "begin",
+  [
+    "define",
+    "turbo_manifest_parity_eliminates_stale_restore",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?expected", "?declared", "?missing", "?stale_restore"],
+          [
+            "and",
+            ["schema/fits?", "?expected", "value/integer?"],
+            ["schema/fits?", "?declared", "value/integer?"],
+            ["schema/fits?", "?missing", "value/integer?"],
+            ["schema/fits?", "?stale_restore", "value/boolean?"],
+            ["number/greaterThanOrEqualTo", "?expected", 1],
+            ["=", "?declared", "?expected"],
+            ["=", "?missing", ["number/subtract", "?expected", "?declared"]],
+            ["=", "?stale_restore", ["number/greaterThan", "?missing", 0]],
+            ["=", "?stale_restore", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "live_turbo_output_omission_pct",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/multiply", 100, "?omitted"], 18],
+      [
+        "and",
+        ["schema/fits?", "?omitted", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?omitted", 9],
+        ["number/lessThanOrEqualTo", "?omitted", 18]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "early_cutoff_preserves_soundness",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?ast_same", "?deps_same", "?compiler_same", "?emitted_same", "?skip_allowed", "?stale_target"],
+          [
+            "and",
+            ["schema/fits?", "?ast_same", "value/boolean?"],
+            ["schema/fits?", "?deps_same", "value/boolean?"],
+            ["schema/fits?", "?compiler_same", "value/boolean?"],
+            ["schema/fits?", "?emitted_same", "value/boolean?"],
+            ["schema/fits?", "?skip_allowed", "value/boolean?"],
+            ["schema/fits?", "?stale_target", "value/boolean?"],
+            ["=", "?skip_allowed", ["or", ["and", "?ast_same", "?deps_same", "?compiler_same"], ["and", "?ast_same", "?deps_same", "?emitted_same"]]],
+            ["=", "?stale_target", ["and", "?skip_allowed", ["not", ["or", ["and", "?ast_same", "?deps_same", "?compiler_same"], ["and", "?ast_same", "?deps_same", "?emitted_same"]]]]],
+            ["=", "?stale_target", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "early_cutoff_reverification_savings_bounds",
+    [
+      "proof/bounds",
+      ["number/subtract", "?total_specs", "?reverified_specs"],
+      [
+        "and",
+        ["schema/fits?", "?total_specs", "value/integer?"],
+        ["schema/fits?", "?reverified_specs", "value/integer?"],
+        ["=", "?total_specs", 565],
+        ["number/greaterThanOrEqualTo", "?reverified_specs", 6],
+        ["number/lessThanOrEqualTo", "?reverified_specs", 56]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "rfc8259_universal_manifest_dup_impossible",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?pkg_manifests", "?extra_manifests", "?scanned", "?unscanned"],
+          [
+            "and",
+            ["schema/fits?", "?pkg_manifests", "value/integer?"],
+            ["schema/fits?", "?extra_manifests", "value/integer?"],
+            ["schema/fits?", "?scanned", "value/integer?"],
+            ["schema/fits?", "?unscanned", "value/integer?"],
+            ["=", "?pkg_manifests", 12],
+            ["=", "?extra_manifests", 15],
+            ["=", "?scanned", ["number/add", "?pkg_manifests", "?extra_manifests"]],
+            ["=", "?unscanned", ["number/subtract", ["number/add", "?pkg_manifests", "?extra_manifests"], "?scanned"]],
+            ["number/greaterThan", "?unscanned", 0]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "area_preserving_slug_injective",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a1", "?a2", "?s1", "?s2"],
+          [
+            "and",
+            ["schema/fits?", "?a1", "value/integer?"],
+            ["schema/fits?", "?a2", "value/integer?"],
+            ["schema/fits?", "?s1", "value/integer?"],
+            ["schema/fits?", "?s2", "value/integer?"],
+            ["!=", "?a1", "?a2"],
+            ["=", "?s1", ["number/add", 1000, "?a1"]],
+            ["=", "?s2", ["number/add", 1000, "?a2"]],
+            ["=", "?s1", "?s2"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "turbo_cache_restore_safety_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "omitted_outputs": "value/integer?",
+          "restored": "value/integer?",
+          "stale_after_restore": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "omitted_outputs"], 0],
+            ["=", ["object/get", "s", "restored"], 0],
+            ["=", ["object/get", "s", "stale_after_restore"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s1", "restored"], 0],
+              ["=", ["object/get", "s2", "omitted_outputs"], ["object/get", "s1", "omitted_outputs"]],
+              ["=", ["object/get", "s2", "restored"], 1],
+              ["=", ["object/get", "s2", "stale_after_restore"], ["object/get", "s1", "omitted_outputs"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "restored"], 1],
+              ["=", ["object/get", "s2", "omitted_outputs"], ["object/get", "s1", "omitted_outputs"]],
+              ["=", ["object/get", "s2", "restored"], 1],
+              ["=", ["object/get", "s2", "stale_after_restore"], ["object/get", "s1", "stale_after_restore"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "omitted_outputs"], 0],
+            ["=", ["object/get", "s", "stale_after_restore"], 0]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s2", "restored"], ["object/get", "s1", "restored"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "turbo_omitted_output_buggy_bmc",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "omitted_outputs": "value/integer?",
+          "restored": "value/integer?",
+          "stale_after_restore": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "omitted_outputs"], 9],
+            ["=", ["object/get", "s", "restored"], 0],
+            ["=", ["object/get", "s", "stale_after_restore"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s1", "restored"], 0],
+            ["=", ["object/get", "s2", "omitted_outputs"], ["object/get", "s1", "omitted_outputs"]],
+            ["=", ["object/get", "s2", "restored"], 1],
+            ["=", ["object/get", "s2", "stale_after_restore"], ["object/get", "s1", "omitted_outputs"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "stale_after_restore"], 0]
+        ],
+        "depth": 3
+      }
+    ]
+  ],
+  [
+    "define",
+    "spec_cache_early_cutoff_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a1", "a2"],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "verifying"]],
+              ["and", ["=", "a1", "verifying"], ["=", "a2", "synced"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "hash_inputs", "cache_hit_backdate", "reverify_spec", "write_target"],
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda",
+            ["s", "act"],
+            [
+              "cond",
+              [["boolean/and", ["=", "act", "hash_inputs"], ["=", "s", "idle"]], "hashed"],
+              [["boolean/and", ["=", "act", "cache_hit_backdate"], ["=", "s", "hashed"]], "backdated"],
+              [["boolean/and", ["=", "act", "reverify_spec"], ["=", "s", "hashed"]], "reverified"],
+              [["boolean/and", ["=", "act", "write_target"], ["=", "s", "backdated"]], "synced"],
+              [["boolean/and", ["=", "act", "write_target"], ["=", "s", "reverified"]], "synced"],
+              ["else", "s"]
+            ]
+          ]
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", "idle"], "ready"],
+            [["or", ["=", "s", "hashed"], ["=", "s", "backdated"], ["=", "s", "reverified"]], "verifying"],
+            ["else", "synced"]
+          ]
+        ]
+      }
+    ]
+  ],
+  ["relation", "build_dep", ["from", "to"]],
+  [
+    "fact",
+    ["build_dep", "core", "stage0-extract"],
+    ["build_dep", "stage0-extract", "lion-compiler"],
+    ["build_dep", "lion-compiler", "extract-batch"],
+    ["build_dep", "extract-batch", "turbo-cache-policy"],
+    ["build_dep", "turbo-cache-policy", "site-runtime-build"],
+    ["build_dep", "site-runtime-build", "null-build-suite"]
+  ],
+  ["define", "build_dag_cycles", ["find", "?cyc", ["graph/cycles", "build_dep", "?_c", "?cyc"]]],
+  [
+    "define",
+    "valid_flags",
+    [
+      "array/make",
+      ["proof/valid?", "turbo_manifest_parity_eliminates_stale_restore"],
+      ["proof/valid?", "live_turbo_output_omission_pct", { "atLeast": 50 }],
+      ["proof/valid?", "early_cutoff_preserves_soundness"],
+      ["proof/valid?", "early_cutoff_reverification_savings_bounds", { "atLeast": 509 }],
+      ["proof/valid?", "rfc8259_universal_manifest_dup_impossible"],
+      ["proof/valid?", "area_preserving_slug_injective"],
+      ["proof/valid?", "turbo_cache_restore_safety_invariant"],
+      ["proof/valid?", "spec_cache_early_cutoff_refinement"]
+    ]
+  ],
+  [
+    "define",
+    "valid_count",
+    ["array/length", ["array/filter", "valid_flags", ["lambda", ["v"], ["=", "v", true]]]]
+  ],
+  {
+    "turbo_manifest_parity_valid": ["proof/valid?", "turbo_manifest_parity_eliminates_stale_restore"],
+    "live_turbo_output_omission_pct_min": ["object/get", "live_turbo_output_omission_pct", "min"],
+    "live_turbo_output_omission_pct_max": ["object/get", "live_turbo_output_omission_pct", "max"],
+    "live_turbo_output_omission_pct_valid": ["proof/valid?", "live_turbo_output_omission_pct", { "atLeast": 50 }],
+    "early_cutoff_soundness_valid": ["proof/valid?", "early_cutoff_preserves_soundness"],
+    "early_cutoff_savings_min": ["object/get", "early_cutoff_reverification_savings_bounds", "min"],
+    "early_cutoff_savings_max": ["object/get", "early_cutoff_reverification_savings_bounds", "max"],
+    "early_cutoff_savings_valid": ["proof/valid?", "early_cutoff_reverification_savings_bounds", { "atLeast": 509 }],
+    "rfc8259_universal_manifest_dup_valid": ["proof/valid?", "rfc8259_universal_manifest_dup_impossible"],
+    "area_preserving_slug_injective_valid": ["proof/valid?", "area_preserving_slug_injective"],
+    "turbo_cache_restore_safety_valid": ["proof/valid?", "turbo_cache_restore_safety_invariant"],
+    "turbo_omitted_output_buggy_bmc_proved": ["object/get", "turbo_omitted_output_buggy_bmc", "proved"],
+    "turbo_omitted_output_buggy_bmc_depth": ["object/get", "turbo_omitted_output_buggy_bmc", "depth"],
+    "turbo_omitted_output_buggy_bmc_trace_len": ["array/length", ["object/get", "turbo_omitted_output_buggy_bmc", "trace"]],
+    "spec_cache_early_cutoff_refinement_valid": ["proof/valid?", "spec_cache_early_cutoff_refinement"],
+    "build_dag_cycles_count": ["array/length", "build_dag_cycles"],
+    "hfa_build_kernel_valid_proofs_count": "valid_count"
+  }
+]

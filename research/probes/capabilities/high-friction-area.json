@@ -122,5 +122,121 @@
       ["array/includes?", "coreFiles", ["quote", "packages/core/src/cli-contract-prober.ts"]]
     ],
     "run": "high-friction-area"
+  },
+  {
+    "feature": "manifest-driven Turborepo output and input completeness policy syncing turbo.json against policy/generated-artifacts.json and policy/spec-targets.json",
+    "id": "cap-hfa-build-manifest-driven-turbo-cache-contract",
+    "program": [
+      "begin",
+      ["define", "tdc", ["repo/read", "packages/metrics/src/policy/turbo-docs-cache.ts"]],
+      ["define", "tj", ["repo/read", "turbo.json"]],
+      [
+        "and",
+        ["string/includes", "tdc", ["quote", "generated-artifacts.json"]],
+        ["string/includes", "tj", ["quote", "policy/spec-targets.json"]],
+        ["string/includes", "tj", ["quote", "AGENTS.md"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "content-addressed per-spec verification cache with Salsa-style early-cutoff backdating in extract-batch.ts",
+    "id": "cap-hfa-build-content-addressed-spec-early-cutoff-cache",
+    "program": [
+      "begin",
+      ["define", "eb", ["repo/read", "packages/metrics/src/extract-batch.ts"]],
+      [
+        "and",
+        ["string/includes", "eb", ["quote", "sha256"]],
+        ["string/includes", "eb", ["quote", "extract-verify"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "universal duplicate-JSON-key policy scanning tsconfig/policy/charter manifests plus semantic 3-way merge coverage for taxonomy.json, turbo.json, and generated-artifacts.json",
+    "id": "cap-hfa-build-universal-json-manifest-dup-and-merge",
+    "program": [
+      "begin",
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      [
+        "and",
+        ["string/includes", "pol", ["quote", "tsconfig.json"]],
+        ["string/includes", "md", ["quote", "research/frontier/taxonomy.json"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "area-preserving demand-pull research slug derivation preventing all 15 high-friction areas from colliding on high-friction-area",
+    "id": "cap-hfa-build-area-preserving-demand-pull-slug",
+    "program": [
+      "begin",
+      ["define", "rqk", ["repo/read", "packages/metrics/src/research-quality-kernel.ts"]],
+      [
+        "and",
+        ["string/includes", "rqk", ["quote", "lion://demand-pull/"]],
+        ["string/includes", "rqk", ["quote", "deriveResearchSlug"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "automated null-sequential-build idempotency and Turborepo cache-restore completeness test suite over site-runtime and spec extraction",
+    "id": "cap-hfa-build-hermetic-null-build-suite",
+    "program": [
+      "begin",
+      ["define", "tests", ["repo/files", "packages/metrics/src/tests"]],
+      ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/hermetic-null-build.test.ts"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "zero-hazard Stage-0 bootstrap recovery with preSyncDriftedBootstrapSpecs, semantic docs-model merge driver, and CPU-time-aware effectiveExampleMs speed budget",
+    "id": "cap-hfa-build-existing-bootstrap-presync-and-cpu-budget",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/read", "packages/metrics/extract.ts"]],
+      ["define", "es", ["repo/read", "packages/site-runtime/src/example-speed-kernel.ts"]],
+      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      [
+        "and",
+        ["string/includes", "ex", ["quote", "preSyncDriftedBootstrapSpecs"]],
+        ["string/includes", "es", ["quote", "effectiveExampleMs"]],
+        ["string/includes", "md", ["quote", "docs-model/repo/*.json"]]
+      ]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "built-in git merge=union line-level text merging on JSON manifests and Lion registries",
+    "id": "cap-hfa-build-guardrail-git-union-json",
+    "program": [
+      "begin",
+      ["define", "ga", ["repo/read", ".gitattributes"]],
+      ["string/includes", "ga", ["quote", ".json merge=union"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "hand-maintained separate output and input lists across turbo.json, policy/generated-artifacts.json, and .husky/pre-commit",
+    "id": "cap-hfa-build-guardrail-duplicated-manifest-lists",
+    "program": [
+      "begin",
+      ["define", "tdc", ["repo/read", "packages/metrics/src/policy/turbo-docs-cache.ts"]],
+      ["string/includes", "tdc", ["quote", "ALLOW_DUPLICATED_TURBO_MANIFEST_LISTS"]]
+    ],
+    "run": "high-friction-area"
+  },
+  {
+    "feature": "filesystem Turborepo cache inspection and git worktree subprocess orchestration inside @lionlang/core",
+    "id": "cap-hfa-build-guardrail-shell-build-cache-in-core",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src"]],
+      ["array/includes?", "coreFiles", ["quote", "packages/core/src/turbo-build-cache.ts"]]
+    ],
+    "run": "high-friction-area"
   }
 ]

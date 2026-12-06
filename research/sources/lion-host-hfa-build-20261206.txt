@@ -1,0 +1,51 @@
+Lion high-friction-area (build) host audit, run with @lionlang/cli 0.27.0 built at commit f8730bf4 (core 0.27.0), 2026-12-06.
+
+=== 1. Build Friction Registry Audit (policy/friction/*.json) ===
+friction_files_count: 111
+total_friction_lessons: 304
+high_friction_areas_ge4: 15
+build_friction_lessons: 7
+build_promoted_lessons: 7
+build_policy_gate_refs: 3
+build_probe_gate_refs: 4
+build_lesson_ids: build-docs-parallel-cpu-spike-flake, turbo-docs-cache-missing-docs-model-inputs, precommit-literal-git-add-probe-brittleness, workspace-manifest-duplicate-json-keys, docs-model-guidelines-concurrent-merge-conflict, extract-cli-static-generated-import-bootstrap-deadlock, stale-in-memory-bootstrap-spec-during-changed-extract
+
+=== 2. Turborepo Cache Contract Completeness Audit (turbo.json vs policy/generated-artifacts.json) ===
+expected_site_runtime_outputs_from_manifest: 18
+declared_site_runtime_outputs_in_turbo: 9
+omitted_site_runtime_outputs_in_turbo: 9
+omitted_site_runtime_output_paths: AGENTS.md, CLAUDE.md, README.md, docs/playground.html, docs/research.html, docs/view.html, guidelines/**, packages/core/README.md, packages/examples/capability-atlas.json
+capability_atlas_reads_policy_spec_targets: true
+turbo_site_inputs_include_spec_targets: false
+turbo_docs_policy_checks_manifest_outputs: false
+turbo_has_explicit_worktree_cache_dir: false
+
+=== 3. Spec Extractor Incrementality & Bootstrap Audit ===
+total_lion_specs: 565
+verified_kernel_specs: 130
+compiled_module_specs: 435
+total_spec_theorems: 655
+compiler_invalidation_files_count: 11
+extract_cli_bootstrap_hazards: 0
+extract_has_stage0_presync: true
+extract_has_content_addressed_spec_cache: false
+
+=== 4. JSON Manifest Duplicate-Key Guard Scope Audit ===
+scanned_package_json_manifests: 12
+live_manifest_duplicate_keys_found: 0
+unscanned_build_config_manifests_count: 15
+unscanned_build_config_manifests: tsconfig.json, packages/agent/tsconfig.json, packages/cli/tsconfig.json, packages/core/tsconfig.json, packages/examples/tsconfig.json, packages/history/tsconfig.json, packages/metrics/tsconfig.json, packages/repl/tsconfig.json, packages/rex/tsconfig.json, packages/site-runtime/tsconfig.json, packages/typesafe-ai/tsconfig.json, packages/ui/tsconfig.json, policy/generated-artifacts.json, policy/spec-targets.json, research/charter.json
+synthetic_tsconfig_duplicate_key_detected: strict
+
+=== 5. Semantic 3-Way Merge Driver Coverage Audit ===
+registered_semantic_merge_rules: 11
+docs_model_guidelines_semantically_merged: true
+uncovered_shared_build_registries_count: 3
+uncovered_shared_build_registries: research/frontier/taxonomy.json, turbo.json, policy/generated-artifacts.json
+
+=== 6. Contended Docs CPU Budget & Demand-Pull Slug Collision Audit ===
+contended_example_800ms_wall_120ms_cpu_effective_ms: 120
+hung_example_20000ms_wall_50ms_cpu_effective_ms: 20000
+derived_slug_for_ai_area: high-friction-area
+derived_slug_for_build_area: high-friction-area
+high_friction_areas_colliding_on_single_slug: 15
