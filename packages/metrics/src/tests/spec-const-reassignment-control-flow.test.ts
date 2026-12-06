@@ -172,6 +172,160 @@ describe("walkConstReassignments control-flow coverage (try finally, cond tests,
   );
 
   it.prop(
+    "try-finally (3-arg) and 5-arg try edge cases (empty catch, try/catch let non-leakage, nested finally) enforce const immutability",
+    {
+      constSlug: safeIdentArb,
+      fnSlug: safeIdentArb,
+      initVal: intArb,
+      localSlug: safeIdentArb,
+      modSlug: safeIdentArb,
+      nextVal: intArb,
+    },
+    ({ constSlug, fnSlug, initVal, localSlug, modSlug, nextVal }) => {
+      const outerConst = `c_${constSlug}`;
+      const outerMut = `m_${constSlug}`;
+      const localConst = `loc_${localSlug}`;
+      const fnName = `fn_${fnSlug}`;
+
+      // 1. let shadowing inside try body or catch body does NOT leak into 5-arg try finally (expr[4])
+      const noLeakIntoFinally = [
+        "begin",
+        ["define", outerConst, initVal],
+        [
+          "try",
+          [
+            "begin",
+            ["let", outerConst, initVal],
+            ["set!", outerConst, nextVal],
+          ],
+          "err",
+          [
+            "begin",
+            ["let", outerConst, initVal],
+            ["set!", outerConst, nextVal],
+          ],
+          ["set!", outerConst, nextVal],
+        ],
+      ];
+      const noLeakErrs = findConstReassignments(noLeakIntoFinally, "test");
+      expect(noLeakErrs.length).toBe(1);
+      expect(noLeakErrs[0]).toContain(
+        `cannot reassign immutable const "${outerConst}"`
+      );
+
+      // 2. Empty catch binding ("") enforces outerConst in both catch and finally, and nested try finally catches outerConst
+      const emptyCatchAndNested = [
+        "begin",
+        ["define", outerConst, initVal],
+        [
+          "try",
+          ["return", outerConst],
+          "",
+          ["set!", outerConst, nextVal],
+          [
+            "try",
+            ["return", initVal],
+            outerConst,
+            ["set!", outerConst, nextVal],
+            ["set!", outerConst, nextVal],
+          ],
+        ],
+      ];
+      const emptyCatchErrs = findConstReassignments(
+        emptyCatchAndNested,
+        "test"
+      );
+      expect(emptyCatchErrs.length).toBe(2);
+      for (const e of emptyCatchErrs) {
+        expect(e).toContain(`cannot reassign immutable const "${outerConst}"`);
+      }
+
+      // 3. 3-arg try-finally catches outer const and local define reassignments in finally without leaking try-body let
+      const tryFinallyBad = [
+        "begin",
+        ["define", outerConst, initVal],
+        [
+          "try-finally",
+          [
+            "begin",
+            ["let", outerConst, initVal],
+            ["set!", outerConst, nextVal],
+          ],
+          [
+            "begin",
+            ["set!", outerConst, nextVal],
+            ["define", localConst, initVal],
+            ["set!", localConst, nextVal],
+          ],
+        ],
+      ];
+      const tryFinallyErrs = findConstReassignments(tryFinallyBad, "test");
+      expect(tryFinallyErrs.length).toBe(2);
+      expect(tryFinallyErrs[0]).toContain(
+        `cannot reassign immutable const "${outerConst}"`
+      );
+      expect(tryFinallyErrs[1]).toContain(
+        `cannot reassign immutable const "${localConst}"`
+      );
+
+      // 4. Valid try-finally mutating outer let and shadowing const with let inside finally
+      const tryFinallyOk = [
+        "begin",
+        ["define", outerConst, initVal],
+        ["let", outerMut, initVal],
+        [
+          "try-finally",
+          ["set!", outerMut, nextVal],
+          [
+            "begin",
+            ["set!", outerMut, nextVal],
+            ["let", outerConst, initVal],
+            ["set!", outerConst, nextVal],
+          ],
+        ],
+      ];
+      expect(findConstReassignments(tryFinallyOk, "test")).toEqual([]);
+
+      // 5. End-to-end validateSpecAst catches module const reassignment in 3-arg try-finally
+      const badTryFinallySpec: LionModuleSpec = {
+        ...makeBaseSpec(modSlug),
+        constants: [
+          {
+            export: true,
+            name: outerConst,
+            runtimeOnly: true,
+            type: "number",
+            value: initVal,
+          },
+        ],
+        functions: [
+          {
+            body: [
+              "try-finally",
+              ["return", outerConst],
+              ["set!", outerConst, nextVal],
+            ],
+            export: true,
+            name: fnName,
+            params: [],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      const tryFinallySpecErrs = validateSpecAst(badTryFinallySpec, new Map());
+      expect(
+        tryFinallySpecErrs.some(
+          (e) =>
+            e.startsWith(`function ${fnName}:`) &&
+            e.includes(`cannot reassign immutable const "${outerConst}"`)
+        )
+      ).toBe(true);
+    },
+    OPTIONS
+  );
+
+  it.prop(
     "cond branch test expressions catch immutable const reassignments without leaking test-local lets",
     {
       constSlug: safeIdentArb,
