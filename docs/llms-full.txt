@@ -161,7 +161,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 326 (Verified on every build)
+- **Live examples**: 327 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -3473,6 +3473,55 @@ Result:
 
 ```json
 [{"place":"d"}]
+```
+
+### Enforce component boundaries and detect hidden cycles
+
+Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public `file_exposed` surface. Combine component projections with `graph/cycles`, `assuming`, and `aggregate/countUnique`:
+
+**Example: Component exposes & cycles**
+
+```json
+["begin",
+  ["relation", "file_comp", ["file", "comp"]],
+  ["relation", "file_exposed", ["comp", "file"]],
+  ["relation", "file_imports", ["src", "tgt"]],
+  ["relation", "comp_imports", ["c1", "c2"]],
+  ["relation", "surface_violation", ["src", "tgt", "comp"]],
+  ["fact",
+    ["file_comp", "core/index.ts", "core"],
+    ["file_comp", "core/internal.ts", "core"],
+    ["file_comp", "a/one.ts", "a"],
+    ["file_comp", "a/four.ts", "a"],
+    ["file_comp", "b/two.ts", "b"],
+    ["file_comp", "b/three.ts", "b"],
+    ["file_exposed", "core", "core/index.ts"],
+    ["file_imports", "a/one.ts", "b/two.ts"],
+    ["file_imports", "b/three.ts", "a/four.ts"],
+    ["file_imports", "a/one.ts", "core/internal.ts"]],
+  ["rule", ["comp_imports", "?c1", "?c2"],
+    ["file_imports", "?f1", "?f2"], ["file_comp", "?f1", "?c1"],
+    ["file_comp", "?f2", "?c2"], ["not", ["=", "?c1", "?c2"]]],
+  ["rule", ["surface_violation", "?f1", "?f2", "?c2"],
+    ["file_imports", "?f1", "?f2"], ["file_comp", "?f1", "?c1"],
+    ["file_comp", "?f2", "?c2"], ["not", ["=", "?c1", "?c2"]],
+    ["file_exposed", "?c2", "?_"], ["not", ["file_exposed", "?c2", "?f2"]]],
+  {"fileCycles": ["array/length", ["query", ["graph/cycles", "file_imports", "?c", "?cyc"]]],
+   "compCycles": ["array/length", ["query", ["graph/cycles", "comp_imports", "?c", "?cyc"]]],
+   "surfaceViolations": ["query", ["surface_violation", "?src", "?tgt", "?comp"]],
+   "afterExposing": ["assuming", ["fact", ["file_exposed", "core", "core/internal.ts"]],
+     ["array/length", ["query", ["surface_violation", "?s", "?t", "?c"]]]]}]
+```
+
+Result:
+
+```json
+{
+""  "fileCycles": 0,
+""  "compCycles": 1,
+""  "surfaceViolations": [{"src":"a/one.ts","tgt":"core/internal.ts","comp":"core"}],
+""  "afterExposing": 0
+""}
 ```
 
 An algorithm runs once its input relation is complete, the first time a goal asks for its rows. So it cannot be part of a recursive cycle, and its relation cannot have facts or rules of its own.

@@ -1,0 +1,34 @@
+{
+  "description": "Append-only SHA-256 verified shrink-only baseline ledger intersected oldest-first. Never overwrite prior entries or retract without a verified history/notes/ decision citing every widened key.",
+  "entries": [
+    {
+      "id": "baseline-2026-12-05-legacy-tooling-file-ceilings",
+      "keys": [
+        "packages/cli/src/mcp.ts",
+        "packages/history/src/plan.ts",
+        "packages/history/src/tests/worlds.ts",
+        "packages/metrics/src/efficacy.ts",
+        "packages/metrics/src/extract-ts-core.ts",
+        "packages/metrics/src/policy.ts",
+        "packages/metrics/src/tests/affected.test.ts",
+        "packages/metrics/src/tests/reasoning-skill.test.ts",
+        "packages/metrics/src/tests/research-skill.test.ts"
+      ],
+      "kind": "snapshot",
+      "recordedAt": "2026-12-05",
+      "scope": "legacy-tooling-file-ceilings",
+      "sha256": "4cfd753a53c3350617625b4b03cbe6a8dd333011cd054fce619781104a5fb4df"
+    },
+    {
+      "id": "baseline-2026-12-05-outer-host-boundary-non-zero-pure",
+      "keys": [
+        "ceiling:outer-host-boundary:core:package_pure_ceiling"
+      ],
+      "kind": "snapshot",
+      "recordedAt": "2026-12-05",
+      "scope": "outer-host-boundary-non-zero-pure",
+      "sha256": "43f723b33b0e653dc59f4b4ae08e79722b7fbdcb880ab8b9f5ec19da079e2777"
+    }
+  ],
+  "version": 1
+}

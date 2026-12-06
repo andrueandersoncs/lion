@@ -1,0 +1,104 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "project-lexicon-and-read-trace-economy",
+      "2026-12-05",
+      "Project-Scoped Settled Lexicons, Advisory Unreached Mass & Read-Trace Economy Calibration",
+      "Formally verified project-scoped vocabulary lexicons (project silencing of tool defaults, identifier and prose rejected-name checks requiring cited human decisions to lift, recency-decayed <=2,000-token injection) plus advisory unreached production-file mass and gitignored .lion/cache/traces/ read-trace economy calibration — backed by 13 verified-kernel theorems, an 8-check Lion TLA+ behavioral model, and 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["agents", "metrics", "formal-verification", "tla+", "lexicon", "economy"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Our primary-source audit of `PostHog/coherence` identified two high-leverage outer-package primitives for keeping coding-agent context tight and domain language consistent: a **project-scoped settled vocabulary lexicon** (with rejected-name checking and recency-decayed token-budgeted injection) and **unreached production-file mass plus automatic read-trace context economy calibration**.",
+              "At the same time, primary-source inspection and Coherence's own blind adversarial review uncovered concrete failure modes we needed to close by construction: tool-owned default vocabulary consumed `1,979` of `1,999` start tokens in adopters; `renderCompactWithin` returned unchecked text whenever no project layer existed; vocabulary checks missed JSON/journal records; raw committed run shards bloated `.coherence/runs/` to `47.5` MB; and pre-snapshot defects risked misattribution.",
+              "We implemented both capabilities directly from declarative Lion specs across `@lionlang/metrics` and `@lionlang/cli` (`0` `@lionlang/core` LOC): two `verified-kernel` specs (`specs/metrics/vocabulary-kernel.lion.json` with `7` theorems and `specs/metrics/reach-health-kernel.lion.json` with `6` theorems), an `8`-check Lion TLA+ behavioral model (`packages/metrics/lexicon-and-read-trace-tla.lion.json`), full lexicon checking and `renderCompactWithin` in `packages/metrics/src/vocabulary.ts`, advisory `computeUnreachedMass` and gitignored `calibrateReadTraces` in `packages/metrics/src/reach-health.ts`, and `SessionStart`/`PostToolUse` hook integration in `packages/cli/src/hook-runner.ts` — flipping both `posthog-coherence` lexicon and read-trace capability probes to `true`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Verified kernels, TLA+ model, metrics analyzers, and hook integration live outside @lionlang/core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "vocabulary-kernel (7) + reach-health-kernel (6), all proof/valid? = true",
+                "value": "13/13 proved"
+              },
+              {
+                "label": "TLA+ & Formal Checks",
+                "note": "prove, smt, bounds, invariant, 2x neg-BMC, WF liveness + lasso, refines",
+                "value": "8/8 valid"
+              },
+              {
+                "label": "Lexicon Injection Cap",
+                "note": "Enforced unconditionally, including when no project layer exists",
+                "value": "<= 2,000 tokens"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Project-Scoped Settled Lexicon: Silencing, Rejected Names & Graceful Decay"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every budget, precedence, and override rule lives once in `specs/metrics/vocabulary-kernel.lion.json` (`7/7` kernel-checked theorems, zero `runtimeOnly` escapes) and drives `packages/metrics/src/vocabulary.ts`:",
+              "- **Project terms silence tool defaults (`shouldSilenceToolDefault`)**: Project terms override matching tool defaults by name, explicit `silencedToolDefaults` suppress any default, and once a project defines its own terms tool defaults are suppressed by default unless `includeToolDefaults: true` is opted into — preventing tool-owned boilerplate from crowding out project vocabulary.",
+              "- **Identifier + prose/record rejected-name checking (`checkRejectedNames`)**: TypeScript AST traversal inspects camelCase, PascalCase, and snake_case identifier segments alongside comments, string literals, Markdown, and JSON/journal records using linear `O(n)` word-boundary scanning (zero regex backtracking). Lifting any rejected name requires a non-empty cited decision (`canLiftLexiconRejection`); uncited overrides are ignored and surfaced in `ignoredUncitedLifts`.",
+              "- **Protected-first, recency-decayed `renderCompactWithin`**: Entries sort protected-first then most-recently-named (`compareLexiconPriority`), degrading least-recently-named unprotected entries one concept at a time (`full -> name -> dropped`) until `estimateLexiconTokens(text.length) <= clampLexiconBudget(maxTokens) <= 2000` — strictly enforced even when no project layer is present."
+            ]
+          },
+          {
+            "code": "# Evaluate the 8-check Lion formal & TLA+ lexicon + read-trace model\nbun packages/cli/src/bin.ts packages/metrics/lexicon-and-read-trace-tla.lion.json\n\n# Run property-based tests covering kernels, lexicon, unreached mass, calibration, and hooks\nbunx vitest run packages/metrics/src/tests/lexicon-and-read-trace.test.ts packages/cli/src/tests/hooks.test.ts",
+            "kind": "code",
+            "label": "Running the TLA+ behavioral model and property-based test suite",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Advisory Unreached Production Mass & Automatic Read-Trace Economy Calibration"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/reach-health-kernel.lion.json` (`6/6` theorems) and `packages/metrics/src/reach-health.ts` pair two complementary context-economy readings:",
+              "- **Advisory unreached production-file mass (`computeUnreachedMass`)**: Computes total and unreached mass (`files`, `lines`, top-level `symbols`) per component, sorts **unreached first**, keeps test files separate as detectors (`testFileCount`), separates empty-reach/command checks into `unknownReachChecks` instead of miscounting them as zero-reach, and always marks reports `advisory: true` (never a failing threshold on growth).",
+              "- **Gitignored read-trace economy calibration (`predictReadTraceClosure`, `calibrateReadTraces`)**: Confines every raw session read trace strictly inside gitignored `.lion/cache/traces/<session>.jsonl` (refusing path traversal in both session IDs and target paths), compares predicted 1-hop + spec closures against files actually read (`overlap`, `readOutside`, `predictedUnread`, `coverage`, `precision`), and automatically labels outcomes (`defect | clean | unknown`) strictly from post-snapshot events (`isStrictlyAfterSnapshot`) where any later defect or failing run always dominates `clean`.",
+              "- **8-check Lion TLA+ behavioral model (`packages/metrics/lexicon-and-read-trace-tla.lion.json`)**: Pairs `proof/prove`, `proof/smt`, `proof/bounds`, unbounded `proof/invariant`, two negative `proof/bmc` counterexample models (catching Coherence's unchecked no-project-layer overflow bug and pre-snapshot defect misattribution), `proof/liveness` with weak fairness (plus a `no_wf` lasso counterexample), and `proof/refines`."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Single external research origin**: Unlike multi-publisher Stage-1 adoptions, this capability originated from a single external source (`PostHog/coherence`), so all lexicon grounding and read-trace recording stays strictly opt-in / advisory and adds `0` LOC to `@lionlang/core`.",
+              "**Raw read traces never enter git**: All per-session read logs live strictly under gitignored `.lion/cache/traces/` (covered by `.lion/*` in `.gitignore`), protecting local session privacy and preventing multi-megabyte repository bloat.",
+              "**Top-level symbol counts use a fast linear scan**: `countTopLevelSymbols` avoids loading the full TypeScript compiler when measuring unreached mass, trading deep AST macro resolution for sub-millisecond scanning speed.",
+              "**Live research roadmap impact**: Both offline `posthog-coherence` capability probes (`cap-poco-project-lexicon-budgeted` and `cap-poco-unreached-mass-read-trace`) now pass."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

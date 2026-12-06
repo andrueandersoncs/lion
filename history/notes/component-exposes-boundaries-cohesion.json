@@ -1,0 +1,102 @@
+{
+  "alternatives": [
+    {
+      "option": "Enforce gravity-well fan-in and CNM modularity Q >= 0.30 as hard CI policy failures without exposing intentional facades or baselining pre-existing cycles",
+      "rejected": "Modularity resolution limits and Lion's 2 pre-existing brownfield component cycles plus intentional facades would cause false-positive CI failures; keeping cohesion diagnostics advisory while enforcing closed exposes surfaces and a shrink-only set-inclusion cycle baseline honors both research caveats."
+    },
+    {
+      "option": "Add component boundary checking directly into @lionlang/core",
+      "rejected": "Breaks the 0 @lionlang/core LOC boundary constraint and adds filesystem/AST analysis to core; all static graph, CNM, and policy logic belongs strictly in @lionlang/metrics and .lion/model.json."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "because": "File-level import acyclicity hides intra-package component SCC cycles and unguarded cross-component reach-ins; combining declarative Lion Datalog file_exposed and shrink-only cycle baselines with advisory gravity-well and CNM split-cluster cohesion diagnostics catches architectural erosion without false-positive heuristic gates.",
+        "chose": "datalog-component-exposes-and-advisory-cnm-cohesion",
+        "decision": "component-exposes-boundaries-cohesion-design",
+        "over": [
+          "hard-blocking-modularity-heuristics",
+          "in-core-boundary-analyzer"
+        ]
+      }
+    },
+    {
+      "quote": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "component-boundaries-kernel-verified",
+            "is": "supported"
+          },
+          {
+            "behavior": "component-cohesion-cnm-and-gravity-wells",
+            "is": "supported"
+          },
+          {
+            "behavior": "dot-lion-model-file-exposed-and-datalog-rules",
+            "is": "supported"
+          },
+          {
+            "behavior": "component-boundaries-policy-gate",
+            "is": "supported"
+          },
+          {
+            "behavior": "component-boundaries-docs-and-blog",
+            "is": "supported"
+          }
+        ],
+        "rule": "component-exposes-boundaries-cohesion-invariant",
+        "statement": "Lion enforces component-level file_exposed public surfaces and shrink-only intra-package component cycle baselines in Lion Datalog while reporting advisory gravity-well (>= 3 external caller components) and CNM split-cluster (Q >= 0.30) cohesion diagnostics outside @lionlang/core."
+      }
+    },
+    {
+      "quote": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "behavior": "component-boundaries-kernel-verified",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "behavior": "component-cohesion-cnm-and-gravity-wells",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "behavior": "dot-lion-model-file-exposed-and-datalog-rules",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+      "says": {
+        "area": "metrics",
+        "behavior": "component-boundaries-policy-gate",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+      "says": {
+        "area": "docs",
+        "behavior": "component-boundaries-docs-and-blog",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Adds zero LOC to @lionlang/core while enforcing public component file_exposed surfaces and shrink-only component-cycle baselines in bun run policy, surfacing advisory gravity-well and CNM split-cluster diagnostics in bun run quality and @lionlang/metrics, shipping kernel-verified proofs plus a TLA+ behavioral model, and flipping both PostHog/coherence component-boundary capability probes.",
+  "context": "PostHog/coherence research (research/runs/posthog-coherence/report.md) proved that Lion's 0 file-level import cycles still concealed 2 intra-package component SCC cycles (core/{errors,evaluation,logic,modules,schemas} and metrics/{(root),policy}) and 30 non-index gravity wells, with no component-level file_exposed surface enforcement or Clauset-Newman-Moore split-cluster diagnostics.",
+  "decision": "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.",
+  "title": "Component-level file_exposed boundaries, intra-package cycle detection, and CNM cohesion diagnostics"
+}
