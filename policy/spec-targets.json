@@ -1597,6 +1597,10 @@
       "target": "packages/metrics/src/policy/spec-unused-imports-constants.ts"
     },
     {
+      "spec": "specs/metrics/policy-spec-unused-private-types.lion.json",
+      "target": "packages/metrics/src/policy/spec-unused-private-types.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-unused-symbols.lion.json",
       "target": "packages/metrics/src/policy/spec-unused-symbols.ts"
     },
@@ -1839,6 +1843,10 @@
     {
       "spec": "specs/metrics/spec-lift.lion.json",
       "target": "packages/metrics/src/spec-lift.ts"
+    },
+    {
+      "spec": "specs/metrics/spec-unused-private-types-kernel.lion.json",
+      "target": "packages/metrics/src/spec-unused-private-types-kernel.ts"
     },
     {
       "spec": "specs/metrics/spec-unused-symbols-kernel.lion.json",
@@ -2757,6 +2765,7 @@
     "packages/metrics/src/policy/spec-native-policy.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/spec-unused-imports-constants.ts",
+    "packages/metrics/src/policy/spec-unused-private-types.ts",
     "packages/metrics/src/policy/spec-unused-symbols.ts",
     "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tooling-file-size-ceiling.ts",
@@ -2818,6 +2827,7 @@
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift-helpers.ts",
     "packages/metrics/src/spec-lift.ts",
+    "packages/metrics/src/spec-unused-private-types-kernel.ts",
     "packages/metrics/src/spec-unused-symbols-kernel.ts",
     "packages/metrics/src/spec-unused-symbols.ts",
     "packages/metrics/src/spine-reach.ts",

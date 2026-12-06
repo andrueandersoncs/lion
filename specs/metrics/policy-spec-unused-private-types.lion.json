@@ -1,0 +1,1270 @@
+{
+  "module": "metrics-policy-spec-unused-private-types",
+  "target": "packages/metrics/src/policy/spec-unused-private-types.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension flagging unused `private:` type aliases and `private:` interfaces across all `specs/**/*.lion.json` files using the formally verified `spec-unused-private-types-kernel`, strict type-position scanning, and a joint value/type private liveness fixpoint.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["relative"]
+    },
+    {
+      "from": "../spec-manifest.ts",
+      "names": ["listSpecFilesRecursive"]
+    },
+    {
+      "from": "../spec-unused-private-types-kernel.ts",
+      "fromSpec": "specs/metrics/spec-unused-private-types-kernel.lion.json",
+      "names": [
+        "extractExportNameLocalBinding",
+        "extractPrivateDeclHeaderSuffix",
+        "extractPrivateDeclName",
+        "isPrivateTypeDeclKey",
+        "shouldFlagUnusedPrivateTypeDecl"
+      ]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "SpecUnusedPrivateTypeFinding": "{\n  readonly detail: string;\n  readonly key: string;\n  readonly kind: \"private-interface\" | \"private-type\";\n  readonly name: string;\n}",
+    "SpecUnusedPrivateTypeRecord": "{\n  readonly detail: string;\n  readonly kind: \"private-interface\" | \"private-type\";\n  readonly specRef: string;\n}",
+    "private:PrivateTypeEntry": "{\n  readonly key: string;\n  readonly kind: \"private-interface\" | \"private-type\";\n  readonly name: string;\n  readonly typeDeps: Set<string>;\n}",
+    "private:PrivateValueDeps": "{\n  readonly typeDeps: Set<string>;\n  readonly valDeps: Set<string>;\n}"
+  },
+  "constants": [
+    {
+      "name": "IDENT_TOKEN_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "[A-Za-z_$][A-Za-z0-9_$]*", "g"]
+    },
+    {
+      "name": "specUnusedPrivateTypesExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          [["repoRoot", "string"]],
+          ["collectSpecUnusedPrivateTypesAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatSpecUnusedPrivateTypesHint",
+        "name": ["quote", "spec-unused-private-types"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectTypeIdents",
+      "export": false,
+      "params": [
+        ["raw", "unknown"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["value/equals?", ["typeof", "raw"], ["quote", "string"]],
+          [
+            "block",
+            ["define", "matches", [".call", ["as", "raw", "string"], "match", "IDENT_TOKEN_RE"]],
+            [
+              "if",
+              ["not", ["value/equals?", "matches", null]],
+              [
+                "for-of",
+                "tok",
+                "matches",
+                [".call", "out", "add", "tok"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/array?", "raw"],
+          [
+            "for-of",
+            "item",
+            "raw",
+            ["collectTypeIdents", "item", "out"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectValueIdent",
+      "export": false,
+      "params": [
+        ["raw", "string"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [".call", "out", "add", "raw"],
+        ["define", "dotIdx", [".call", "raw", "indexOf", ["quote", "."]]],
+        [
+          "if",
+          ["number/greaterThan", "dotIdx", 0],
+          [".call", "out", "add", [".call", "raw", "slice", 0, "dotIdx"]]
+        ]
+      ]
+    },
+    {
+      "name": "collectParamListRefs",
+      "export": false,
+      "params": [
+        ["params", "unknown"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/array?", "params"]], ["return"]],
+        [
+          "for-of",
+          "entry",
+          "params",
+          [
+            "if",
+            ["value/array?", "entry"],
+            [
+              "block",
+              [
+                "if",
+                ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2],
+                ["collectTypeIdents", ["index", "entry", 1], "typeOut"]
+              ],
+              [
+                "if",
+                ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3],
+                ["collectExprRefs", ["index", "entry", 2], "valOut", "typeOut"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectObjectSpreadEntries",
+      "export": false,
+      "params": [
+        ["entries", "readonly unknown[]"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "entry",
+        "entries",
+        [
+          "if",
+          [
+            "and",
+            ["value/array?", "entry"],
+            ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2],
+            ["value/equals?", ["typeof", ["index", "entry", 0]], ["quote", "string"]]
+          ],
+          [
+            "block",
+            ["define", "tag", ["as", ["index", "entry", 0], "string"]],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "tag", ["quote", "kv"]],
+                ["value/equals?", "tag", ["quote", "prop"]],
+                ["value/equals?", "tag", ["quote", "getter"]]
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3],
+                  ["collectExprRefs", ["index", "entry", 2], "valOut", "typeOut"]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "tag", ["quote", "when"]],
+                ["value/equals?", "tag", ["quote", "unless"]]
+              ],
+              [
+                "block",
+                ["collectExprRefs", ["index", "entry", 1], "valOut", "typeOut"],
+                [
+                  "if",
+                  ["number/greaterThanOrEqualTo", [".", "entry", "length"], 4],
+                  ["collectExprRefs", ["index", "entry", 3], "valOut", "typeOut"]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "tag", ["quote", "computed"]],
+              [
+                "block",
+                ["collectExprRefs", ["index", "entry", 1], "valOut", "typeOut"],
+                [
+                  "if",
+                  ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3],
+                  ["collectExprRefs", ["index", "entry", 2], "valOut", "typeOut"]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "tag", ["quote", "..."]],
+              [
+                "block",
+                ["collectExprRefs", ["index", "entry", 1], "valOut", "typeOut"],
+                ["continue"]
+              ]
+            ],
+            ["collectExprRefs", "entry", "valOut", "typeOut"]
+          ],
+          ["collectExprRefs", "entry", "valOut", "typeOut"]
+        ]
+      ]
+    },
+    {
+      "name": "collectExprRefs",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["value/equals?", ["typeof", "node"], ["quote", "string"]],
+          [
+            "block",
+            ["collectValueIdent", ["as", "node", "string"], "valOut"],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/array?", "node"],
+          [
+            "block",
+            ["if", ["value/equals?", [".", "node", "length"], 0], ["return"]],
+            ["define", "head", ["index", "node", 0]],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "head", ["quote", "quote"]],
+                ["value/equals?", "head", ["quote", "regex"]]
+              ],
+              ["return"]
+            ],
+            [
+              "if",
+              ["value/equals?", ["typeof", "head"], ["quote", "string"]],
+              [
+                "block",
+                ["define", "headStr", ["as", "head", "string"]],
+                [
+                  "if",
+                  ["number/greaterThan", [".call", "headStr", "indexOf", ["quote", "<"]], 0],
+                  [
+                    "block",
+                    ["collectTypeIdents", "headStr", "typeOut"],
+                    ["collectTypeIdents", "headStr", "valOut"]
+                  ],
+                  ["collectValueIdent", "headStr", "valOut"]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "ts/raw"]],
+                    ["value/equals?", "headStr", ["quote", "ts/type"]],
+                    ["value/equals?", "headStr", ["quote", "ts/expr"]],
+                    ["value/equals?", "headStr", ["quote", "ts/stmt"]]
+                  ],
+                  [
+                    "block",
+                    [
+                      "for-range",
+                      "i",
+                      1,
+                      [".", "node", "length"],
+                      [
+                        "if",
+                        ["value/equals?", ["typeof", ["index", "node", "i"]], ["quote", "string"]],
+                        [
+                          "block",
+                          ["collectTypeIdents", ["index", "node", "i"], "typeOut"],
+                          ["collectTypeIdents", ["index", "node", "i"], "valOut"]
+                        ],
+                        ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                      ]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "as"]],
+                    ["value/equals?", "headStr", ["quote", "ts/satisfies"]]
+                  ],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    ["collectTypeIdents", ["index", "node", 2], "typeOut"],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "ts/call-t"]],
+                    ["value/equals?", "headStr", ["quote", "ts/inst"]]
+                  ],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    ["collectTypeIdents", ["index", "node", 2], "typeOut"],
+                    [
+                      "for-range",
+                      "i",
+                      3,
+                      [".", "node", "length"],
+                      ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "new"]],
+                    ["value/equals?", "headStr", ["quote", "global"]],
+                    ["value/equals?", "headStr", ["quote", "map/new"]],
+                    ["value/equals?", "headStr", ["quote", "set/new"]],
+                    ["value/equals?", "headStr", ["quote", "weakmap/new"]]
+                  ],
+                  [
+                    "block",
+                    ["collectTypeIdents", ["index", "node", 1], "typeOut"],
+                    ["collectTypeIdents", ["index", "node", 1], "valOut"],
+                    [
+                      "for-range",
+                      "i",
+                      2,
+                      [".", "node", "length"],
+                      ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "map/from"]],
+                    ["value/equals?", "headStr", ["quote", "set/from"]]
+                  ],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    [
+                      "if",
+                      ["number/greaterThanOrEqualTo", [".", "node", "length"], 3],
+                      ["collectTypeIdents", ["index", "node", 2], "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "instanceof"]],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    ["collectTypeIdents", ["index", "node", 2], "valOut"],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "."]],
+                    ["value/equals?", "headStr", ["quote", "?."]]
+                  ],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", ".call"]],
+                    ["value/equals?", "headStr", ["quote", "ts/opt-mcall"]]
+                  ],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    [
+                      "if",
+                      [
+                        "and",
+                        ["value/equals?", ["typeof", ["index", "node", 2]], ["quote", "string"]],
+                        [".call", ["as", ["index", "node", 2], "string"], "includes", ["quote", "<"]]
+                      ],
+                      ["collectTypeIdents", ["index", "node", 2], "typeOut"]
+                    ],
+                    [
+                      "for-range",
+                      "i",
+                      3,
+                      [".", "node", "length"],
+                      ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "set-prop!"]],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    ["collectExprRefs", ["index", "node", 3], "valOut", "typeOut"],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "object/spread"]],
+                  [
+                    "block",
+                    ["collectObjectSpreadEntries", [".call", "node", "slice", 1], "valOut", "typeOut"],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "let-decl"]],
+                  [
+                    "block",
+                    ["collectTypeIdents", ["index", "node", 2], "typeOut"],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "define"]],
+                    ["value/equals?", "headStr", ["quote", "let"]]
+                  ],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 2], "valOut", "typeOut"],
+                    [
+                      "if",
+                      ["number/greaterThanOrEqualTo", [".", "node", "length"], 4],
+                      ["collectTypeIdents", ["index", "node", 3], "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "define-destr"]],
+                    ["value/equals?", "headStr", ["quote", "let-destr"]]
+                  ],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 3], "valOut", "typeOut"],
+                    [
+                      "if",
+                      ["number/greaterThanOrEqualTo", [".", "node", "length"], 5],
+                      ["collectTypeIdents", ["index", "node", 4], "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "lambda"]],
+                    ["value/equals?", "headStr", ["quote", "ts/async-lambda"]],
+                    ["value/equals?", "headStr", ["quote", "ts/fn"]],
+                    ["value/equals?", "headStr", ["quote", "ts/gen"]]
+                  ],
+                  [
+                    "block",
+                    ["collectParamListRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    ["collectExprRefs", ["index", "node", 2], "valOut", "typeOut"],
+                    [
+                      "if",
+                      ["number/greaterThanOrEqualTo", [".", "node", "length"], 4],
+                      ["collectTypeIdents", ["index", "node", 3], "typeOut"]
+                    ],
+                    [
+                      "if",
+                      ["number/greaterThanOrEqualTo", [".", "node", "length"], 6],
+                      ["collectTypeIdents", ["index", "node", 5], "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "headStr", ["quote", "for-of"]],
+                    ["value/equals?", "headStr", ["quote", "for-await"]],
+                    ["value/equals?", "headStr", ["quote", "for-range"]]
+                  ],
+                  [
+                    "block",
+                    [
+                      "for-range",
+                      "i",
+                      2,
+                      [".", "node", "length"],
+                      ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "try"]],
+                  [
+                    "block",
+                    ["collectExprRefs", ["index", "node", 1], "valOut", "typeOut"],
+                    [
+                      "for-range",
+                      "i",
+                      3,
+                      [".", "node", "length"],
+                      ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "for-range",
+                  "i",
+                  1,
+                  [".", "node", "length"],
+                  ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "for-range",
+              "i",
+              0,
+              [".", "node", "length"],
+              ["collectExprRefs", ["index", "node", "i"], "valOut", "typeOut"]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/object?", "node"],
+          [
+            "for-of",
+            "val",
+            ["object/values", ["as", "node", "Record<string, unknown>"]],
+            ["collectExprRefs", "val", "valOut", "typeOut"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectFunctionRefs",
+      "export": false,
+      "params": [
+        ["fnRec", "Record<string, unknown>"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["collectTypeIdents", [".", "fnRec", "typeParams"], "typeOut"],
+        ["collectTypeIdents", [".", "fnRec", "returns"], "typeOut"],
+        ["collectParamListRefs", [".", "fnRec", "params"], "valOut", "typeOut"],
+        ["collectExprRefs", [".", "fnRec", "body"], "valOut", "typeOut"]
+      ]
+    },
+    {
+      "name": "collectClassRefs",
+      "export": false,
+      "params": [
+        ["clsRec", "Record<string, unknown>"],
+        ["valOut", "Set<string>"],
+        ["typeOut", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["collectTypeIdents", [".", "clsRec", "typeParams"], "typeOut"],
+        ["collectTypeIdents", [".", "clsRec", "extends"], "typeOut"],
+        ["collectTypeIdents", [".", "clsRec", "extends"], "valOut"],
+        ["collectTypeIdents", [".", "clsRec", "implements"], "typeOut"],
+        ["define", "fields", [".", "clsRec", "fields"]],
+        [
+          "if",
+          ["value/array?", "fields"],
+          [
+            "for-of",
+            "fld",
+            "fields",
+            [
+              "if",
+              ["value/object?", "fld"],
+              [
+                "block",
+                ["define", "fldRec", ["as", "fld", "Record<string, unknown>"]],
+                ["collectTypeIdents", [".", "fldRec", "type"], "typeOut"],
+                [
+                  "if",
+                  ["object/has?", "fldRec", ["quote", "init"]],
+                  ["collectExprRefs", [".", "fldRec", "init"], "valOut", "typeOut"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "methods", [".", "clsRec", "methods"]],
+        [
+          "if",
+          ["value/array?", "methods"],
+          [
+            "for-of",
+            "m",
+            "methods",
+            [
+              "if",
+              ["value/object?", "m"],
+              ["collectFunctionRefs", ["as", "m", "Record<string, unknown>"], "valOut", "typeOut"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mergePrivateValueDeps",
+      "export": false,
+      "params": [
+        ["privValues", "Map<string, PrivateValueDeps>"],
+        ["name", "string"],
+        ["valDeps", "Set<string>"],
+        ["typeDeps", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/equals?", "name", ["quote", ""]], ["return"]],
+        ["define", "existing", [".call", "privValues", "get", "name"]],
+        [
+          "if",
+          ["value/equals?", "existing", ["undefined"]],
+          [
+            "block",
+            [".call", "privValues", "set", "name", { "typeDeps": "typeDeps", "valDeps": "valDeps" }],
+            ["return"]
+          ]
+        ],
+        ["for-of", "d", "valDeps", [".call", [".", "existing", "valDeps"], "add", "d"]],
+        ["for-of", "d", "typeDeps", [".call", [".", "existing", "typeDeps"], "add", "d"]]
+      ]
+    },
+    {
+      "name": "registerTypeMapSection",
+      "export": false,
+      "params": [
+        ["raw", "unknown"],
+        ["kind", "\"private-interface\" | \"private-type\""],
+        ["privTypes", "PrivateTypeEntry[]"],
+        ["liveTypes", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/object?", "raw"]], ["return"]],
+        [
+          "for-of",
+          "entry",
+          ["object/entries", ["as", "raw", "Record<string, unknown>"]],
+          [
+            "block",
+            ["define", "rawKey", ["index", "entry", 0]],
+            ["define", "rawBody", ["index", "entry", 1]],
+            [
+              "if",
+              ["isPrivateTypeDeclKey", "rawKey"],
+              [
+                "block",
+                ["define", "declName", ["extractPrivateDeclName", "rawKey"]],
+                ["define", "headerSuffix", ["extractPrivateDeclHeaderSuffix", "rawKey"]],
+                ["define", "typeDeps", ["set/new", "string"]],
+                ["collectTypeIdents", "headerSuffix", "typeDeps"],
+                ["collectTypeIdents", "rawBody", "typeDeps"],
+                [".call", "typeDeps", "delete", "declName"],
+                ["array/push!", "privTypes", { "key": "rawKey", "kind": "kind", "name": "declName", "typeDeps": "typeDeps" }]
+              ],
+              [
+                "block",
+                ["collectTypeIdents", "rawKey", "liveTypes"],
+                ["collectTypeIdents", "rawBody", "liveTypes"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareFindings",
+      "export": false,
+      "params": [
+        ["a", "SpecUnusedPrivateTypeFinding"],
+        ["b", "SpecUnusedPrivateTypeFinding"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "kindCmp", [".call", [".", "a", "kind"], "localeCompare", [".", "b", "kind"]]],
+        ["if", ["not", ["value/equals?", "kindCmp", 0]], ["return", "kindCmp"]],
+        ["return", [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+      ]
+    },
+    {
+      "name": "formatUnusedPrivateTypeDiagnostic",
+      "export": true,
+      "doc": "Formats a single unused `private:` type alias or interface finding into an actionable diagnostic message.",
+      "params": [["finding", "SpecUnusedPrivateTypeFinding"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "finding", "kind"], ["quote", "private-interface"]],
+          [
+            "template",
+            ["quote", "unused private interface \""],
+            [".", "finding", "key"],
+            ["quote", "\" (remove it from interfaces or promote to an exported interface)"]
+          ]
+        ],
+        [
+          "else",
+          [
+            "template",
+            ["quote", "unused private type alias \""],
+            [".", "finding", "key"],
+            ["quote", "\" (remove it from types or promote to an exported type)"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findUnusedPrivateSpecTypes",
+      "export": true,
+      "doc": "Scans a parsed LionModuleSpec JSON object for unused `private:` type aliases and `private:` interfaces using strict type-position reference scanning and a joint value/type private liveness fixpoint.",
+      "params": [["spec", "unknown"]],
+      "returns": "readonly SpecUnusedPrivateTypeFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "findings", ["as", ["array/make"], "SpecUnusedPrivateTypeFinding[]"]],
+        ["if", ["not", ["value/object?", "spec"]], ["return", "findings"]],
+        ["define", "rec", ["as", "spec", "Record<string, unknown>"]],
+        ["define", "privTypes", ["as", ["array/make"], "PrivateTypeEntry[]"]],
+        ["define", "privValues", ["map/new", "string, PrivateValueDeps"]],
+        ["define", "liveVals", ["set/new", "string"]],
+        ["define", "liveTypes", ["set/new", "string"]],
+        ["define", "exportNameSet", ["set/new", "string"]],
+        ["registerTypeMapSection", [".", "rec", "interfaces"], ["quote", "private-interface"], "privTypes", "liveTypes"],
+        ["registerTypeMapSection", [".", "rec", "types"], ["quote", "private-type"], "privTypes", "liveTypes"],
+        ["if", ["value/equals?", [".", "privTypes", "length"], 0], ["return", "findings"]],
+        ["define", "exportNames", [".", "rec", "exportNames"]],
+        [
+          "if",
+          ["value/array?", "exportNames"],
+          [
+            "for-of",
+            "entry",
+            "exportNames",
+            [
+              "if",
+              ["value/equals?", ["typeof", "entry"], ["quote", "string"]],
+              [
+                "block",
+                ["define", "localName", ["extractExportNameLocalBinding", ["as", "entry", "string"]]],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "localName", "length"], 0],
+                  [
+                    "block",
+                    [".call", "exportNameSet", "add", "localName"],
+                    [".call", "liveVals", "add", "localName"],
+                    [".call", "liveTypes", "add", "localName"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "barrel", [".", "rec", "barrel"]],
+        [
+          "if",
+          ["value/object?", "barrel"],
+          [
+            "block",
+            ["define", "regs", [".", ["as", "barrel", "Record<string, unknown>"], "registries"]],
+            [
+              "if",
+              ["value/array?", "regs"],
+              [
+                "for-of",
+                "reg",
+                "regs",
+                [
+                  "if",
+                  ["value/object?", "reg"],
+                  ["collectTypeIdents", [".", ["as", "reg", "Record<string, unknown>"], "type"], "liveTypes"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "constants", [".", "rec", "constants"]],
+        [
+          "if",
+          ["value/array?", "constants"],
+          [
+            "for-of",
+            "c",
+            "constants",
+            [
+              "if",
+              ["value/object?", "c"],
+              [
+                "block",
+                ["define", "cRec", ["as", "c", "Record<string, unknown>"]],
+                [
+                  "define",
+                  "cName",
+                  [
+                    "cond",
+                    [["value/equals?", ["typeof", [".", "cRec", "name"]], ["quote", "string"]], ["as", [".", "cRec", "name"], "string"]],
+                    ["else", ["quote", ""]]
+                  ]
+                ],
+                [
+                  "define",
+                  "isRoot",
+                  [
+                    "or",
+                    ["not", ["value/equals?", [".", "cRec", "export"], false]],
+                    [".call", "cName", "startsWith", ["quote", "_"]]
+                  ]
+                ],
+                ["define", "valDeps", ["set/new", "string"]],
+                ["define", "typeDeps", ["set/new", "string"]],
+                ["collectTypeIdents", [".", "cRec", "type"], "typeDeps"],
+                [
+                  "if",
+                  ["object/has?", "cRec", ["quote", "value"]],
+                  ["collectExprRefs", [".", "cRec", "value"], "valDeps", "typeDeps"]
+                ],
+                [".call", "valDeps", "delete", "cName"],
+                [
+                  "if",
+                  "isRoot",
+                  [
+                    "block",
+                    ["for-of", "d", "valDeps", [".call", "liveVals", "add", "d"]],
+                    ["for-of", "d", "typeDeps", [".call", "liveTypes", "add", "d"]]
+                  ],
+                  ["mergePrivateValueDeps", "privValues", "cName", "valDeps", "typeDeps"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "fns", [".", "rec", "functions"]],
+        [
+          "if",
+          ["value/array?", "fns"],
+          [
+            "for-of",
+            "fn",
+            "fns",
+            [
+              "if",
+              ["value/object?", "fn"],
+              [
+                "block",
+                ["define", "fnRec", ["as", "fn", "Record<string, unknown>"]],
+                [
+                  "define",
+                  "fnName",
+                  [
+                    "cond",
+                    [["value/equals?", ["typeof", [".", "fnRec", "name"]], ["quote", "string"]], ["as", [".", "fnRec", "name"], "string"]],
+                    ["else", ["quote", ""]]
+                  ]
+                ],
+                ["define", "valDeps", ["set/new", "string"]],
+                ["define", "typeDeps", ["set/new", "string"]],
+                ["collectFunctionRefs", "fnRec", "valDeps", "typeDeps"],
+                [".call", "valDeps", "delete", "fnName"],
+                [
+                  "if",
+                  ["not", ["value/equals?", [".", "fnRec", "export"], false]],
+                  [
+                    "block",
+                    ["for-of", "d", "valDeps", [".call", "liveVals", "add", "d"]],
+                    ["for-of", "d", "typeDeps", [".call", "liveTypes", "add", "d"]]
+                  ],
+                  ["mergePrivateValueDeps", "privValues", "fnName", "valDeps", "typeDeps"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "classes", [".", "rec", "classes"]],
+        [
+          "if",
+          ["value/array?", "classes"],
+          [
+            "for-of",
+            "cls",
+            "classes",
+            [
+              "if",
+              ["value/object?", "cls"],
+              [
+                "block",
+                ["define", "clsRec", ["as", "cls", "Record<string, unknown>"]],
+                [
+                  "define",
+                  "clsName",
+                  [
+                    "cond",
+                    [["value/equals?", ["typeof", [".", "clsRec", "name"]], ["quote", "string"]], ["as", [".", "clsRec", "name"], "string"]],
+                    ["else", ["quote", ""]]
+                  ]
+                ],
+                ["define", "valDeps", ["set/new", "string"]],
+                ["define", "typeDeps", ["set/new", "string"]],
+                ["collectClassRefs", "clsRec", "valDeps", "typeDeps"],
+                [".call", "valDeps", "delete", "clsName"],
+                [
+                  "if",
+                  ["not", ["value/equals?", [".", "clsRec", "export"], false]],
+                  [
+                    "block",
+                    ["for-of", "d", "valDeps", [".call", "liveVals", "add", "d"]],
+                    ["for-of", "d", "typeDeps", [".call", "liveTypes", "add", "d"]]
+                  ],
+                  ["mergePrivateValueDeps", "privValues", "clsName", "valDeps", "typeDeps"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "stmts", [".", "rec", "statements"]],
+        [
+          "if",
+          ["value/array?", "stmts"],
+          [
+            "for-of",
+            "st",
+            "stmts",
+            ["collectExprRefs", "st", "liveVals", "liveTypes"]
+          ]
+        ],
+        ["define", "theorems", [".", "rec", "theorems"]],
+        [
+          "if",
+          ["value/array?", "theorems"],
+          [
+            "for-of",
+            "thm",
+            "theorems",
+            [
+              "if",
+              ["value/object?", "thm"],
+              [
+                "block",
+                ["define", "thmRec", ["as", "thm", "Record<string, unknown>"]],
+                ["collectExprRefs", [".", "thmRec", "goal"], "liveVals", "liveTypes"],
+                ["collectExprRefs", [".", "thmRec", "spec"], "liveVals", "liveTypes"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "expandedValues", ["set/new", "string"]],
+        ["define", "expandedTypes", ["set/new", "string"]],
+        ["let", "changed", true],
+        [
+          "while",
+          "changed",
+          [
+            "block",
+            ["set!", "changed", false],
+            [
+              "for-of",
+              "entry",
+              ["map/entries", "privValues"],
+              [
+                "block",
+                ["define", "symName", ["index", "entry", 0]],
+                ["define", "deps", ["index", "entry", 1]],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "or",
+                      [".call", "liveVals", "has", "symName"],
+                      [".call", "liveTypes", "has", "symName"]
+                    ],
+                    ["not", [".call", "expandedValues", "has", "symName"]]
+                  ],
+                  [
+                    "block",
+                    [".call", "expandedValues", "add", "symName"],
+                    ["for-of", "d", [".", "deps", "valDeps"], [".call", "liveVals", "add", "d"]],
+                    ["for-of", "d", [".", "deps", "typeDeps"], [".call", "liveTypes", "add", "d"]],
+                    ["set!", "changed", true]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "tEntry",
+              "privTypes",
+              [
+                "block",
+                ["define", "tName", [".", "tEntry", "name"]],
+                ["define", "tKey", ["template", [".", "tEntry", "kind"], ["quote", "\u0000"], [".", "tEntry", "key"]]],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", "liveTypes", "has", "tName"],
+                    ["not", [".call", "expandedTypes", "has", "tKey"]]
+                  ],
+                  [
+                    "block",
+                    [".call", "expandedTypes", "add", "tKey"],
+                    ["for-of", "d", [".", "tEntry", "typeDeps"], [".call", "liveTypes", "add", "d"]],
+                    ["set!", "changed", true]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "tEntry",
+          "privTypes",
+          [
+            "if",
+            [
+              "shouldFlagUnusedPrivateTypeDecl",
+              [".", "tEntry", "key"],
+              [".call", "exportNameSet", "has", [".", "tEntry", "name"]],
+              [".call", "liveTypes", "has", [".", "tEntry", "name"]]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "finding",
+                {
+                  "detail": ["quote", ""],
+                  "key": [".", "tEntry", "key"],
+                  "kind": [".", "tEntry", "kind"],
+                  "name": [".", "tEntry", "name"]
+                }
+              ],
+              [
+                "array/push!",
+                "findings",
+                {
+                  "detail": ["formatUnusedPrivateTypeDiagnostic", "finding"],
+                  "key": [".", "tEntry", "key"],
+                  "kind": [".", "tEntry", "kind"],
+                  "name": [".", "tEntry", "name"]
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", "findings", "sort", "compareFindings"]]
+      ]
+    },
+    {
+      "name": "collectUnusedPrivateSpecTypes",
+      "export": true,
+      "doc": "Walks all `specs/**/*.lion.json` under repoRoot and returns records for every unused `private:` type alias or `private:` interface.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly SpecUnusedPrivateTypeRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "files", ["listSpecFilesRecursive", "repoRoot"]],
+        ["define", "records", ["as", ["array/make"], "SpecUnusedPrivateTypeRecord[]"]],
+        [
+          "for-of",
+          "absPath",
+          "files",
+          [
+            "block",
+            ["let-decl", "parsed", "unknown"],
+            [
+              "try",
+              ["set!", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", "absPath", ["quote", "utf8"]]]],
+              "_err",
+              ["continue"]
+            ],
+            ["define", "relPath", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            ["define", "hits", ["findUnusedPrivateSpecTypes", "parsed"]],
+            [
+              "for-of",
+              "hit",
+              "hits",
+              [
+                "array/push!",
+                "records",
+                {
+                  "detail": [".", "hit", "detail"],
+                  "kind": [".", "hit", "kind"],
+                  "specRef": "relPath"
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", "records"]
+      ]
+    },
+    {
+      "name": "collectSpecUnusedPrivateTypesAtoms",
+      "export": true,
+      "doc": "Projects unused `private:` type aliases and interfaces into Lion Datalog `spec_unused_private_type` and `spec_unused_private_interface` facts.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        ["collectUnusedPrivateSpecTypes", "repoRoot"],
+        "map",
+        [
+          "lambda",
+          ["rec"],
+          [
+            "array/make",
+            [
+              "cond",
+              [["value/equals?", [".", "rec", "kind"], ["quote", "private-interface"]], ["quote", "spec_unused_private_interface"]],
+              ["else", ["quote", "spec_unused_private_type"]]
+            ],
+            ["array/make", ["quote", "quote"], [".", "rec", "specRef"]],
+            ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatSpecUnusedPrivateTypesHint",
+      "export": true,
+      "doc": "Formats actionable remediation hints for `spec-unused-private-type` and `spec-unused-private-interface` policy violations.",
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-unused-private-type"]],
+          [
+            "template",
+            ["quote", "remove unused private: type alias from "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ") and regenerate with `bun run extract --changed`"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-unused-private-interface"]],
+          [
+            "template",
+            ["quote", "remove unused private: interface from "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ") and regenerate with `bun run extract --changed`"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}
