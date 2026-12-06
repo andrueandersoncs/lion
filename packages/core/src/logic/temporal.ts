@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { logicError, mustReturn } from "@/errors/evaluation";
+import { mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
 import { optionsObjectError, proofSpecError } from "@/logic/bmc";

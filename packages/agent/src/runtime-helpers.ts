@@ -248,10 +248,6 @@ export type AgentAutoCompactMode = "overflow_only" | "threshold";
 
 export type OsSandboxMode = "auto" | "bwrap" | "none" | "sandbox-exec" | "unshare";
 
-const SENSITIVE_ENV_KEY_RE = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
-
-const CORE_SHELL_ENV_KEYS = new Set(["HOME", "LANG", "LC_ALL", "PATH", "PWD", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
-
 export const DEFAULT_QUERY_LIMITS: ExecutionLimits = {"maxDurationMs":2000,"maxSteps":50000};
 
 export const IGNORED_SEARCH_DIRS = new Set([".git", ".next", ".turbo", "dist", "node_modules"]);
@@ -263,18 +259,6 @@ export const normalizeMemoryPrefix = (prefix: string): string => {
     return "";
   }
   return prefix.endsWith("/") ? prefix : `${prefix}/`;
-};
-
-const buildMiddleTextPreview = (serialized: string, maxChars: number, spillRef: string, keepBudget: number): string => {
-  const budget = Math.max(0, keepBudget);
-  const headLen = Math.ceil((budget / 2));
-  const tailLen = Math.floor((budget / 2));
-  const removed = Math.max(0, ((serialized.length - headLen) - tailLen));
-  const marker = `\n…[${removed} chars truncated${spillRef}]…\n`;
-  if (budget === 0) {
-    return marker.slice(0, maxChars);
-  }
-  return `${serialized.slice(0, headLen)}${marker}${serialized.slice((serialized.length - tailLen))}`;
 };
 
 /** Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions. */

@@ -12,7 +12,7 @@ import { logicError } from "@lionlang/core/errors/evaluation";
 import { overEffect } from "@lionlang/core/modules/lib/shared";
 import { Effect, Schema } from "effect";
 import { collectExportsWithStarReExports, resolveLocalTsClosure as resolveLocalTsClosureImpl } from "./ts-closure.ts";
-import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, type Node, ScriptTarget, type Statement, SyntaxKind } from "typescript";
+import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, ScriptTarget, type Statement, SyntaxKind } from "typescript";
 import { walkLionAst } from "@lionlang/core/evaluation/ast-walk";
 
 export interface Command {

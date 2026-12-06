@@ -1,0 +1,94 @@
+[
+  {
+    "area": "metrics",
+    "case": "spec-unused-symbols-kernel-verified",
+    "program": [
+      "begin",
+      ["define", "kernelFiles", ["repo/files", ["quote", "packages/metrics/src/spec-unused-symbols-kernel.ts"]]],
+      [
+        "cond",
+        [
+          ["=", ["array/length", "kernelFiles"], 0],
+          ["quote", "missing"]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "kernelExports", ["repo/exports", "packages/metrics/src/spec-unused-symbols-kernel.ts"]],
+            ["define", "kernelText", ["repo/read", "packages/metrics/src/spec-unused-symbols-kernel.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "kernelExports", ["quote", "importLocalBindingName"]],
+                  ["array/includes?", "kernelExports", ["quote", "exportLocalBindingName"]],
+                  ["array/includes?", "kernelExports", ["quote", "shouldFlagUnusedConstant"]],
+                  ["string/includes", "kernelText", ["quote", "proved: true, proof/valid?: true"]]
+                ],
+                ["quote", "supported"]
+              ],
+              [
+                "else",
+                ["quote", "missing"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "spec-unused-symbols-extractor-and-policy",
+    "program": [
+      "begin",
+      ["define", "analyzerFiles", ["repo/files", ["quote", "packages/metrics/src/spec-unused-symbols.ts"]]],
+      ["define", "policyFiles", ["repo/files", ["quote", "packages/metrics/src/policy/spec-unused-symbols.ts"]]],
+      ["define", "invariantFiles", ["repo/files", ["quote", "policy/invariants/spec-unused-symbols.json"]]],
+      ["define", "testFiles", ["repo/files", ["quote", "packages/metrics/src/tests/policy-spec-unused-symbols.test.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "or",
+            ["=", ["array/length", "analyzerFiles"], 0],
+            ["=", ["array/length", "policyFiles"], 0],
+            ["=", ["array/length", "invariantFiles"], 0],
+            ["=", ["array/length", "testFiles"], 0]
+          ],
+          ["quote", "missing"]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "analyzerExports", ["repo/exports", "packages/metrics/src/spec-unused-symbols.ts"]],
+            ["define", "policyExports", ["repo/exports", "packages/metrics/src/policy/spec-unused-symbols.ts"]],
+            ["define", "invariantText", ["repo/read", "policy/invariants/spec-unused-symbols.json"]],
+            ["define", "grammarText", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "analyzerExports", ["quote", "findUnusedSpecSymbols"]],
+                  ["array/includes?", "analyzerExports", ["quote", "formatUnusedSpecSymbolDiagnostic"]],
+                  ["array/includes?", "policyExports", ["quote", "specUnusedSymbolsExtension"]],
+                  ["string/includes", "invariantText", ["quote", "spec-unused-symbol"]],
+                  ["string/includes", "grammarText", ["quote", "findUnusedSpecSymbols"]]
+                ],
+                ["quote", "supported"]
+              ],
+              [
+                "else",
+                ["quote", "missing"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  }
+]

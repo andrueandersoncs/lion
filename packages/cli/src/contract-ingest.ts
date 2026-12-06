@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { isPlainObject } from "@lionlang/core/logic/terms";
-import { classifyContractEdgePresence, classifyRefDiagnostic, type ContractEdgePresence, type ContractSpecKind, detectContractSpecKind, isPathContainedInRoot, isSafeLocalRefPath, type RefDiagnosticKind, shouldEmitRefFinding } from "./contract-ingest-kernel.ts";
+import { classifyContractEdgePresence, classifyRefDiagnostic, type ContractEdgePresence, type ContractSpecKind, detectContractSpecKind, isPathContainedInRoot, shouldEmitRefFinding } from "./contract-ingest-kernel.ts";
 import { parseYaml } from "./ossie.ts";
 
 export interface ContractIngestFinding {

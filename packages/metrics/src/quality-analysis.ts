@@ -6,9 +6,9 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { createSourceFile, forEachChild, isArrowFunction, isExportDeclaration, isFunctionDeclaration, isFunctionExpression, isIdentifier, isImportDeclaration, isNamedImports, isNamespaceImport, isNoSubstitutionTemplateLiteral, isNumericLiteral, isStringLiteral, isVariableDeclaration, type Node, ScriptTarget, type SourceFile } from "typescript";
+import { createSourceFile, forEachChild, isArrowFunction, isExportDeclaration, isFunctionDeclaration, isFunctionExpression, isIdentifier, isImportDeclaration, isNamedImports, isNamespaceImport, isNoSubstitutionTemplateLiteral, isNumericLiteral, isStringLiteral, isVariableDeclaration, type Node, ScriptTarget } from "typescript";
 import { clampedModularity, componentCohesion, localityScore } from "./quality-metrics-kernel.ts";
 import { detectGravityWells, detectSplitClusters, extractExposedFilesFromModel, type GravityWellDiagnostic, type SplitClusterDiagnostic } from "./component-cohesion.ts";
 

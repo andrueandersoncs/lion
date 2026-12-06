@@ -18,14 +18,8 @@
   "interfaces": {
     "LiveUiPayload": "{\n  readonly activeTab?: string | undefined;\n  readonly error?: string | undefined;\n  readonly rev?: number | undefined;\n  readonly tree?: UiNode | undefined;\n}"
   },
-  "constants": [
-    {
-      "name": "LIVE_SHELL_BOOTED",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": ["autoBootLiveShell"]
-    }
+  "statements": [
+    ["autoBootLiveShell"]
   ],
   "functions": [
     {

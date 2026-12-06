@@ -64,12 +64,6 @@
       ]
     },
     {
-      "from": "@lionlang/ui/types",
-      "typeNames": [
-        "UiNode"
-      ]
-    },
-    {
       "from": "./site-catalog.ts",
       "names": [
         "GITHUB_REPO_URL",
@@ -122,26 +116,6 @@
       "value": [
         "regex",
         "(^|[\\s(])\\*([^*\\n<>]+)\\*(?=[\\s).,;:!?]|$)",
-        "g"
-      ]
-    },
-    {
-      "name": "SLUG_SEP_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "[^a-z0-9]+",
-        "g"
-      ]
-    },
-    {
-      "name": "SLUG_TRIM_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "^-+|-+$",
         "g"
       ]
     },
@@ -800,31 +774,31 @@
                 ]
               ]
             ],
-          [
-            "return",
             [
-              "vnodeToHtml",
+              "return",
               [
-                "lowerUiToVNode",
-                {
-                  "$ui": [
-                    "quote",
-                    "prose"
-                  ],
-                  "children": [
-                    "array/make"
-                  ],
-                  "props": {
-                    "inline": true,
-                    "text": "paragraphs"
+                "vnodeToHtml",
+                [
+                  "lowerUiToVNode",
+                  {
+                    "$ui": [
+                      "quote",
+                      "prose"
+                    ],
+                    "children": [
+                      "array/make"
+                    ],
+                    "props": {
+                      "inline": true,
+                      "text": "paragraphs"
+                    }
+                  },
+                  {
+                    "unstyled": true
                   }
-                },
-                {
-                  "unstyled": true
-                }
+                ]
               ]
             ]
-          ]
           ]
         ],
         [

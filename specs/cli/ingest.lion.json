@@ -4754,14 +4754,28 @@
     {
       "body": [
         "return",
-        ["ingestContractSpecDocumentImpl", "doc", "sourceUri"]
+        [
+          "ingestContractSpecDocumentImpl",
+          "doc",
+          "sourceUri"
+        ]
       ],
       "doc": "Declaratively ingests an asyncapi, openapi, avro, or json-schema contract specification into Lion Datalog relations and executable schemas.",
       "export": true,
       "name": "ingestContractSpec",
       "params": [
-        ["doc", "unknown"],
-        ["sourceUri", "string", ["quote", "inline://contract.json"]]
+        [
+          "doc",
+          "unknown"
+        ],
+        [
+          "sourceUri",
+          "string",
+          [
+            "quote",
+            "inline://contract.json"
+          ]
+        ]
       ],
       "returns": "ContractIngestReport",
       "runtimeOnly": true
@@ -4769,14 +4783,24 @@
     {
       "body": [
         "return",
-        ["ingestContractSpecFileImpl", "filePath", "rootDir"]
+        [
+          "ingestContractSpecFileImpl",
+          "filePath",
+          "rootDir"
+        ]
       ],
       "doc": "Reads and ingests a local JSON or YAML asyncapi, openapi, avro, or json-schema contract file with safe root-contained local $ref resolution.",
       "export": true,
       "name": "ingestContractSpecFromFile",
       "params": [
-        ["filePath", "string"],
-        ["rootDir?", "string"]
+        [
+          "filePath",
+          "string"
+        ],
+        [
+          "rootDir?",
+          "string"
+        ]
       ],
       "returns": "ContractIngestReport",
       "runtimeOnly": true
@@ -4881,11 +4905,7 @@
         "ingestContractSpecFile as ingestContractSpecFileImpl"
       ],
       "typeNames": [
-        "ContractEdgeRecord",
-        "ContractIngestFinding",
-        "ContractIngestReport",
-        "ContractMessageRecord",
-        "ContractServiceRecord"
+        "ContractIngestReport"
       ]
     },
     {

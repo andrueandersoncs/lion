@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { expects, expectsField, LogicError, logicError, mustReturn } from "@/errors/evaluation";
+import { expects, expectsField, mustReturn } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
 import { type LogicDatabase, proveWithRegisteredProver } from "@/logic/database";

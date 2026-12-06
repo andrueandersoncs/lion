@@ -6,7 +6,6 @@
  */
 
 import { loadScaledBudgetMs } from "../../../vitest.shared.ts";
-import { effectiveExampleMs, HARD_WALL_EXAMPLE_MS, slowExampleRetryDelayMs } from "./example-speed-kernel.ts";
 
 export { effectiveExampleMs, HARD_WALL_EXAMPLE_MS, slowExampleRetryDelayMs } from "./example-speed-kernel.ts";
 

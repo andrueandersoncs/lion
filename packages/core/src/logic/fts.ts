@@ -10,7 +10,7 @@ import { type LogicError, logicError } from "@/errors/evaluation";
 import { ensureSpinesHydrated, LogicDatabase } from "@/logic/database";
 import { clampDescribeCount, ftsTermScore, snippetWindowStart } from "@/logic/fts-kernel";
 import type { Tuple, TupleSet } from "@/logic/model";
-import { isPlainObject, type RelationInfo, show, valueKey } from "@/logic/terms";
+import { isPlainObject, type RelationInfo, valueKey } from "@/logic/terms";
 
 export interface FtsSearchHit {
   readonly matches: readonly string[];

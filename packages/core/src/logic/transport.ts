@@ -6,7 +6,6 @@
  */
 
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
 import { dischargeObligation, optionsObjectError } from "@/logic/bmc";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";

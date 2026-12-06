@@ -68,8 +68,7 @@
       "from": "@/logic/fit",
       "names": [
         "fits",
-        "inclusionNoValueMsg",
-        "isDependentReturnLambda"
+        "inclusionNoValueMsg"
       ]
     },
     {

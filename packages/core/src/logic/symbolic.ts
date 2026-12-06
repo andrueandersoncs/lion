@@ -14,7 +14,7 @@ import { isApproximateSketchOp } from "@/logic/hyperloglog-kernel";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
 import { medianLowerIndex, medianUpperIndex } from "@/logic/aggregate-kernel";
 import { contradictionCertificate, type ProofCertificate, refuteCases } from "@/logic/certificate";
-import { fits, inclusionNoValueMsg, isDependentReturnLambda } from "@/logic/fit";
+import { fits, inclusionNoValueMsg } from "@/logic/fit";
 import { type NumberSym, numberSym, polyAdd, type PolyComparison, polyIntegral, polyPow, polyScale, polySub, polyTryAdd, polyTryMul, polyTrySub, polyWithinLimits } from "@/logic/polynomial";
 import { constant, type Constraint, type Linear, minus, plus, satisfiable, solve as solveLinear, SOLVER_CONTRACT_REASON, SOLVER_RECURSION_REASON, SOLVER_UNBOUND_SCHEMA_REASON, solverByUnknownReason, solverCallReason, solverListLengthReason, solverNoSchemaMsg, solverRatioReason, solverRelationGoalReason, solverTwoUnknownsReason, solverUnboundFnReason, type Sort, sortsFor as sortsForConstraints, times, variable } from "@/logic/solver";
 import { and, ANY_REST_SCHEMA, applyPolySubs, atom, type Cases, compareNumbers, FALSE, fieldsOf, fieldsWithRest, type Formula, fromValue, isConcrete, itemsOf, itemsWithRest, linearText, MOST_WAYS, not, one, OPAQUE_PREDICATES, opaqueKindOf, optionalInner, or, plainOf, polyFormula, product, refusedError, Shapeless, shapeOf, type Sym, symKey, throughNames, tooManyWays, TRUE, truthSym, tryEqual } from "@/logic/symbols";

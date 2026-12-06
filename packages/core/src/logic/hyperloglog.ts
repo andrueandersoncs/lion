@@ -6,7 +6,7 @@
  */
 
 import { expectsText } from "@/errors/evaluation";
-import { hllMaxRegister, hllPrecisionValid, isApproximateSketchOp } from "@/logic/hyperloglog-kernel";
+import { hllMaxRegister, hllPrecisionValid } from "@/logic/hyperloglog-kernel";
 import { valueKey } from "@/logic/terms";
 
 export interface HllSketch {

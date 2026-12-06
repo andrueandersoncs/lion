@@ -2845,6 +2845,14 @@
           ],
           [
             "quote",
+            "specs/metrics/spec-unused-symbols-kernel.lion.json"
+          ],
+          [
+            "quote",
+            "specs/metrics/spec-unused-symbols.lion.json"
+          ],
+          [
+            "quote",
             "packages/metrics/src/code.ts"
           ],
           [
@@ -2874,6 +2882,14 @@
           [
             "quote",
             "packages/metrics/src/spec-grammar-rules.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/spec-unused-symbols-kernel.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/spec-unused-symbols.ts"
           ]
         ]
       ]
