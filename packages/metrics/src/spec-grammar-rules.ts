@@ -690,10 +690,11 @@ const walkDotForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ct
 };
 
 const walkBindingValueForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
-  if (expr.length > 2) {
-    checkBareNullishLiteral(expr[2], ctx);
+  const valIdx = (expr[0] === "define-destr") || (expr[0] === "let-destr") ? 3 : 2;
+  if (expr.length > valIdx) {
+    checkBareNullishLiteral(expr[valIdx], ctx);
   }
-  walkSlice(expr, 2, shadowed, ctx, false);
+  walkSlice(expr, valIdx, shadowed, ctx, false);
 };
 
 const walkSetPropForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
@@ -831,7 +832,7 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
   return errors;
 };
 
-const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { ".": walkDotForm, ".call": walkDotForm, "?.": walkDotForm, "??": walkNullishCoalesceForm, "as": walkAsForm, "begin": walkBeginForm, "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": walkBindingValueForm, "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, (ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx))), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": walkBindingValueForm, "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "return": walkReturnForm, "set!": walkBindingValueForm, "set-prop!": walkSetPropForm, "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
+const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { ".": walkDotForm, ".call": walkDotForm, "?.": walkDotForm, "??": walkNullishCoalesceForm, "as": walkAsForm, "begin": walkBeginForm, "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": walkBindingValueForm, "define-destr": walkBindingValueForm, "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, (ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx))), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": walkBindingValueForm, "let-destr": walkBindingValueForm, "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "return": walkReturnForm, "set!": walkBindingValueForm, "set-prop!": walkSetPropForm, "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
   walkSpecExpr(expr[1], shadowed, ctx, true);
   return walkSpecExpr(expr[2], shadowed, ctx, true);
 }), "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "while": walkWhileForm, "for-await": walkForOfForm };

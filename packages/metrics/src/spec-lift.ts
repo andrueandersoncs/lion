@@ -840,8 +840,8 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
           const isExp = hasModifier(stmt.modifiers, SyntaxKind.ExportKeyword);
           const key = isExp ? stmt.name.text : `private:${stmt.name.text}`;
           const fullText = stmt.getText(sf);
-          const nameEnd = fullText.indexOf(stmt.name.text) + stmt.name.text.length;
-          const braceIdx = fullText.indexOf("{");
+          const nameEnd = stmt.name.getEnd() - stmt.getStart(sf);
+          const braceIdx = fullText.indexOf("{", nameEnd);
           interfaces[key] = (nameEnd >= 0) && (braceIdx >= nameEnd) ? (fullText.slice(nameEnd)).trim() : (braceIdx >= 0 ? fullText.slice(braceIdx) : "{}");
           continue;
         }
