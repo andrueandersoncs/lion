@@ -146,29 +146,35 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
     "executeAutonomousResearchLead dry-run respects charter autoPromoteToQueue=true and branch isolation",
     () =>
       Effect.promise(async () => {
-        const charter = loadResearchCharter(REPOSITORY);
-        expect(charter.schedule.branchPrefix).toBe("research/auto/");
-        expect(charter.autoPromoteToQueue).toBe(true);
-        const rep = await executeAutonomousResearchLead({
-          charter,
-          dateCompact: "20261205",
-          domain: "ai_agents_neurosymbolic",
-          dryRun: true,
-          leadId: "lpkc-dry",
-          level: "paradigm",
-          relatedUrls: [
-            "https://arxiv.org/abs/0704.1147",
-            "https://www.giulioruffini.com/kt/",
-          ],
-          repoRoot: REPOSITORY,
-          title: "Kolmogorov Physics Dry Run",
-          url: "https://ericelmoznino.github.io/blog/2026/11/27/laws-of-physics-and-kolmogorov-complexity/",
-        });
-        expect(rep.dryRun).toBe(true);
-        expect(rep.ok).toBe(true);
-        expect(rep.branchName).toBe(
-          "research/auto/20261205-kolmogorov-physics-dry-run"
-        );
+        const tmpLedgerDir = mkdtempSync(join(tmpdir(), "lion-res-dry-"));
+        try {
+          const charter = loadResearchCharter(REPOSITORY);
+          expect(charter.schedule.branchPrefix).toBe("research/auto/");
+          expect(charter.autoPromoteToQueue).toBe(true);
+          const rep = await executeAutonomousResearchLead({
+            charter,
+            dateCompact: "20261205",
+            domain: "ai_agents_neurosymbolic",
+            dryRun: true,
+            leadId: "lpkc-dry",
+            ledgerPath: join(tmpLedgerDir, "ledger.json"),
+            level: "paradigm",
+            relatedUrls: [
+              "https://arxiv.org/abs/0704.1147",
+              "https://www.giulioruffini.com/kt/",
+            ],
+            repoRoot: REPOSITORY,
+            title: "Kolmogorov Physics Dry Run",
+            url: "https://ericelmoznino.github.io/blog/2026/11/27/laws-of-physics-and-kolmogorov-complexity/",
+          });
+          expect(rep.dryRun).toBe(true);
+          expect(rep.ok).toBe(true);
+          expect(rep.branchName).toBe(
+            "research/auto/20261205-kolmogorov-physics-dry-run"
+          );
+        } finally {
+          rmSync(tmpLedgerDir, { force: true, recursive: true });
+        }
       })
   );
 

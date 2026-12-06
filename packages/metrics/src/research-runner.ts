@@ -485,7 +485,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
                   targetLevel = String((picked["level"] ?? ""));
                 }
                 if (targetNotes.length === 0) {
-                  targetNotes = String((picked["notes"] ?? picked["note"]));
+                  targetNotes = String(((picked["notes"] ?? picked["note"]) ?? ""));
                 }
                 if ((targetRelated.length === 0) && Array.isArray(picked["relatedUrls"])) {
                   targetRelated = ((picked["relatedUrls"] as unknown[])).map(((x: unknown) => String(x)));

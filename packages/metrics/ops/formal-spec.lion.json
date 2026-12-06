@@ -489,6 +489,35 @@
   ],
   [
     "define",
+    "hitl_merge_requires_audited_pass_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?has_report", "?passed_gates"],
+          [
+            "and",
+            ["schema/fits?", "?has_report", "value/integer?"],
+            ["schema/fits?", "?passed_gates", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?has_report", 1], ["=", "?passed_gates", 12]], 1],
+                ["else", 0]
+              ],
+              1
+            ],
+            ["or", ["not", ["=", "?has_report", 1]], ["number/lessThan", "?passed_gates", 12]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "auto_land_merge_queue_guard_proof",
     [
       "proof/prove",
@@ -831,6 +860,70 @@
               "or",
               ["number/lessThan", ["number/add", "?act", ["number/add", "?dedup", "?term"]], "?act"],
               ["number/greaterThan", "?alloc", "?cap"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "worker_merge_typecheck_gate_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?extract_ok", "?typecheck_ok", "?policy_ok", "?tests_ok"],
+          [
+            "and",
+            ["schema/fits?", "?extract_ok", "value/integer?"],
+            ["schema/fits?", "?typecheck_ok", "value/integer?"],
+            ["schema/fits?", "?policy_ok", "value/integer?"],
+            ["schema/fits?", "?tests_ok", "value/integer?"],
+            ["not", ["=", "?typecheck_ok", 1]],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?extract_ok", 1],
+                    ["=", "?typecheck_ok", 1],
+                    ["=", "?policy_ok", 1],
+                    ["=", "?tests_ok", 1]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_item_branch_dedup_uniqueness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?prev_ep"],
+          [
+            "and",
+            ["schema/fits?", "?prev_ep", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?prev_ep", 0],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", ["number/add", "?prev_ep", 1], "?prev_ep"],
+              ["number/lessThan", ["number/add", "?prev_ep", 1], 1]
             ]
           ]
         ]
@@ -1265,6 +1358,13 @@
       "valid": ["proof/valid?", "autonomy_budget_and_overlap_guard_proof"]
     },
     {
+      "detail": ["quote", "HITL Enqueue Merge on staged research/auto/* branches is enabled exclusively when an audited 12/12 report exists (digest-only and failing branches require audit)"],
+      "holds": ["=", ["object/get", "hitl_merge_requires_audited_pass_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "hitl_merge_requires_audited_pass"],
+      "valid": ["proof/valid?", "hitl_merge_requires_audited_pass_proof"]
+    },
+    {
       "detail": ["quote", "Automatic branch landing never triggers when disabled, with empty merge queue, overlapping an active merge-queue run, or inside cooldown"],
       "holds": ["=", ["object/get", "auto_land_merge_queue_guard_proof", "proved"], true],
       "kind": ["quote", "proof/prove"],
@@ -1319,6 +1419,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "fleet_snapshot_slot_conservation"],
       "valid": ["proof/valid?", "fleet_snapshot_slot_conservation_proof"]
+    },
+    {
+      "detail": ["quote", "Default worker and merge validation gates fail closed unless typecheck_ok == 1 (preventing tsc errors from landing on main)"],
+      "holds": ["=", ["object/get", "worker_merge_typecheck_gate_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_merge_typecheck_gate"],
+      "valid": ["proof/valid?", "worker_merge_typecheck_gate_proof"]
+    },
+    {
+      "detail": ["quote", "Requeueing a branch into work/merge_item strictly increases epoch >= 1 while deduplicating superseded branch rows"],
+      "holds": ["=", ["object/get", "merge_item_branch_dedup_uniqueness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "merge_item_branch_dedup_uniqueness"],
+      "valid": ["proof/valid?", "merge_item_branch_dedup_uniqueness_proof"]
     },
     {
       "detail": ["quote", "Deny > Ask > Allow precedence fails closed on shell substitution tokens unless exact-allow matches (UNSAT)"],

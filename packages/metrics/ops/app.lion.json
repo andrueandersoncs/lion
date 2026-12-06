@@ -68,6 +68,63 @@
   ],
   [
     "define",
+    "format_domain",
+    [
+      "lambda",
+      ["d"],
+      [
+        "cond",
+        [["=", "d", ["quote", "ai_agents_neurosymbolic"]], ["quote", "AI Agents & Neurosymbolic"]],
+        [["=", "d", ["quote", "applied_verticals"]], ["quote", "Applied Verticals"]],
+        [["=", "d", ["quote", "databases_ivm"]], ["quote", "Databases & IVM"]],
+        [["=", "d", ["quote", "distributed_local_first"]], ["quote", "Distributed & Local-First"]],
+        [["=", "d", ["quote", "formal_methods"]], ["quote", "Formal Methods"]],
+        [["=", "d", ["quote", "hci_ux_end_user"]], ["quote", "HCI / UX & End-User"]],
+        [["=", "d", ["quote", "incremental_build_systems"]], ["quote", "Incremental Build Systems"]],
+        [["=", "d", ["quote", "pl_compilers"]], ["quote", "PL & Compilers"]],
+        [["=", "d", ["quote", "security_capabilities"]], ["quote", "Security & Capabilities"]],
+        ["else", "d"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "format_level",
+    [
+      "lambda",
+      ["lv"],
+      [
+        "cond",
+        [["=", "lv", ["quote", "field"]], ["quote", "Field"]],
+        [["=", "lv", ["quote", "subfield"]], ["quote", "Subfield"]],
+        [["=", "lv", ["quote", "paradigm"]], ["quote", "Paradigm"]],
+        [["=", "lv", ["quote", "system"]], ["quote", "System"]],
+        [["=", "lv", ["quote", "feature"]], ["quote", "Feature"]],
+        [["=", "lv", ["quote", "ux_pattern"]], ["quote", "UX Pattern"]],
+        ["else", "lv"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "source_link_label",
+    [
+      "lambda",
+      ["u"],
+      [
+        "begin",
+        ["define", "low", ["string/toLowerCase", "u"]],
+        [
+          "cond",
+          [["string/includes", "low", ["quote", "github.com/"]], ["quote", "Open GitHub Repo"]],
+          [["string/includes", "low", ["quote", "arxiv.org/"]], ["quote", "Open Source Paper"]],
+          ["else", ["quote", "Open Primary Source"]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "short_text",
     [
       "lambda",
@@ -321,10 +378,11 @@
           "else",
           [
             "begin",
-            ["define", "trimmed", ["short_text", "raw_md", 14000]],
+            ["define", "trimmed", ["cond", [["number/greaterThan", ["string/length", "raw_md"], 64000], ["string/slice", "raw_md", 0, 64000]], ["else", "raw_md"]]],
             ["define", "raw_lines", ["string/split", "trimmed", ["quote", "\n"]]],
             ["define", "non_empty", ["array/filter", "raw_lines", ["lambda", ["ln"], ["number/greaterThan", ["string/length", ["string/trim", "ln"]], 0]]]],
-            ["define", "capped", ["array/slice", "non_empty", 0, 90]],
+            ["define", "was_capped", ["or", ["number/greaterThan", ["string/length", "raw_md"], 64000], ["number/greaterThan", ["array/length", "non_empty"], 400]]],
+            ["define", "capped", ["array/slice", "non_empty", 0, 400]],
             [
               "define",
               "grouped",
@@ -367,38 +425,55 @@
               ]
             ],
             [
-              "array/map",
-              ["array/range", 0, ["array/length", "blocks"]],
+              "define",
+              "rendered",
               [
-                "lambda",
-                ["idx"],
+                "array/map",
+                ["array/range", 0, ["array/length", "blocks"]],
                 [
-                  "begin",
-                  ["define", "blk", ["array/at", "blocks", "idx"]],
-                  ["define", "bk", ["object/get", "blk", ["quote", "kind"]]],
-                  ["define", "bid", ["string/concat", ["quote", "ops-rr-blk-"], ["number/toString", "idx"]]],
+                  "lambda",
+                  ["idx"],
                   [
-                    "cond",
-                    [["=", "bk", ["quote", "table"]], ["render_md_table", ["object/get", "blk", ["quote", "rows"]], "bid"]],
+                    "begin",
+                    ["define", "blk", ["array/at", "blocks", "idx"]],
+                    ["define", "bk", ["object/get", "blk", ["quote", "kind"]]],
+                    ["define", "bid", ["string/concat", ["quote", "ops-rr-blk-"], ["number/toString", "idx"]]],
                     [
-                      "else",
+                      "cond",
+                      [["=", "bk", ["quote", "table"]], ["render_md_table", ["object/get", "blk", ["quote", "rows"]], "bid"]],
                       [
-                        "begin",
-                        ["define", "ln", ["object/get", "blk", ["quote", "text"]]],
+                        "else",
                         [
-                          "cond",
-                          [["=", "ln", ["quote", "---"]], ["ui/divider", { "id": "bid" }]],
-                          [["string/startsWith", "ln", ["quote", "### "]], ["ui/heading", { "id": "bid", "level": 4 }, ["clean_md_inline", ["string/slice", "ln", 4, ["string/length", "ln"]]]]],
-                          [["string/startsWith", "ln", ["quote", "## "]], ["ui/heading", { "id": "bid", "level": 3 }, ["clean_md_inline", ["string/slice", "ln", 3, ["string/length", "ln"]]]]],
-                          [["string/startsWith", "ln", ["quote", "# "]], ["ui/heading", { "id": "bid", "level": 2 }, ["clean_md_inline", ["string/slice", "ln", 2, ["string/length", "ln"]]]]],
-                          [["string/startsWith", "ln", ["quote", "- "]], ["render_md_text_block", ["string/slice", "ln", 2, ["string/length", "ln"]], "bid", true]],
-                          ["else", ["render_md_text_block", "ln", "bid", false]]
+                          "begin",
+                          ["define", "ln", ["object/get", "blk", ["quote", "text"]]],
+                          [
+                            "cond",
+                            [["=", "ln", ["quote", "---"]], ["ui/divider", { "id": "bid" }]],
+                            [["string/startsWith", "ln", ["quote", "#### "]], ["ui/heading", { "id": "bid", "level": 4 }, ["clean_md_inline", ["string/slice", "ln", 5, ["string/length", "ln"]]]]],
+                            [["string/startsWith", "ln", ["quote", "### "]], ["ui/heading", { "id": "bid", "level": 4 }, ["clean_md_inline", ["string/slice", "ln", 4, ["string/length", "ln"]]]]],
+                            [["string/startsWith", "ln", ["quote", "## "]], ["ui/heading", { "id": "bid", "level": 3 }, ["clean_md_inline", ["string/slice", "ln", 3, ["string/length", "ln"]]]]],
+                            [["string/startsWith", "ln", ["quote", "# "]], ["ui/heading", { "id": "bid", "level": 2 }, ["clean_md_inline", ["string/slice", "ln", 2, ["string/length", "ln"]]]]],
+                            [["string/startsWith", "ln", ["quote", "- "]], ["render_md_text_block", ["string/slice", "ln", 2, ["string/length", "ln"]], "bid", true]],
+                            ["else", ["render_md_text_block", "ln", "bid", false]]
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ]
               ]
+            ],
+            [
+              "cond",
+              [
+                "was_capped",
+                [
+                  "array/concat",
+                  "rendered",
+                  ["array/make", ["ui/alert", { "id": ["quote", "ops-rr-truncated-note"], "title": ["quote", "Report Truncated for Preview"], "tone": ["quote", "warn"] }, ["quote", "Showing first 400 lines / 64 KB — open report.md in the staged branch for full contents."]]]
+                ]
+              ],
+              ["else", "rendered"]
             ]
           ]
         ]
@@ -433,7 +508,7 @@
           "ui/card",
           {
             "id": ["quote", "ops-research-run-detail"],
-            "subtitle": ["string/concat", ["quote", "Branch: "], "srr_br", ["quote", " · Niche: "], ["object/get", "sel_rr", ["quote", "domain"]], ["quote", "/"], ["object/get", "sel_rr", ["quote", "level"]], ["quote", " · Turns: "], ["number/toString", ["object/get", "sel_rr", ["quote", "turns"], 0]], ["quote", " · Tokens: "], ["number/toString", ["object/get", "sel_rr", ["quote", "tokens"], 0]]],
+            "subtitle": ["string/concat", ["quote", "Branch: "], "srr_br", ["quote", " · Niche: "], ["format_domain", ["object/get", "sel_rr", ["quote", "domain"]]], ["quote", " / "], ["format_level", ["object/get", "sel_rr", ["quote", "level"]]], ["quote", " · Turns: "], ["number/toString", ["object/get", "sel_rr", ["quote", "turns"], 0]], ["quote", " · Tokens: "], ["number/toString", ["object/get", "sel_rr", ["quote", "tokens"], 0]]],
             "title": ["string/concat", ["quote", "Research Report: "], ["object/get", "sel_rr", ["quote", "title"]]]
           },
           [
@@ -475,7 +550,7 @@
           [
             "ui/row",
             { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-rr-actions"] },
-            ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": "srr_url", "id": ["quote", "ops-rr-src-link"] }, ["quote", "Open Source Paper"]],
+            ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": "srr_url", "id": ["quote", "ops-rr-src-link"] }, ["source_link_label", "srr_url"]],
             [
               "cond",
               ["srr_exp", ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": ["string/concat", ["quote", "/api/ops/research-explorer/"], "srr_id"], "id": ["quote", "ops-rr-exp-link"] }, ["quote", "Open Interactive Explorer"]]],
@@ -836,7 +911,7 @@
               "ui/card",
               {
                 "id": ["quote", "ops-ov-runs"],
-                "subtitle": ["string/concat", ["number/toString", ["array/length", "runs"]], ["quote", " recorded runs"]],
+                "subtitle": ["plural_label", ["array/length", "runs"], ["quote", "recorded run"], ["quote", "recorded runs"]],
                 "title": ["quote", "Recent Worker Runs"]
               },
               [
@@ -1213,7 +1288,7 @@
         ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
         ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
         ["define", "claimable_tasks", ["array/filter", "tasks", ["lambda", ["t"], ["=", ["object/get", "t", ["quote", "isClaimable"], false], true]]]],
-        ["define", "leased_tasks", ["array/filter", "tasks", ["lambda", ["t"], ["and", ["not", ["=", ["object/get", "t", ["quote", "leaseAgent"], null], null]], ["not", ["=", ["object/get", "t", ["quote", "status"]], ["quote", "done"]]]]]]],
+        ["define", "leased_tasks", ["array/filter", "tasks", ["lambda", ["t"], ["and", ["not", ["=", ["object/get", "t", ["quote", "leaseAgent"], null], null]], ["not", ["=", ["object/get", "t", ["quote", "status"]], ["quote", "done"]]], ["not", ["object/get", "t", ["quote", "hasExpiredLease"], false]]]]]],
         [
           "define",
           "task_filter_opts",
@@ -1695,12 +1770,16 @@
                             ["else", null]
                           ],
                           [
-                            "ui/code",
-                            { "id": ["quote", "ops-run-final-text"] },
+                            "ui/stack",
+                            { "className": ["quote", "ops-report-body"], "gap": ["quote", "sm"], "id": ["quote", "ops-run-final-text"] },
                             [
-                              "cond",
-                              [["number/greaterThan", ["string/length", "sr_ft"], 0], ["short_text", "sr_ft", 4000]],
-                              ["else", "sr_err"]
+                              "render_report_blocks",
+                              [
+                                "cond",
+                                [["number/greaterThan", ["string/length", "sr_ft"], 0], "sr_ft"],
+                                ["else", "sr_err"]
+                              ],
+                              "sr_err"
                             ]
                           ]
                         ]
@@ -1795,6 +1874,8 @@
         ],
         ["define", "levels", ["object/get", "fr", ["quote", "levels"]]],
         ["define", "domains", ["object/get", "fr", ["quote", "domains"]]],
+        ["define", "domain_opts", ["array/map", ["cond", [["number/greaterThan", ["array/length", "domains"], 0], "domains"], ["else", ["array/make", ["quote", "ai_agents_neurosymbolic"], ["quote", "pl_compilers"], ["quote", "hci_ux_end_user"]]]], ["lambda", ["dm"], { "label": ["format_domain", "dm"], "value": "dm" }]]],
+        ["define", "level_opts", ["array/map", ["cond", [["number/greaterThan", ["array/length", "levels"], 0], "levels"], ["else", ["array/make", ["quote", "system"], ["quote", "ux_pattern"]]]], ["lambda", ["lv"], { "label": ["format_level", "lv"], "value": "lv" }]]],
         ["define", "budget_alerts", ["find", { "kind": "?k", "msg": "?m" }, ["ops/budget_alert", "?k", "?m"]]],
         [
           "define",
@@ -1802,7 +1883,7 @@
           [
             "array/concat",
             ["array/make", { "key": ["quote", "domain"], "label": ["quote", "Domain"] }],
-            ["array/map", "levels", ["lambda", ["lv"], { "key": "lv", "label": "lv" }]]
+            ["array/map", "levels", ["lambda", ["lv"], { "key": "lv", "label": ["format_level", "lv"] }]]
           ]
         ],
         [
@@ -1823,7 +1904,7 @@
                   "entries",
                   [
                     "array/concat",
-                    ["array/make", ["array/make", ["quote", "domain"], "dom"]],
+                    ["array/make", ["array/make", ["quote", "id"], "dom"], ["array/make", ["quote", "domain"], ["format_domain", "dom"]]],
                     [
                       "array/map",
                       "levels",
@@ -1865,10 +1946,10 @@
             [
               "ui/grid",
               { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-inbox-form"] },
-              ["ui/input", { "id": ["quote", "ops-in-url"], "label": ["quote", "Source URL (http/https)"], "onChange": { "debounce": true, "field": ["quote", "inboxUrl"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "https://arxiv.org/abs/2610.17184"], "value": ["object/get", "d", ["quote", "inboxUrl"]] }],
-              ["ui/input", { "id": ["quote", "ops-in-title"], "label": ["quote", "Title (auto-filled if blank)"], "onChange": { "debounce": true, "field": ["quote", "inboxTitle"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Leave blank to auto-fetch from arXiv/URL"], "value": ["object/get", "d", ["quote", "inboxTitle"]] }],
-              ["ui/select", { "id": ["quote", "ops-in-domain"], "label": ["quote", "Domain (auto-classified)"], "onChange": { "field": ["quote", "inboxDomain"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "domains"], 0], "domains"], ["else", ["array/make", ["quote", "ai_agents_neurosymbolic"], ["quote", "pl_compilers"], ["quote", "hci_ux_end_user"]]]], "value": ["object/get", "d", ["quote", "inboxDomain"]] }],
-              ["ui/select", { "id": ["quote", "ops-in-level"], "label": ["quote", "Abstraction Level"], "onChange": { "field": ["quote", "inboxLevel"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "levels"], 0], "levels"], ["else", ["array/make", ["quote", "system"], ["quote", "ux_pattern"]]]], "value": ["object/get", "d", ["quote", "inboxLevel"]] }],
+              ["ui/input", { "id": ["quote", "ops-in-url"], "label": ["quote", "Source URL (http/https)"], "onChange": { "debounce": true, "field": ["quote", "inboxUrl"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "https://github.com/owner/repo or https://arxiv.org/abs/..."], "value": ["object/get", "d", ["quote", "inboxUrl"]] }],
+              ["ui/input", { "id": ["quote", "ops-in-title"], "label": ["quote", "Title (auto-filled if blank)"], "onChange": { "debounce": true, "field": ["quote", "inboxTitle"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Leave blank to fetch from GitHub, arXiv, or URL"], "value": ["object/get", "d", ["quote", "inboxTitle"]] }],
+              ["ui/select", { "id": ["quote", "ops-in-domain"], "label": ["quote", "Domain (auto-classified)"], "onChange": { "field": ["quote", "inboxDomain"], "type": ["quote", "update-draft"] }, "options": "domain_opts", "value": ["object/get", "d", ["quote", "inboxDomain"]] }],
+              ["ui/select", { "id": ["quote", "ops-in-level"], "label": ["quote", "Abstraction Level"], "onChange": { "field": ["quote", "inboxLevel"], "type": ["quote", "update-draft"] }, "options": "level_opts", "value": ["object/get", "d", ["quote", "inboxLevel"]] }],
               ["ui/input", { "id": ["quote", "ops-in-related-urls"], "label": ["quote", "Related URLs (optional)"], "onChange": { "debounce": true, "field": ["quote", "inboxRelatedUrls"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Space or comma separated companion links"], "value": ["object/get", "d", ["quote", "inboxRelatedUrls"], ["quote", ""]] }],
               ["ui/input", { "id": ["quote", "ops-in-notes"], "label": ["quote", "Research Focus / Notes (optional)"], "onChange": { "debounce": true, "field": ["quote", "inboxNotes"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Specific questions, Lion packages, or comparisons to investigate"], "value": ["object/get", "d", ["quote", "inboxNotes"]] }]
             ],
@@ -1885,7 +1966,7 @@
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "title"], "label": ["quote", "Title"] }, { "key": ["quote", "domain"], "label": ["quote", "Domain"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "run"], "label": ["quote", "Execute"] }, { "key": ["quote", "remove"], "label": ["quote", "Remove"] }],
+                    "columns": ["array/make", { "key": ["quote", "title"], "label": ["quote", "Title"] }, { "key": ["quote", "domain"], "label": ["quote", "Domain"] }, { "key": ["quote", "level"], "label": ["quote", "Level"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "run"], "label": ["quote", "Execute"] }, { "key": ["quote", "remove"], "label": ["quote", "Remove"] }],
                     "id": ["quote", "ops-inbox-table"],
                     "rowKey": ["quote", "id"],
                     "rows": [
@@ -1906,8 +1987,9 @@
                           ["define", "st_tone", ["cond", [["=", "it_st", ["quote", "staged"]], ["quote", "ok"]], [["=", "it_st", ["quote", "failed"]], ["quote", "error"]], ["else", ["quote", "accent"]]]],
                           ["define", "ttl_label", ["cond", [["number/greaterThan", ["array/length", "it_rel"], 0], ["string/concat", ["short_text", "it_ttl", 54], ["quote", " (+"], ["number/toString", ["array/length", "it_rel"]], ["quote", " related)"]]], ["else", ["short_text", "it_ttl", 68]]]],
                           {
-                            "domain": ["object/get", "it", ["quote", "domain"]],
+                            "domain": ["format_domain", ["object/get", "it", ["quote", "domain"]]],
                             "id": "it_id",
+                            "level": ["format_level", ["object/get", "it", ["quote", "level"], ["quote", "system"]]],
                             "remove": ["ui/button", { "action": { "leadId": "it_id", "type": ["quote", "remove-inbox-lead"] }, "id": ["string/concat", ["quote", "inb-rm-"], "it_id"], "label": ["quote", "Remove"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
                             "run": ["ui/button", { "action": { "leadId": "it_id", "type": ["quote", "run-inbox-research"] }, "id": ["string/concat", ["quote", "inb-run-"], "it_id"], "label": ["quote", "Research Now"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
                             "status": ["ui/badge", { "id": ["string/concat", ["quote", "inb-st-"], "it_id"], "tone": "st_tone" }, "st_label"],
@@ -1931,23 +2013,23 @@
             },
             [
               "ui/grid",
-              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-res-budget-bars"] },
+              { "columns": 2, "gap": ["quote", "lg"], "id": ["quote", "ops-res-budget-bars"] },
               ["ui/progress", { "display": ["string/concat", ["fmt_cents", ["object/get", "bd", ["quote", "spentTodayCents"]]], ["quote", " / "], ["fmt_cents", ["object/get", "bd", ["quote", "dailyCapCents"]]]], "id": ["quote", "ops-prog-day"], "label": ["quote", "Daily Budget"], "max": ["object/get", "bd", ["quote", "dailyCapCents"]], "tone": ["quote", "accent"], "value": ["object/get", "bd", ["quote", "spentTodayCents"]] }],
               ["ui/progress", { "display": ["string/concat", ["fmt_cents", ["object/get", "bd", ["quote", "spentWeekCents"]]], ["quote", " / "], ["fmt_cents", ["object/get", "bd", ["quote", "weeklyCapCents"]]]], "id": ["quote", "ops-prog-week"], "label": ["quote", "Weekly Budget"], "max": ["object/get", "bd", ["quote", "weeklyCapCents"]], "tone": ["quote", "ok"], "value": ["object/get", "bd", ["quote", "spentWeekCents"]] }]
             ],
             [
               "ui/grid",
-              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-res-runner-config"] },
+              { "columns": 3, "gap": ["quote", "md"], "id": ["quote", "ops-res-runner-config"] },
               ["ui/select", { "id": ["quote", "ops-res-runner"], "label": ["quote", "Research Agent Runner"], "onChange": { "field": ["quote", "researchRunner"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "agy"]], "value": ["object/get", "d", ["quote", "researchRunner"], ["quote", "agy"]] }],
-              ["ui/select", { "id": ["quote", "ops-res-model"], "label": ["quote", "Research Model"], "onChange": { "field": ["quote", "researchModel"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "gemini-4-neon-high"], ["quote", "gemini-4-neon-xhigh"], ["quote", "gemini-4-neon-medium"], ["quote", "gemini-4-neon-low"]], "value": ["object/get", "d", ["quote", "researchModel"], ["quote", "gemini-4-neon-high"]] }]
+              ["ui/select", { "id": ["quote", "ops-res-model"], "label": ["quote", "Research Model"], "onChange": { "field": ["quote", "researchModel"], "type": ["quote", "update-draft"] }, "options": ["array/make", { "label": ["quote", "Gemini 4 Neon (High)"], "value": ["quote", "gemini-4-neon-high"] }, { "label": ["quote", "Gemini 4 Neon (XHigh)"], "value": ["quote", "gemini-4-neon-xhigh"] }, { "label": ["quote", "Gemini 4 Neon (Medium)"], "value": ["quote", "gemini-4-neon-medium"] }, { "label": ["quote", "Gemini 4 Neon (Low)"], "value": ["quote", "gemini-4-neon-low"] }], "value": ["object/get", "d", ["quote", "researchModel"], ["quote", "gemini-4-neon-high"]] }],
+              ["ui/select", { "id": ["quote", "ops-res-auto-schedule"], "label": ["quote", "Autonomous Schedule"], "onChange": { "type": ["quote", "set-autonomy"] }, "options": ["array/make", { "label": ["quote", "Off (manual)"], "value": ["quote", "0"] }, { "label": ["quote", "Every 30m"], "value": ["quote", "30"] }, { "label": ["quote", "Every 60m"], "value": ["quote", "60"] }, { "label": ["quote", "Every 6h"], "value": ["quote", "360"] }], "value": ["object/get", "d", ["quote", "researchScheduleMin"], ["quote", "0"]] }]
             ],
             [
               "ui/row",
               { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-res-controls"] },
               ["ui/button", { "action": { "type": ["quote", "run-research-cycle"] }, "id": ["quote", "ops-res-run"], "label": ["quote", "Run Autonomous Research"], "variant": ["quote", "primary"] }],
               ["ui/button", { "action": { "type": ["quote", "run-scout-harvest"] }, "id": ["quote", "ops-res-harvest"], "label": ["quote", "Harvest Feeds"], "variant": ["quote", "ghost"] }],
-              ["ui/button", { "action": { "type": ["quote", "run-research-digest"] }, "id": ["quote", "ops-res-digest"], "label": ["quote", "Generate Digest"], "variant": ["quote", "ghost"] }],
-              ["ui/select", { "id": ["quote", "ops-res-auto-schedule"], "label": ["quote", "Autonomous Schedule"], "onChange": { "type": ["quote", "set-autonomy"] }, "options": ["array/make", { "label": ["quote", "Off (manual)"], "value": ["quote", "0"] }, { "label": ["quote", "Every 30m"], "value": ["quote", "30"] }, { "label": ["quote", "Every 60m"], "value": ["quote", "60"] }, { "label": ["quote", "Every 6h"], "value": ["quote", "360"] }], "value": ["object/get", "d", ["quote", "researchScheduleMin"], ["quote", "0"]] }]
+              ["ui/button", { "action": { "type": ["quote", "run-research-digest"] }, "id": ["quote", "ops-res-digest"], "label": ["quote", "Generate Digest"], "variant": ["quote", "ghost"] }]
             ]
           ],
           [
@@ -2048,9 +2130,9 @@
                           ["define", "ldom", ["object/get", "ld", ["quote", "domain"]]],
                           ["define", "llv", ["object/get", "ld", ["quote", "level"]]],
                           {
-                            "domain": "ldom",
+                            "domain": ["format_domain", "ldom"],
                             "id": "lid",
-                            "level": "llv",
+                            "level": ["format_level", "llv"],
                             "queue": ["ui/button", { "action": { "domain": "ldom", "level": "llv", "title": "lttl", "type": ["quote", "queue-scout-lead"], "url": "lurl" }, "id": ["string/concat", ["quote", "sl-q-"], "lid"], "label": ["quote", "Add to Inbox"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
                             "source": ["ui/badge", { "id": ["string/concat", ["quote", "sl-src-"], "lid"], "tone": ["quote", "muted"] }, ["object/get", "ld", ["quote", "source"]]],
                             "title": ["ui/link", { "external": true, "href": "lurl", "id": ["string/concat", ["quote", "sl-lnk-"], "lid"] }, ["short_text", "lttl", 72]]
@@ -2071,7 +2153,7 @@
               "subtitle": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", " / "], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]], ["quote", " covered · "], ["number/toString", ["object/get", "fr", ["quote", "uncoveredNiches"]]], ["quote", " uncovered"]],
               "title": ["quote", "Frontier Coverage"]
             },
-            ["ui/table", { "columns": "matrix_cols", "id": ["quote", "ops-frontier-table"], "rowKey": ["quote", "domain"], "rows": "matrix_rows" }]
+            ["ui/table", { "columns": "matrix_cols", "id": ["quote", "ops-frontier-table"], "rowKey": ["quote", "id"], "rows": "matrix_rows" }]
           ],
           [
             "ui/card",
@@ -2079,9 +2161,9 @@
               "id": ["quote", "ops-roadmap-card"],
               "subtitle": [
                 "cond",
-                ["rm_loading", ["quote", "Querying live to_build research candidates in background (SSE will update automatically)..."]],
+                ["rm_loading", ["quote", "Replaying research ontology in background (SSE will update automatically)..."]],
                 [["object/get", "snap", ["quote", "roadmapLoaded"]], ["string/concat", ["quote", "Showing "], ["number/toString", ["array/length", ["array/slice", "filtered_roadmap", 0, 50]]], ["quote", " of "], ["number/toString", ["array/length", "filtered_roadmap"]], ["quote", " matching ("], ["number/toString", ["array/length", "roadmap"]], ["quote", " total candidates)"]]],
-                ["else", ["quote", "Loading adoption candidates in background..."]]
+                ["else", ["quote", "Syncing research adoption roadmap automatically in background..."]]
               ],
               "title": ["quote", "Adoption Roadmap"]
             },
@@ -2229,7 +2311,7 @@
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Item"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "ctrl"], "label": ["quote", "Action"] }],
+                    "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Item"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "diag"], "label": ["quote", "Diagnostics"] }, { "key": ["quote", "ctrl"], "label": ["quote", "Action"] }],
                     "id": ["quote", "ops-mq-table"],
                     "rowKey": ["quote", "id"],
                     "rows": [
@@ -2243,14 +2325,50 @@
                           ["define", "mid", ["object/get", "mi", ["quote", "id"]]],
                           ["define", "mbr", ["object/get", "mi", ["quote", "branch"]]],
                           ["define", "mst", ["object/get", "mi", ["quote", "status"]]],
+                          ["define", "mrej", ["object/get", "mi", ["quote", "rejectionReason"], ["quote", ""]]],
+                          ["define", "mcf", ["object/get", "mi", ["quote", "conflictedFiles"], ["array/make"]]],
+                          ["define", "has_rej", ["and", ["not", ["=", "mrej", null]], ["number/greaterThan", ["string/length", "mrej"], 0]]],
+                          ["define", "has_cf", ["number/greaterThan", ["array/length", "mcf"], 0]],
+                          ["define", "diag_txt", [
+                            "cond",
+                            [["and", "has_rej", "has_cf"], ["short_text", ["string/concat", "mrej", ["quote", " | conflicts: "], ["string/join", "mcf", ["quote", ", "]]], 92]],
+                            ["has_rej", ["short_text", "mrej", 92]],
+                            ["has_cf", ["short_text", ["string/concat", ["quote", "conflicts: "], ["string/join", "mcf", ["quote", ", "]]], 92]],
+                            ["else", ["quote", "—"]]
+                          ]],
                           ["define", "can_ar", ["and", ["=", "mst", ["quote", "rejected"]], ["or", ["string/startsWith", "mbr", ["quote", "worker/"]], ["string/startsWith", "mbr", ["quote", "research/auto/"]]]]],
+                          ["define", "is_rej", ["=", "mst", ["quote", "rejected"]]],
+                          ["define", "can_dismiss", ["not", ["=", "mst", ["quote", "merged"]]]],
                           {
                             "branch": "mbr",
                             "ctrl": [
                               "cond",
-                              ["can_ar", ["ui/button", { "action": { "branch": "mbr", "type": ["quote", "auto-resolve-branch"] }, "id": ["string/concat", ["quote", "ops-mq-ar-"], "mid"], "label": ["quote", "Auto-Resolve & Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+                              [
+                                "can_ar",
+                                [
+                                  "ui/row",
+                                  { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ops-mq-act-"], "mid"] },
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "requeue-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-rq-"], "mid"], "label": ["quote", "Requeue"], "variant": ["quote", "ghost"] }],
+                                  ["ui/button", { "action": { "branch": "mbr", "type": ["quote", "auto-resolve-branch"] }, "id": ["string/concat", ["quote", "ops-mq-ar-"], "mid"], "label": ["quote", "Auto-Resolve & Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "dismiss-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-dm-"], "mid"], "label": ["quote", "Dismiss"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                                ]
+                              ],
+                              [
+                                "is_rej",
+                                [
+                                  "ui/row",
+                                  { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ops-mq-act-"], "mid"] },
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "requeue-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-rq-"], "mid"], "label": ["quote", "Requeue"], "variant": ["quote", "ghost"] }],
+                                  ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "dismiss-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-dm-"], "mid"], "label": ["quote", "Dismiss"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                                ]
+                              ],
+                              [
+                                "can_dismiss",
+                                ["ui/button", { "action": { "branch": "mbr", "id": "mid", "type": ["quote", "dismiss-merge-item"] }, "id": ["string/concat", ["quote", "ops-mq-dm-"], "mid"], "label": ["quote", "Dismiss"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                              ],
                               ["else", ["quote", "—"]]
                             ],
+                            "diag": "diag_txt",
                             "epoch": ["number/toString", ["object/get", "mi", ["quote", "epoch"], 1]],
                             "id": "mid",
                             "status": ["ui/badge", { "id": ["string/concat", ["quote", "ops-mq-st-"], "mid"], "tone": ["cond", [["=", "mst", ["quote", "merged"]], ["quote", "ok"]], [["=", "mst", ["quote", "rejected"]], ["quote", "error"]], [["=", "mst", ["quote", "queued"]], ["quote", "accent"]], ["else", ["quote", "muted"]]] }, "mst"]
@@ -2298,7 +2416,11 @@
                             "discard": ["ui/button", { "action": { "branchName": "b", "type": ["quote", "discard-research-branch"] }, "id": ["string/concat", ["quote", "rb-del-"], "b"], "label": ["quote", "Discard"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
                             "gates": ["ui/badge", { "id": ["string/concat", ["quote", "rb-gt-"], "b"], "tone": ["cond", ["rr_ok", ["quote", "ok"]], ["has_rr", ["quote", "error"]], ["else", ["quote", "muted"]]] }, "gate_lbl"],
                             "inspect": ["cond", ["has_rr", ["ui/button", { "action": { "runId": ["object/get", "rr", ["quote", "id"]], "type": ["quote", "select-research-run"] }, "id": ["string/concat", ["quote", "rb-insp-"], "b"], "label": ["quote", "Inspect"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]], ["else", ["quote", "—"]]],
-                            "merge": ["ui/button", { "action": { "branchName": "b", "type": ["quote", "enqueue-research-merge"] }, "id": ["string/concat", ["quote", "rb-mq-"], "b"], "label": ["quote", "Enqueue Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]
+                            "merge": [
+                              "cond",
+                              ["rr_ok", ["ui/button", { "action": { "branchName": "b", "type": ["quote", "enqueue-research-merge"] }, "id": ["string/concat", ["quote", "rb-mq-"], "b"], "label": ["quote", "Enqueue Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+                              ["else", ["ui/badge", { "id": ["string/concat", ["quote", "rb-gate-"], "b"], "tone": ["quote", "muted"] }, ["quote", "Audit required"]]]
+                            ]
                           }
                         ]
                       ]

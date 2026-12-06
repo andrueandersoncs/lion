@@ -145,10 +145,12 @@
       "from": "./work-queue.ts",
       "names": [
         "completeMergedWorkTask",
+        "dedupeMergeItemsByBranch",
         "enqueueMergeItem",
         "enqueueWorkTask",
         "extractTaskIdFromMergeItem",
         "queryRows",
+        "recordMergeRejection",
         "reopenOrQuarantineWorkTask"
       ]
     },
@@ -196,7 +198,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run"
+        "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
       ]
     },
     {
@@ -1195,7 +1197,7 @@
         ],
         [
           "resolveStats",
-          "{ count: number; readonly attemptsByBranch: Map<string, number> }"
+          "{ count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }"
         ]
       ],
       "returns": "Promise<MergeBatchValidationResult>",
@@ -1306,6 +1308,7 @@
                     ["define", "maxRes", [".call", ["global", "Math"], "min", 2, [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxConflictResolves"], 1]]]]],
                     ["define", "prevAtt", ["??", [".call", [".", "resolveStats", "attemptsByBranch"], "get", [".", "item", "branch"]], 0]],
                     ["define", "hasHw", ["and", ["!=", [".", "genRes", "handwritten"], ["undefined"]], ["number/greaterThan", [".", [".", "genRes", "handwritten"], "length"], 0]]],
+                    ["if", "hasHw", [".call", [".", "resolveStats", "conflictedFilesByBranch"], "set", [".", "item", "branch"], ["??", [".", "genRes", "handwritten"], ["array/make"]]]],
                     [
                       "if",
                       ["and", ["=", [".", "options", "autoResolveConflicts"], true], ["!=", [".", "options", "dryRun"], true], ["=", [".", "batch", "length"], 1], ["shouldRunConflictResolve", "hasHw", "prevAtt", "maxRes"]],
@@ -1323,6 +1326,7 @@
                           [
                             "block",
                             ["define", "retryGen", ["resolveGeneratedMergeConflicts", "wtDir", [".", "item", "branch"]]],
+                            ["if", ["and", ["!=", [".", "retryGen", "handwritten"], ["undefined"]], ["number/greaterThan", [".", [".", "retryGen", "handwritten"], "length"], 0]], [".call", [".", "resolveStats", "conflictedFilesByBranch"], "set", [".", "item", "branch"], [".", "retryGen", "handwritten"]]],
                             ["if", ["not", [".", "retryGen", "ok"]], ["return", { "error": ["??", [".", "retryGen", "error"], ["template", ["quote", "git-merge-conflict:"], [".", "item", "branch"]]], "ok": false }]]
                           ]
                         ]
@@ -2275,41 +2279,47 @@
                     "close"
                   ],
                   [
+                    "define",
+                    "dedupRows",
+                    [
+                      "dedupeMergeItemsByBranch",
+                      [
+                        ".call",
+                        "rows",
+                        "map",
+                        [
+                          "lambda",
+                          [["row", "Record<string, unknown>"]],
+                          {
+                            "baseSha": ["ts/call", ["global", "String"], ["??", [".", "row", "base_sha"], "initialTargetSha"]],
+                            "branch": ["ts/call", ["global", "String"], ["??", [".", "row", "branch"], ["quote", ""]]],
+                            "epoch": ["ts/call", ["global", "Number"], ["??", [".", "row", "epoch"], 1]],
+                            "headSha": ["ts/call", ["global", "String"], ["??", [".", "row", "head_sha"], ["quote", ""]]],
+                            "id": ["ts/call", ["global", "String"], ["??", [".", "row", "id"], ["quote", ""]]],
+                            "status": ["quote", "queued"]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
                     "for-of",
-                    "row",
-                    "rows",
+                    "drow",
+                    "dedupRows",
                     [
                       "define",
                       "branch",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            ".",
-                            "row",
-                            "branch"
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ]
+                      [".", "drow", "branch"]
                     ],
                     [
                       "define",
                       "itemId",
-                      ["ts/call", ["global", "String"], ["??", [".", "row", "id"], "branch"]]
+                      ["if", ["number/greaterThan", [".", [".", "drow", "id"], "length"], 0], [".", "drow", "id"], "branch"]
                     ],
                     [
                       "define",
                       "itemEpoch",
-                      ["ts/call", ["global", "Number"], ["??", [".", "row", "epoch"], 1]]
+                      [".", "drow", "epoch"]
                     ],
                     [
                       "define",
@@ -2357,50 +2367,12 @@
                       "candidates",
                       "push",
                       {
-                        "baseSha": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "base_sha"
-                            ],
-                            "initialTargetSha"
-                          ]
-                        ],
+                        "baseSha": [".", "drow", "baseSha"],
                         "branch": "branch",
                         "epoch": "itemEpoch",
-                        "headSha": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "head_sha"
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ],
+                        "headSha": [".", "drow", "headSha"],
                         "id": "itemId",
-                        "touchedPaths": [
-                          "listBranchTouchedPaths",
-                          "repoRoot",
-                          "targetBranch",
-                          "branch"
-                        ]
+                        "touchedPaths": ["listBranchTouchedPaths", "repoRoot", "targetBranch", "branch"]
                       }
                     ]
                   ]
@@ -2455,7 +2427,7 @@
             "Map<string, { readonly expectedBase: string; readonly mergedSha: string }>"
           ]
         ],
-        ["define", "resolveStats", { "attemptsByBranch": ["new", "Map<string, number>"], "count": 0 }],
+        ["define", "resolveStats", { "attemptsByBranch": ["new", "Map<string, number>"], "conflictedFilesByBranch": ["new", "Map<string, readonly string[]>"], "count": 0 }],
         [
           "define",
           "slotDir",
@@ -2827,78 +2799,21 @@
                     ],
                     [
                       "block",
+                      ["define", "taskId", ["extractTaskIdFromMergeItem", [".", "item", "id"], [".", "item", "branch"]]],
+                      ["define", "confFiles", ["??", [".call", [".", "resolveStats", "conflictedFilesByBranch"], "get", [".", "item", "branch"]], ["array/make"]]],
                       [
-                        "define",
-                        "taskId",
+                        "ts/await",
                         [
-                          "extractTaskIdFromMergeItem",
+                          "withSharedQueueRetry",
+                          "repoRoot",
+                          [".", "options", "storePath"],
                           [
-                            ".",
-                            "item",
-                            "id"
-                          ],
-                          [
-                            ".",
-                            "item",
-                            "branch"
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "not",
-                          [
-                            "=",
-                            "taskId",
+                            "ts/async-lambda",
+                            [["h", "SharedQueueSessionHandle"]],
                             [
-                              "undefined"
-                            ]
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "withSharedQueueRetry",
-                            "repoRoot",
-                            [
-                              ".",
-                              "options",
-                              "storePath"
-                            ],
-                            [
-                              "ts/async-lambda",
-                              [
-                                [
-                                  "h",
-                                  "SharedQueueSessionHandle"
-                                ]
-                              ],
-                              [
-                                "ts/await",
-                                [
-                                  "reopenOrQuarantineWorkTask",
-                                  [
-                                    ".",
-                                    "h",
-                                    "session"
-                                  ],
-                                  {
-                                    "agentId": [
-                                      "quote",
-                                      "merge-queue"
-                                    ],
-                                    "epoch": [
-                                      ".",
-                                      "item",
-                                      "epoch"
-                                    ],
-                                    "maxAttempts": "maxAttempts",
-                                    "reason": "reason",
-                                    "taskId": "taskId"
-                                  }
-                                ]
-                              ]
+                              "block",
+                              ["ts/await", ["recordMergeRejection", [".", "h", "session"], { "branch": [".", "item", "branch"], "conflictedFiles": "confFiles", "epoch": [".", "item", "epoch"], "itemId": [".", "item", "id"], "reason": "reason" }]],
+                              ["if", ["not", ["=", "taskId", ["undefined"]]], ["ts/await", ["reopenOrQuarantineWorkTask", [".", "h", "session"], { "agentId": ["quote", "merge-queue"], "epoch": [".", "item", "epoch"], "maxAttempts": "maxAttempts", "reason": "reason", "taskId": "taskId" }]]]
                             ]
                           ]
                         ]

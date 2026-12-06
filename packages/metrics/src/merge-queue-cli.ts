@@ -23,7 +23,7 @@ import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
-import { completeMergedWorkTask, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { completeMergedWorkTask, dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, recordMergeRejection, reopenOrQuarantineWorkTask } from "./work-queue.ts";
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { canEnqueueReconcile, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
@@ -116,7 +116,7 @@ export interface MergeQueueCliOptions {
   readonly window: number;
 }
 
-export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run";
+export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run";
 
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run history write";
 
@@ -362,7 +362,7 @@ export const refreshResearchProbesAfterMerge = (repoRoot: string, mergedItems: r
   return res.status === 0;
 };
 
-const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>, resolveStats: { count: number; readonly attemptsByBranch: Map<string, number> }): Promise<MergeBatchValidationResult> => {
+const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>, resolveStats: { count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }): Promise<MergeBatchValidationResult> => {
   const addRes = gitExec(repoRoot, ["worktree", "add", "--detach", wtDir, baseSha]);
   if (!(addRes.ok)) {
     return { "error": `worktree-add-failed:${addRes.stderr}`, "ok": false };
@@ -380,6 +380,9 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
               const maxRes = Math.min(2, Math.max(0, Math.floor((options.maxConflictResolves ?? 1))));
               const prevAtt = resolveStats.attemptsByBranch.get(item.branch) ?? 0;
               const hasHw = (genRes.handwritten !== undefined) && (genRes.handwritten.length > 0);
+              if (hasHw) {
+                resolveStats.conflictedFilesByBranch.set(item.branch, (genRes.handwritten ?? []));
+              }
               if ((options.autoResolveConflicts === true) && (options.dryRun !== true) && (batch.length === 1) && shouldRunConflictResolve(hasHw, prevAtt, maxRes)) {
                 {
                   resolveStats.attemptsByBranch.set(item.branch, (prevAtt + 1));
@@ -393,6 +396,9 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
                   if (!(retryMerge.ok)) {
                     {
                       const retryGen = resolveGeneratedMergeConflicts(wtDir, item.branch);
+                      if ((retryGen.handwritten !== undefined) && (retryGen.handwritten.length > 0)) {
+                        resolveStats.conflictedFilesByBranch.set(item.branch, retryGen.handwritten);
+                      }
                       if (!(retryGen.ok)) {
                         return { "error": (retryGen.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
                       }
@@ -615,10 +621,11 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
         const leaseRows = (((await Effect.runPromise(readHandle.session.evalReadOnly(["query", ["work/lease", "?task_id", "?agent_id", "?epoch", "?_exp"]])))).value ?? []) as readonly Record<string, unknown>[];
         const gates = gateRows.map(((g) => ({ "cheatingFlags": Number((g.cheating_flags ?? 0)), "epoch": Number((g.epoch ?? 0)), "evidenceHash": String((g.evidence_hash ?? "")), "integrityMode": String((g.integrity_mode ?? "standard")), "taskId": String((g.task_id ?? "")), "verdict": String((g.verdict ?? "failed")), "verifiedMs": Number((g.verified_ms ?? 0)), "verifierId": String((g.verifier_id ?? "")), "verifierModel": String((g.verifier_model ?? "")) }))) as readonly WorkVerificationGateRow[];
         readHandle.close();
-        for (const row of rows) {
-          const branch = String((row.branch ?? ""));
-          const itemId = String((row.id ?? branch));
-          const itemEpoch = Number((row.epoch ?? 1));
+        const dedupRows = dedupeMergeItemsByBranch(rows.map(((row: Record<string, unknown>) => ({ "baseSha": String((row.base_sha ?? initialTargetSha)), "branch": String((row.branch ?? "")), "epoch": Number((row.epoch ?? 1)), "headSha": String((row.head_sha ?? "")), "id": String((row.id ?? "")), "status": "queued" }))));
+        for (const drow of dedupRows) {
+          const branch = drow.branch;
+          const itemId = drow.id.length > 0 ? drow.id : branch;
+          const itemEpoch = drow.epoch;
           const taskId = extractTaskIdFromMergeItem(itemId, branch);
           const leaseMatch = taskId === undefined ? undefined : leaseRows.find(((lr) => (String((lr.task_id ?? "")) === taskId) && (Number((lr.epoch ?? 0)) === itemEpoch)));
           const workerId = leaseMatch === undefined ? undefined : String((leaseMatch.agent_id ?? ""));
@@ -631,7 +638,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
             }
           }
           seenIds.add(itemId);
-          candidates.push({ "baseSha": String((row.base_sha ?? initialTargetSha)), branch, "epoch": itemEpoch, "headSha": String((row.head_sha ?? "")), "id": itemId, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
+          candidates.push({ "baseSha": drow.baseSha, branch, "epoch": itemEpoch, "headSha": drow.headSha, "id": itemId, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
         }
       } catch (readErr) {
         {
@@ -645,7 +652,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
     }
   }
   const validatedShas = new Map<string, { readonly expectedBase: string; readonly mergedSha: string }>();
-  const resolveStats = { "attemptsByBranch": new Map<string, number>(), "count": 0 };
+  const resolveStats = { "attemptsByBranch": new Map<string, number>(), "conflictedFilesByBranch": new Map<string, readonly string[]>(), "count": 0 };
   const slotDir = options.slotDir ?? resolveComputeSlotDir(((reachMapStatus(repoRoot)).shared)?.path, repoRoot);
   const cycle = await runSpeculativeMergeCycle(candidates, (async (batch: readonly MergeQueueCandidate[]) => {
   const wtDir = mkdtempSync(join(tmpdir(), "lion-mq-wt-"));
@@ -714,9 +721,13 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   if (useDb && !(dryRun)) {
     {
       const taskId = extractTaskIdFromMergeItem(item.id, item.branch);
-      if (taskId !== undefined) {
-        await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue", "epoch": item.epoch, maxAttempts, reason, taskId })));
-      }
+      const confFiles = resolveStats.conflictedFilesByBranch.get(item.branch) ?? [];
+      await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => {
+  await recordMergeRejection(h.session, { "branch": item.branch, "conflictedFiles": confFiles, "epoch": item.epoch, "itemId": item.id, reason });
+  if (taskId !== undefined) {
+    await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue", "epoch": item.epoch, maxAttempts, reason, taskId });
+  }
+}));
     }
   }
 }), "recordStatusOverride": (async (item: MergeQueueCandidate, status: "bisected" | "merged" | "queued" | "rejected" | "testing") => {

@@ -201,23 +201,29 @@ export const applyOpsAutonomyAction = (uiState: OpsUiState, stateFilePath: strin
   return { "message": msg, "uiState": nextState };
 };
 
-/** Reloads open research roadmap items only when research/model.json mtime has changed since last sync. */
-export const syncOpsRoadmapIfChanged = async (repoRoot: string, prevMtime: number): Promise<{ readonly changed: boolean; readonly items?: readonly RoadmapCandidateItem[] | undefined; readonly mtime: number }> => {
+/** Reloads open research roadmap items only when research/model.json mtime has changed (or once on first boot when research/steps exists). */
+export const syncOpsRoadmapIfChanged = async (repoRoot: string, prevMtime: number, initStarted: boolean, roadmapLoading: boolean): Promise<{ readonly changed: boolean; readonly initStarted: boolean; readonly items?: readonly RoadmapCandidateItem[] | undefined; readonly mtime: number }> => {
   try {
     {
       const rmPath = join(repoRoot, "research/model.json");
-      if (!(existsSync(rmPath))) {
-        return { "changed": false, "mtime": prevMtime };
-      }
-      const mtime = (statSync(rmPath)).mtimeMs;
-      if (mtime === prevMtime) {
-        return { "changed": false, "mtime": prevMtime };
+      const hasModel = existsSync(rmPath);
+      let nextInit: boolean = initStarted;
+      if (!(hasModel)) {
+        {
+          if (!(existsSync(join(repoRoot, "research/steps"))) || initStarted || roadmapLoading) {
+            return { "changed": false, initStarted, "mtime": prevMtime };
+          }
+          nextInit = true;
+        }
+      } else if ((statSync(rmPath)).mtimeMs === prevMtime) {
+        return { "changed": false, initStarted, "mtime": prevMtime };
       }
       const rm = await loadResearchRoadmapAsync(repoRoot);
-      return { "changed": true, "items": rm.items, mtime };
+      const nextMtime = existsSync(rmPath) ? (statSync(rmPath)).mtimeMs : 0;
+      return { "changed": true, "initStarted": nextInit, "items": rm.items, "mtime": nextMtime };
     }
   } catch (rmSyncErr) {
-    return { "changed": false, "mtime": prevMtime };
+    return { "changed": false, initStarted, "mtime": prevMtime };
   }
 };
 

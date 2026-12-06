@@ -367,26 +367,38 @@
       "name": "syncOpsRoadmapIfChanged",
       "export": true,
       "async": true,
-      "doc": "Reloads open research roadmap items only when research/model.json mtime has changed since last sync.",
+      "doc": "Reloads open research roadmap items only when research/model.json mtime has changed (or once on first boot when research/steps exists).",
       "params": [
         ["repoRoot", "string"],
-        ["prevMtime", "number"]
+        ["prevMtime", "number"],
+        ["initStarted", "boolean"],
+        ["roadmapLoading", "boolean"]
       ],
-      "returns": "Promise<{ readonly changed: boolean; readonly items?: readonly RoadmapCandidateItem[] | undefined; readonly mtime: number }>",
+      "returns": "Promise<{ readonly changed: boolean; readonly initStarted: boolean; readonly items?: readonly RoadmapCandidateItem[] | undefined; readonly mtime: number }>",
       "runtimeOnly": true,
       "body": [
         "try",
         [
           "block",
           ["define", "rmPath", ["join", "repoRoot", ["quote", "research/model.json"]]],
-          ["if", ["not", ["existsSync", "rmPath"]], ["return", { "changed": false, "mtime": "prevMtime" }]],
-          ["define", "mtime", [".", ["statSync", "rmPath"], "mtimeMs"]],
-          ["if", ["=", "mtime", "prevMtime"], ["return", { "changed": false, "mtime": "prevMtime" }]],
+          ["define", "hasModel", ["existsSync", "rmPath"]],
+          ["let", "nextInit", "initStarted", "boolean"],
+          [
+            "if",
+            ["not", "hasModel"],
+            [
+              "block",
+              ["if", ["or", ["not", ["existsSync", ["join", "repoRoot", ["quote", "research/steps"]]]], "initStarted", "roadmapLoading"], ["return", { "changed": false, "initStarted": "initStarted", "mtime": "prevMtime" }]],
+              ["set!", "nextInit", true]
+            ],
+            ["if", ["=", [".", ["statSync", "rmPath"], "mtimeMs"], "prevMtime"], ["return", { "changed": false, "initStarted": "initStarted", "mtime": "prevMtime" }]]
+          ],
           ["define", "rm", ["ts/await", ["loadResearchRoadmapAsync", "repoRoot"]]],
-          ["return", { "changed": true, "items": [".", "rm", "items"], "mtime": "mtime" }]
+          ["define", "nextMtime", ["if", ["existsSync", "rmPath"], [".", ["statSync", "rmPath"], "mtimeMs"], 0]],
+          ["return", { "changed": true, "initStarted": "nextInit", "items": [".", "rm", "items"], "mtime": "nextMtime" }]
         ],
         "rmSyncErr",
-        ["return", { "changed": false, "mtime": "prevMtime" }]
+        ["return", { "changed": false, "initStarted": "initStarted", "mtime": "prevMtime" }]
       ]
     },
     {

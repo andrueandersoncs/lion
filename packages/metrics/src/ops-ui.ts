@@ -5,6 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { spawn } from "node:child_process";
 import { timingSafeEqual } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -17,9 +18,12 @@ import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
+import { cleanGitEnv } from "./git-env.ts";
+import { resolveGitSha } from "./merge-queue-cli.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
-import { approveWorkBrief, postBoardMessage } from "./work-queue.ts";
+import { approveWorkBrief, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainWorkers: boolean;
@@ -91,9 +95,11 @@ const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Ma
 
 const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
 
+const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
+
 export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
 
-export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n";
+export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-shell .lion-ui-card-subtitle { max-width: none; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--lion-ui-surface, #fdfcf9); border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.16)); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 6px 10px 6px 6px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; border: 0; box-shadow: none; background: transparent; padding: 6px 8px; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-ov-live-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4), [data-ui-key=\"ops-friction-table\"] td:first-child, [data-ui-key=\"ops-friction-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(3) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n[data-ui-key=\"ops-proc-log-code\"], [data-ui-key=\"ops-live-worker-log-code\"] { max-height: 420px; overflow-y: auto; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 72vh; overflow-y: auto; padding: 16px 20px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 14px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n";
 
 const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   const localPath = join(repoRoot, relPath);
@@ -138,6 +144,69 @@ export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: b
   CACHED_PROOF_RESULTS.clear();
   CACHED_PROOF_RESULTS.set(cacheKey, combined);
   return combined;
+};
+
+/** Non-blocking async variant of runOpsFormalVerification running formal-spec.lion.json and tla-model.lion.json in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models. */
+export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
+  const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
+  const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
+  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
+  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
+  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
+  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const inFlight = INFLIGHT_PROOF_RUNS.get(cacheKey);
+  if (!(force) && (inFlight !== undefined)) {
+    return await inFlight;
+  }
+  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], true); process.stdout.write(JSON.stringify(res));";
+  const work = new Promise<readonly OpsProofCheckResult[]>(((resolve) => {
+  const child = spawn("bun", ["-e", evalScript, repoRoot], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const chunks = [] as string[];
+  if (child.stdout !== null) {
+    {
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", ((c: unknown) => chunks.push(String(c))));
+    }
+  }
+  let settled: boolean = false;
+  const done = (res: readonly OpsProofCheckResult[]) => {
+  if (settled) {
+    return;
+  }
+  settled = true;
+  INFLIGHT_PROOF_RUNS.delete(cacheKey);
+  if (res.length > 0) {
+    CACHED_PROOF_RESULTS.set(cacheKey, res);
+  }
+  return resolve(res);
+};
+  child.on("error", (() => done(runOpsFormalVerification(repoRoot, force))));
+  return child.on("close", ((code: number | null) => {
+  try {
+    {
+      if (code !== 0) {
+        {
+          done(runOpsFormalVerification(repoRoot, force));
+          return;
+        }
+      }
+      const parsed = JSON.parse(chunks.join("")) as readonly OpsProofCheckResult[];
+      if (Array.isArray(parsed)) {
+        done(parsed);
+      } else {
+        done(runOpsFormalVerification(repoRoot, force));
+      }
+    }
+  } catch (parseErr) {
+    done(runOpsFormalVerification(repoRoot, force));
+  }
+}));
+}));
+  INFLIGHT_PROOF_RUNS.set(cacheKey, work);
+  return await work;
 };
 
 /** Evaluates Lion Mission Control (packages/metrics/ops/app.lion.json) directly inside Lion's in-memory LogicDatabase + @lionlang/ui bindings over the live snapshot and formal proof verdicts. */
@@ -398,28 +467,34 @@ export const normalizeOpsTabValue = (raw: unknown): OpsUiState["activeTab"] | un
   return undefined;
 };
 
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, epoch: number): boolean => {
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into each directory's archived/ subdirectory. */
+export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean => {
   const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
   const slug = safeId.length > 0 ? safeId : "task";
-  const runsDir = join(repoRoot, ".cache/worker-runs");
-  const archDir = join(runsDir, "archived");
+  const sharedDir = join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-worker-runs");
+  const legacyDir = join(repoRoot, ".cache/worker-runs");
+  const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
   const base = `${slug}-e${epoch}`;
-  const jsonSrc = join(runsDir, `${base}.json`);
-  const logSrc = join(runsDir, `${base}.log`);
   let moved: boolean = false;
-  if (existsSync(jsonSrc)) {
+  for (const runsDir of dirs) {
     {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(jsonSrc, join(archDir, `${base}.json`));
-      moved = true;
-    }
-  }
-  if (existsSync(logSrc)) {
-    {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(logSrc, join(archDir, `${base}.log`));
-      moved = true;
+      const archDir = join(runsDir, "archived");
+      const jsonSrc = join(runsDir, `${base}.json`);
+      const logSrc = join(runsDir, `${base}.log`);
+      if (existsSync(jsonSrc)) {
+        {
+          mkdirSync(archDir, { "recursive": true });
+          renameSync(jsonSrc, join(archDir, `${base}.json`));
+          moved = true;
+        }
+      }
+      if (existsSync(logSrc)) {
+        {
+          mkdirSync(archDir, { "recursive": true });
+          renameSync(logSrc, join(archDir, `${base}.log`));
+          moved = true;
+        }
+      }
     }
   }
   return moved;
@@ -600,6 +675,29 @@ export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storeP
   return cmdArgs;
 };
 
+/** Handles Mission Control requeue-merge-item and dismiss-merge-item mutations against the shared SQLite Project DB session. */
+export const handleOpsMergeItemAction = async (session: LionRuntimeSession, repoRoot: string, type: string, action: Record<string, unknown>): Promise<string> => {
+  if (type === "requeue-merge-item") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (br.length === 0) {
+        throw new Error("Missing branch for requeue-merge-item.");
+      }
+      const baseSha = resolveGitSha(repoRoot, "HEAD");
+      const headSha = resolveGitSha(repoRoot, br);
+      const idOpt = (String((action["id"] ?? ""))).trim();
+      const rq = await requeueMergeItem(session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) });
+      return `Requeued ${br} at epoch ${rq.epoch}`;
+    }
+  }
+  const target = (String(((action["branch"] ?? action["id"]) ?? ""))).trim();
+  if (target.length === 0) {
+    throw new Error("Missing branch or id for dismiss-merge-item.");
+  }
+  const dm = await dismissMergeItem(session, target);
+  return `Dismissed merge item ${target} (${dm.dismissed} row(s) retracted)`;
+};
+
 /** Serves an allowlisted static file from docs/ under /docs/<file> with security headers so operators can open Mission Control documentation offline. */
 export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileName: string, allowedCorsOrigin: string | undefined): boolean => {
   const contentType = (fileName === "docs.html") || (fileName === "index.html") ? "text/html; charset=utf-8" : (fileName === "styles.css" ? "text/css; charset=utf-8" : ((fileName === "docs.js") || (fileName === "script.js") || (fileName === "playground.js") || (fileName === "highlight.js") || (fileName === "pure.js") || (fileName === "lion-worker.js") || (fileName === "lion-artifact-runtime.js") ? "application/javascript; charset=utf-8" : ""));
@@ -615,4 +713,34 @@ export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileNam
   }
   sendOpsStaticAsset(res, contentType, readFileSync(fullPath, "utf8"));
   return true;
+};
+
+/** Renders deduplicated per-tab UI frames for connected SSE clients, writes each frame while pruning disconnected sockets, and returns the rendered UiNode for targetTab. */
+export const broadcastOpsSseClients = (sseClients: Map<ServerResponse, OpsUiState["activeTab"]>, rev: number, targetTab: OpsUiState["activeTab"], renderForTab: (tab: OpsUiState["activeTab"]) => UiNode): UiNode => {
+  const treesByTab = new Map<OpsUiState["activeTab"], UiNode>();
+  const framesByTab = new Map<OpsUiState["activeTab"], string>();
+  const getTreeForTab = (tab: OpsUiState["activeTab"]) => {
+  const existing = treesByTab.get(tab);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const built = renderForTab(tab);
+  treesByTab.set(tab, built);
+  framesByTab.set(tab, `event: ui\ndata: ${JSON.stringify({ "activeTab": tab, rev, "tree": built })}\n\n`);
+  return built;
+};
+  for (const entry of sseClients.entries()) {
+    {
+      const client = entry[0];
+      const clientTab = entry[1];
+      getTreeForTab(clientTab);
+      const frame = framesByTab.get(clientTab) ?? "";
+      try {
+        client.write(frame);
+      } catch (writeErr) {
+        sseClients.delete(client);
+      }
+    }
+  }
+  return getTreeForTab(targetTab);
 };

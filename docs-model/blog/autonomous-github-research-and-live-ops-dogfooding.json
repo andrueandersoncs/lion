@@ -1,0 +1,108 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "autonomous-github-research-and-live-ops-dogfooding",
+      "2026-12-05",
+      "GitHub-Aware Autonomous Research & 128ms Mission Control — Dogfooded Live on ibelick/skills",
+      "Dogfooding Lion Mission Control live on https://github.com/ibelick/skills eliminated arXiv-only blind spots, ~99s TLA+ HTTP freezes, stalled SSE log streaming, missing ui/code keys, and 14 KB report truncation — lifting autonomous deep research to 12/12 gates on Pass 1 with a 59/59 comprehensiveness proof.",
+      [
+        "quote",
+        ["research", "ops", "github", "ui", "security", "formal-verification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "We dogfooded Lion's autonomous research system end-to-end through the **Lion Mission Control** web app (`bun run ops`) on a non-arXiv target: [`https://github.com/ibelick/skills`](https://github.com/ibelick/skills) (`40` blobs across `14` agent skills, `3` manifests, and `20` executable scripts/assets). Driving the browser as a real user — and benchmarking the first autonomous run against an independent manual audit — exposed concrete structural gaps in both the research executor and Mission Control's runtime.",
+              "Every issue was fixed at its root in Lion specs (`specs/metrics/*.lion.json`, `specs/ui/*.lion.json`) and pure-Lion Mission Control models (`packages/metrics/ops/{app,formal-spec}.lion.json`) with **`0` `@lionlang/core` LOC**. Re-dogfooding `ibelick/skills` through the upgraded web app passed **12/12 quality gates on Pass 1** (`repairAttempted = false`), archiving all `40/40` repo blobs verbatim and surfacing real Lion security & canvas gaps missed by our manual baseline."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Pass-1 Gate Score",
+                "note": "Up from 11/12 (repair required) in Run #1 to 12/12 zero-repair in Run #2",
+                "value": "12/12"
+              },
+              {
+                "label": "Page Load Latency",
+                "note": "Down from >10s timeout (~99s sync TLA+ freeze) to non-blocking background proofs",
+                "value": "128 ms"
+              },
+              {
+                "label": "Universe Proof",
+                "note": "40/40 repo blobs + 10 Lion host surfaces + 5 publishers + 4 obligations",
+                "value": "59/59"
+              },
+              {
+                "label": "Core Engine Delta",
+                "note": "All changes in @lionlang/metrics, @lionlang/ui, and pure Lion models",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Root-Cause Fixes Caught by Live Browser Dogfooding"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Two live browser QA passes on `http://127.0.0.1:3044` uncovered three distinct classes of failure — each eliminated across the entire codebase rather than patched per symptom:",
+              "- **GitHub-aware hydration, slugging & full-tree prefetch (`research-quality-kernel.ts`, `research-execute.ts`)**: Replaced arXiv-centric HTML `<title>` scraping (`GitHub - ibelick/skills: ... · GitHub`, slug `github-ibelick-skills`, misnamed `gis-paper-abs.txt`) with kernel-verified `extractGitHubRepoFromUrl`, `cleanSourceTitle`, GitHub API hydration (`ibelick/skills: Making things with agents.`, clean slug `ibelick-skills`), and automatic prefetch of `is-repo-readme.txt` + full recursive `is-repo-tree.txt` so the research agent verifies every skill, script, and manifest verbatim.",
+              "- **Non-blocking formal verification & 120ms live SSE log streaming (`ops-ui.ts`, `ops-server.ts`, `live-shell.ts`, `lower-ui.ts`)**: Moved ~99s TLA+ verification into an mtime-cached background child process (`runOpsFormalVerificationAsync`), removed `await` on proof verification inside `runBackgroundTick` (which previously held `pollInFlight = true` for 99s), refreshed `latestSnap.processes = snapshotProcs()` inside debounced `scheduleLogBroadcast`, deferred initial `EventSource` until post-`load`, auto-bootstrapped fresh-worktree Adoption Roadmaps (`63` candidates loaded automatically), and fixed `lowerCode` in `specs/ui/lower-ui.lion.json` to emit `data-ui-key` so `<pre data-ui-key=\"ops-proc-log-code\">` clamps cleanly to `420px` and auto-tails live logs.",
+              "- **Full untruncated Report Inspector & formally proved HITL merge gate (`ops/app.lion.json`, `ops/formal-spec.lion.json`)**: Raised `render_report_blocks` from `14 KB / 90 lines` to `64 KB / 400 lines` with an explicit overflow alert (rendering all `34.9 KB` of `ibelick-skills` including `####` headings and tables down to `## Sources`), switched GitHub URLs to `Open GitHub Repo`, tail-sliced long `read_file` progress paths in `agent-runner.ts`, and proved `hitl_merge_requires_audited_pass_proof` (`42/42` proofs passing) gating `#merge` `Enqueue Merge` behind audited `12/12` runs while marking `digest only` branches `Audit required`."
+            ]
+          },
+          {
+            "code": "import {\n  cleanSourceTitle,\n  deriveResearchSlug,\n  extractGitHubRepoFromUrl,\n} from \"@lionlang/metrics/research-quality-kernel\";\n\nconst repo = extractGitHubRepoFromUrl(\"https://github.com/ibelick/skills/tree/main\");\nconst title = cleanSourceTitle(\n  \"GitHub - ibelick/skills: Making things with agents. · GitHub\",\n  repo\n);\nconst slug = deriveResearchSlug(title, \"https://github.com/ibelick/skills\", \"inbox-1\");\n// repo === \"ibelick/skills\"\n// title === \"ibelick/skills: Making things with agents.\"\n// slug === \"ibelick-skills\" (never \"github-ibelick-skills\")",
+            "kind": "code",
+            "label": "Kernel-verified GitHub repository normalization and slug derivation in @lionlang/metrics",
+            "lang": "typescript"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Why Run #2 Outperformed Our Manual Benchmark on ibelick/skills"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Run #2 (`research/runs/ibelick-skills/report.md`, `34.9 KB`, `59` committed files) didn't just match our manual benchmark — it discovered and proved live codebase gaps our manual pass hadn't quantified:",
+              "- **Loopback HTTP defense-in-depth audit (`lion-host-is-20261205.txt`)**: Auditing `ops-server.ts`, `packages/rex/src/bridge.ts`, and `packages/cli/src/server.ts` measured **`0` of `3`** Lion loopback servers enforcing `Host` pinning, W3C `Sec-Fetch-Site: same-origin`, `HttpOnly; SameSite=Strict` cookies, CSP `frame-ancestors 'none'`, or `nosniff`, while **`2` of `3`** (`rex/bridge.ts`, `cli/server.ts`) emit wildcard CORS (`*`) and `rex/bridge.ts` accepts query-string tokens.",
+              "- **Spatial canvas & diagnostic redaction gaps**: Audited `<lion-rex-canvas>` (`packages/rex/src/canvas-element.ts`: `0` overscroll guard, `0` pointer-cancel recovery, `0` rAF batching, `0` keyboard camera nav) and `@lionlang/agent` `diagnostics.ts` (`12` secret regexes, `0` ANSI/BiDi stripping, `0` ReDoS length cap, `0` SHA-256 review-code gate).",
+              "- **Skills governance & already-covered formal UI verification**: Measured `skills/lion-research/SKILL.md` at `668` lines (`+168` above the Agent Skills `<= 500`-line progressive-disclosure budget), verified `@lionlang/ui` already surpasses `ibelick`'s prose `fixing-accessibility` / `fixing-motion-performance` rules via `10` formal skills + `20` Datalog craft rules + `5` VDOM rules + `proof/smt` consistency checks, and mechanically deferred `baseline-ui` (React/Tailwind dual stack) and the 3D WebGL media skills (`device-frames`, `photographing-software`, `filming-software`) while still archiving all `14/14` skills verbatim."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Every adopted Stage-1 and Stage-2 candidate from ibelick/skills targets outer packages exclusively (`0` `@lionlang/core` LOC) and keeps Lion's in-memory purity, deterministic proof semantics, and HITL branch governance (`allowAutoMergeToMain = false`) intact.",
+            "title": "Zero Core Bloat, Verbatim Grounding, Explicit Caveats",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Operational Tradeoffs"
+          },
+          {
+            "items": [
+              "**Per-run LLM cost & duration**: Full 40-blob GitHub repository deep dives take ~18–22 minutes (`49` turns, `560K` tokens, `~$10.59` reported / tracked against `research/charter.json` daily and weekly spend caps).",
+              "**Browser JS bundle reload on dev restarts**: Switching tabs via URL hash (`#workers` -> `#researchers`) does not refetch `/ops-shell.js`; after rebuilding `@lionlang/ui` during local development, a hard reload picks up the updated browser bundle.",
+              "**Formal proofs warm asynchronously**: Moving ~99s TLA+ checks off the HTTP event loop makes Mission Control load in `128 ms`, while the `Proofs` badge transitions from `0/0` to `42/42` via SSE once background verification completes."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]
