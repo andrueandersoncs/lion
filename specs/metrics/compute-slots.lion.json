@@ -857,6 +857,53 @@
       ]
     },
     {
+      "name": "countActiveLabeledComputeSlots",
+      "doc": "Reclaims dead-PID/stale slots in slotDir and returns the number of live slots owned by the specified label (e.g. merge-queue).",
+      "export": true,
+      "params": [
+        ["slotDir", "string"],
+        ["label", "string"],
+        ["staleMs", "number", "DEFAULT_STALE_MS"],
+        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "slotDir"]], ["return", 0]],
+        ["let", "live", 0],
+        [
+          "for-of",
+          "entry",
+          ["readdirSync", "slotDir"],
+          ["if", ["not", [".call", "entry", "startsWith", ["quote", "slot-"]]], ["continue"]],
+          ["define", "full", ["join", "slotDir", "entry"]],
+          [
+            "if",
+            ["isSlotStale", "full", "staleMs", "nowMs"],
+            [
+              "block",
+              ["rmSync", "full", { "force": true, "recursive": true }],
+              ["continue"]
+            ]
+          ],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "metaPath", ["join", "full", ["quote", "owner.json"]]],
+              ["if", ["not", ["existsSync", "metaPath"]], ["continue"]],
+              ["define", "meta", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "metaPath", ["quote", "utf8"]]], "{ readonly label?: string }"]],
+              ["if", ["=", [".", "meta", "label"], "label"], ["assign", "live", "+=", 1]]
+            ],
+            "readErr",
+            ["undefined"]
+          ]
+        ],
+        ["return", "live"]
+      ]
+    },
+    {
       "name": "acquireComputeSlot",
       "doc": "Acquires one bounded cross-worktree compute slot under slotDir.",
       "export": true,

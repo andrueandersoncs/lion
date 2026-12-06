@@ -22,7 +22,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["HOT_RELOAD_EXIT_CODE"]
+      "names": ["clampAutoWorkerCount", "HOT_RELOAD_EXIT_CODE"]
     },
     {
       "from": "./ops-ui.ts",
@@ -210,7 +210,8 @@
                   "lastMergeSweepAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastMergeSweepAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastMergeSweepAtMs"]], "number"], [".", "defaults", "lastMergeSweepAtMs"]],
                   "lastTriggeredAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastTriggeredAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastTriggeredAtMs"]], "number"], [".", "defaults", "lastTriggeredAtMs"]],
                   "mergeSweepIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "mergeSweepIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "mergeSweepIntervalMin"]], "number"], [".", "defaults", "mergeSweepIntervalMin"]],
-                  "researchIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "researchIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "researchIntervalMin"]], "number"], [".", "defaults", "researchIntervalMin"]]
+                  "researchIntervalMin": ["if", ["=", ["typeof", ["index", "raw", ["quote", "researchIntervalMin"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "researchIntervalMin"]], "number"], [".", "defaults", "researchIntervalMin"]],
+                  "workerRunFilter": ["if", ["=", ["typeof", ["index", "raw", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "workerRunFilter"]], "string"], [".", "defaults", "workerRunFilter"]]
                 }
               ]
             ]
@@ -254,7 +255,7 @@
         ["preserveToken", "boolean"],
         ["statePath", "string | undefined"],
         ["baseState", "OpsUiState"],
-        ["overrides", "{ readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly researchIntervalMin?: number | undefined }"]
+        ["overrides", "{ readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly autoWorkers?: number | undefined; readonly researchIntervalMin?: number | undefined; readonly workerRunFilter?: string | undefined }"]
       ],
       "returns": "{ readonly stateFilePath: string; readonly uiState: OpsUiState }",
       "runtimeOnly": true,
@@ -266,6 +267,7 @@
         ["if", ["=", [".", "overrides", "autoPushMain"], false], ["set!", "auto", ["object/spread", "auto", { "autoPushMain": false }]]],
         ["if", ["=", [".", "overrides", "autoUpgradeOnCodeChange"], false], ["set!", "auto", ["object/spread", "auto", { "autoUpgradeOnCodeChange": false }]]],
         ["if", ["!=", [".", "overrides", "researchIntervalMin"], ["undefined"]], ["set!", "auto", ["object/spread", "auto", { "researchIntervalMin": [".", "overrides", "researchIntervalMin"] }]]],
+        ["if", ["!=", [".", "overrides", "workerRunFilter"], ["undefined"]], ["set!", "auto", ["object/spread", "auto", { "workerRunFilter": [".", "overrides", "workerRunFilter"] }]]],
         ["let", "sfPath", ["quote", ""], "string"],
         [
           "if",
@@ -277,7 +279,9 @@
           ]
         ],
         ["if", ["and", ["number/greaterThan", [".", "auto", "researchIntervalMin"], 0], ["=", [".", "auto", "lastTriggeredAtMs"], 0]], ["set!", "auto", ["object/spread", "auto", { "lastTriggeredAtMs": [".call", ["global", "Date"], "now"] }]]],
-        ["define", "nextState", ["object/spread", "baseState", { "autonomy": "auto", "drafts": ["object/spread", [".", "baseState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], [".", "auto", "researchIntervalMin"]] }] }]],
+        ["define", "initAutoWorkers", ["clampAutoWorkerCount", ["??", [".", "overrides", "autoWorkers"], 0]]],
+        ["define", "initConc", ["if", ["number/greaterThan", "initAutoWorkers", 0], ["ts/call", ["global", "String"], "initAutoWorkers"], [".", [".", "baseState", "drafts"], "workerConcurrency"]]],
+        ["define", "nextState", ["object/spread", "baseState", { "autonomy": "auto", "drafts": ["object/spread", [".", "baseState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], [".", "auto", "researchIntervalMin"]], "workerConcurrency": "initConc" }] }]],
         ["return", { "stateFilePath": "sfPath", "uiState": "nextState" }]
       ]
     },
@@ -337,21 +341,37 @@
                 ],
                 [
                   "block",
-                  ["define", "isMerge", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "mergeSweepIntervalMin"]], ["!=", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["undefined"]]]],
-                  ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["??", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["index", "action", ["quote", "intervalMin"]]], "value"], 0]]],
-                  ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
+                  ["define", "isAutoWorkers", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "autoWorkers"]], ["!=", ["index", "action", ["quote", "autoWorkers"]], ["undefined"]]]],
                   [
                     "if",
-                    "isMerge",
+                    "isAutoWorkers",
                     [
                       "block",
-                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
-                      ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]]]
+                      ["define", "rawAw", ["ts/call", ["global", "Number"], ["??", ["??", ["index", "action", ["quote", "autoWorkers"]], "value"], 0]]],
+                      ["define", "aw", ["clampAutoWorkerCount", ["if", [".call", ["global", "Number"], "isFinite", "rawAw"], [".call", ["global", "Math"], "floor", "rawAw"], 0]]],
+                      ["define", "nextRf", ["if", ["=", ["typeof", ["index", "action", ["quote", "workerRunFilter"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "workerRunFilter"]], "string"], [".", "auto", "workerRunFilter"]]],
+                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainWorkers": ["number/greaterThan", "aw", 0], "workerRunFilter": "nextRf" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "workerConcurrency": ["if", ["number/greaterThan", "aw", 0], ["ts/call", ["global", "String"], "aw"], [".", [".", "uiState", "drafts"], "workerConcurrency"]] }] }]],
+                      ["set!", "msg", ["if", ["number/greaterThan", "aw", 0], ["template", ["quote", "Enabled auto-drain worker waves (concurrency="], "aw", ["quote", ")"]], ["quote", "Paused auto-drain worker waves"]]]
                     ],
                     [
                       "block",
-                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
-                      ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]]]
+                      ["define", "isMerge", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "mergeSweepIntervalMin"]], ["!=", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["undefined"]]]],
+                      ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["??", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["index", "action", ["quote", "intervalMin"]]], "value"], 0]]],
+                      ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
+                      [
+                        "if",
+                        "isMerge",
+                        [
+                          "block",
+                          ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
+                          ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]]]
+                        ],
+                        [
+                          "block",
+                          ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
+                          ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]]]
+                        ]
+                      ]
                     ]
                   ]
                 ]

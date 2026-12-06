@@ -2865,6 +2865,216 @@
     ]
   ],
   [
+    "define",
+    "merge_crash_recovery_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "taskStatus"], 2],
+            ["=", ["object/get", "s", "mergeStatus"], 0],
+            ["=", ["object/get", "s", "gitLanded"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "taskStatus"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "taskStatus"], 4],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "mergeStatus"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "mergeStatus"], 4],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "gitLanded"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "gitLanded"], 1],
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 3]], ["and", ["=", ["object/get", "s", "mergeStatus"], 3], ["=", ["object/get", "s", "gitLanded"], 1]]],
+            ["or", ["not", ["=", ["object/get", "s", "mergeStatus"], 4]], ["not", ["=", ["object/get", "s", "taskStatus"], 2]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 2],
+              ["=", ["object/get", "s", "mergeStatus"], 0],
+              ["=", ["object/get", "s", "gitLanded"], 0],
+              ["=", ["object/get", "s2", "taskStatus"], 2],
+              ["=", ["object/get", "s2", "mergeStatus"], 1],
+              ["=", ["object/get", "s2", "gitLanded"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 2],
+              ["=", ["object/get", "s", "mergeStatus"], 1],
+              ["=", ["object/get", "s", "gitLanded"], 0],
+              ["=", ["object/get", "s2", "taskStatus"], 2],
+              ["=", ["object/get", "s2", "mergeStatus"], 1],
+              ["=", ["object/get", "s2", "gitLanded"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 2],
+              ["=", ["object/get", "s", "mergeStatus"], 1],
+              ["=", ["object/get", "s", "gitLanded"], 1],
+              ["=", ["object/get", "s2", "taskStatus"], 3],
+              ["=", ["object/get", "s2", "mergeStatus"], 3],
+              ["=", ["object/get", "s2", "gitLanded"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 2],
+              ["=", ["object/get", "s", "mergeStatus"], 1],
+              ["=", ["object/get", "s", "gitLanded"], 0],
+              ["=", ["object/get", "s2", "taskStatus"], 0],
+              ["=", ["object/get", "s2", "mergeStatus"], 4],
+              ["=", ["object/get", "s2", "gitLanded"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 2],
+              ["=", ["object/get", "s", "mergeStatus"], 1],
+              ["=", ["object/get", "s", "gitLanded"], 0],
+              ["=", ["object/get", "s2", "taskStatus"], 4],
+              ["=", ["object/get", "s2", "mergeStatus"], 4],
+              ["=", ["object/get", "s2", "gitLanded"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 2],
+              ["=", ["object/get", "s", "mergeStatus"], 1],
+              ["=", ["object/get", "s", "gitLanded"], 0],
+              ["=", ["object/get", "s2", "taskStatus"], 2],
+              ["=", ["object/get", "s2", "mergeStatus"], 0],
+              ["=", ["object/get", "s2", "gitLanded"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 3]], ["and", ["=", ["object/get", "s", "mergeStatus"], 3], ["=", ["object/get", "s", "gitLanded"], 1]]],
+            ["or", ["not", ["=", ["object/get", "s", "mergeStatus"], 4]], ["not", ["=", ["object/get", "s", "taskStatus"], 2]]]
+          ]
+        ],
+        "vars": {
+          "gitLanded": "value/integer?",
+          "mergeStatus": "value/integer?",
+          "taskStatus": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "split_brain_reject_strand_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "taskStatus"], 2],
+            ["=", ["object/get", "s", "mergeStatus"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "mergeStatus"], 1],
+            ["=", ["object/get", "s2", "mergeStatus"], 4],
+            ["=", ["object/get", "s2", "taskStatus"], 2]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["not", ["=", ["object/get", "s", "mergeStatus"], 4]], ["not", ["=", ["object/get", "s", "taskStatus"], 2]]]
+        ],
+        "vars": {
+          "mergeStatus": "value/integer?",
+          "taskStatus": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_crash_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "start_test"], ["=", ["object/get", "s", "phase"], 0]], { "crashes": ["object/get", "s", "crashes"], "phase": 1 }],
+        [["and", ["=", "act", "crash_unlanded"], ["=", ["object/get", "s", "phase"], 1], ["number/lessThan", ["object/get", "s", "crashes"], 1]], { "crashes": ["number/add", ["object/get", "s", "crashes"], 1], "phase": 2 }],
+        [["and", ["=", "act", "crash_landed"], ["=", ["object/get", "s", "phase"], 1], ["number/lessThan", ["object/get", "s", "crashes"], 1]], { "crashes": ["number/add", ["object/get", "s", "crashes"], 1], "phase": 3 }],
+        [["and", ["=", "act", "reconcile_requeue"], ["=", ["object/get", "s", "phase"], 2]], { "crashes": ["object/get", "s", "crashes"], "phase": 0 }],
+        [["and", ["=", "act", "reconcile_settle_landed"], ["=", ["object/get", "s", "phase"], 3]], { "crashes": ["object/get", "s", "crashes"], "phase": 4 }],
+        [["and", ["=", "act", "settle_merged"], ["=", ["object/get", "s", "phase"], 1]], { "crashes": ["object/get", "s", "crashes"], "phase": 4 }],
+        [["and", ["=", "act", "settle_rejected"], ["=", ["object/get", "s", "phase"], 1]], { "crashes": ["object/get", "s", "crashes"], "phase": 5 }],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_crash_recovery_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "start_test", "crash_unlanded", "crash_landed", "reconcile_requeue", "reconcile_settle_landed", "settle_merged", "settle_rejected"],
+        "init": ["array/make", { "crashes": 0, "phase": 0 }],
+        "p": ["lambda", ["s"], ["or", ["=", ["object/get", "s", "phase"], 2], ["=", ["object/get", "s", "phase"], 3]]],
+        "q": ["lambda", ["s"], ["or", ["=", ["object/get", "s", "phase"], 4], ["=", ["object/get", "s", "phase"], 5]]],
+        "step": "merge_crash_step",
+        "wf": ["array/make", "start_test", "reconcile_requeue", "reconcile_settle_landed", "settle_merged", "settle_rejected"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_crash_recovery_refines_settlement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["and", ["=", "a1", 0], ["=", "a2", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "start_test", "crash_unlanded", "crash_landed", "reconcile_requeue", "reconcile_settle_landed", "settle_merged", "settle_rejected"],
+          "init": ["array/make", { "crashes": 0, "phase": 0 }],
+          "step": "merge_crash_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["or", ["=", ["object/get", "s", "phase"], 4], ["=", ["object/get", "s", "phase"], 5]], 1], ["else", 0]]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -3215,6 +3425,34 @@
       "kind": ["quote", "TLA+ proof/liveness"],
       "name": ["quote", "merge_testing_crash_recovery_liveness"],
       "valid": ["proof/valid?", "merge_testing_crash_recovery_liveness"]
+    },
+    {
+      "detail": ["quote", "Atomic merge settlement + reconciler prevents split-brain rejection stranding and never marks unlanded tasks done"],
+      "holds": ["=", ["object/get", "merge_crash_recovery_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "merge_crash_recovery_safety"],
+      "valid": ["proof/valid?", "merge_crash_recovery_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC catches old 2-commit split-brain bug leaving work/task=merging after work/merge_item=rejected"],
+      "holds": ["and", ["=", ["object/get", "split_brain_reject_strand_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "split_brain_reject_strand_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "split_brain_reject_strand_bug_caught"],
+      "valid": ["=", ["object/get", "split_brain_reject_strand_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(reconcile, settle), crashed testing items (both landed and unlanded) always recover to settled done/reopened"],
+      "holds": ["=", ["object/get", "merge_crash_recovery_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "merge_crash_recovery_liveness"],
+      "valid": ["proof/valid?", "merge_crash_recovery_liveness"]
+    },
+    {
+      "detail": ["quote", "Crash-and-reconcile merge state machine stuttering-refines abstract 2-state pending -> settled spec"],
+      "holds": ["=", ["object/get", "merge_crash_recovery_refines_settlement", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "merge_crash_recovery_refinement"],
+      "valid": ["proof/valid?", "merge_crash_recovery_refines_settlement"]
     }
   ]
 ]

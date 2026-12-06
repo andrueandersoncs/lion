@@ -218,6 +218,18 @@
       ]
     },
     {
+      "name": "clampAutoWorkerCount",
+      "doc": "Clamps auto-worker concurrency into [0, 16] (0 disables background worker waves).",
+      "params": [["count", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "count", 0], 0],
+        [["number/greaterThan", "count", 16], 16],
+        ["else", "count"]
+      ]
+    },
+    {
       "name": "shouldTriggerHotReload",
       "doc": "Fail-closed guard for zero-downtime supervised self-upgrade: returns true iff hot-reload is enabled, host code changed on disk, zero active child jobs are in flight, and crashCount < maxCrashes.",
       "params": [
@@ -299,7 +311,7 @@
       "returns": "number",
       "body": [
         "begin",
-        ["define", "cappedTarget", ["cond", [["number/lessThanOrEqualTo", "targetConcurrency", 0], 0], [["number/greaterThan", "targetConcurrency", 16], 16], ["else", "targetConcurrency"]]],
+        ["define", "cappedTarget", ["clampAutoWorkerCount", "targetConcurrency"]],
         ["define", "alive", ["cond", [["number/lessThan", "aliveLiveWorkers", 0], 0], ["else", "aliveLiveWorkers"]]],
         ["define", "headroom", ["number/subtract", "cappedTarget", "alive"]],
         [
@@ -471,6 +483,25 @@
               ["number/greaterThan", "?run", 0],
               ["number/lessThanOrEqualTo", "?pend", 0],
               ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampAutoWorkerCount always stays within [0, 16]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampAutoWorkerCount", "?n"], 0],
+              ["number/greaterThan", ["clampAutoWorkerCount", "?n"], 16]
             ]
           ]
         ]
