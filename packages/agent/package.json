@@ -1,10 +1,26 @@
 {
   "name": "@lionlang/agent",
-  "module": "src/index.ts",
+  "version": "0.0.0",
+  "module": "src/lib.ts",
   "type": "module",
   "private": true,
+  "bin": {
+    "lion-agent": "./src/headless.ts"
+  },
+  "exports": {
+    ".": "./src/lib.ts",
+    "./headless": "./src/headless.ts",
+    "./dogfood-runner": "./src/dogfood-runner.ts",
+    "./models": "./src/models.ts",
+    "./runtime": "./src/runtime.ts",
+    "./governance": "./src/governance.ts",
+    "./board": "./src/board.ts",
+    "./board-sqlite": "./src/board-sqlite.ts",
+    "./workflow-compiler": "./src/workflow-compiler.ts",
+    "./*": "./src/*.ts"
+  },
   "scripts": {
-    "build": "bun build src/index.ts --outdir dist --target bun",
+    "build": "bun build src/index.ts src/headless.ts src/lib.ts --outdir dist --target bun",
     "dev": "bun run --watch src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

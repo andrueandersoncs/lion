@@ -1,0 +1,100 @@
+[
+  {
+    "area": "metrics",
+    "case": "agent-packaged-headless-exports-and-bin",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "packages/agent/package.json"]],
+      ["define", "idx", ["repo/read", "packages/agent/src/index.ts"]],
+      ["define", "headlessFiles", ["repo/files", "packages/agent/src/headless.ts"]],
+      ["define", "models", ["repo/read", "packages/agent/src/models.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "pkg", ["quote", "\"exports\""]],
+            ["string/includes", "pkg", ["quote", "\"bin\""]],
+            ["string/includes", "idx", ["quote", "headless"]],
+            ["number/greaterThan", ["array/length", "headlessFiles"], 0],
+            ["string/includes", "models", ["quote", "\"write-file\""]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "unified-lion-agent-runner-across-metrics-and-ops",
+    "program": [
+      "begin",
+      ["define", "mpkg", ["repo/read", "packages/metrics/package.json"]],
+      ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
+      ["define", "cr", ["repo/read", "packages/metrics/src/corpus-run.ts"]],
+      ["define", "se", ["repo/read", "packages/metrics/skill-eval.ts"]],
+      ["define", "jc", ["repo/read", "packages/metrics/src/jaz-eval-cli.ts"]],
+      ["define", "ops", ["repo/read", "packages/metrics/src/ops-ui.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mpkg", "\"@lionlang/agent\""],
+            ["string/includes", "ar", "\"lion-agent\""],
+            ["string/includes", "ar", "\"edit-file\""],
+            ["boolean/not", ["string/includes", "cr", "spawn(\"claude\""]],
+            ["boolean/not", ["string/includes", "se", "spawn(\"claude\""]],
+            ["boolean/not", ["string/includes", "jc", "spawn(\"claude\""]],
+            ["string/includes", "ops", "researchRunner: \"agy\" | \"lion\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "quarantined-research-runner-and-anti-slop-gate",
+    "program": [
+      "begin",
+      ["define", "rr", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rr", "evaluateAntiSlopGate"],
+            ["string/includes", "rr", "quarantined"],
+            ["string/includes", "rr", "runQuarantinedAgent"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "agent-headless-formal-spec-and-tla-model",
+    "program": [
+      "begin",
+      ["define", "fs", ["repo/files", "packages/agent/src/headless-formal-spec.lion.json"]],
+      ["define", "tl", ["repo/files", "packages/agent/src/headless-tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "fs"], 0],
+            ["number/greaterThan", ["array/length", "tl"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

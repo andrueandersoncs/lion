@@ -258,266 +258,57 @@
     },
     {
       "body": [
-        "new",
-        "Promise",
+        "begin",
         [
-          "lambda",
+          "define",
+          "res",
           [
-            "done"
-          ],
-          [
-            "begin",
+            "ts/await",
             [
-              "define",
-              "child",
+              "runAgentPromptAsync",
               [
-                "spawn",
+                "object/spread",
                 [
-                  "quote",
-                  "claude"
-                ],
-                [
-                  "array/make",
+                  "prop",
+                  "allowedTools",
                   [
-                    "quote",
-                    "-p"
-                  ],
-                  "AGENT_PROMPT",
-                  [
-                    "quote",
-                    "--output-format"
-                  ],
-                  [
-                    "quote",
-                    "json"
-                  ],
-                  [
-                    "quote",
-                    "--max-turns"
-                  ],
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      ".",
-                      "options",
-                      "maxTurns"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "--model"
-                  ],
-                  [
-                    ".",
-                    "options",
-                    "model"
-                  ],
-                  [
-                    "quote",
-                    "--max-budget-usd"
-                  ],
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      ".",
-                      "options",
-                      "taskBudget"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "--setting-sources"
-                  ],
-                  [
-                    "quote",
-                    "project"
-                  ],
-                  [
-                    "quote",
-                    "--disable-slash-commands"
-                  ],
-                  [
-                    "quote",
-                    "--no-session-persistence"
-                  ],
-                  [
-                    "quote",
-                    "--allowedTools"
-                  ],
-                  [
-                    "quote",
-                    "Read"
-                  ],
-                  [
-                    "quote",
-                    "Glob"
-                  ],
-                  [
-                    "quote",
-                    "Grep"
-                  ],
-                  [
-                    "quote",
-                    "Write"
-                  ],
-                  [
-                    "quote",
-                    "Edit"
-                  ],
-                  [
-                    "quote",
-                    "Bash"
-                  ],
-                  [
-                    "quote",
-                    "--disallowedTools"
-                  ],
-                  [
-                    "quote",
-                    "WebSearch"
-                  ],
-                  [
-                    "quote",
-                    "WebFetch"
+                    "array/make",
+                    ["quote", "Read"],
+                    ["quote", "Glob"],
+                    ["quote", "Grep"],
+                    ["quote", "Write"],
+                    ["quote", "Edit"],
+                    ["quote", "Bash"]
                   ]
                 ],
-                {
-                  "cwd": "work"
-                }
-              ]
-            ],
-            [
-              "let",
-              "output",
-              [
-                "quote",
-                ""
-              ]
-            ],
-            [
-              ".call",
-              [
-                ".",
-                "child",
-                "stdout"
-              ],
-              "on",
-              [
-                "quote",
-                "data"
-              ],
-              [
-                "lambda",
+                ["prop", "cwd", "work"],
                 [
-                  "chunk"
-                ],
-                [
-                  "begin",
+                  "prop",
+                  "disallowedTools",
                   [
-                    "set!",
-                    "output",
-                    [
-                      "number/add",
-                      "output",
-                      "chunk"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              [
-                ".",
-                "child",
-                "stderr"
-              ],
-              "on",
-              [
-                "quote",
-                "data"
-              ],
-              [
-                "lambda",
-                [],
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "timer",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "setTimeout"
-                ],
-                [
-                  "lambda",
-                  [],
-                  [
-                    ".call",
-                    "child",
-                    "kill",
-                    [
-                      "quote",
-                      "SIGTERM"
-                    ]
+                    "array/make",
+                    ["quote", "WebSearch"],
+                    ["quote", "WebFetch"]
                   ]
                 ],
-                [
-                  "number/multiply",
-                  [
-                    ".",
-                    "options",
-                    "timeoutSeconds"
-                  ],
-                  1000
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "child",
-              "on",
-              [
-                "quote",
-                "close"
-              ],
-              [
-                "lambda",
-                [],
-                [
-                  "begin",
-                  [
-                    "ts/call",
-                    [
-                      "global",
-                      "clearTimeout"
-                    ],
-                    "timer"
-                  ],
-                  [
-                    "done",
-                    "output"
-                  ]
-                ]
+                ["prop", "disableSlashCommands", true],
+                ["when", ["!=", [".", "options", "lionModelAdapter"], ["undefined"]], "lionModelAdapter", [".", "options", "lionModelAdapter"]],
+                ["prop", "maxBudgetUsd", [".", "options", "taskBudget"]],
+                ["prop", "maxTurns", [".", "options", "maxTurns"]],
+                ["prop", "model", [".", "options", "model"]],
+                ["prop", "noSessionPersistence", true],
+                ["prop", "prompt", "AGENT_PROMPT"],
+                ["prop", "runner", ["??", [".", "options", "runner"], ["quote", "claude"]]],
+                ["prop", "settingSources", ["quote", "project"]],
+                ["prop", "timeoutSeconds", [".", "options", "timeoutSeconds"]]
               ]
             ]
           ]
-        ]
+        ],
+        ["return", [".", "res", "rawStdout"]]
       ],
       "export": false,
+      "async": true,
       "name": "session",
       "params": [
         [
@@ -1464,12 +1255,6 @@
   "tier": "compiled-module",
   "imports": [
     {
-      "from": "node:child_process",
-      "names": [
-        "spawn"
-      ]
-    },
-    {
       "from": "node:crypto",
       "names": [
         "randomUUID"
@@ -1498,6 +1283,21 @@
       "from": "node:path",
       "names": [
         "join"
+      ]
+    },
+    {
+      "from": "@lionlang/agent/runtime",
+      "typeNames": [
+        "ModelAdapter"
+      ]
+    },
+    {
+      "from": "./agent-runner.ts",
+      "names": [
+        "runAgentPromptAsync"
+      ],
+      "typeNames": [
+        "AgentRunnerKind"
       ]
     },
     {
@@ -1535,7 +1335,7 @@
     }
   ],
   "interfaces": {
-    "AgentsOptions": "{\n  /** The most the whole run may spend, in US dollars. */\n  readonly budget: number;\n  readonly jobs: number;\n  readonly maxTurns: number;\n  readonly model: string;\n  /** The most one task's session may spend, in US dollars. */\n  readonly taskBudget: number;\n  readonly timeoutSeconds: number;\n}",
+    "AgentsOptions": "{\n  /** The most the whole run may spend, in US dollars. */\n  readonly budget: number;\n  readonly jobs: number;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly runner?: AgentRunnerKind | undefined;\n  /** The most one task's session may spend, in US dollars. */\n  readonly taskBudget: number;\n  readonly timeoutSeconds: number;\n}",
     "Worked": "{\n  readonly attempts: readonly Attempt[];\n  readonly spent: Spent;\n  readonly task: string;\n}",
     "AgentsRun": "{\n  readonly folder: string;\n  readonly notRun: readonly string[];\n  readonly solutions: string;\n  readonly worked: readonly Worked[];\n}"
   },

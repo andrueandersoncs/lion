@@ -1444,6 +1444,12 @@
       ]
     },
     {
+      "from": "./src/agent-runner.ts",
+      "names": [
+        "resolveRunnerKind"
+      ]
+    },
+    {
       "from": "./src/corpus-agents.ts",
       "names": [
         "agentsLines",
@@ -1659,6 +1665,23 @@
               [
                 "quote",
                 "sonnet"
+              ]
+            ],
+            "runner": [
+              "resolveRunnerKind",
+              [
+                "??",
+                [
+                  "option",
+                  [
+                    "quote",
+                    "--runner"
+                  ]
+                ],
+                [
+                  "quote",
+                  "claude"
+                ]
               ]
             ],
             "taskBudget": [

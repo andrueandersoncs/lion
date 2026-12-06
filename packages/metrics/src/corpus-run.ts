@@ -5,11 +5,12 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ModelAdapter } from "@lionlang/agent/runtime";
+import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
 import type { Task } from "./capability.ts";
 import { AGENT_PROMPT, type Attempt, attemptsOf, firstTryRan, taskText } from "./corpus-agents.ts";
 import { type Spent, spentOf } from "./skill-eval.ts";
@@ -19,8 +20,10 @@ export interface AgentsOptions {
   /** The most the whole run may spend, in US dollars. */
   readonly budget: number;
   readonly jobs: number;
+  readonly lionModelAdapter?: ModelAdapter | undefined;
   readonly maxTurns: number;
   readonly model: string;
+  readonly runner?: AgentRunnerKind | undefined;
   /** The most one task's session may spend, in US dollars. */
   readonly taskBudget: number;
   readonly timeoutSeconds: number;
@@ -68,20 +71,10 @@ const prepare = (work: string, task: Task, attempts: string): unknown => {
   return script(join(work, "lion"), `exec bun ${quotedForShell(CLI)} "$@"`);
 };
 
-const session = (work: string, options: AgentsOptions): Promise<string> =>
-  new Promise(((done) => {
-  const child = spawn("claude", ["-p", AGENT_PROMPT, "--output-format", "json", "--max-turns", String(options.maxTurns), "--model", options.model, "--max-budget-usd", String(options.taskBudget), "--setting-sources", "project", "--disable-slash-commands", "--no-session-persistence", "--allowedTools", "Read", "Glob", "Grep", "Write", "Edit", "Bash", "--disallowedTools", "WebSearch", "WebFetch"], { "cwd": work });
-  let output = "";
-  child.stdout.on("data", ((chunk) => {
-  output += chunk;
-}));
-  child.stderr.on("data", (() => undefined));
-  const timer = setTimeout((() => child.kill("SIGTERM")), (options.timeoutSeconds * 1000));
-  return child.on("close", (() => {
-  clearTimeout(timer);
-  return done(output);
-}));
-}));
+const session = async (work: string, options: AgentsOptions): Promise<string> => {
+  const res = await runAgentPromptAsync({ "allowedTools": ["Read", "Glob", "Grep", "Write", "Edit", "Bash"], "cwd": work, "disallowedTools": ["WebSearch", "WebFetch"], "disableSlashCommands": true, ...(options.lionModelAdapter !== undefined ? { "lionModelAdapter": options.lionModelAdapter } : {}), "maxBudgetUsd": options.taskBudget, "maxTurns": options.maxTurns, "model": options.model, "noSessionPersistence": true, "prompt": AGENT_PROMPT, "runner": options.runner ?? "claude", "settingSources": "project", "timeoutSeconds": options.timeoutSeconds });
+  return res.rawStdout;
+};
 
 const work = async (task: Task, run: string, options: AgentsOptions): Promise<Worked> => {
   const folder = join(WORK, randomUUID());

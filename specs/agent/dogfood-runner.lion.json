@@ -35,6 +35,12 @@
       ]
     },
     {
+      "from": "./meta-optimize.ts",
+      "names": [
+        "computeBlockedToolsForFork"
+      ]
+    },
+    {
       "from": "./models.ts",
       "names": [
         "AGY_DEFAULT_MODEL_ID",
@@ -62,7 +68,7 @@
     }
   ],
   "interfaces": {
-    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"fireworks\" | \"subq\" | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"fireworks\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
     "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
   },
   "functions": [
@@ -783,6 +789,20 @@
             "cond",
             [
               [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "quarantined"
+                ],
+                true
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              [
                 "!=",
                 [
                   ".",
@@ -1065,6 +1085,137 @@
             "presErr",
             [
               "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "effectiveBlockedTools",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "quarantined"
+                ],
+                true
+              ],
+              [
+                "computeBlockedToolsForFork",
+                [
+                  "array/make"
+                ],
+                [
+                  ".",
+                  "options",
+                  "blockedTools"
+                ]
+              ]
+            ],
+            [
+              [
+                "or",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "allowedTools"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "blockedTools"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "computeBlockedToolsForFork",
+                [
+                  ".",
+                  "options",
+                  "allowedTools"
+                ],
+                [
+                  ".",
+                  "options",
+                  "blockedTools"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "effectiveBlockedTools",
+              "length"
+            ],
+            0
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "host",
+              "commitMemory",
+              [
+                "array/concat",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "fact"
+                  ]
+                ],
+                [
+                  ".call",
+                  "effectiveBlockedTools",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "toolName"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "policy_blocked_tool"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "quote"
+                        ],
+                        "toolName"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
