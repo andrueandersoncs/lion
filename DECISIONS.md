@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 596 questions have been decided, 352 records explain them, and of what the records assert, 1839 hold when Lion is run, 0 are broken, 770 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 597 questions have been decided, 353 records explain them, and of what the records assert, 1843 hold when Lion is run, 0 are broken, 771 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -590,6 +590,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 | 2026-12-05 | [`full-autonomous-landing-no-hitl-design`](#full-autonomous-landing-no-hitl-design) | `immediate-worker-landing-and-12-gate-research-auto-land` | [Immediate worker auto-landing, 12-gate research auto-merge, and unified zero-HITL Mission Control](#full-autonomous-landing-no-hitl) |
 | 2026-12-05 | [`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) | `stage14-94pct-pareto-merge-safety-and-sub12-extraction` | [Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) |
+| 2026-12-05 | [`ibelick-skills-autonomous-research-dogfood-design`](#ibelick-skills-autonomous-research-dogfood-design) | `github-repo-aware-research-and-nonblocking-ops-qa-hardening` | [Harden autonomous research for GitHub repos and non-blocking Mission Control UX via ibelick/skills dogfooding](#ibelick-skills-autonomous-research-dogfood) |
 | 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
@@ -14606,6 +14607,38 @@ Recorded 2026-12-05 in `history/notes/quality-stage14-94pct-pareto-merge-safety-
 - Holds when Lion is run: `stage14-merge-main-safety-and-ceiling-relief` is `enforced`. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
 - Holds when Lion is run: `stage14-core-topic-locality-80pct-and-sub255-messages` is `enforced`. "centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255"
 - Holds when Lion is run: `stage14-sub12-extraction-wave` is `enforced`. "extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings"
+
+<a id="ibelick-skills-autonomous-research-dogfood-design"></a>
+
+## ibelick-skills-autonomous-research-dogfood-design
+
+Now: `github-repo-aware-research-and-nonblocking-ops-qa-hardening`.
+
+- 2026-12-05 `ibelick-skills-autonomous-research-dogfood-design`: `github-repo-aware-research-and-nonblocking-ops-qa-hardening` over `arxiv-only-hydration-and-blocking-ops-ui`: "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run." (`ibelick-skills-autonomous-research-dogfood.json`)
+
+<a id="ibelick-skills-autonomous-research-dogfood"></a>
+
+### Harden autonomous research for GitHub repos and non-blocking Mission Control UX via ibelick/skills dogfooding
+
+Recorded 2026-12-05 in `history/notes/ibelick-skills-autonomous-research-dogfood.json`.
+
+**Context.** Live browser QA and dogfooding of Lion's autonomous research system and Mission Control web app (bun run ops) on https://github.com/ibelick/skills surfaced concrete structural issues in both the research executor (arXiv-centric hydration/slugging/prefetching, missing failing-gate stderr diagnostics, opaque/prefix-truncated tool progress lines, undefined notes coercion) and the web UI (synchronous ~99s TLA+ startup block, early SSE blocking window.load, stale latestSnap.processes in scheduleLogBroadcast, pollInFlight held by awaited proof verification, lowerCode omitting data-ui-key, stuck fresh-worktree Adoption Roadmap, 14 KB / 90-line mid-table Report Inspector truncation, ungated Enqueue Merge on digest-only branches, and toast overlap).
+
+**Decision.** Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run. Edit Lion specs and pure-Lion Mission Control models, re-dogfood https://github.com/ibelick/skills end-to-end, verify all live browser fixes, and land the Pass-1 12/12 ibelick-skills research run.
+
+**Consequences.** Eliminates entire classes of non-arXiv research blind spots, HTTP event-loop freezes during TLA+ model checking, stalled SSE process logs, missing ui/code data-ui-key DOM attributes, stuck fresh-worktree roadmap states, mid-table report truncation, and ungated merge controls while persisting a Pass-1 12/12 autonomous deep research run on ibelick/skills (59/59 universe comprehensiveness proof).
+
+**Alternatives considered.**
+
+- Keep arXiv-only URL hydration, synchronous startup proof verification, 14 KB Report Inspector truncation, stale SSE process snapshots, missing ui/code data-ui-key, and ungated digest-only merge actions. Degrades GitHub repo research (noisy github-* slugs, missing repo-tree prefetch, unlogged self-repair diagnostics, 11/12 Pass 1), blocks Mission Control HTTP startup for ~99s, stalls live SSE log streaming, omits bounded log CSS on ui/code, leaves Adoption Roadmap stuck syncing on fresh worktrees, and truncates 34.9 KB research reports mid-table.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ibelick-skills-autonomous-research-dogfood-design`: `github-repo-aware-research-and-nonblocking-ops-qa-hardening`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: rule `autonomous-research-github-and-ops-hardening-invariant` holds. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: `github-repo-hydration-and-tree-prefetch` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: `ops-nonblocking-proofs-roadmap-and-report-inspector` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
+- Holds when Lion is run: `ibelick-skills-research-landed` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run."
 
 <a id="single-source-ast-walk-and-primitives"></a>
 

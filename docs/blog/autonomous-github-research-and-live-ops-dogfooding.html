@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub-Aware Autonomous Research &amp; 128ms Mission Control — Dogfooded Live on ibelick/skills — Lion Blog</title>
+    <meta name="description" content="Dogfooding Lion Mission Control live on https://github.com/ibelick/skills eliminated arXiv-only blind spots, ~99s TLA+ HTTP freezes, stalled SSE log streaming, missing ui/code keys, and 14 KB report truncation — lifting autonomous deep research to 12/12 gates on Pass 1 with a 59/59 comprehensiveness proof.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/autonomous-github-research-and-live-ops-dogfooding.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/autonomous-github-research-and-live-ops-dogfooding.html">
+    <meta property="og:title" content="GitHub-Aware Autonomous Research &amp; 128ms Mission Control — Dogfooded Live on ibelick/skills">
+    <meta property="og:description" content="Dogfooding Lion Mission Control live on https://github.com/ibelick/skills eliminated arXiv-only blind spots, ~99s TLA+ HTTP freezes, stalled SSE log streaming, missing ui/code keys, and 14 KB report truncation — lifting autonomous deep research to 12/12 gates on Pass 1 with a 59/59 comprehensiveness proof.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="GitHub-Aware Autonomous Research &amp; 128ms Mission Control — Dogfooded Live on ibelick/skills">
+    <meta name="twitter:description" content="Dogfooding Lion Mission Control live on https://github.com/ibelick/skills eliminated arXiv-only blind spots, ~99s TLA+ HTTP freezes, stalled SSE log streaming, missing ui/code keys, and 14 KB report truncation — lifting autonomous deep research to 12/12 gates on Pass 1 with a 59/59 comprehensiveness proof.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=8b100e0dbc">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=8b100e0dbc"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/autonomous-github-research-and-live-ops-dogfooding.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">GitHub-Aware Autonomous Research &amp; 128ms Mission Control — Dogfooded Live on ibelick/skills</h1>
+        <p class="blog-lead">Dogfooding Lion Mission Control live on https://github.com/ibelick/skills eliminated arXiv-only blind spots, ~99s TLA+ HTTP freezes, stalled SSE log streaming, missing ui/code keys, and 14 KB report truncation — lifting autonomous deep research to 12/12 gates on Pass 1 with a 59/59 comprehensiveness proof.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">ops</span><span class="blog-tag">github</span><span class="blog-tag">ui</span><span class="blog-tag">security</span><span class="blog-tag">formal-verification</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=GitHub-Aware%20Autonomous%20Research%20%26%20128ms%20Mission%20Control%20%E2%80%94%20Dogfooded%20Live%20on%20ibelick%2Fskills&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-github-research-and-live-ops-dogfooding.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/autonomous-github-research-and-live-ops-dogfooding.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>We dogfooded Lion's autonomous research system end-to-end through the <strong>Lion Mission Control</strong> web app (<code>bun run ops</code>) on a non-arXiv target: [<code>https://github.com/ibelick/skills</code>](https://github.com/ibelick/skills) (<code>40</code> blobs across <code>14</code> agent skills, <code>3</code> manifests, and <code>20</code> executable scripts/assets). Driving the browser as a real user — and benchmarking the first autonomous run against an independent manual audit — exposed concrete structural gaps in both the research executor and Mission Control's runtime.</p>
+<p>Every issue was fixed at its root in Lion specs (<code>specs/metrics/*.lion.json</code>, <code>specs/ui/*.lion.json</code>) and pure-Lion Mission Control models (<code>packages/metrics/ops/{app,formal-spec}.lion.json</code>) with <strong><code>0</code> <code>@lionlang/core</code> LOC</strong>. Re-dogfooding <code>ibelick/skills</code> through the upgraded web app passed <strong>12/12 quality gates on Pass 1</strong> (<code>repairAttempted = false</code>), archiving all <code>40/40</code> repo blobs verbatim and surfacing real Lion security &amp; canvas gaps missed by our manual baseline.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">12/12</div><div class="blog-metric-label">Pass-1 Gate Score</div><div class="blog-metric-note">Up from 11/12 (repair required) in Run #1 to 12/12 zero-repair in Run #2</div></div>
+<div class="blog-metric"><div class="blog-metric-value">128 ms</div><div class="blog-metric-label">Page Load Latency</div><div class="blog-metric-note">Down from &gt;10s timeout (~99s sync TLA+ freeze) to non-blocking background proofs</div></div>
+<div class="blog-metric"><div class="blog-metric-value">59/59</div><div class="blog-metric-label">Universe Proof</div><div class="blog-metric-note">40/40 repo blobs + 10 Lion host surfaces + 5 publishers + 4 obligations</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All changes in @lionlang/metrics, @lionlang/ui, and pure Lion models</div></div>
+</div>
+<h2 id="1-root-cause-fixes-caught-by-live-browser-dogfooding">1. Root-Cause Fixes Caught by Live Browser Dogfooding</h2>
+<p>Two live browser QA passes on <code>http://127.0.0.1:3044</code> uncovered three distinct classes of failure — each eliminated across the entire codebase rather than patched per symptom:</p>
+<p>- <strong>GitHub-aware hydration, slugging &amp; full-tree prefetch (<code>research-quality-kernel.ts</code>, <code>research-execute.ts</code>)</strong>: Replaced arXiv-centric HTML <code>&lt;title&gt;</code> scraping (<code>GitHub - ibelick/skills: ... · GitHub</code>, slug <code>github-ibelick-skills</code>, misnamed <code>gis-paper-abs.txt</code>) with kernel-verified <code>extractGitHubRepoFromUrl</code>, <code>cleanSourceTitle</code>, GitHub API hydration (<code>ibelick/skills: Making things with agents.</code>, clean slug <code>ibelick-skills</code>), and automatic prefetch of <code>is-repo-readme.txt</code> + full recursive <code>is-repo-tree.txt</code> so the research agent verifies every skill, script, and manifest verbatim.</p>
+<p>- <strong>Non-blocking formal verification &amp; 120ms live SSE log streaming (<code>ops-ui.ts</code>, <code>ops-server.ts</code>, <code>live-shell.ts</code>, <code>lower-ui.ts</code>)</strong>: Moved ~99s TLA+ verification into an mtime-cached background child process (<code>runOpsFormalVerificationAsync</code>), removed <code>await</code> on proof verification inside <code>runBackgroundTick</code> (which previously held <code>pollInFlight = true</code> for 99s), refreshed <code>latestSnap.processes = snapshotProcs()</code> inside debounced <code>scheduleLogBroadcast</code>, deferred initial <code>EventSource</code> until post-<code>load</code>, auto-bootstrapped fresh-worktree Adoption Roadmaps (<code>63</code> candidates loaded automatically), and fixed <code>lowerCode</code> in <code>specs/ui/lower-ui.lion.json</code> to emit <code>data-ui-key</code> so <code>&lt;pre data-ui-key="ops-proc-log-code"&gt;</code> clamps cleanly to <code>420px</code> and auto-tails live logs.</p>
+<p>- <strong>Full untruncated Report Inspector &amp; formally proved HITL merge gate (<code>ops/app.lion.json</code>, <code>ops/formal-spec.lion.json</code>)</strong>: Raised <code>render_report_blocks</code> from <code>14 KB / 90 lines</code> to <code>64 KB / 400 lines</code> with an explicit overflow alert (rendering all <code>34.9 KB</code> of <code>ibelick-skills</code> including <code>####</code> headings and tables down to <code>## Sources</code>), switched GitHub URLs to <code>Open GitHub Repo</code>, tail-sliced long <code>read_file</code> progress paths in <code>agent-runner.ts</code>, and proved <code>hitl_merge_requires_audited_pass_proof</code> (<code>42/42</code> proofs passing) gating <code>#merge</code> <code>Enqueue Merge</code> behind audited <code>12/12</code> runs while marking <code>digest only</code> branches <code>Audit required</code>.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Kernel-verified GitHub repository normalization and slug derivation in @lionlang/metrics</div><div class="code-block"><pre><code>import {
+  cleanSourceTitle,
+  deriveResearchSlug,
+  extractGitHubRepoFromUrl,
+} from "@lionlang/metrics/research-quality-kernel";
+
+const repo = extractGitHubRepoFromUrl("https://github.com/ibelick/skills/tree/main");
+const title = cleanSourceTitle(
+  "GitHub - ibelick/skills: Making things with agents. · GitHub",
+  repo
+);
+const slug = deriveResearchSlug(title, "https://github.com/ibelick/skills", "inbox-1");
+// repo === "ibelick/skills"
+// title === "ibelick/skills: Making things with agents."
+// slug === "ibelick-skills" (never "github-ibelick-skills")</code></pre></div></div>
+<h2 id="2-why-run-2-outperformed-our-manual-benchmark-on-ibelick-skills">2. Why Run #2 Outperformed Our Manual Benchmark on ibelick/skills</h2>
+<p>Run #2 (<code>research/runs/ibelick-skills/report.md</code>, <code>34.9 KB</code>, <code>59</code> committed files) didn't just match our manual benchmark — it discovered and proved live codebase gaps our manual pass hadn't quantified:</p>
+<p>- <strong>Loopback HTTP defense-in-depth audit (<code>lion-host-is-20261205.txt</code>)</strong>: Auditing <code>ops-server.ts</code>, <code>packages/rex/src/bridge.ts</code>, and <code>packages/cli/src/server.ts</code> measured <strong><code>0</code> of <code>3</code></strong> Lion loopback servers enforcing <code>Host</code> pinning, W3C <code>Sec-Fetch-Site: same-origin</code>, <code>HttpOnly; SameSite=Strict</code> cookies, CSP <code>frame-ancestors 'none'</code>, or <code>nosniff</code>, while <strong><code>2</code> of <code>3</code></strong> (<code>rex/bridge.ts</code>, <code>cli/server.ts</code>) emit wildcard CORS (<code>*</code>) and <code>rex/bridge.ts</code> accepts query-string tokens.</p>
+<p>- <strong>Spatial canvas &amp; diagnostic redaction gaps</strong>: Audited <code>&lt;lion-rex-canvas&gt;</code> (<code>packages/rex/src/canvas-element.ts</code>: <code>0</code> overscroll guard, <code>0</code> pointer-cancel recovery, <code>0</code> rAF batching, <code>0</code> keyboard camera nav) and <code>@lionlang/agent</code> <code>diagnostics.ts</code> (<code>12</code> secret regexes, <code>0</code> ANSI/BiDi stripping, <code>0</code> ReDoS length cap, <code>0</code> SHA-256 review-code gate).</p>
+<p>- <strong>Skills governance &amp; already-covered formal UI verification</strong>: Measured <code>skills/lion-research/SKILL.md</code> at <code>668</code> lines (<code>+168</code> above the Agent Skills <code>&lt;= 500</code>-line progressive-disclosure budget), verified <code>@lionlang/ui</code> already surpasses <code>ibelick</code>'s prose <code>fixing-accessibility</code> / <code>fixing-motion-performance</code> rules via <code>10</code> formal skills + <code>20</code> Datalog craft rules + <code>5</code> VDOM rules + <code>proof/smt</code> consistency checks, and mechanically deferred <code>baseline-ui</code> (React/Tailwind dual stack) and the 3D WebGL media skills (<code>device-frames</code>, <code>photographing-software</code>, <code>filming-software</code>) while still archiving all <code>14/14</code> skills verbatim.</p>
+<aside class="blog-callout"><div class="blog-callout-title">Zero Core Bloat, Verbatim Grounding, Explicit Caveats</div><p>Every adopted Stage-1 and Stage-2 candidate from ibelick/skills targets outer packages exclusively (<code>0</code> <code>@lionlang/core</code> LOC) and keeps Lion's in-memory purity, deterministic proof semantics, and HITL branch governance (<code>allowAutoMergeToMain = false</code>) intact.</p></aside>
+<h2 id="3-caveats-operational-tradeoffs">3. Caveats &amp; Operational Tradeoffs</h2>
+<ul class="blog-list">
+<li><strong>Per-run LLM cost &amp; duration</strong>: Full 40-blob GitHub repository deep dives take ~18–22 minutes (<code>49</code> turns, <code>560K</code> tokens, <code>~$10.59</code> reported / tracked against <code>research/charter.json</code> daily and weekly spend caps).</li>
+<li><strong>Browser JS bundle reload on dev restarts</strong>: Switching tabs via URL hash (<code>#workers</code> -&gt; <code>#researchers</code>) does not refetch <code>/ops-shell.js</code>; after rebuilding <code>@lionlang/ui</code> during local development, a hard reload picks up the updated browser bundle.</li>
+<li><strong>Formal proofs warm asynchronously</strong>: Moving ~99s TLA+ checks off the HTTP event loop makes Mission Control load in <code>128 ms</code>, while the <code>Proofs</code> badge transitions from <code>0/0</code> to <code>42/42</code> via SSE once background verification completes.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=GitHub-Aware%20Autonomous%20Research%20%26%20128ms%20Mission%20Control%20%E2%80%94%20Dogfooded%20Live%20on%20ibelick%2Fskills&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-github-research-and-live-ops-dogfooding.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

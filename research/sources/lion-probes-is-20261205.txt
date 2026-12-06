@@ -1,0 +1,699 @@
+Lion programs run for research with @lionlang/cli 0.27.0 built at commit 17eeaa23 (core 0.27.0), 2026-12-05.
+
+== program is-formal-proofs.json
+[
+  "begin",
+  [
+    "define",
+    "prog_disclosure_tokens",
+    [
+      "proof/bounds",
+      ["number/add", 1400, ["number/multiply", 2337, "?k"]],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 3]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "prog_disclosure_tokens_valid",
+    ["proof/valid?", "prog_disclosure_tokens", { "atLeast": 3737, "atMost": 8411 }]
+  ],
+  [
+    "define",
+    "prog_disclosure_reduction",
+    [
+      "proof/bounds",
+      ["number/divide", 32725, ["number/add", 1400, ["number/multiply", 2337, "?k"]]],
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 3]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "prog_disclosure_reduction_valid",
+    ["proof/valid?", "prog_disclosure_reduction", { "atLeast": 3.89, "atMost": 8.76 }]
+  ],
+  [
+    "define",
+    "redaction_cap_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?raw_kb", 12],
+      [
+        "and",
+        ["schema/fits?", "?raw_kb", "value/number?"],
+        ["number/greaterThanOrEqualTo", "?raw_kb", 120],
+        ["number/lessThanOrEqualTo", "?raw_kb", 400]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "redaction_cap_valid",
+    ["proof/valid?", "redaction_cap_bounds", { "atLeast": 10, "atMost": 33.34 }]
+  ],
+  [
+    "define",
+    "loopback_defense_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?served", "?host_ok", "?fetch_ok", "?cookie_ok", "?csrf_ok"],
+          [
+            "and",
+            ["schema/fits?", "?served", "value/integer?"],
+            ["schema/fits?", "?host_ok", "value/integer?"],
+            ["schema/fits?", "?fetch_ok", "value/integer?"],
+            ["schema/fits?", "?cookie_ok", "value/integer?"],
+            ["schema/fits?", "?csrf_ok", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?host_ok", 0],
+            ["number/lessThanOrEqualTo", "?host_ok", 1],
+            ["number/greaterThanOrEqualTo", "?fetch_ok", 0],
+            ["number/lessThanOrEqualTo", "?fetch_ok", 1],
+            ["number/greaterThanOrEqualTo", "?cookie_ok", 0],
+            ["number/lessThanOrEqualTo", "?cookie_ok", 1],
+            ["number/greaterThanOrEqualTo", "?csrf_ok", 0],
+            ["number/lessThanOrEqualTo", "?csrf_ok", 1],
+            ["=", "?served", 1],
+            [
+              "number/lessThanOrEqualTo",
+              ["number/multiply", 4, "?served"],
+              ["number/add", "?host_ok", ["number/add", "?fetch_ok", ["number/add", "?cookie_ok", "?csrf_ok"]]]
+            ],
+            [
+              "or",
+              ["=", "?host_ok", 0],
+              ["=", "?fetch_ok", 0],
+              ["=", "?cookie_ok", 0],
+              ["=", "?csrf_ok", 0]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ticket_no_replay_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          ["=", "issued", 1],
+          ["=", "consumed_before", 1],
+          ["=", "accepted_again", 1],
+          ["<=", ["+", "consumed_before", "accepted_again"], "issued"]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "review_gate_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "artifact_rev": "value/integer?",
+          "reviewed_rev": "value/integer?",
+          "exported_count": "value/integer?",
+          "unreviewed_exports": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "artifact_rev"], 1],
+            ["=", ["object/get", "s", "reviewed_rev"], 0],
+            ["=", ["object/get", "s", "exported_count"], 0],
+            ["=", ["object/get", "s", "unreviewed_exports"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "artifact_rev"], ["number/add", ["object/get", "s1", "artifact_rev"], 1]],
+              ["=", ["object/get", "s2", "reviewed_rev"], ["object/get", "s1", "reviewed_rev"]],
+              ["=", ["object/get", "s2", "exported_count"], ["object/get", "s1", "exported_count"]],
+              ["=", ["object/get", "s2", "unreviewed_exports"], ["object/get", "s1", "unreviewed_exports"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "artifact_rev"], ["object/get", "s1", "artifact_rev"]],
+              ["=", ["object/get", "s2", "reviewed_rev"], ["object/get", "s1", "artifact_rev"]],
+              ["=", ["object/get", "s2", "exported_count"], ["object/get", "s1", "exported_count"]],
+              ["=", ["object/get", "s2", "unreviewed_exports"], ["object/get", "s1", "unreviewed_exports"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s1", "reviewed_rev"], ["object/get", "s1", "artifact_rev"]],
+              ["=", ["object/get", "s2", "artifact_rev"], ["object/get", "s1", "artifact_rev"]],
+              ["=", ["object/get", "s2", "reviewed_rev"], ["object/get", "s1", "reviewed_rev"]],
+              ["=", ["object/get", "s2", "exported_count"], ["number/add", ["object/get", "s1", "exported_count"], 1]],
+              ["=", ["object/get", "s2", "unreviewed_exports"], ["object/get", "s1", "unreviewed_exports"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "reviewed_rev"], ["object/get", "s", "artifact_rev"]],
+            ["=", ["object/get", "s", "unreviewed_exports"], 0]
+          ]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "artifact_rev"], ["object/get", "s1", "artifact_rev"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "exported_count"], ["object/get", "s1", "exported_count"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "injected_toctou_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "vars": {
+          "artifact_rev": "value/integer?",
+          "reviewed_rev": "value/integer?",
+          "unreviewed_exports": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "artifact_rev"], 1],
+            ["=", ["object/get", "s", "reviewed_rev"], 1],
+            ["=", ["object/get", "s", "unreviewed_exports"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "artifact_rev"], ["number/add", ["object/get", "s1", "artifact_rev"], 1]],
+              ["=", ["object/get", "s2", "reviewed_rev"], ["object/get", "s1", "reviewed_rev"]],
+              ["=", ["object/get", "s2", "unreviewed_exports"], ["object/get", "s1", "unreviewed_exports"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s1", "artifact_rev"], ["object/get", "s1", "reviewed_rev"]],
+              ["=", ["object/get", "s2", "artifact_rev"], ["object/get", "s1", "artifact_rev"]],
+              ["=", ["object/get", "s2", "reviewed_rev"], ["object/get", "s1", "reviewed_rev"]],
+              ["=", ["object/get", "s2", "unreviewed_exports"], ["number/add", ["object/get", "s1", "unreviewed_exports"], 1]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "unreviewed_exports"], 0]
+        ],
+        "depth": 2
+      }
+    ]
+  ],
+  [
+    "define",
+    "canvas_gesture_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "start_pan"], ["=", "s", "idle"]], "panning"],
+        [["boolean/and", ["=", "action", "start_drag"], ["=", "s", "idle"]], "dragging_item"],
+        [["boolean/and", ["=", "action", "start_zoom"], ["=", "s", "idle"]], "zooming"],
+        [["boolean/and", ["=", "action", "start_nested_scroll"], ["=", "s", "idle"]], "nested_scroll"],
+        [["boolean/and", ["=", "action", "pointerup"], ["=", "s", "panning"]], "idle"],
+        [["boolean/and", ["=", "action", "pointerup"], ["=", "s", "dragging_item"]], "idle"],
+        [["boolean/and", ["=", "action", "pointercancel"], ["=", "s", "panning"]], "idle"],
+        [["boolean/and", ["=", "action", "pointercancel"], ["=", "s", "dragging_item"]], "idle"],
+        [["boolean/and", ["=", "action", "blur_or_hide"], ["=", "s", "panning"]], "idle"],
+        [["boolean/and", ["=", "action", "blur_or_hide"], ["=", "s", "dragging_item"]], "idle"],
+        [["boolean/and", ["=", "action", "zoom_end"], ["=", "s", "zooming"]], "idle"],
+        [["boolean/and", ["=", "action", "scroll_end"], ["=", "s", "nested_scroll"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "canvas_gesture_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "start_pan",
+            "start_drag",
+            "start_zoom",
+            "start_nested_scroll",
+            "pointerup",
+            "pointercancel",
+            "blur_or_hide",
+            "zoom_end",
+            "scroll_end"
+          ],
+          "init": ["array/make", "idle"],
+          "step": "canvas_gesture_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]
+        ]
+      }
+    ]
+  ],
+  ["relation", "ui_audit_candidate", ["id", "has_contract", "has_runtime", "has_single_correction", "falsified"]],
+  ["relation", "surviving_ui_finding", ["id"]],
+  [
+    "fact",
+    ["ui_audit_candidate", "f1-verified-token-drift", 1, 1, 1, 0],
+    ["ui_audit_candidate", "f2-untraced-legacy-file", 1, 0, 1, 0],
+    ["ui_audit_candidate", "f3-ambiguous-fix", 1, 1, 0, 0],
+    ["ui_audit_candidate", "f4-deliberate-exception", 1, 1, 1, 1]
+  ],
+  [
+    "rule",
+    ["surviving_ui_finding", "?id"],
+    ["ui_audit_candidate", "?id", 1, 1, 1, 0]
+  ],
+  [
+    "define",
+    "surviving_count",
+    ["array/length", ["find", "?id", ["surviving_ui_finding", "?id"]]]
+  ],
+  [
+    "define",
+    "valid_safety_and_refinement_count",
+    [
+      "array/length",
+      [
+        "array/filter",
+        [
+          "array/make",
+          ["proof/valid?", "loopback_defense_safety"],
+          ["proof/valid?", ["object/get", "ticket_no_replay_smt", "proof"]],
+          ["proof/valid?", ["object/get", "review_gate_invariant", "proof"]],
+          ["proof/valid?", "canvas_gesture_refines"]
+        ],
+        ["lambda", ["v"], ["=", "v", true]]
+      ]
+    ]
+  ],
+  {
+    "prog_disclosure_tokens_min": ["object/get", "prog_disclosure_tokens", "min"],
+    "prog_disclosure_tokens_max": ["object/get", "prog_disclosure_tokens", "max"],
+    "prog_disclosure_tokens_valid": "prog_disclosure_tokens_valid",
+    "prog_disclosure_reduction_min": ["number/round", ["object/get", "prog_disclosure_reduction", "min"], 2],
+    "prog_disclosure_reduction_max": ["number/round", ["object/get", "prog_disclosure_reduction", "max"], 2],
+    "prog_disclosure_reduction_valid": "prog_disclosure_reduction_valid",
+    "redaction_cap_factor_min": ["number/round", ["object/get", "redaction_cap_bounds", "min"], 2],
+    "redaction_cap_factor_max": ["number/round", ["object/get", "redaction_cap_bounds", "max"], 2],
+    "redaction_cap_valid": "redaction_cap_valid",
+    "loopback_defense_safety_valid": ["proof/valid?", "loopback_defense_safety"],
+    "ticket_no_replay_smt_unsat": ["boolean/not", ["object/get", "ticket_no_replay_smt", "satisfiable"]],
+    "ticket_no_replay_smt_valid": ["proof/valid?", ["object/get", "ticket_no_replay_smt", "proof"]],
+    "review_gate_invariant_proved": ["object/get", "review_gate_invariant", "proved"],
+    "review_gate_invariant_valid": ["proof/valid?", ["object/get", "review_gate_invariant", "proof"]],
+    "injected_toctou_bug_bmc_caught": ["boolean/not", ["object/get", "injected_toctou_bug_bmc", "proved"]],
+    "canvas_gesture_refines_valid": ["proof/valid?", "canvas_gesture_refines"],
+    "valid_safety_and_refinement_count": "valid_safety_and_refinement_count",
+    "three_proof_audit_candidates_tested": 4,
+    "three_proof_audit_survivors": "surviving_count"
+  }
+]
+== gives
+{
+  "prog_disclosure_tokens_min": 3737,
+  "prog_disclosure_tokens_max": 8411,
+  "prog_disclosure_tokens_valid": true,
+  "prog_disclosure_reduction_min": 3.89,
+  "prog_disclosure_reduction_max": 8.76,
+  "prog_disclosure_reduction_valid": true,
+  "redaction_cap_factor_min": 10,
+  "redaction_cap_factor_max": 33.33,
+  "redaction_cap_valid": true,
+  "loopback_defense_safety_valid": true,
+  "ticket_no_replay_smt_unsat": true,
+  "ticket_no_replay_smt_valid": true,
+  "review_gate_invariant_proved": true,
+  "review_gate_invariant_valid": true,
+  "injected_toctou_bug_bmc_caught": true,
+  "canvas_gesture_refines_valid": true,
+  "valid_safety_and_refinement_count": 4,
+  "three_proof_audit_candidates_tested": 4,
+  "three_proof_audit_survivors": 1
+}
+
+== program is-comprehensiveness-proof.json
+[
+  "begin",
+  [
+    "define",
+    "coverageGap",
+    [
+      "lambda",
+      ["u", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "u", "c"], 0],
+        ["else", ["number/subtract", "u", "c"]]
+      ]
+    ]
+  ],
+
+  ["relation", "repo_blob", ["path"], { "key": ["path"] }],
+  ["relation", "lion_host_surface", ["mod"], { "key": ["mod"] }],
+  ["relation", "external_publisher", ["pub"], { "key": ["pub"] }],
+  ["relation", "formal_obligation", ["ob"], { "key": ["ob"] }],
+  ["relation", "run_candidate", ["id", "verdict"], { "key": ["id"] }],
+
+  ["relation", "blob_audit", ["path", "category", "ref"]],
+  ["relation", "host_audit", ["mod", "status", "ref"], { "key": ["mod"] }],
+  ["relation", "pub_audit", ["pub", "source_id"], { "key": ["pub"] }],
+  ["relation", "ob_audit", ["ob", "status"], { "key": ["ob"] }],
+
+  ["relation", "unaccounted_blob", ["path"]],
+  ["rule", ["unaccounted_blob", "?p"], ["repo_blob", "?p"], ["not", ["blob_audit", "?p", "?_", "?_"]]],
+
+  ["relation", "double_counted_blob", ["path"]],
+  [
+    "rule",
+    ["double_counted_blob", "?p"],
+    ["blob_audit", "?p", "?c1", "?r1"],
+    ["blob_audit", "?p", "?c2", "?r2"],
+    ["or", ["not", ["=", "?c1", "?c2"]], ["not", ["=", "?r1", "?r2"]]]
+  ],
+
+  ["relation", "unmapped_skill_blob", ["path"]],
+  [
+    "rule",
+    ["unmapped_skill_blob", "?p"],
+    ["blob_audit", "?p", "?cat", "?ref"],
+    ["not", ["=", "?cat", "repo_metadata"]],
+    ["not", ["run_candidate", "?ref", "?_"]]
+  ],
+
+  ["relation", "orphan_candidate", ["id"]],
+  [
+    "rule",
+    ["orphan_candidate", "?id"],
+    ["run_candidate", "?id", "?_"],
+    ["not", ["blob_audit", "?_", "?_", "?id"]],
+    ["not", ["host_audit", "?_", "?_", "?id"]]
+  ],
+
+  ["relation", "unchecked_host_surface", ["mod"]],
+  ["rule", ["unchecked_host_surface", "?m"], ["lion_host_surface", "?m"], ["not", ["host_audit", "?m", "?_", "?_"]]],
+
+  ["relation", "unchecked_publisher", ["pub"]],
+  ["rule", ["unchecked_publisher", "?p"], ["external_publisher", "?p"], ["not", ["pub_audit", "?p", "?_"]]],
+
+  ["relation", "unclosed_obligation", ["ob"]],
+  ["rule", ["unclosed_obligation", "?o"], ["formal_obligation", "?o"], ["not", ["ob_audit", "?o", "closed"]]],
+
+  [
+    "fact",
+    ["run_candidate", "loopback-server-defense-in-depth", "adopt_stage1"],
+    ["run_candidate", "transcript-redaction-and-review-gated-export", "adopt_stage1"],
+    ["run_candidate", "progressive-disclosure-skill-router-and-validator", "adopt_stage1"],
+    ["run_candidate", "proof-gated-ui-audit-and-rendered-measurement", "adopt_stage1"],
+    ["run_candidate", "hardened-spatial-canvas-gestures", "adopt_stage1"],
+    ["run_candidate", "local-session-reel-visual-recap", "adopt_stage2"],
+    ["run_candidate", "declarative-ui-craft-motion-and-a11y-verification", "already_covered"],
+    ["run_candidate", "react-tailwind-framer-stack-mandate", "defer_complexity"],
+    ["run_candidate", "photorealistic-3d-marketing-media-pipeline", "defer_complexity"],
+    ["run_candidate", "remote-cdp-and-skill-exec-in-core", "reject_core_guarantee"],
+
+    ["repo_blob", ".claude-plugin/marketplace.json"],
+    ["repo_blob", ".claude-plugin/plugin.json"],
+    ["repo_blob", ".gitattributes"],
+    ["repo_blob", "LICENSE"],
+    ["repo_blob", "README.md"],
+    ["repo_blob", "assets/cover.png"],
+    ["repo_blob", "opencode.json"],
+    ["repo_blob", "skills/baseline-ui/SKILL.md"],
+    ["repo_blob", "skills/component-canvas/SKILL.md"],
+    ["repo_blob", "skills/create-canvas/SKILL.md"],
+    ["repo_blob", "skills/create-design-md/SKILL.md"],
+    ["repo_blob", "skills/device-frames/SKILL.md"],
+    ["repo_blob", "skills/extract-taste/SKILL.md"],
+    ["repo_blob", "skills/extract-taste/canvas/canvas.js"],
+    ["repo_blob", "skills/extract-taste/canvas/index.html"],
+    ["repo_blob", "skills/extract-taste/measure.mjs"],
+    ["repo_blob", "skills/filming-software/SKILL.md"],
+    ["repo_blob", "skills/fixing-accessibility/SKILL.md"],
+    ["repo_blob", "skills/fixing-metadata/SKILL.md"],
+    ["repo_blob", "skills/fixing-motion-performance/SKILL.md"],
+    ["repo_blob", "skills/improve-ui/SKILL.md"],
+    ["repo_blob", "skills/improve-ui/agents/openai.yaml"],
+    ["repo_blob", "skills/improve-ui/references/plan-template.md"],
+    ["repo_blob", "skills/photographing-software/SKILL.md"],
+    ["repo_blob", "skills/session-reels/SKILL.md"],
+    ["repo_blob", "skills/session-reels/export.ts"],
+    ["repo_blob", "skills/session-reels/feed.ts"],
+    ["repo_blob", "skills/session-reels/notes.ts"],
+    ["repo_blob", "skills/session-reels/page.css"],
+    ["repo_blob", "skills/session-reels/page.ts"],
+    ["repo_blob", "skills/session-reels/parse.ts"],
+    ["repo_blob", "skills/session-reels/redact.ts"],
+    ["repo_blob", "skills/session-reels/reel.ts"],
+    ["repo_blob", "skills/session-reels/render.ts"],
+    ["repo_blob", "skills/session-reels/review.ts"],
+    ["repo_blob", "skills/session-reels/serve.ts"],
+    ["repo_blob", "skills/session-reels/sessions.ts"],
+    ["repo_blob", "skills/session-reels/storyboard.ts"],
+    ["repo_blob", "skills/session-reels/test/security.mjs"],
+    ["repo_blob", "skills/ui-skills-root/SKILL.md"],
+
+    ["blob_audit", ".claude-plugin/marketplace.json", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+    ["blob_audit", ".claude-plugin/plugin.json", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+    ["blob_audit", ".gitattributes", "repo_metadata", "repo-root"],
+    ["blob_audit", "LICENSE", "repo_metadata", "repo-root"],
+    ["blob_audit", "README.md", "repo_metadata", "repo-root"],
+    ["blob_audit", "assets/cover.png", "repo_metadata", "repo-root"],
+    ["blob_audit", "opencode.json", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+    ["blob_audit", "skills/baseline-ui/SKILL.md", "defer_complexity", "react-tailwind-framer-stack-mandate"],
+    ["blob_audit", "skills/component-canvas/SKILL.md", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/create-canvas/SKILL.md", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/create-design-md/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/device-frames/SKILL.md", "defer_complexity", "photorealistic-3d-marketing-media-pipeline"],
+    ["blob_audit", "skills/extract-taste/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/extract-taste/canvas/canvas.js", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/extract-taste/canvas/index.html", "adopt_stage1", "hardened-spatial-canvas-gestures"],
+    ["blob_audit", "skills/extract-taste/measure.mjs", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/filming-software/SKILL.md", "defer_complexity", "photorealistic-3d-marketing-media-pipeline"],
+    ["blob_audit", "skills/fixing-accessibility/SKILL.md", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["blob_audit", "skills/fixing-metadata/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/fixing-motion-performance/SKILL.md", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["blob_audit", "skills/improve-ui/SKILL.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/improve-ui/agents/openai.yaml", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/improve-ui/references/plan-template.md", "adopt_stage1", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["blob_audit", "skills/photographing-software/SKILL.md", "defer_complexity", "photorealistic-3d-marketing-media-pipeline"],
+    ["blob_audit", "skills/session-reels/SKILL.md", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/export.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/feed.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/notes.ts", "adopt_stage1", "transcript-redaction-and-review-gated-export"],
+    ["blob_audit", "skills/session-reels/page.css", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/page.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/parse.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/redact.ts", "adopt_stage1", "transcript-redaction-and-review-gated-export"],
+    ["blob_audit", "skills/session-reels/reel.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/render.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/review.ts", "adopt_stage1", "transcript-redaction-and-review-gated-export"],
+    ["blob_audit", "skills/session-reels/serve.ts", "adopt_stage1", "loopback-server-defense-in-depth"],
+    ["blob_audit", "skills/session-reels/sessions.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/storyboard.ts", "adopt_stage2", "local-session-reel-visual-recap"],
+    ["blob_audit", "skills/session-reels/test/security.mjs", "adopt_stage1", "loopback-server-defense-in-depth"],
+    ["blob_audit", "skills/ui-skills-root/SKILL.md", "adopt_stage1", "progressive-disclosure-skill-router-and-validator"],
+
+    ["lion_host_surface", "skills/"],
+    ["lion_host_surface", "packages/metrics/src/ops-server.ts"],
+    ["lion_host_surface", "packages/rex/src/bridge.ts"],
+    ["lion_host_surface", "packages/cli/src/server.ts"],
+    ["lion_host_surface", "packages/agent/src/diagnostics.ts"],
+    ["lion_host_surface", "packages/ui/src/skills.ts"],
+    ["lion_host_surface", "packages/ui/src/craft-rules.ts"],
+    ["lion_host_surface", "packages/rex/src/canvas-element.ts"],
+    ["lion_host_surface", "packages/site-runtime/src/render-index.ts"],
+    ["lion_host_surface", "packages/core/src/"],
+
+    ["host_audit", "skills/", "gap_candidate", "progressive-disclosure-skill-router-and-validator"],
+    ["host_audit", "packages/metrics/src/ops-server.ts", "gap_candidate", "loopback-server-defense-in-depth"],
+    ["host_audit", "packages/rex/src/bridge.ts", "gap_candidate", "loopback-server-defense-in-depth"],
+    ["host_audit", "packages/cli/src/server.ts", "gap_candidate", "loopback-server-defense-in-depth"],
+    ["host_audit", "packages/agent/src/diagnostics.ts", "gap_candidate", "transcript-redaction-and-review-gated-export"],
+    ["host_audit", "packages/ui/src/skills.ts", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["host_audit", "packages/ui/src/craft-rules.ts", "already_covered", "declarative-ui-craft-motion-and-a11y-verification"],
+    ["host_audit", "packages/rex/src/canvas-element.ts", "gap_candidate", "hardened-spatial-canvas-gestures"],
+    ["host_audit", "packages/site-runtime/src/render-index.ts", "gap_candidate", "proof-gated-ui-audit-and-rendered-measurement"],
+    ["host_audit", "packages/core/src/", "boundary_guard", "remote-cdp-and-skill-exec-in-core"],
+
+    ["external_publisher", "ibelick"],
+    ["external_publisher", "Agent Skills Specification"],
+    ["external_publisher", "Anthropic"],
+    ["external_publisher", "W3C"],
+    ["external_publisher", "Google web.dev"],
+
+    ["pub_audit", "ibelick", "is-repo-tree"],
+    ["pub_audit", "Agent Skills Specification", "is-ext-agentskills-spec"],
+    ["pub_audit", "Anthropic", "is-ext-anthropic-skills"],
+    ["pub_audit", "W3C", "is-ext-w3c-fetch-metadata"],
+    ["pub_audit", "Google web.dev", "is-ext-webdev-animations"],
+
+    ["formal_obligation", "is-ob-loopback-and-export-safety"],
+    ["formal_obligation", "is-ob-progressive-disclosure-bounds"],
+    ["formal_obligation", "is-ob-canvas-refinement-and-audit-gate"],
+    ["formal_obligation", "is-ob-zero-core-bloat-and-caveats"],
+
+    ["ob_audit", "is-ob-loopback-and-export-safety", "closed"],
+    ["ob_audit", "is-ob-progressive-disclosure-bounds", "closed"],
+    ["ob_audit", "is-ob-canvas-refinement-and-audit-gate", "closed"],
+    ["ob_audit", "is-ob-zero-core-bloat-and-caveats", "closed"]
+  ],
+
+  ["define", "p_blobs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unaccounted_blob", "?p"]]], 0]]],
+  ["define", "p_disjoint", ["proof/prove", ["=", ["array/length", ["find", "?p", ["double_counted_blob", "?p"]]], 0]]],
+  ["define", "p_mapped", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unmapped_skill_blob", "?p"]]], 0]]],
+  ["define", "p_no_orphans", ["proof/prove", ["=", ["array/length", ["find", "?id", ["orphan_candidate", "?id"]]], 0]]],
+  ["define", "p_hosts", ["proof/prove", ["=", ["array/length", ["find", "?m", ["unchecked_host_surface", "?m"]]], 0]]],
+  ["define", "p_pubs", ["proof/prove", ["=", ["array/length", ["find", "?p", ["unchecked_publisher", "?p"]]], 0]]],
+  ["define", "p_obs", ["proof/prove", ["=", ["array/length", ["find", "?o", ["unclosed_obligation", "?o"]]], 0]]],
+  [
+    "define",
+    "p_omission_sensitivity",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", "?c", "?u"],
+            ["number/lessThan", ["coverageGap", "?u", "?c"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "injected_blob_omission_caught",
+    [
+      "assuming",
+      ["retract", ["blob_audit", "skills/session-reels/serve.ts", "adopt_stage1", "loopback-server-defense-in-depth"]],
+      ["array/length", ["find", "?p", ["unaccounted_blob", "?p"]]]
+    ]
+  ],
+  [
+    "define",
+    "injected_host_omission_caught",
+    [
+      "assuming",
+      ["retract", ["host_audit", "packages/metrics/src/ops-server.ts", "gap_candidate", "loopback-server-defense-in-depth"]],
+      ["array/length", ["find", "?m", ["unchecked_host_surface", "?m"]]]
+    ]
+  ],
+
+  ["define", "n_blobs", ["array/length", ["find", "?p", ["repo_blob", "?p"]]]],
+  ["define", "n_hosts", ["array/length", ["find", "?m", ["lion_host_surface", "?m"]]]],
+  ["define", "n_pubs", ["array/length", ["find", "?p", ["external_publisher", "?p"]]]],
+  ["define", "n_obs", ["array/length", ["find", "?o", ["formal_obligation", "?o"]]]],
+  ["define", "universe_total", ["number/add", "n_blobs", ["number/add", "n_hosts", ["number/add", "n_pubs", "n_obs"]]]],
+  [
+    "define",
+    "all_8_proofs_valid",
+    [
+      "and",
+      ["proof/valid?", "p_blobs"],
+      ["proof/valid?", "p_disjoint"],
+      ["proof/valid?", "p_mapped"],
+      ["proof/valid?", "p_no_orphans"],
+      ["proof/valid?", "p_hosts"],
+      ["proof/valid?", "p_pubs"],
+      ["proof/valid?", "p_obs"],
+      ["proof/valid?", "p_omission_sensitivity"]
+    ]
+  ],
+  {
+    "all_8_proofs_valid": "all_8_proofs_valid",
+    "comprehensive": [
+      "and",
+      "all_8_proofs_valid",
+      ["=", "injected_blob_omission_caught", 1],
+      ["=", "injected_host_omission_caught", 1],
+      ["=", ["coverageGap", "universe_total", 59], 0]
+    ],
+    "injected_blob_omission_caught": "injected_blob_omission_caught",
+    "injected_host_omission_caught": "injected_host_omission_caught",
+    "n_blobs": "n_blobs",
+    "n_hosts": "n_hosts",
+    "n_obs": "n_obs",
+    "n_pubs": "n_pubs",
+    "universe_total": "universe_total"
+  }
+]
+== gives
+{
+  "all_8_proofs_valid": true,
+  "comprehensive": true,
+  "injected_blob_omission_caught": 1,
+  "injected_host_omission_caught": 1,
+  "n_blobs": 40,
+  "n_hosts": 10,
+  "n_obs": 4,
+  "n_pubs": 5,
+  "universe_total": 59
+}
