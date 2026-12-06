@@ -4,7 +4,9 @@
  * bypasses, `(proved: true, proof/valid?: true)` certification headers, and
  * wire record round-trip proofs across `verified-kernel` specs.
  */
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
@@ -17,7 +19,8 @@ import {
 } from "../policy/spec-proof-trust.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
-import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
+import { listSpecFilesRecursive } from "../spec-manifest.ts";
+import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
 
 const specNameArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{2,14}$/))
@@ -168,5 +171,93 @@ describe("spec-proof-trust modular policy invariant", () => {
         expect(trustViolations).toEqual([]);
       }),
     { arbitrary: { runs: 1 } }
+  );
+
+  it.prop(
+    "delegates spec discovery to listSpecFilesRecursive (recursively audits nested verified-kernel specs in sorted POSIX order, skips dotfiles/dotdirs, tolerates invalid JSON and missing specs/)",
+    {
+      dirA: identArb,
+      dirB: identArb,
+      sym: identArb,
+    },
+    ({ dirA, dirB, sym }) => {
+      const emptyRoot = mkdtempSync(join(tmpdir(), "lion-proof-trust-empty-"));
+      try {
+        expect(collectSpecProofTrustAtoms(emptyRoot)).toEqual([]);
+      } finally {
+        rmSync(emptyRoot, { force: true, recursive: true });
+      }
+
+      const root = mkdtempSync(join(tmpdir(), "lion-spec-walk-proof-trust-"));
+      try {
+        const makeKernelSpec = (name: string) =>
+          JSON.stringify({
+            functions: [],
+            target: `packages/metrics/src/${name}.ts`,
+            theorems: [{ name: `thm_${name}` }],
+            tier: "verified-kernel",
+          });
+
+        const firstDir = `a_${dirA}`;
+        const secondDir = `z_${dirB}`;
+        mkdirSync(join(root, "specs", secondDir), { recursive: true });
+        mkdirSync(join(root, "specs", firstDir), { recursive: true });
+        mkdirSync(join(root, "specs", ".hidden"), { recursive: true });
+        mkdirSync(join(root, "packages", "metrics", "src"), {
+          recursive: true,
+        });
+
+        writeFileSync(
+          join(root, "specs", secondDir, `z_${sym}.lion.json`),
+          makeKernelSpec(`z_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", firstDir, `a_${sym}.lion.json`),
+          makeKernelSpec(`a_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", "wire-kernel.lion.json"),
+          JSON.stringify({
+            functions: [],
+            target: "packages/metrics/src/wire-kernel.ts",
+            theorems: [{ name: "wire record round-trip" }],
+            tier: "verified-kernel",
+          })
+        );
+        writeFileSync(
+          join(root, "specs", ".hidden", `${sym}.lion.json`),
+          makeKernelSpec(`hidden_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", `.dot_${sym}.lion.json`),
+          makeKernelSpec(`dot_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", firstDir, "broken.lion.json"),
+          "{not valid json"
+        );
+        writeFileSync(
+          join(root, "specs", firstDir, "notes.json"),
+          makeKernelSpec("ignored_non_spec")
+        );
+
+        const discovered = listSpecFilesRecursive(root).map((abs) =>
+          relative(root, abs).replaceAll("\\", "/")
+        );
+        const expectedRefs = discovered.filter(
+          (rel) => !rel.endsWith("broken.lion.json")
+        );
+        const atoms = collectSpecProofTrustAtoms(root) as readonly unknown[][];
+        const trustRefs = atoms
+          .filter((atom) => atom[0] === "verified_kernel_trust")
+          .map((atom) => (atom[1] as readonly [string, string])[1]);
+        expect(trustRefs).toEqual(expectedRefs);
+        expect(trustRefs.some((ref) => ref.includes("/."))).toBe(false);
+        expect(atoms.at(-1)).toEqual(["wire_kernel_roundtrip", true]);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 12 } }
   );
 });

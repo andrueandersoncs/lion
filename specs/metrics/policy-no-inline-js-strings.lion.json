@@ -6,11 +6,15 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readdirSync", "readFileSync"]
+      "names": ["readFileSync"]
     },
     {
       "from": "node:path",
-      "names": ["join", "relative"]
+      "names": ["relative"]
+    },
+    {
+      "from": "../spec-manifest.ts",
+      "names": ["listSpecFilesRecursive"]
     },
     {
       "from": "./types.ts",
@@ -56,35 +60,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "walkSpecFiles",
-      "export": false,
-      "params": [
-        ["dir", "string"],
-        ["out", "string[]"]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["not", ["existsSync", "dir"]], ["return"]],
-        [
-          "for-of",
-          "ent",
-          ["readdirSync", "dir", { "withFileTypes": true }],
-          [
-            "block",
-            ["define", "full", ["join", "dir", [".", "ent", "name"]]],
-            [
-              "if",
-              [".call", "ent", "isDirectory"],
-              ["walkSpecFiles", "full", "out"],
-              ["if", ["and", [".call", "ent", "isFile"], [".call", [".", "ent", "name"], "endsWith", ["quote", ".lion.json"]]], ["array/push!", "out", "full"]]
-            ]
-          ]
-        ]
-      ]
-    },
     {
       "name": "looksLikeInlineJsBlob",
       "export": true,
@@ -153,14 +128,13 @@
     {
       "name": "collectNoInlineJsStringAtoms",
       "export": true,
+      "doc": "Walks specs/**/*.lion.json under repoRoot via listSpecFilesRecursive and emits spec_inline_js_blob Datalog facts for every multi-line raw JS script string constant.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "files", ["as", ["array/make"], "string[]"]],
-        ["walkSpecFiles", ["join", "repoRoot", ["quote", "specs"]], "files"],
-        [".call", "files", "sort"],
+        ["define", "files", ["listSpecFilesRecursive", "repoRoot"]],
         ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
         [
           "for-of",

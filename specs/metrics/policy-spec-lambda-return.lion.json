@@ -6,11 +6,15 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readdirSync", "readFileSync"]
+      "names": ["readFileSync"]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": ["relative"]
+    },
+    {
+      "from": "../spec-manifest.ts",
+      "names": ["listSpecFilesRecursive"]
     },
     {
       "from": "./types.ts",
@@ -126,51 +130,41 @@
     {
       "name": "collectSpecLambdaReturnAtoms",
       "export": true,
-      "doc": "Walks specs/**/*.lion.json and emits spec_lambda_if_missing_return Datalog facts for every bare value-level lambda-if violation.",
+      "doc": "Walks specs/**/*.lion.json via listSpecFilesRecursive and emits spec_lambda_if_missing_return Datalog facts for every bare value-level lambda-if violation.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "specsRoot", ["join", "repoRoot", ["quote", "specs"]]],
-        ["if", ["not", ["existsSync", "specsRoot"]], ["return", ["array/make"]]],
+        ["define", "files", ["listSpecFilesRecursive", "repoRoot"]],
         ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
-        ["define", "dirs", ["as", ["array/make", ["quote", ""]], "string[]"]],
         [
-          "while",
-          ["number/greaterThan", [".", "dirs", "length"], 0],
+          "for-of",
+          "absPath",
+          "files",
           [
             "block",
-            ["define", "relDir", [".call", "dirs", "pop"]],
-            ["if", ["=", "relDir", ["undefined"]], ["continue"]],
-            ["define", "absDir", ["if", ["=", [".", "relDir", "length"], 0], "specsRoot", ["join", "specsRoot", "relDir"]]],
-            ["define", "entries", [".call", ["readdirSync", "absDir", { "withFileTypes": true }], "sort", ["lambda", [["a", ""], ["b", ""]], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]]],
+            ["let-decl", "parsed", "unknown"],
+            [
+              "try",
+              ["set!", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", "absPath", ["quote", "utf8"]]]],
+              "_err",
+              ["continue"]
+            ],
+            ["define", "specRel", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
             [
               "for-of",
-              "entry",
-              "entries",
+              "hit",
+              ["findLambdaIfMissingReturns", "parsed"],
               [
-                "block",
-                ["define", "nextRel", ["if", ["=", [".", "relDir", "length"], 0], [".", "entry", "name"], ["template", "relDir", ["quote", "/"], [".", "entry", "name"]]]],
+                ".call",
+                "atoms",
+                "push",
                 [
-                  "if",
-                  [".call", "entry", "isDirectory"],
-                  [".call", "dirs", "push", "nextRel"],
-                  [
-                    "if",
-                    ["and", [".call", "entry", "isFile"], [".call", [".", "entry", "name"], "endsWith", ["quote", ".lion.json"]]],
-                    [
-                      "try",
-                      [
-                        "block",
-                        ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "specsRoot", "nextRel"], ["quote", "utf8"]]]],
-                        ["define", "specRel", ["template", ["quote", "specs/"], "nextRel"]],
-                        ["for-of", "hit", ["findLambdaIfMissingReturns", "parsed"], [".call", "atoms", "push", ["array/make", ["quote", "spec_lambda_if_missing_return"], ["array/make", ["quote", "quote"], "specRel"], ["array/make", ["quote", "quote"], "hit"]]]]
-                      ],
-                      "parseErr",
-                      ["undefined"]
-                    ]
-                  ]
+                  "array/make",
+                  ["quote", "spec_lambda_if_missing_return"],
+                  ["array/make", ["quote", "quote"], "specRel"],
+                  ["array/make", ["quote", "quote"], "hit"]
                 ]
               ]
             ]

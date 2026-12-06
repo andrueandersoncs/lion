@@ -2,15 +2,19 @@
   "module": "metrics-policy-spec-proof-trust",
   "target": "packages/metrics/src/policy/spec-proof-trust.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension enforcing LeanNCD-inspired proof-trust and non-vacuity guarantees across all verified-kernel specs in specs/*.lion.json.",
+  "description": "Modular policy extension enforcing LeanNCD-inspired proof-trust and non-vacuity guarantees across all verified-kernel specs in specs/**/*.lion.json.",
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readdirSync", "readFileSync"]
+      "names": ["existsSync", "readFileSync"]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": ["join", "relative"]
+    },
+    {
+      "from": "../spec-manifest.ts",
+      "names": ["listSpecFilesRecursive"]
     },
     {
       "from": "./types.ts",
@@ -200,40 +204,27 @@
     {
       "name": "collectSpecProofTrustAtoms",
       "export": true,
+      "doc": "Walks specs/**/*.lion.json via listSpecFilesRecursive and emits verified_kernel_trust and wire_kernel_roundtrip Datalog facts.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly unknown[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "specsDir", ["join", "repoRoot", ["quote", "specs"]]],
+        ["define", "files", ["listSpecFilesRecursive", "repoRoot"]],
         [
           "if",
-          ["not", ["existsSync", "specsDir"]],
+          ["value/equals?", [".", "files", "length"], 0],
           ["return", ["array/make"]]
         ],
         ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
         ["let", "wireRoundTripFound", false],
         [
-          "define",
-          "files",
-          [
-            ".call",
-            [
-              ".call",
-              ["readdirSync", "specsDir"],
-              "filter",
-              ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".lion.json"]]]
-            ],
-            "sort"
-          ]
-        ],
-        [
           "for-of",
-          "file",
+          "absPath",
           "files",
           [
             "block",
-            ["define", "specRel", ["template", ["quote", "specs/"], "file"]],
+            ["define", "specRel", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
             ["let", "parsed", ["as", ["undefined"], "SpecShape | undefined"]],
             [
               "try",
@@ -246,7 +237,7 @@
                     ".call",
                     ["global", "JSON"],
                     "parse",
-                    ["readFileSync", ["join", "specsDir", "file"], ["quote", "utf8"]]
+                    ["readFileSync", "absPath", ["quote", "utf8"]]
                   ],
                   "SpecShape"
                 ]
@@ -261,7 +252,7 @@
             ],
             [
               "if",
-              ["value/equals?", "file", ["quote", "wire-kernel.lion.json"]],
+              ["value/equals?", "specRel", ["quote", "specs/wire-kernel.lion.json"]],
               ["set!", "wireRoundTripFound", ["hasWireRoundTripTheorem", "parsed"]]
             ],
             [
