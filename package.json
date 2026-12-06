@@ -17,6 +17,7 @@
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
     "quality": "bun run --cwd packages/metrics quality",
+    "mirrors": "bun run --cwd packages/metrics mirrors",
     "bench": "bun run --cwd packages/metrics bench",
     "scale": "bun run --cwd packages/metrics scale",
     "scaling": "bun run --cwd packages/metrics scaling",

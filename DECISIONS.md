@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 605 questions have been decided, 361 records explain them, and of what the records assert, 1879 hold when Lion is run, 0 are broken, 779 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 606 questions have been decided, 362 records explain them, and of what the records assert, 1883 hold when Lion is run, 0 are broken, 780 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -610,6 +610,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`eventcatalog-stage1-adoptions-design`](#eventcatalog-stage1-adoptions-design) | `eventcatalog-stage1-outer-package-adoptions` | [EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes](#eventcatalog-stage1-adoptions) |
 | 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
+| 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15236,6 +15237,39 @@ Recorded 2026-12-05 in `history/notes/metrics-root-policy-acyclicity.json`.
 - Holds when Lion is run: rule `metrics-root-never-imports-metrics-policy` holds. "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy"
 - Holds when Lion is run: rule `metrics-component-acyclicity-policy-gate` holds. "Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts)"
 - Holds when Lion is run: rule `metrics-component-acyclicity-blog-published` holds. "Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/"
+
+<a id="fast-write-time-mirrors-and-git-migration-advice-design"></a>
+
+## fast-write-time-mirrors-and-git-migration-advice-design
+
+Now: `verified-fast-write-time-mirrors-and-git-migration-advice`.
+
+- 2026-12-05 `fast-write-time-mirrors-and-git-migration-advice-design`: `verified-fast-write-time-mirrors-and-git-migration-advice` over `raw-heuristic-pretool-matching`, `quadratic-reaches-blocking-hooks`: "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC" (`fast-write-time-mirrors-and-git-migration-advice.json`)
+
+<a id="fast-write-time-mirrors-and-git-migration-advice"></a>
+
+### Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice
+
+Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-advice.json`.
+
+**Context.** Lion's PostHog/coherence research audit uncovered 22 repeated cross-file hand-typed string arrays across production TypeScript files hiding under 0 AST clones, while proving that raw heuristic write-time advice suffers a 52.63%-68.42% false-positive rate and that PreToolUse hooks must stay under 10ms without loading the TypeScript compiler or spawning git. Implementing IDF-surprisal restatements, scoped git-history migration arrows, and a precomputed version-2 .lion/advice.json snapshot closes this gap cleanly outside @lionlang/core.
+
+**Decision.** We will implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC, backed by a verified-kernel Lion spec, a TLA+ behavioral model, and property-based tests.
+
+**Consequences.** Adds a verified-kernel (specs/metrics/mirrors-kernel.lion.json), a formal and TLA+ behavioral model (packages/metrics/mirrors-tla.lion.json), spec-extracted restatement, migration-arrow, snapshot, and CLI modules (specs/metrics/mirrors-{restatements,migrations,advice,entry}.lion.json), re-exports in quality-analysis, upgraded sub-10ms PreToolUse v2 advice matching in @lionlang/cli without TypeScript imports, and a precomputed .lion/advice.json snapshot with 0 @lionlang/core LOC, flipping all three posthog-coherence fast-write-time-mirrors capability probes to true.
+
+**Alternatives considered.**
+
+- Run raw heuristic literal matching or invoke the TypeScript compiler inside PreToolUse hooks. The PostHog/coherence study proved raw heuristics suffer a 52.63% to 68.42% false-positive rate (6-9 of 19 real due to Tailwind classes and story fixtures) and loading TypeScript/tree-sitter at PreToolUse blows the <10ms edit-time latency budget; PreToolUse must query a precomputed version-2 .lion/advice.json snapshot restricted strictly to four verified restatement classes plus scoped git-mined migration arrows.
+- Store quadratic transitive reaches closure in .lion/advice.json or make write-time advice blocking. Quadratic transitive closure bloats snapshot size and cold load time on deep import chains, while blocking on stale snapshots lags uncommitted edits; storing direct importsOf edges tagged with HEAD and keeping PreToolUse advice strictly advisory (exit 0, once per family/session, silent when cold) keeps lookup linear and non-disruptive.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `fast-write-time-mirrors-and-git-migration-advice-design`: `verified-fast-write-time-mirrors-and-git-migration-advice`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `fast-write-time-mirrors-and-git-migration-advice-invariant` holds. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `mirrors-verified-kernel-and-tla` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

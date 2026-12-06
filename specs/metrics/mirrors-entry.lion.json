@@ -1,0 +1,84 @@
+{
+  "module": "metrics-mirrors-entry",
+  "target": "packages/metrics/mirrors.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for bun run mirrors (off-loop IDF-surprisal restatements, scoped git migration arrows, and version-2 .lion/advice.json snapshot builder/checker).",
+  "imports": [
+    {
+      "from": "./src/mirrors-advice.ts",
+      "fromSpec": "specs/metrics/mirrors-advice.lion.json",
+      "names": ["runMirrorsCli"],
+      "typeNames": ["MirrorsCliOptions"]
+    },
+    {
+      "from": "./src/mirrors-kernel.ts",
+      "fromSpec": "specs/metrics/mirrors-kernel.lion.json",
+      "names": ["MIRRORS_DEFAULT_COMMIT_HORIZON"]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": ["assertKnownFlags", "readArguments"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_MIRRORS_FLAGS",
+      "export": false,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "check"],
+        ["quote", "json"],
+        ["quote", "write"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseMirrorsArgs",
+      "doc": "Parses and validates CLI flags for bun run mirrors.",
+      "export": true,
+      "params": [["argv", "readonly string[]"]],
+      "returns": "MirrorsCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "max-commits"], ["quote", "top"]]]],
+        ["stmt", ["assertKnownFlags", ["quote", "mirrors"], "args", "KNOWN_MIRRORS_FLAGS"]],
+        ["define", "rawTop", [".call", "args", "option", ["quote", "top"]]],
+        ["define", "parsedTop", ["cond", [["=", "rawTop", ["undefined"]], 10], ["else", ["ts/call", ["global", "Number"], "rawTop"]]]],
+        ["define", "top", ["cond", [["and", [".call", ["global", "Number"], "isInteger", "parsedTop"], ["number/greaterThan", "parsedTop", 0]], "parsedTop"], ["else", 10]]],
+        ["define", "rawCommits", [".call", "args", "option", ["quote", "max-commits"]]],
+        ["define", "parsedCommits", ["cond", [["=", "rawCommits", ["undefined"]], "MIRRORS_DEFAULT_COMMIT_HORIZON"], ["else", ["ts/call", ["global", "Number"], "rawCommits"]]]],
+        ["define", "maxCommits", ["cond", [["and", [".call", ["global", "Number"], "isInteger", "parsedCommits"], ["number/greaterThan", "parsedCommits", 0]], "parsedCommits"], ["else", "MIRRORS_DEFAULT_COMMIT_HORIZON"]]],
+        [
+          "return",
+          {
+            "check": [".call", "args", "flag", ["quote", "check"]],
+            "json": [".call", "args", "flag", ["quote", "json"]],
+            "maxCommits": "maxCommits",
+            "top": "top",
+            "write": [".call", "args", "flag", ["quote", "write"]]
+          }
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      [
+        "stmt",
+        [
+          "runMirrorsCli",
+          [
+            "parseMirrorsArgs",
+            [".call", [".", ["global", "process"], "argv"], "slice", 2]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}
