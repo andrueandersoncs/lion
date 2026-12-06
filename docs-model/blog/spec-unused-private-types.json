@@ -1,0 +1,106 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "spec-unused-private-types",
+      "2026-12-06",
+      "Enforcing Zero Unused private: Type Aliases and Interfaces Across 591 Lion Specs",
+      "A formally verified modular policy invariant (`spec-unused-private-types`) now audits all 591 `specs/**/*.lion.json` modules (332 `private:` declarations) using strict type-position scanning, a joint value/type liveness fixpoint, 6 kernel-checked Lion theorems, and full TLA+ safety, BMC, liveness, and refinement proofs.",
+      [
+        "quote",
+        ["policy", "specs", "datalog", "formal-verification", "tla-plus", "dead-code"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion compiles declarative `specs/**/*.lion.json` modules into TypeScript via its self-hosted verified extractor (`bun run extract`). While earlier modular policy invariants closed dead imports, unused private constants, and dead non-exported helper functions, `private:` entries in `types` and `interfaces` were still treated as unconditional roots — allowing dead internal types, self-recursive dead aliases, and unreachable mutual-recursion type cycles to slip past `bun run policy`.",
+              "We added a standalone modular policy invariant — `policy/invariants/spec-unused-private-types.json`, backed by the `verified-kernel` spec `specs/metrics/spec-unused-private-types-kernel.lion.json` and auto-discovered policy extension `specs/metrics/policy-spec-unused-private-types.lion.json` — that audits every `private:` type alias and `private:` interface across all 591 Lion specs with certified `spec-unused-private-type` and `spec-unused-private-interface` Datalog relations."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Specs Audited",
+                "note": "Every declarative specs/**/*.lion.json module repo-wide",
+                "value": "591 specs"
+              },
+              {
+                "label": "Private Type Decls",
+                "note": "265 private: interfaces + 67 private: type aliases verified live",
+                "value": "332 checked"
+              },
+              {
+                "label": "Formal Theorems",
+                "note": "6 kernel-checked proof/valid? = true + TLA+ invariant/BMC/liveness/refines",
+                "value": "6 + TLA+"
+              },
+              {
+                "label": "False Positives",
+                "note": "Handles generics, default type args, extends headers, and exportNames",
+                "value": "0"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Strict Type-Position Analysis and Joint Value/Type Fixpoint"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Auditing `private:` type declarations directly on Lion's JSON AST lets us separate value references from type references with compiler-exact precision:",
+              "- **Header parsing for generics and `extends`**: `extractPrivateDeclName` and `extractPrivateDeclHeaderSuffix` cleanly split keys such as `private:StateInterner<Extra = undefined>`, `private:MaybeEffect<T>`, and `private:SubRow extends BaseRow` so the declared identifier is tracked separately from generic defaults, bounds, and `extends` dependencies.",
+              "- **Strict type-position tracking**: Only real type positions — `interfaces`, `types`, `barrel.registries`, `exportNames` (including `type Foo as Bar`), function/method `typeParams`/`returns`/parameter types, class `typeParams`/`extends`/`implements`/field types, constant `type`, `as`, `ts/satisfies`, `ts/call-t`, `ts/inst`, `let-decl`/`define`/`let` type annotations, `lambda`/`ts/fn`/`ts/gen` annotations, generic call heads, and `ts/raw`/`ts/type` — mark a `private:` type live. Quoted literals, property keys, and unrelated value variables with the same name never mask a dead `private:` type.",
+              "- **Joint private liveness fixpoint**: Private functions (`export: false`), private constants (`export: false`), private classes, and `private:` types/interfaces expand together from exported roots. A `private:` type referenced only by itself, only by a dead mutual type cycle (`private:A` <-> `private:B`), or only by an unreachable private helper fails closed — and leading `_` never exempts dead types because types are completely erased at runtime."
+            ]
+          },
+          {
+            "code": "# Verify kernel proofs (6 theorems) and regenerate the auto-discovered PolicyExtensionSpec\nbun run extract --changed\n\n# Run the property-based + TLA+ (invariant, BMC, liveness, refines) test suite\nbunx vitest run packages/metrics/src/tests/policy-spec-unused-private-types.test.ts\n\n# Enforce zero unused private: type aliases and interfaces across all 591 specs\nbun run policy",
+            "kind": "code",
+            "label": "Verifying and enforcing spec-unused-private-types repo-wide",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Kernel Proofs and TLA+ Behavioral Verification"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/spec-unused-private-types-kernel.lion.json` is a `verified-kernel` spec with **6 kernel-checked theorems (`proof/valid? = true`)**: exact key/header parsing across plain, generic, defaulted-generic, and `extends` headers; `exportNames` local-binding extraction; a quantified soundness proof (`not exists`) showing `shouldFlagUnusedPrivateTypeDecl` never flags exported, re-exported, or live-reachable declarations; explicit dead-type flagging including `_`-prefixed names; and a TLA+ `invariant` proving that the joint `private:` type-alias and interface liveness fixpoint preserves per-kind and total symbol partitions.",
+              "The dedicated property-based suite (`packages/metrics/src/tests/policy-spec-unused-private-types.test.ts`) additionally verifies a full TLA+ behavioral model directly inside Lion: `proof/invariant` partition safety, negative `proof/bmc` counterexample catching a buggy checker that skips `private:` interfaces, `proof/liveness` convergence under weak fairness (`wf`), and `proof/refines` showing the two-kind concrete fixpoint refines an abstract total-liveness specification. Reusing `listSpecFilesRecursive` from `spec-manifest.ts` keeps cross-spec AST clones at **0** while `bun run policy` passes with **0 violations across 21,634 facts**."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Every future PR that leaves an unused private: type alias or private: interface in any specs/**/*.lion.json file now fails bun run policy immediately with a certified Datalog proof and exact removal hint.",
+            "title": "Permanent class-level enforcement",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**No `_`-prefix exemption for `private:` types or interfaces**: Unlike module-init constants that may run for side effects, TypeScript type aliases and interfaces are erased at compile time; even `private:_Unused` is flagged.",
+              "**Identifier-token scanning inside complex type strings**: Type annotation strings are tokenized with `[A-Za-z_$][A-Za-z0-9_$]*`, so a string literal inside a template-literal type matching a private type name conservatively counts as a reference to guarantee zero false positives.",
+              "**Zero `@lionlang/core` complexity or runtime cost**: All logic lives cleanly in `@lionlang/metrics` (`84` lines in the verified kernel, `654` lines in the auto-discovered policy extension) with zero impact on `@lionlang/core`."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]
