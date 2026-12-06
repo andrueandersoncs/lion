@@ -140,7 +140,34 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   let applyTree: (tree: UiNode | undefined, rev?: number) => void = (_t: UiNode | undefined, _r: number | undefined) => undefined;
   const pendingDrafts = new Map<string, { readonly action: unknown; readonly value: unknown }>();
   let draftTimer: ReturnType<typeof setTimeout> | null = null;
+  let sseBootTimer: ReturnType<typeof setTimeout> | null = null;
+  let draftFlushInFlight: Promise<void> | null = null;
+  let scrollTargetKey: string | null = null;
   let pendingActions: number = 0;
+  const scrollWindowTop = () => {
+  if (((typeof window) !== "undefined") && ((typeof window.scrollTo) === "function")) {
+    window.scrollTo(0, 0);
+  }
+};
+  const autoTailLogBoxes = () => {
+  const logKeys = ["ops-proc-log-code", "ops-live-worker-log-code"];
+  for (const lk of logKeys) {
+    {
+      const el = root.querySelector(`[data-ui-key="${lk}"]`);
+      if (el !== null) {
+        {
+          const prevLen = Number((el.getAttribute("data-lion-tail-len") ?? "0"));
+          const curLen = ((el.textContent ?? "")).length;
+          const nearBottom = (prevLen === 0) || (((el.scrollHeight - el.scrollTop) - el.clientHeight) <= 80);
+          if ((curLen > 0) && (curLen !== prevLen) && nearBottom) {
+            el.scrollTop = el.scrollHeight;
+          }
+          el.setAttribute("data-lion-tail-len", String(curLen));
+        }
+      }
+    }
+  }
+};
   const setActionBusy = (delta: number) => {
   pendingActions = Math.max(0, (pendingActions + delta));
   if (pendingActions > 0) {
@@ -173,6 +200,11 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
           syncHashToTab(payload.activeTab);
           lastRev = 0;
           reconnectSse();
+          if (payload.activeTab === "workers") {
+            scrollTargetKey = "ops-proc-log-card";
+          } else {
+            scrollWindowTop();
+          }
         }
       }
       if (applyResponse) {
@@ -227,10 +259,23 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
       draftTimer = null;
     }
   }
+  if (draftFlushInFlight !== null) {
+    await draftFlushInFlight;
+  }
+  if (pendingDrafts.size === 0) {
+    return;
+  }
   const entries = Array.from(pendingDrafts.values());
   pendingDrafts.clear();
+  const runFlush = ((async () => {
   for (const entry of entries) {
     await postActionNow(entry.action, entry.value, false);
+  }
+}))();
+  draftFlushInFlight = runFlush;
+  await runFlush;
+  if (draftFlushInFlight === runFlush) {
+    draftFlushInFlight = null;
   }
 };
   const dispatchAction = async (action: unknown, value: unknown) => {
@@ -256,6 +301,7 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
       syncHashToTab(nextTab);
       lastRev = 0;
       reconnectSse();
+      scrollWindowTop();
       await fetchTabUi();
       return;
     }
@@ -273,7 +319,20 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   if (rev !== undefined) {
     lastRev = rev;
   }
-  return renderUi(tree, root, { "onAction": dispatchAction, theme });
+  renderUi(tree, root, { "onAction": dispatchAction, theme });
+  autoTailLogBoxes();
+  if (scrollTargetKey !== null) {
+    {
+      const tKey = scrollTargetKey;
+      scrollTargetKey = null;
+      const tEl = root.querySelector(`[data-ui-key="${tKey}"]`);
+      if ((tEl !== null) && ((typeof tEl.scrollIntoView) === "function")) {
+        tEl.scrollIntoView({ "behavior": "smooth", "block": "start" });
+      } else {
+        scrollWindowTop();
+      }
+    }
+  }
 };
   const fetchInitial = async () => {
   if (closed || inFlight) {
@@ -344,11 +403,43 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     window.addEventListener("hashchange", onHashChange);
   }
   fetchInitial();
-  reconnectSse();
+  const scheduleInitialSse = () => {
+  if (((typeof document) === "undefined") || (document.readyState === "complete")) {
+    reconnectSse();
+  } else {
+    {
+      let started: boolean = false;
+      const startOnce = () => {
+  if (closed || started) {
+    return;
+  }
+  started = true;
+  if (sseBootTimer !== null) {
+    {
+      clearTimeout(sseBootTimer);
+      sseBootTimer = null;
+    }
+  }
+  return reconnectSse();
+};
+      if (((typeof window) !== "undefined") && ((typeof window.addEventListener) === "function")) {
+        window.addEventListener("load", startOnce, { "once": true });
+      }
+      sseBootTimer = setTimeout(startOnce, 250);
+    }
+  }
+};
+  scheduleInitialSse();
   return () => {
   closed = true;
   if (tabHashEnabled && ((typeof window) !== "undefined") && ((typeof window.removeEventListener) === "function")) {
     window.removeEventListener("hashchange", onHashChange);
+  }
+  if (sseBootTimer !== null) {
+    {
+      clearTimeout(sseBootTimer);
+      sseBootTimer = null;
+    }
   }
   if (draftTimer !== null) {
     {

@@ -544,6 +544,45 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
     { arbitrary: { runs: 10 } }
   );
 
+  it.prop(
+    "renderUi emits data-ui-key on ui/code nodes so bounded log CSS and auto-tailing selectors always match",
+    {
+      codeId: slugArb,
+      line: slugArb,
+    },
+    ({ codeId, line }) => {
+      const fakeDoc: Record<string, unknown> = {
+        addEventListener() {
+          // noop
+        },
+        createElement(tag: string) {
+          return makeFakeNode(tag, fakeDoc);
+        },
+        createElementNS(_ns: string, tag: string) {
+          return makeFakeNode(tag, fakeDoc);
+        },
+        createTextNode(text: string) {
+          const n = makeFakeNode("#text", fakeDoc);
+          n.textContent = text;
+          return n;
+        },
+      };
+      const container = makeFakeNode("div", fakeDoc);
+      const tree: UiNode = {
+        $ui: "code",
+        children: [`[step 1] ${line}`],
+        props: { id: `ops-log-${codeId}` },
+      };
+      renderUi(tree, container as unknown as HTMLElement);
+      const pre = container.children[0];
+      expect(pre).toBeDefined();
+      expect(pre?.tagName).toBe("PRE");
+      expect(pre?.dataset.uiKey).toBe(`ops-log-${codeId}`);
+      expect(pre?.dataset.uiKind).toBe("code");
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
   it.effect.prop(
     "attaches Authorization: Bearer from data-auth-token on fetch requests, scrubs ?token= from location history, and never leaks tokens in EventSource URLs",
     {

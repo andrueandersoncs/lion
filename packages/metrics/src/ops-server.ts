@@ -17,7 +17,7 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { clampOpsPort, computeAutoDrainSlots, isAllowedOpsAction, isLoopbackHost, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { applyOpsAutonomyAction, applyOpsInitialAutonomy, archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { applyOpsAutonomyAction, applyOpsInitialAutonomy, archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { runOpsBranchAction } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
@@ -133,6 +133,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
   const renderForTab = (tab: OpsUiState["activeTab"]) => buildOpsDashboardUi(latestSnap, { ...(uiState), "activeTab": tab }, proofChecks, repoRoot);
   let cachedRoadmapMtime: number = -1;
+  let roadmapInitStarted: boolean = false;
   let toastSetAtMs: number = 0;
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
@@ -140,16 +141,30 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   try {
     {
       const rmPath = join(repoRoot, "research/model.json");
-      if (!(existsSync(rmPath))) {
+      const hasModel = existsSync(rmPath);
+      if (!(hasModel)) {
+        {
+          if (!(existsSync(join(repoRoot, "research/steps"))) || roadmapInitStarted || uiState.roadmapLoading) {
+            return false;
+          }
+          roadmapInitStarted = true;
+          uiState = { ...(uiState), "roadmapLoading": true };
+        }
+      } else if ((statSync(rmPath)).mtimeMs === cachedRoadmapMtime) {
         return false;
       }
-      const mtime = (statSync(rmPath)).mtimeMs;
-      if (mtime === cachedRoadmapMtime) {
-        return false;
+      try {
+        {
+          const rm = await loadResearchRoadmapAsync(repoRoot);
+          cachedRoadmap = rm.items;
+          cachedRoadmapMtime = existsSync(rmPath) ? (statSync(rmPath)).mtimeMs : 0;
+        }
+      } catch (rmLoadErr) {
+        if (cachedRoadmap === undefined) {
+          cachedRoadmap = [];
+        }
       }
-      const rm = await loadResearchRoadmapAsync(repoRoot);
-      cachedRoadmap = rm.items;
-      cachedRoadmapMtime = mtime;
+      uiState = { ...(uiState), "roadmapLoading": false };
       return true;
     }
   } catch (rmSyncErr) {
@@ -160,32 +175,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   rev += 1;
   lastSnapKey = snapFingerprint(latestSnap);
   const targetTab = responseTab ?? uiState.activeTab;
-  const treesByTab = new Map<OpsUiState["activeTab"], UiNode>();
-  const framesByTab = new Map<OpsUiState["activeTab"], string>();
-  const getTreeForTab = (tab: OpsUiState["activeTab"]) => {
-  const existing = treesByTab.get(tab);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const built = renderForTab(tab);
-  treesByTab.set(tab, built);
-  framesByTab.set(tab, `event: ui\ndata: ${JSON.stringify({ "activeTab": tab, rev, "tree": built })}\n\n`);
-  return built;
-};
-  for (const entry of sseClients.entries()) {
-    {
-      const client = entry[0];
-      const clientTab = entry[1];
-      getTreeForTab(clientTab);
-      const frame = framesByTab.get(clientTab) ?? "";
-      try {
-        client.write(frame);
-      } catch (writeErr) {
-        sseClients.delete(client);
-      }
-    }
-  }
-  return getTreeForTab(targetTab);
+  return broadcastOpsSseClients(sseClients, rev, targetTab, renderForTab);
 };
   const spawnManaged = (kind: "digest" | "merge-queue" | "research" | "scout" | "worker", args: readonly string[]) => {
   procSeq += 1;
@@ -198,6 +188,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     procs.pop();
   }
   osc7501.reportSubagent(id, "inferring", cmdText);
+  let chunkTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleLogBroadcast = () => {
+  if (chunkTimer === null) {
+    chunkTimer = setTimeout((() => {
+  chunkTimer = null;
+  latestSnap = { ...(latestSnap), "processes": snapshotProcs() };
+  return broadcastUi();
+}), 120);
+  }
+};
   const appendChunk = (chunk: Buffer) => {
   for (const line of (chunk.toString("utf8")).split("\n")) {
     if ((line.trim()).length > 0) {
@@ -209,7 +209,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
     }
   }
-  return broadcastUi();
+  return scheduleLogBroadcast();
 };
   if (child.stdout !== null) {
     child.stdout.on("data", appendChunk);
@@ -218,6 +218,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     child.stderr.on("data", appendChunk);
   }
   child.on("close", ((code: number | null) => {
+  if (chunkTimer !== null) {
+    {
+      clearTimeout(chunkTimer);
+      chunkTimer = null;
+    }
+  }
   rec.child = null;
   rec.exitCode = code;
   if (rec.status === "running") {
@@ -391,7 +397,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const meta = await hydrateResearchLeadMetadata(rawUrl, "", d.inboxDomain, d.inboxLevel);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxDomain": meta.domain, "inboxLevel": meta.level, "inboxTitle": meta.title, "inboxUrl": meta.url } };
-      return `Auto-filled metadata: ${meta.title} (${meta.domain} / ${meta.level})`;
+      return `Auto-filled metadata: ${meta.title}`;
     }
   }
   if (type === "add-inbox-lead") {
@@ -421,7 +427,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       writeInboxItems(repoRoot, nextItems);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "" } };
       latestSnap = await buildCurrentSnapshot();
-      return `Added inbox lead: ${title} (${dom} / ${lvl})`;
+      return `Added inbox lead: ${title}`;
     }
   }
   if (type === "remove-inbox-lead") {
@@ -452,7 +458,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "verify-models") {
     {
-      proofChecks = runOpsFormalVerification(repoRoot, (action["force"] === true));
+      proofChecks = await runOpsFormalVerificationAsync(repoRoot, (action["force"] === true));
       const okCnt = (proofChecks.filter(((pr: OpsProofCheckResult) => pr.holds && pr.valid))).length;
       return `Verified ${okCnt}/${proofChecks.length} Lion formal proofs & TLA+ checks`;
     }
@@ -714,6 +720,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
   return true;
 };
+  let closed: boolean = false;
   const maybeAutoDrainWorkers = () => {
   const autoCfg = uiState.autonomy;
   if (!(autoCfg.autoDrainWorkers)) {
@@ -782,15 +789,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       undefined;
     }
   }
-  const prevProofs = proofChecks;
-  try {
-    proofChecks = runOpsFormalVerification(repoRoot, false);
-  } catch (pfErr) {
-    undefined;
+  ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
+  if (!(closed) && (checks !== proofChecks)) {
+    {
+      proofChecks = checks;
+      broadcastUi();
+    }
   }
-  if (proofChecks !== prevProofs) {
-    uiDirty = true;
-  }
+}))).catch((() => undefined));
   if (await syncRoadmapIfChanged()) {
     uiDirty = true;
   }
@@ -862,20 +868,19 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   persistOpsTokenFile(tokenFilePath, authToken);
   const baseUrl = `http://${host}:${actualPort}`;
   const launchUrl = `${baseUrl}/?token=${authToken}`;
-  let closed: boolean = false;
   const warmupTimer = setTimeout((() => {
   if (closed) {
     return;
   }
-  try {
+  ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
+  if (!(closed)) {
     {
-      proofChecks = runOpsFormalVerification(repoRoot, false);
+      proofChecks = checks;
       broadcastUi();
     }
-  } catch (proofWarmErr) {
-    undefined;
   }
-  if (!(closed) && (options.includeInitialRoadmap === true)) {
+}))).catch((() => undefined));
+  if (!(closed) && ((options.includeInitialRoadmap === true) || existsSync(join(repoRoot, "research/model.json")) || existsSync(join(repoRoot, "research/steps")))) {
     ((syncRoadmapIfChanged()).then((async (changed: boolean) => {
   if (!(closed) && changed) {
     {

@@ -5,6 +5,10 @@
   "description": "Thin DOM-free Lion runtime host executing Lion Mission Control directly from packages/metrics/ops/app.lion.json, formal-spec.lion.json, and tla-model.lion.json inside Lion's in-memory LogicDatabase + @lionlang/ui bindings.",
   "imports": [
     {
+      "from": "node:child_process",
+      "names": ["spawn"]
+    },
+    {
       "from": "node:fs",
       "names": ["chmodSync", "existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
     },
@@ -43,6 +47,10 @@
     {
       "from": "../../ui/src/types.ts",
       "typeNames": ["UiNode"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv"]
     },
     {
       "from": "./merge-queue-cli.ts",
@@ -91,6 +99,13 @@
       "value": ["new", "Map<string, readonly OpsProofCheckResult[]>"]
     },
     {
+      "name": "INFLIGHT_PROOF_RUNS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, Promise<readonly OpsProofCheckResult[]>>",
+      "value": ["new", "Map<string, Promise<readonly OpsProofCheckResult[]>>"]
+    },
+    {
       "name": "OPS_INDEX_HTML",
       "export": true,
       "type": "string",
@@ -105,7 +120,7 @@
       "type": "string",
       "value": [
         "quote",
-        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n"
+        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-shell .lion-ui-card-subtitle { max-width: none; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--lion-ui-surface, #fdfcf9); border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.16)); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 6px 10px 6px 6px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; border: 0; box-shadow: none; background: transparent; padding: 6px 8px; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-ov-live-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4), [data-ui-key=\"ops-friction-table\"] td:first-child, [data-ui-key=\"ops-friction-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(3) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n[data-ui-key=\"ops-proc-log-code\"], [data-ui-key=\"ops-live-worker-log-code\"] { max-height: 420px; overflow-y: auto; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 72vh; overflow-y: auto; padding: 16px 20px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 14px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n"
       ]
     }
   ],
@@ -223,6 +238,96 @@
         ["define", "combined", [".call", "formalRes", "concat", "tlaRes"]],
         [".call", "CACHED_PROOF_RESULTS", "set", "cacheKey", "combined"],
         ["return", "combined"]
+      ]
+    },
+    {
+      "name": "runOpsFormalVerificationAsync",
+      "export": true,
+      "async": true,
+      "doc": "Non-blocking async variant of runOpsFormalVerification running formal-spec.lion.json and tla-model.lion.json in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models.",
+      "params": [
+        ["repoRoot", "string = REPOSITORY"],
+        ["force", "boolean = false"]
+      ],
+      "returns": "Promise<readonly OpsProofCheckResult[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "fPath", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
+        ["define", "tPath", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+        ["define", "fMtime", ["if", ["existsSync", "fPath"], [".", ["statSync", "fPath"], "mtimeMs"], 0]],
+        ["define", "tMtime", ["if", ["existsSync", "tPath"], [".", ["statSync", "tPath"], "mtimeMs"], 0]],
+        ["define", "cacheKey", ["template", "fPath", ["quote", "|"], "fMtime", ["quote", "|"], "tPath", ["quote", "|"], "tMtime"]],
+        ["define", "cached", ["if", "force", ["undefined"], [".call", "CACHED_PROOF_RESULTS", "get", "cacheKey"]]],
+        ["if", ["!=", "cached", ["undefined"]], ["return", "cached"]],
+        ["define", "inFlight", [".call", "INFLIGHT_PROOF_RUNS", "get", "cacheKey"]],
+        ["if", ["and", ["not", "force"], ["!=", "inFlight", ["undefined"]]], ["return", ["ts/await", "inFlight"]]],
+        ["define", "evalScript", ["quote", "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], true); process.stdout.write(JSON.stringify(res));"]],
+        [
+          "define",
+          "work",
+          [
+            "new",
+            "Promise<readonly OpsProofCheckResult[]>",
+            [
+              "lambda",
+              [["resolve", ""]],
+              [
+                "begin",
+                ["define", "child", ["spawn", ["quote", "bun"], ["array/make", ["quote", "-e"], "evalScript", "repoRoot"], { "cwd": "REPOSITORY", "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
+                ["define", "chunks", ["as", ["array/make"], "string[]"]],
+                ["if", ["!=", [".", "child", "stdout"], ["null"]], ["block", [".call", [".", "child", "stdout"], "setEncoding", ["quote", "utf8"]], [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["c", "unknown"]], [".call", "chunks", "push", ["ts/call", ["global", "String"], "c"]]]]]],
+                ["let", "settled", false, "boolean"],
+                [
+                  "define",
+                  "done",
+                  [
+                    "lambda",
+                    [["res", "readonly OpsProofCheckResult[]"]],
+                    [
+                      "begin",
+                      ["if", "settled", ["return"]],
+                      ["set!", "settled", true],
+                      [".call", "INFLIGHT_PROOF_RUNS", "delete", "cacheKey"],
+                      ["if", ["number/greaterThan", [".", "res", "length"], 0], [".call", "CACHED_PROOF_RESULTS", "set", "cacheKey", "res"]],
+                      ["ts/call", "resolve", "res"]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "child",
+                  "on",
+                  ["quote", "error"],
+                  ["lambda", [], ["ts/call", "done", ["runOpsFormalVerification", "repoRoot", "force"]]]
+                ],
+                [
+                  ".call",
+                  "child",
+                  "on",
+                  ["quote", "close"],
+                  [
+                    "lambda",
+                    [["code", "number | null"]],
+                    [
+                      "try",
+                      [
+                        "block",
+                        ["if", ["!=", "code", 0], ["block", ["ts/call", "done", ["runOpsFormalVerification", "repoRoot", "force"]], ["return"]]],
+                        ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", [".call", "chunks", "join", ["quote", ""]]], "readonly OpsProofCheckResult[]"]],
+                        ["if", [".call", ["global", "Array"], "isArray", "parsed"], ["ts/call", "done", "parsed"], ["ts/call", "done", ["runOpsFormalVerification", "repoRoot", "force"]]]
+                      ],
+                      "parseErr",
+                      ["ts/call", "done", ["runOpsFormalVerification", "repoRoot", "force"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", "INFLIGHT_PROOF_RUNS", "set", "cacheKey", "work"],
+        ["return", ["ts/await", "work"]]
       ]
     },
     {
@@ -1127,6 +1232,60 @@
           ["return", { "message": ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]], "state": ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "state", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }] }]
         ],
         ["return", { "message": ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]], "state": ["object/spread", "state", { "autonomy": ["object/spread", [".", "state", "autonomy"], { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "state", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }] }]
+      ]
+    },
+    {
+      "name": "broadcastOpsSseClients",
+      "export": true,
+      "doc": "Renders deduplicated per-tab UI frames for connected SSE clients, writes each frame while pruning disconnected sockets, and returns the rendered UiNode for targetTab.",
+      "params": [
+        ["sseClients", "Map<ServerResponse, OpsUiState[\"activeTab\"]>"],
+        ["rev", "number"],
+        ["targetTab", "OpsUiState[\"activeTab\"]"],
+        ["renderForTab", "(tab: OpsUiState[\"activeTab\"]) => UiNode"]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "treesByTab", ["new", "Map<OpsUiState[\"activeTab\"], UiNode>"]],
+        ["define", "framesByTab", ["new", "Map<OpsUiState[\"activeTab\"], string>"]],
+        [
+          "define",
+          "getTreeForTab",
+          [
+            "lambda",
+            [["tab", "OpsUiState[\"activeTab\"]"]],
+            [
+              "begin",
+              ["define", "existing", [".call", "treesByTab", "get", "tab"]],
+              ["if", ["!=", "existing", ["undefined"]], ["return", "existing"]],
+              ["define", "built", ["ts/call", "renderForTab", "tab"]],
+              [".call", "treesByTab", "set", "tab", "built"],
+              [".call", "framesByTab", "set", "tab", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "activeTab": "tab", "rev": "rev", "tree": "built" }], ["quote", "\n\n"]]],
+              ["return", "built"]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [".call", "sseClients", "entries"],
+          [
+            "block",
+            ["define", "client", ["index", "entry", 0]],
+            ["define", "clientTab", ["index", "entry", 1]],
+            ["ts/call", "getTreeForTab", "clientTab"],
+            ["define", "frame", ["??", [".call", "framesByTab", "get", "clientTab"], ["quote", ""]]],
+            [
+              "try",
+              [".call", "client", "write", "frame"],
+              "writeErr",
+              [".call", "sseClients", "delete", "client"]
+            ]
+          ]
+        ],
+        ["return", ["ts/call", "getTreeForTab", "targetTab"]]
       ]
     }
   ],

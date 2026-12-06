@@ -489,6 +489,35 @@
   ],
   [
     "define",
+    "hitl_merge_requires_audited_pass_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?has_report", "?passed_gates"],
+          [
+            "and",
+            ["schema/fits?", "?has_report", "value/integer?"],
+            ["schema/fits?", "?passed_gates", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?has_report", 1], ["=", "?passed_gates", 12]], 1],
+                ["else", 0]
+              ],
+              1
+            ],
+            ["or", ["not", ["=", "?has_report", 1]], ["number/lessThan", "?passed_gates", 12]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "auto_land_merge_queue_guard_proof",
     [
       "proof/prove",
@@ -1213,6 +1242,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "autonomy_budget_and_overlap_guard"],
       "valid": ["proof/valid?", "autonomy_budget_and_overlap_guard_proof"]
+    },
+    {
+      "detail": ["quote", "HITL Enqueue Merge on staged research/auto/* branches is enabled exclusively when an audited 12/12 report exists (digest-only and failing branches require audit)"],
+      "holds": ["=", ["object/get", "hitl_merge_requires_audited_pass_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "hitl_merge_requires_audited_pass"],
+      "valid": ["proof/valid?", "hitl_merge_requires_audited_pass_proof"]
     },
     {
       "detail": ["quote", "Automatic branch landing never triggers when disabled, with empty merge queue, overlapping an active merge-queue run, or inside cooldown"],

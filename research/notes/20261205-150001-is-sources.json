@@ -1,0 +1,594 @@
+{
+  "sources": [
+    {
+      "id": "is-repo-tree",
+      "url": "https://github.com/ibelick/skills",
+      "title": "ibelick/skills Complete GitHub Repository Tree (40 blobs, 14 skills)",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-repo-readme",
+      "url": "https://github.com/ibelick/skills/blob/main/README.md",
+      "title": "ibelick/skills README: Making things with agents",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-ui-skills-root",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/ui-skills-root/SKILL.md",
+      "title": "ibelick/skills: ui-skills-root/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-improve-ui",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/improve-ui/SKILL.md",
+      "title": "ibelick/skills: improve-ui/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-create-design-md",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/create-design-md/SKILL.md",
+      "title": "ibelick/skills: create-design-md/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-extract-taste",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/extract-taste/SKILL.md",
+      "title": "ibelick/skills: extract-taste/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-extract-taste-measure",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/extract-taste/measure.mjs",
+      "title": "ibelick/skills: extract-taste/measure.mjs",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-fixing-metadata",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/fixing-metadata/SKILL.md",
+      "title": "ibelick/skills: fixing-metadata/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-create-canvas",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/create-canvas/SKILL.md",
+      "title": "ibelick/skills: create-canvas/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-component-canvas",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/component-canvas/SKILL.md",
+      "title": "ibelick/skills: component-canvas/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-session-reels",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/session-reels/SKILL.md",
+      "title": "ibelick/skills: session-reels/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-session-reels-serve",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/session-reels/serve.ts",
+      "title": "ibelick/skills: session-reels/serve.ts",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-session-reels-redact",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/session-reels/redact.ts",
+      "title": "ibelick/skills: session-reels/redact.ts",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-session-reels-review",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/session-reels/review.ts",
+      "title": "ibelick/skills: session-reels/review.ts",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-session-reels-export",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/session-reels/export.ts",
+      "title": "ibelick/skills: session-reels/export.ts",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-baseline-ui",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/baseline-ui/SKILL.md",
+      "title": "ibelick/skills: baseline-ui/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-fixing-accessibility",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/fixing-accessibility/SKILL.md",
+      "title": "ibelick/skills: fixing-accessibility/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-fixing-motion-performance",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/fixing-motion-performance/SKILL.md",
+      "title": "ibelick/skills: fixing-motion-performance/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-photographing-software",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/photographing-software/SKILL.md",
+      "title": "ibelick/skills: photographing-software/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-skill-filming-software",
+      "url": "https://github.com/ibelick/skills/blob/main/skills/filming-software/SKILL.md",
+      "title": "ibelick/skills: filming-software/SKILL.md",
+      "publisher": "ibelick",
+      "kind": "primary",
+      "published": 20261204
+    },
+    {
+      "id": "is-ext-agentskills-spec",
+      "url": "https://agentskills.io/specification",
+      "title": "Agent Skills Open Format Specification",
+      "publisher": "Agent Skills Specification",
+      "kind": "primary",
+      "published": 20251218
+    },
+    {
+      "id": "is-ext-anthropic-skills",
+      "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",
+      "title": "Equipping agents for the real world with Agent Skills",
+      "publisher": "Anthropic",
+      "kind": "primary",
+      "published": 20251016
+    },
+    {
+      "id": "is-ext-w3c-fetch-metadata",
+      "url": "https://www.w3.org/TR/fetch-metadata/",
+      "title": "W3C Fetch Metadata Request Headers (Working Draft)",
+      "publisher": "W3C",
+      "kind": "primary",
+      "published": 20260921
+    },
+    {
+      "id": "is-ext-webdev-animations",
+      "url": "https://web.dev/articles/animations-guide",
+      "title": "How to create high-performance CSS animations",
+      "publisher": "Google web.dev",
+      "kind": "primary",
+      "published": 20201006
+    }
+  ],
+  "claims": [
+    {
+      "id": "is-s1",
+      "source": "is-repo-tree",
+      "quote": "Total entries: 61 | Total blob files: 40 | Truncated: false",
+      "says": { "counted": "is ibelick repo blob files", "n": 40 }
+    },
+    {
+      "id": "is-s2",
+      "source": "is-session-reels-serve",
+      "quote": "if (req.headers.host !== `127.0.0.1:${at}`) return deny(403)",
+      "says": {
+        "covers": "loopback Host header pinning, Sec-Fetch-Site same-origin enforcement, and nonce CSP frame-ancestors none across Lion local HTTP servers",
+        "by": "loopback host-pinning, Sec-Fetch-Site, strict session cookie, and nonce CSP",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s3",
+      "source": "is-ext-w3c-fetch-metadata",
+      "quote": "By delivering metadata to a server in a set of fetch metadata headers , we enable applications to quickly reject requests based on testing a set of preconditions.",
+      "says": {
+        "covers": "loopback Host header pinning, Sec-Fetch-Site same-origin enforcement, and nonce CSP frame-ancestors none across Lion local HTTP servers",
+        "by": "loopback host-pinning, Sec-Fetch-Site, strict session cookie, and nonce CSP",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s4",
+      "source": "is-session-reels-serve",
+      "quote": "res.setHeader('set-cookie', `${cookie}=${session}; HttpOnly; SameSite=Strict; Path=/`)",
+      "says": {
+        "covers": "one-time launch ticket to HttpOnly SameSite=Strict session cookie auth replacing ambient localhost CORS and query-string tokens",
+        "by": "loopback host-pinning, Sec-Fetch-Site, strict session cookie, and nonce CSP",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s5",
+      "source": "is-session-reels-serve",
+      "quote": "if (!same(given, session)) return deny(403, 'This feed is private. Open it with the link the open command printed.')",
+      "says": {
+        "covers": "is-c-loopback-dx-friction",
+        "by": "loopback host-pinning, Sec-Fetch-Site, strict session cookie, and nonce CSP",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s6",
+      "source": "is-session-reels-serve",
+      "quote": "// Set by a page that then moves on itself: a strict cookie isn't sent after a redirect from elsewhere",
+      "says": {
+        "covers": "is-c-samesite-strict-redirect-bounce",
+        "by": "loopback host-pinning, Sec-Fetch-Site, strict session cookie, and nonce CSP",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s7",
+      "source": "is-session-reels-redact",
+      "quote": "// Terminal escapes, other control characters, and characters that hide or reorder text",
+      "says": {
+        "covers": "ANSI/OSC and Unicode BiDi/invisible-tag sanitization with ReDoS input caps and sensitive-file diff exclusion in @lionlang/agent diagnostics",
+        "by": "bounded ANSI/BiDi secret redaction, sensitive-file filter, and SHA-256 export review code",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s8",
+      "source": "is-session-reels-review",
+      "quote": "// every screen of a reel and gives it a code; exporting asks for that code, so a reel that changed",
+      "says": {
+        "covers": "content-addressed SHA-256 review-code gate preventing TOCTOU drift between human-reviewed artifacts and external export",
+        "by": "bounded ANSI/BiDi secret redaction, sensitive-file filter, and SHA-256 export review code",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s9",
+      "source": "is-session-reels-redact",
+      "quote": "This is a floor, not a review: it cannot know every secret, and screenshots are not redacted.",
+      "says": {
+        "covers": "is-c-regex-redaction-floor-only",
+        "by": "bounded ANSI/BiDi secret redaction, sensitive-file filter, and SHA-256 export review code",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s10",
+      "source": "is-session-reels-redact",
+      "quote": "// Short or common account names are also ordinary words; hiding those would garble the text",
+      "says": {
+        "covers": "is-c-redaction-false-positive-garbling",
+        "by": "bounded ANSI/BiDi secret redaction, sensitive-file filter, and SHA-256 export review code",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s11",
+      "source": "is-skill-ui-skills-root",
+      "quote": "Prefer 1 skill.\n\nUse 2 only when the task needs two clear angles.\n\nUse 3 only for broad review, redesign, or multi-surface work.\n\nNever use more than 3.",
+      "says": {
+        "covers": "max-3-skill progressive-disclosure root router and opencode.json manifest alongside Lion Claude plugin manifests",
+        "by": "three-tier progressive disclosure skill routing and Agent Skills frontmatter validation",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s12",
+      "source": "is-ext-anthropic-skills",
+      "quote": "Progressive disclosure is the core design principle that makes Agent Skills flexible and scalable.",
+      "says": {
+        "covers": "max-3-skill progressive-disclosure root router and opencode.json manifest alongside Lion Claude plugin manifests",
+        "by": "three-tier progressive disclosure skill routing and Agent Skills frontmatter validation",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s13",
+      "source": "is-ext-agentskills-spec",
+      "quote": "Keep your main SKILL.md under 500 lines. Move detailed reference material to separate files.",
+      "says": {
+        "covers": "mechanical Lion policy validator enforcing Agent Skills frontmatter, <=500-line SKILL.md budgets, and manifest version parity",
+        "by": "three-tier progressive disclosure skill routing and Agent Skills frontmatter validation",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s14",
+      "source": "is-ext-anthropic-skills",
+      "quote": "When the SKILL.md file becomes unwieldy, split its content into separate files and reference them.",
+      "says": {
+        "covers": "mechanical Lion policy validator enforcing Agent Skills frontmatter, <=500-line SKILL.md budgets, and manifest version parity",
+        "by": "three-tier progressive disclosure skill routing and Agent Skills frontmatter validation",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s15",
+      "source": "is-skill-ui-skills-root",
+      "quote": "If unsure, inspect categories and pick the safest narrow skill.",
+      "says": {
+        "covers": "is-c-router-misrouting-latency",
+        "by": "three-tier progressive disclosure skill routing and Agent Skills frontmatter validation",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s16",
+      "source": "is-ext-anthropic-skills",
+      "quote": "While this makes them powerful, it also means that malicious skills may introduce vulnerabilities in the environment where they’re used or direct Claude to exfiltrate data and take unintended actions.",
+      "says": {
+        "covers": "is-c-untrusted-skill-supply-chain",
+        "by": "three-tier progressive disclosure skill routing and Agent Skills frontmatter validation",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s17",
+      "source": "is-skill-improve-ui",
+      "quote": "Never modify product source. Create or edit files only under `design-plans/`.",
+      "says": {
+        "covers": "read-only three-proof UI audit workflow (Contract, Runtime, Correction) emitting commit-pinned self-contained design plans",
+        "by": "read-only 3-proof UI audit, headless CDP rendered check gate, DESIGN.md token sync, and metadata lint",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s18",
+      "source": "is-extract-taste-measure",
+      "quote": "const browser = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })",
+      "says": {
+        "covers": "headless CDP rendered visual-check gate and DESIGN.md-to-DesignTokensSpec validation in @lionlang/ui",
+        "by": "read-only 3-proof UI audit, headless CDP rendered check gate, DESIGN.md token sync, and metadata lint",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s19",
+      "source": "is-skill-create-design-md",
+      "quote": "The generated document is private until validation passes. Never return, display, or summarize a DESIGN.md draft before lint and export succeed.",
+      "says": {
+        "adopted": "read-only 3-proof UI audit, headless CDP rendered check gate, DESIGN.md token sync, and metadata lint",
+        "in": "ibelick/skills"
+      }
+    },
+    {
+      "id": "is-s20",
+      "source": "is-skill-fixing-metadata",
+      "quote": "shareable pages must set Open Graph title, description, and image",
+      "says": {
+        "covers": "canonical URL, Open Graph og:image, and Twitter card image completeness checks in @lionlang/site-runtime",
+        "by": "read-only 3-proof UI audit, headless CDP rendered check gate, DESIGN.md token sync, and metadata lint",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s21",
+      "source": "is-extract-taste-measure",
+      "quote": "if (!chrome) throw new Error('No Chrome, Chromium, Edge or Brave found. Install one, or set CHROME_PATH to its binary.')",
+      "says": {
+        "covers": "is-c-headless-chrome-env-dependency",
+        "by": "read-only 3-proof UI audit, headless CDP rendered check gate, DESIGN.md token sync, and metadata lint",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s22",
+      "source": "is-skill-improve-ui",
+      "quote": "Hierarchy, prominence, density, clarity, discoverability, usability, and perceived coherence require rendered or user evidence.",
+      "says": {
+        "covers": "is-c-prose-audit-nondeterminism",
+        "by": "read-only 3-proof UI audit, headless CDP rendered check gate, DESIGN.md token sync, and metadata lint",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s23",
+      "source": "is-skill-create-canvas",
+      "quote": "Combine pointer and wheel updates into at most one transform write per animation frame.",
+      "says": {
+        "covers": "rAF-coalesced gesture ownership, overscroll-behavior-x swipe guard, pointercancel/blur recovery, keyboard camera nav, and bounded layout persistence in <lion-rex-canvas>",
+        "by": "rAF-coalesced canvas gesture ownership, overscroll swipe guard, and Shadow DOM component sandbox",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s24",
+      "source": "is-skill-component-canvas",
+      "quote": "Do not modify component source, exports, styles, hooks, or behavior to make the canvas work. Components must not import or depend on canvas code.",
+      "says": {
+        "covers": "source-owned zero-mutation component-variant canvas harness over @lionlang/ui primitives with Shadow DOM isolation",
+        "by": "rAF-coalesced canvas gesture ownership, overscroll swipe guard, and Shadow DOM component sandbox",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s25",
+      "source": "is-skill-create-canvas",
+      "quote": "If transforms break portals, report the limit or propose a separate preview document.",
+      "says": {
+        "covers": "is-c-portal-transform-clipping",
+        "by": "rAF-coalesced canvas gesture ownership, overscroll swipe guard, and Shadow DOM component sandbox",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s26",
+      "source": "is-skill-create-canvas",
+      "quote": "If an interactive control or editable region has focus, do not arm Space-to-pan.",
+      "says": {
+        "covers": "is-c-canvas-gesture-vs-nested-input",
+        "by": "rAF-coalesced canvas gesture ownership, overscroll swipe guard, and Shadow DOM component sandbox",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s27",
+      "source": "is-skill-session-reels",
+      "quote": "Turn past coding-agent sessions into a swipeable web feed of short visual reels, one session = one reel, showing everything you've built.",
+      "says": {
+        "covers": "local-only visual recap feed and frame-by-frame storyboard renderer over Lion agent session journals",
+        "by": "local-only session storyboard and frame-by-frame visual recap renderer",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s28",
+      "source": "is-skill-session-reels",
+      "quote": "Redaction is a backstop that misses things, and **screens are not redacted**: the review is the protection.",
+      "says": {
+        "covers": "is-c-unredacted-screenshot-leak-risk",
+        "by": "local-only session storyboard and frame-by-frame visual recap renderer",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s29",
+      "source": "is-session-reels-export",
+      "quote": "if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).error) throw new Error('ffmpeg was not found. Install it, then try again.')",
+      "says": {
+        "covers": "is-c-ffmpeg-chrome-export-footprint",
+        "by": "local-only session storyboard and frame-by-frame visual recap renderer",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s30",
+      "source": "is-skill-fixing-motion-performance",
+      "quote": "default to transform and opacity for motion",
+      "says": {
+        "covers": "formal Datalog UI craft, compositor-only motion, prefers-reduced-motion, and WCAG accessibility verification in @lionlang/ui",
+        "by": "compositor-only motion, prefers-reduced-motion, and WCAG accessibility craft rules",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s31",
+      "source": "is-ext-webdev-animations",
+      "quote": "Where possible, restrict animations to opacity and transform to keep animations on the compositing stage of the rendering path.",
+      "says": {
+        "covers": "formal Datalog UI craft, compositor-only motion, prefers-reduced-motion, and WCAG accessibility verification in @lionlang/ui",
+        "by": "compositor-only motion, prefers-reduced-motion, and WCAG accessibility craft rules",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s32",
+      "source": "is-ext-webdev-animations",
+      "quote": "The animation-with-top-left example causes 50% of frames to be dropped.",
+      "says": {
+        "result": "compositor-only motion, prefers-reduced-motion, and WCAG accessibility craft rules",
+        "measure": "top-left layout animation dropped frames",
+        "bound": "exact",
+        "percent": 50
+      }
+    },
+    {
+      "id": "is-s33",
+      "source": "is-ext-webdev-animations",
+      "quote": "The animation-with-transform example causes only 1% of frames to be dropped.",
+      "says": {
+        "result": "compositor-only motion, prefers-reduced-motion, and WCAG accessibility craft rules",
+        "measure": "transform compositor animation dropped frames",
+        "bound": "exact",
+        "percent": 1
+      }
+    },
+    {
+      "id": "is-s34",
+      "source": "is-skill-fixing-accessibility",
+      "quote": "fix critical issues first (names, keyboard, focus, tool boundaries)",
+      "says": {
+        "adopted": "compositor-only motion, prefers-reduced-motion, and WCAG accessibility craft rules",
+        "in": "ibelick/skills"
+      }
+    },
+    {
+      "id": "is-s35",
+      "source": "is-skill-baseline-ui",
+      "quote": "MUST use Tailwind CSS defaults unless custom values already exist or are explicitly requested",
+      "says": {
+        "covers": "framework-specific React/Tailwind/motion/react UI cleanup presets",
+        "by": "React, Tailwind CSS, motion/react, and Base UI stack mandate inside UI skills",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s36",
+      "source": "is-skill-baseline-ui",
+      "quote": "MUST use `motion/react` (formerly `framer-motion`) when JavaScript animation is required",
+      "says": {
+        "covers": "is-c-react-tailwind-dual-stack",
+        "by": "React, Tailwind CSS, motion/react, and Base UI stack mandate inside UI skills",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s37",
+      "source": "is-skill-photographing-software",
+      "quote": "The simplest route is a WebGL renderer (such as three.js) driven in a headless browser, which also does the capture.",
+      "says": {
+        "covers": "automated 3D photographed device mockups and multi-shot cinematic product launch films",
+        "by": "WebGL 3D HDRI device photography and offline ffmpeg launch film pipeline",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s38",
+      "source": "is-skill-filming-software",
+      "quote": "ffmpeg -f image2pipe -framerate 30 -c:v mjpeg -i - -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p -movflags +faststart out.mp4",
+      "says": {
+        "covers": "is-c-3d-webgl-media-pipeline-bloat",
+        "by": "WebGL 3D HDRI device photography and offline ffmpeg launch film pipeline",
+        "is": false
+      }
+    },
+    {
+      "id": "is-s39",
+      "source": "is-extract-taste-measure",
+      "quote": "Measures a source so the taste canvas is built from numbers, not guesses. Node 18+, and Chrome, Chromium, Edge or Brave.",
+      "says": {
+        "covers": "in-core browser measurement and skill script execution primitives",
+        "by": "in-core CDP headless browser pipe and third-party skill script execution",
+        "is": true
+      }
+    },
+    {
+      "id": "is-s40",
+      "source": "is-ext-anthropic-skills",
+      "quote": "Agents with a filesystem and code execution tools don’t need to read the entirety of a skill into their context window when working on a particular task.",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "in-core CDP headless browser pipe and third-party skill script execution",
+        "is": false
+      }
+    }
+  ]
+}

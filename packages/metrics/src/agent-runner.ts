@@ -589,7 +589,11 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
             {
               const ti = (su["tool_info"] ?? {  }) as Record<string, unknown>;
               const tn = String((su["tool_name"] ?? (ti["name"] ?? "tool")));
-              req.onProgress(`[step ${idx}] tool: ${tn}`);
+              const tp2 = (ti["parameters"] ?? {  }) as Record<string, unknown>;
+              const rawHint = (((tp2["toolSummary"] ?? tp2["CommandLine"]) ?? tp2["command"]) ?? tp2["Path"]) ?? (tp2["path"] ?? tp2["focus"]);
+              const hintClean = (typeof rawHint) === "string" ? (rawHint.replaceAll("\n", " ")).trim() : "";
+              const hintStr = hintClean.startsWith("/") && (hintClean.length > 68) ? `…${hintClean.slice(-67)}` : hintClean.slice(0, 72);
+              req.onProgress((hintStr.length > 0 ? `[step ${idx}] tool: ${tn} (${hintStr})` : `[step ${idx}] tool: ${tn}`));
             }
           }
           if ((tp === "agent_response") && (st === "DONE")) {
