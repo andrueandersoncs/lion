@@ -904,16 +904,7 @@
             "block",
             [
               "define",
-              "scoped",
-              [
-                "new",
-                "Set<string>",
-                "constSet"
-              ]
-            ],
-            [
-              "define",
-              "ps",
+              "rawParams",
               [
                 "cond",
                 [
@@ -931,18 +922,13 @@
                     ]
                   ],
                   [
-                    ".call",
+                    "as",
                     [
-                      "as",
-                      [
-                        "index",
-                        "expr",
-                        1
-                      ],
-                      "readonly unknown[]"
+                      "index",
+                      "expr",
+                      1
                     ],
-                    "flatMap",
-                    "extractBoundNames"
+                    "readonly unknown[]"
                   ]
                 ],
                 [
@@ -954,24 +940,14 @@
               ]
             ],
             [
-              "for-of",
-              "p",
-              "ps",
-              [
-                ".call",
-                "scoped",
-                "delete",
-                "p"
-              ]
-            ],
-            [
-              "walkConstReassignments",
+              "walkCallableConstReassignments",
+              "rawParams",
               [
                 "index",
                 "expr",
                 2
               ],
-              "scoped",
+              "constSet",
               "where",
               "errors"
             ],
@@ -1223,9 +1199,125 @@
       ]
     },
     {
+      "name": "walkCallableConstReassignments",
+      "export": false,
+      "params": [
+        [
+          "params",
+          "readonly unknown[]"
+        ],
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "constSet",
+          "ReadonlySet<string>"
+        ],
+        [
+          "where",
+          "string"
+        ],
+        [
+          "errors",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "scoped",
+          [
+            "new",
+            "Set<string>",
+            "constSet"
+          ]
+        ],
+        [
+          "for-of",
+          "p",
+          "params",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "p"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "p",
+                  "length"
+                ],
+                3
+              ],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [
+                    "index",
+                    "p",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "destr"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "p",
+                2
+              ],
+              "scoped",
+              "where",
+              "errors"
+            ]
+          ],
+          [
+            "for-of",
+            "bn",
+            [
+              "extractBoundNames",
+              "p"
+            ],
+            [
+              ".call",
+              "scoped",
+              "delete",
+              "bn"
+            ]
+          ]
+        ],
+        [
+          "walkConstReassignments",
+          "body",
+          "scoped",
+          "where",
+          "errors"
+        ]
+      ]
+    },
+    {
       "name": "findConstReassignments",
       "export": true,
-      "doc": "Statically analyzes a Lion spec AST expression/block and reports any [\"set!\", name, ...] mutation targeting an immutable [\"define\", name, ...] binding before TypeScript emission.",
+      "doc": "Statically analyzes a Lion spec AST expression/block (and optional callable parameter default expressions) and reports any [\"set!\", name, ...] mutation targeting an immutable [\"define\", name, ...] or module const binding before TypeScript emission.",
       "params": [
         [
           "expr",
@@ -1241,6 +1333,13 @@
           [
             "new",
             "Set<string>"
+          ]
+        ],
+        [
+          "params",
+          "readonly unknown[]",
+          [
+            "array/make"
           ]
         ]
       ],
@@ -1260,11 +1359,31 @@
           ]
         ],
         [
-          "walkConstReassignments",
-          "expr",
-          "initialConstNames",
-          "where",
-          "errors"
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "params",
+              "length"
+            ],
+            0
+          ],
+          [
+            "walkCallableConstReassignments",
+            "params",
+            "expr",
+            "initialConstNames",
+            "where",
+            "errors"
+          ],
+          [
+            "walkConstReassignments",
+            "expr",
+            "initialConstNames",
+            "where",
+            "errors"
+          ]
         ],
         [
           "return",

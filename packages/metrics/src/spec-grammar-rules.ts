@@ -739,11 +739,7 @@ const validateCallable = (where: string, params: readonly unknown[], body: unkno
   const ctx = { arities, declaredNames, errors, "inConst": false, returns, where };
   checkParamDefaults(params, ctx);
   walkSpecExpr(body, new Set<string>(paramNames), ctx, true);
-  const localConsts = new Set<string>(immutableModuleConsts);
-  for (const pn of paramNames) {
-    localConsts.delete(pn);
-  }
-  for (const ce of findConstReassignments(body, where, localConsts)) {
+  for (const ce of findConstReassignments(body, where, immutableModuleConsts, params)) {
     errors.push(ce);
   }
 };
