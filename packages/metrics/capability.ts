@@ -123,7 +123,7 @@ const graded = ((() => {
   return folder === undefined ? undefined : resolve(REPOSITORY, folder);
 }))();
 
-const agents: AgentsOptions | undefined = process.argv.includes("--agents") || (graded !== undefined) ? { "budget": Number((option("--budget") ?? 25)), "jobs": Number((option("--jobs") ?? 4)), "maxTurns": 40, "model": (option("--model") ?? "sonnet"), "runner": resolveRunnerKind((option("--runner") ?? "claude")), "taskBudget": Number((option("--task-budget") ?? 0.5)), "timeoutSeconds": 900 } : undefined;
+const agents: AgentsOptions | undefined = process.argv.includes("--agents") || (graded !== undefined) ? { "budget": Number((option("--budget") ?? 25)), "jobs": Number((option("--jobs") ?? 4)), "maxTurns": 40, "model": (option("--model") ?? "gemini-4-neon-medium"), "runner": resolveRunnerKind((option("--runner") ?? "agy")), "taskBudget": Number((option("--task-budget") ?? 0.5)), "timeoutSeconds": 900 } : undefined;
 
 const only = (option("--tasks"))?.split(",");
 

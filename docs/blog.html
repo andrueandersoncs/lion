@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=1db9f59132">
+    <link rel="stylesheet" href="styles.css?v=436473a00e">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -46,6 +46,7 @@
 .blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
 .blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
 .blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article > * { min-width: 0; }
 .blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
 .blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
 .blog-article p { margin: 0; overflow-wrap: anywhere; }
@@ -67,7 +68,7 @@
 .blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
 .blog-code-wrap .code-block pre { overflow-x: auto; }
 .blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
-.blog-article :not(pre) > code { overflow-wrap: anywhere; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; white-space: break-spaces; }
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
@@ -86,7 +87,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=1db9f59132"></script>
+    <script type="module" src="script.js?v=436473a00e"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -139,11 +140,25 @@
         <p class="blog-lead">Measured releases, runnable Lion proofs, and architecture deep dives — compiled directly from Lion facts in <code>docs-model/blog/</code>.</p>
       </header>
       <section class="blog-index-grid" aria-label="Blog posts">
+<a class="blog-card" href="blog/agent-trace-memory-stage7.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>5 min read</span></div>
+          <h2 class="blog-card-title">Persistent Bidirectional Agy Stream-JSON, 69% Prompt Cache Reuse in Lion Agent, Live jaz-eval Proposal Staging, and 4-Module LOC Headroom</h2>
+          <p class="blog-card-summary">Stage 7 upgrades @lionlang/agent to persistent bidirectional agy --input-format stream-json --output-format stream-json --json-schema sessions with --resume recovery and a 5-theorem verified Lion kernel (lifting --runner lion prompt cache reuse from 0% -&gt; 69.1%, halving uncached input tokens, and cutting wall-clock time -27.5% from 37.0s -&gt; 26.8s), wires bun run jaz-eval --stage-proposals directly into Mission Control&#39;s SQLite curation queue (-61.8% live metaOptimize cost), retires all remaining --runner claude branches across metrics and TLA+ specs, and trims 4 near-1000-LOC metrics modules below 730 LOC — still with 0 LOC changed in @lionlang/core.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">antigravity</span><span class="blog-tag">gemini-4-neon</span><span class="blog-tag">caching</span><span class="blog-tag">verification</span><span class="blog-tag">memory</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/asof-iejoin-window-segment-tree.html">
           <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">109x Faster Interval Overlaps and 33x Faster Temporal ASOF Joins in Lion Datalog</h2>
           <p class="blog-card-summary">Partitioned sort-merge ASOF joins, two-inequality IEJoin with two-level bitsets, and fanout-16 Window Segment Trees — extracted from declarative Lion specs with formal proofs, TLA+ models, exact rational arithmetic, and zero new syntax.</p>
           <div class="blog-tags"><span class="blog-tag">datalog</span><span class="blog-tag">asof-join</span><span class="blog-tag">iejoin</span><span class="blog-tag">window-segment-tree</span><span class="blog-tag">formal-verification</span><span class="blog-tag">duckdb</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/auto-integrated-research-branches.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Automatic Research Branch Integration, Sound Coverage Checks, and Fail-Closed Cleanup</h2>
+          <p class="blog-card-summary">Verified 12/12 autonomous research runs no longer sit staged in git or Mission Control: Lion now automatically lands research/auto/* branches onto main via the speculative merge queue, eliminates silent follow-up slug drops in merge-queue recovery, prunes integrated research branches only after verified ancestry, and proves safety and liveness in Lion formal/TLA+ models with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">merge-queue</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/columnar-prolly-spine-compression.html">
@@ -158,6 +173,13 @@
           <h2 class="blog-card-title">Eliminating Alphabetical Starvation: Oldest-First FIFO Queues &amp; Purely Generic Workers</h2>
           <p class="blog-card-summary">Replaced lexical taskId queue sorting with a formally proved oldest-first FIFO comparator (created_at ASC, taskId tie-break) and removed over 1,300 spec/UI lines of task- and run-specific worker filter plumbing across @lionlang/metrics and Mission Control, backed by Lion SMT proofs, TLA+ fairness/liveness/negative-BMC checks, and permanent policy guards.</p>
           <div class="blog-tags"><span class="blog-tag">work-queue</span><span class="blog-tag">fifo</span><span class="blog-tag">tla+</span><span class="blog-tag">formal-verification</span><span class="blog-tag">mission-control</span><span class="blog-tag">simplification</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/gradual-enrichment-dynamic-documents.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Gradual Enrichment Dynamic Documents: Turning Freeform Notes into Verified Lion Facts</h2>
+          <p class="blog-card-summary">Potluck-inspired gradual enrichment in @lionlang/ui and @lionlang/repl: live pattern searches extract editable structured fact suggestions with a formally verified ambiguity gate (0 @lionlang/core LOC), live inline computed annotations, and exact deterministic Lion JSON compilation.</p>
+          <div class="blog-tags"><span class="blog-tag">ui</span><span class="blog-tag">repl</span><span class="blog-tag">moldable-ux</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/spec-unused-imports-constants.html">
@@ -193,6 +215,20 @@
           <h2 class="blog-card-title">Zero Unused Imports and Dead Constants Across All 588 Lion Specs</h2>
           <p class="blog-card-summary">How a formally verified Lion liveness-fixpoint kernel wired into both bun run extract and a modular policy invariant eliminated 78 dead imports and non-exported constants across 47 specs — permanently closing the Biome blind spot on generated TypeScript.</p>
           <div class="blog-tags"><span class="blog-tag">specs</span><span class="blog-tag">extraction</span><span class="blog-tag">policy</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/test-db-isolation-and-merge-hygiene.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Fail-Closed Test Isolation for Lion&#39;s Shared SQLite Project DB and Automatic Orphan Merge-Rejection Pruning</h2>
+          <p class="blog-card-summary">Eliminating test-to-production SQLite pollution at the runtime boundary with a kernel-verified guard across all writable DB/fleet entrypoints, plus automatic orphan work/merge_rejection pruning — 123/123 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">testing</span><span class="blog-tag">sqlite</span><span class="blog-tag">merge-queue</span><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/unified-queue-selective-qa-and-intent-alignment.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">One Unified Queue, Selective Live QA, and Measurable Intent Alignment in Lion Mission Control</h2>
+          <p class="blog-card-summary">Lion Mission Control collapses the separate Merge tab into one unified Work Queue lifecycle (open -&gt; claimed -&gt; landing -&gt; awaiting_qa -&gt; done) where only UI, user-facing, and CLI changes pause for live QA while internal tasks auto-complete on merge — paired with formally verified, conductor-only Intent Alignment &amp; Autonomy metrics and living User Principles injected into every worker.</p>
+          <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">alignment</span><span class="blog-tag">qa</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">autonomy</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/wal-relation-arity-evolution-guard.html">
@@ -560,9 +596,9 @@
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/lion-ops-mission-control.html">
-          <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>7 min read</span></div>
+          <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>8 min read</span></div>
           <h2 class="blog-card-title">Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues</h2>
-          <p class="blog-card-summary">A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 118 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), single-active-conductor PID+TTL leasing with passive Mirror mode and 1-click Take Control handover, git-ref-aware zero-downtime self-updating hot-reload supervision (auto-fast-forwarding clean main checkouts before exit-75 restart), default --auto-push on worker drains with phantom rejected-queue hygiene, active-SSE git branch caching, change-gated self-improvement evaluation loops with automatic regression task enqueueing, unified cross-process SQLite WAL write locks, 0 @lionlang/core LOC, and zero verifyUiTree violations across all tabs.</p>
+          <p class="blog-card-summary">A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 136 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), single-active-conductor PID+TTL leasing with passive Mirror mode and 1-click Take Control handover, git-ref-aware zero-downtime self-updating hot-reload supervision (auto-fast-forwarding clean main checkouts before exit-75 restart), default --auto-push on worker drains with phantom rejected-queue hygiene, weighted fair-share task scheduling with depth-capped deduplicated FOLLOWUPs, Conductor-scheduled write-locked SQLite auto-compaction + VACUUM, tab-scoped SSE fingerprinting with memoized per-tab UiNodes, charter-guarded auto-scout refill and proactive file-ceiling headroom guards, active-SSE git branch caching, change-gated self-improvement evaluation loops with automatic regression task enqueueing, unified cross-process SQLite WAL write locks, 0 @lionlang/core LOC, and zero verifyUiTree violations across all tabs.</p>
           <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">workers</span><span class="blog-tag">research</span><span class="blog-tag">ui</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>

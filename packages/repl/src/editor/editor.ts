@@ -12,6 +12,7 @@ import { createRexCanvasController } from "@lionlang/rex/canvas-controller";
 import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
 import { valueAtPath } from "./document";
+import { createDynamicDocWorkbenchState, type DynamicDocWorkbenchState, reduceDynamicDocAction } from "./dynamic-doc-workbench";
 import type { LiveServerPanelUiState } from "./live-server-panel";
 import { MOLDABLE_DEMO_PRESETS } from "./moldable-inspector";
 import { searchProjection } from "./parse";
@@ -27,8 +28,11 @@ interface ActionPayload {
   readonly action?: string;
   readonly field?: string;
   readonly mode?: string;
+  readonly presetId?: string;
+  readonly searchId?: string;
   readonly source?: string;
   readonly step?: number;
+  readonly suggestionId?: string;
   readonly type: string;
   readonly viewId?: string;
 }
@@ -95,6 +99,8 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   let pendingEvaluation: (() => Promise<void>) | null = null;
   let pendingDestructiveAction: (() => unknown) | null = null;
   let serverOpen = false;
+  let dynamicDocOpen = false;
+  let dynamicDocState: DynamicDocWorkbenchState = createDynamicDocWorkbenchState();
   let serverPanel: LiveServerPanelUiState = { "activeTab": "connect", "newBranchName": "", "ontology": { "answerQuestion": "Total approved vendor freight delivery qty", "joinFrom": "", "joinTo": "", "ossieImportYaml": "", "searchQuery": "vendor", "showOssieImport": false }, "peerUrl": "" };
   let toastState: ReplToastState | null = null;
   let toastTimer: number | null = null;
@@ -376,7 +382,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const ed = editor.getState();
   const canRun = ((ed.evaluation.status !== "running") && !(ed.graphStale)) && (ed.projection.status === "valid");
   const hasSelected = (ed.selectedNode !== null) && !(ed.graphStale);
-  return [{ ...((canRun ? {  } : { "disabledReason": "Document invalid or running" })), "group": "Run", "id": "run-current", "label": "Run current revision", "shortcut": "⌘⏎" }, { "group": "Document", "id": "new-doc", "label": "New document", "shortcut": "⌘N" }, { "group": "Document", "id": "open-doc", "label": "Open file", "shortcut": "⌘O" }, { "group": "Document", "id": "save-doc", "label": "Save document", "shortcut": "⌘S" }, { "group": "Document", "id": "save-as", "label": "Save as…", "shortcut": "⇧⌘S" }, { "group": "Document", "id": "load-jev", "label": "Load Jev example" }, { "group": "Document", "id": "live-server", "label": "Open Live Lion Server panel" }, { ...((ed.snapshot.canUndo ? {  } : { "disabledReason": "Nothing to undo" })), "group": "Edit", "id": "undo", "label": "Undo", "shortcut": "⌘Z" }, { ...((ed.snapshot.canRedo ? {  } : { "disabledReason": "Nothing to redo" })), "group": "Edit", "id": "redo", "label": "Redo", "shortcut": "⇧⌘Z" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "replace-selected", "label": "Replace selected expression", "shortcut": "Enter" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "add-child", "label": "Add child expression", "shortcut": "A" }, { "group": "Navigate", "id": "focus-search", "label": "Search graph", "shortcut": "/" }, { "group": "Navigate", "id": "toggle-rex-canvas", "label": (rexCanvasOpen ? "Switch to Semantic Graph" : "Open Rex Infinite Canvas") }];
+  return [{ ...((canRun ? {  } : { "disabledReason": "Document invalid or running" })), "group": "Run", "id": "run-current", "label": "Run current revision", "shortcut": "⌘⏎" }, { "group": "Document", "id": "new-doc", "label": "New document", "shortcut": "⌘N" }, { "group": "Document", "id": "open-doc", "label": "Open file", "shortcut": "⌘O" }, { "group": "Document", "id": "save-doc", "label": "Save document", "shortcut": "⌘S" }, { "group": "Document", "id": "save-as", "label": "Save as…", "shortcut": "⇧⌘S" }, { "group": "Document", "id": "load-jev", "label": "Load Jev example" }, { "group": "Document", "id": "live-server", "label": "Open Live Lion Server panel" }, { "group": "Document", "id": "dynamic-doc", "label": "Open dynamic document notes (gradual enrichment)" }, { ...((ed.snapshot.canUndo ? {  } : { "disabledReason": "Nothing to undo" })), "group": "Edit", "id": "undo", "label": "Undo", "shortcut": "⌘Z" }, { ...((ed.snapshot.canRedo ? {  } : { "disabledReason": "Nothing to redo" })), "group": "Edit", "id": "redo", "label": "Redo", "shortcut": "⇧⌘Z" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "replace-selected", "label": "Replace selected expression", "shortcut": "Enter" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "add-child", "label": "Add child expression", "shortcut": "A" }, { "group": "Navigate", "id": "focus-search", "label": "Search graph", "shortcut": "/" }, { "group": "Navigate", "id": "toggle-rex-canvas", "label": (rexCanvasOpen ? "Switch to Semantic Graph" : "Open Rex Infinite Canvas") }];
 };
   const executePaletteCommand = (commandId: string) => {
   paletteOpen = false;
@@ -403,6 +409,10 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       break;
     case "live-server":
       serverOpen = true;
+      render();
+      break;
+    case "dynamic-doc":
+      dynamicDocOpen = true;
       render();
       break;
     case "undo":
@@ -721,6 +731,30 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       return;
     }
   }
+  if (action.type === "dynamic-doc-close") {
+    {
+      dynamicDocOpen = false;
+      render();
+      return;
+    }
+  }
+  if (action.type === "dynamic-doc-commit") {
+    {
+      editor.replaceSource(dynamicDocState.snapshot.lionSource);
+      dynamicDocOpen = false;
+      render();
+      (runCurrentRevision()).catch(handleError);
+      showToast(`Loaded ${dynamicDocState.snapshot.committedCount} enriched facts into Lion`, "ok");
+      return;
+    }
+  }
+  if (action.type.startsWith("dynamic-doc-")) {
+    {
+      dynamicDocState = reduceDynamicDocAction(dynamicDocState, { ...(action), value });
+      render();
+      return;
+    }
+  }
   if (handleServerAction(action, value) || handleConfirmDialogAction(action)) {
     {
       return;
@@ -794,6 +828,12 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const runBtn = createEl("button", "repl-btn repl-btn-primary", { "type": "button" });
   runBtn.textContent = "Run";
   runBtn.addEventListener("click", (() => (runCurrentRevision()).catch(handleError)));
+  const notesBtn = createEl("button", "repl-btn repl-btn-outline", { "aria-label": "Open dynamic document notes", "data-testid": "open-dynamic-doc", "type": "button" });
+  notesBtn.textContent = "Notes";
+  notesBtn.addEventListener("click", (() => {
+  dynamicDocOpen = true;
+  return render();
+}));
   const serverBtn = createEl("button", "repl-btn repl-btn-outline", { "aria-label": "Live Lion server", "type": "button" });
   serverBtn.textContent = "Server";
   serverBtn.addEventListener("click", (() => {
@@ -812,7 +852,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   paletteOpen = true;
   return render();
 }));
-  rightGroup.append(proofsWrap, jevBtn, liveLabel, jevBadge, jevKeyBtn, runBtn, serverBtn, rexBtn, paletteBtn);
+  rightGroup.append(proofsWrap, notesBtn, jevBtn, liveLabel, jevBadge, jevKeyBtn, runBtn, serverBtn, rexBtn, paletteBtn);
   headerEl.append(brandGroup, docGroup, rightGroup);
   const fileInput = createEl("input", "sr-only", { "accept": "application/json,.json", "aria-label": "Import Lion JSON file", "type": "file" });
   fileInput.addEventListener("change", (() => {
@@ -1188,7 +1228,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   renderStageIsland(ed);
   renderEvaluationDock();
   srStatus.textContent = ed.graphStale ? "Graph is stale; mutations and evaluation are paused." : `Graph current at revision ${ed.snapshot.revision}.`;
-  renderUi(buildReplOverlaysUi({ conflictOpen, deleteOpen, "editor": ed, jevKeyError, jevKeyInput, jevKeyOpen, "liveServer": ls, mutation, mutationError, "paletteCommands": getPaletteCommands(), paletteOpen, paletteQuery, proofTraceStep, runAfterJevKey, serverOpen, serverPanel, "toast": toastState, unsavedOpen }), overlaysHost, { "onAction": handleUiAction, "theme": "light" });
+  renderUi(buildReplOverlaysUi({ conflictOpen, deleteOpen, "dynamicDoc": dynamicDocState, dynamicDocOpen, "editor": ed, jevKeyError, jevKeyInput, jevKeyOpen, "liveServer": ls, mutation, mutationError, "paletteCommands": getPaletteCommands(), paletteOpen, paletteQuery, proofTraceStep, runAfterJevKey, serverOpen, serverPanel, "toast": toastState, unsavedOpen }), overlaysHost, { "onAction": handleUiAction, "theme": "light" });
   if (paletteOpen && !(prevPaletteOpen)) {
     {
       const palInput: HTMLInputElement | null = overlaysHost.querySelector(".lion-ui-palette-input") as HTMLInputElement | null;

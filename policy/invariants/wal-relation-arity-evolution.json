@@ -2214,6 +2214,14 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "work/intent_signal"
+      ],
+      6
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "work/latest_board_post_ms"
       ],
       2
@@ -2318,6 +2326,30 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "work/qa_gate"
+      ],
+      7
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "work/qa_pending"
+      ],
+      6
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "work/qa_review"
+      ],
+      6
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "work/scope_conflict"
       ],
       4
@@ -2369,6 +2401,14 @@
         "work/telemetry"
       ],
       9
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "work/user_principle"
+      ],
+      5
     ],
     [
       "locked_policy_relation_arity",

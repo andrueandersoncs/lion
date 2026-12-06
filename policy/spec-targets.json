@@ -1,6 +1,10 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/agy-session-kernel.lion.json",
+      "target": "packages/agent/src/agy-session-kernel.ts"
+    },
+    {
       "spec": "specs/agent/board-kernel.lion.json",
       "target": "packages/agent/src/board-kernel.ts"
     },
@@ -1337,6 +1341,10 @@
       "target": "packages/metrics/src/merge-main.ts"
     },
     {
+      "spec": "specs/metrics/merge-queue-cli-helpers.lion.json",
+      "target": "packages/metrics/src/merge-queue-cli-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/merge-queue-cli.lion.json",
       "target": "packages/metrics/src/merge-queue-cli.ts"
     },
@@ -1383,6 +1391,10 @@
     {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-alignment.lion.json",
+      "target": "packages/metrics/src/ops-alignment.ts"
     },
     {
       "spec": "specs/metrics/ops-board.lion.json",
@@ -1665,6 +1677,10 @@
       "target": "packages/metrics/src/project-db-collectors.ts"
     },
     {
+      "spec": "specs/metrics/quality-analysis-helpers.lion.json",
+      "target": "packages/metrics/src/quality-analysis-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/quality-analysis.lion.json",
       "target": "packages/metrics/src/quality-analysis.ts"
     },
@@ -1745,12 +1761,20 @@
       "target": "packages/metrics/src/research-budget-kernel.ts"
     },
     {
+      "spec": "specs/metrics/research-execute-helpers.lion.json",
+      "target": "packages/metrics/src/research-execute-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/research-execute.lion.json",
       "target": "packages/metrics/src/research-execute.ts"
     },
     {
       "spec": "specs/metrics/research-frontier-kernel.lion.json",
       "target": "packages/metrics/src/research-frontier-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-land.lion.json",
+      "target": "packages/metrics/src/research-land.ts"
     },
     {
       "spec": "specs/metrics/research-ledger-kernel.lion.json",
@@ -1979,6 +2003,10 @@
     {
       "spec": "specs/repl/editor-document.lion.json",
       "target": "packages/repl/src/editor/document.ts"
+    },
+    {
+      "spec": "specs/repl/dynamic-doc-workbench.lion.json",
+      "target": "packages/repl/src/editor/dynamic-doc-workbench.ts"
     },
     {
       "spec": "specs/repl/editor.lion.json",
@@ -2273,6 +2301,14 @@
       "target": "packages/ui/src/dom.ts"
     },
     {
+      "spec": "specs/ui/dynamic-document-kernel.lion.json",
+      "target": "packages/ui/src/dynamic-document-kernel.ts"
+    },
+    {
+      "spec": "specs/ui/dynamic-document.lion.json",
+      "target": "packages/ui/src/dynamic-document.ts"
+    },
+    {
       "spec": "specs/ui/geometry-scene.lion.json",
       "target": "packages/ui/src/geometry-scene.ts"
     },
@@ -2382,6 +2418,7 @@
     }
   ],
   "targets": [
+    "packages/agent/src/agy-session-kernel.ts",
     "packages/agent/src/board-kernel.ts",
     "packages/agent/src/board-sqlite.ts",
     "packages/agent/src/board.ts",
@@ -2716,6 +2753,7 @@
     "packages/metrics/src/merge-driver.ts",
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/merge-main.ts",
+    "packages/metrics/src/merge-queue-cli-helpers.ts",
     "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/merge-queue-lock-kernel.ts",
     "packages/metrics/src/merge-queue-recovery.ts",
@@ -2728,6 +2766,7 @@
     "packages/metrics/src/mirrors-restatements.ts",
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/ops-alignment.ts",
     "packages/metrics/src/ops-board.ts",
     "packages/metrics/src/ops-conductor.ts",
     "packages/metrics/src/ops-kernel.ts",
@@ -2798,6 +2837,7 @@
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/quality-analysis-helpers.ts",
     "packages/metrics/src/quality-analysis.ts",
     "packages/metrics/src/quality-inventory.ts",
     "packages/metrics/src/quality-metrics-kernel.ts",
@@ -2818,8 +2858,10 @@
     "packages/metrics/src/repo-helpers.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
+    "packages/metrics/src/research-execute-helpers.ts",
     "packages/metrics/src/research-execute.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
+    "packages/metrics/src/research-land.ts",
     "packages/metrics/src/research-ledger-kernel.ts",
     "packages/metrics/src/research-ledger.ts",
     "packages/metrics/src/research-promote-kernel.ts",
@@ -2877,6 +2919,7 @@
     "packages/metrics/variants.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
+    "packages/repl/src/editor/dynamic-doc-workbench.ts",
     "packages/repl/src/editor/editor.ts",
     "packages/repl/src/editor/editor.worker.ts",
     "packages/repl/src/editor/environment.ts",
@@ -2950,6 +2993,8 @@
     "packages/ui/src/circuit-scene.ts",
     "packages/ui/src/craft-rules.ts",
     "packages/ui/src/dom.ts",
+    "packages/ui/src/dynamic-document-kernel.ts",
+    "packages/ui/src/dynamic-document.ts",
     "packages/ui/src/geometry-scene.ts",
     "packages/ui/src/graph-layout-kernel.ts",
     "packages/ui/src/graph-layout-ops.ts",

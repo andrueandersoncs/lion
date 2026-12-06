@@ -82,7 +82,7 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
       expect(hb).toBeLessThan(ttlMs);
 
       expect(resolveRunnerKind("agy")).toBe("agy");
-      expect(resolveRunnerKind("claude")).toBe("claude");
+      expect(resolveRunnerKind("claude")).toBe("agy");
       expect(resolveRunnerKind("cmd")).toBe("cmd");
       expect(resolveRunnerKind(undefined)).toBe("agy");
       expect(resolveRunnerKind("unknown")).toBe("agy");

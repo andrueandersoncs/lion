@@ -5,12 +5,19 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { ModifierLike, NodeArray, SyntaxKind } from "typescript";
+import { type BinaryExpression, type Expression, isArrayBindingPattern, isBindingElement, isElementAccessExpression, isIdentifier, isObjectBindingPattern, isPropertyAccessExpression, isStringLiteral, type ModifierLike, type Node, type NodeArray, type ParameterDeclaration, type SourceFile, SyntaxKind } from "typescript";
+import type { LionParamSpec } from "./extract-ts-core.ts";
 
 export interface NamespaceBinding {
   readonly from: string;
   readonly runtimeNames: Set<string>;
   readonly typeNames: Set<string>;
+}
+
+export interface LiftCtx {
+  readonly sf: SourceFile;
+  tempIdx: number;
+  readonly warnings: string[];
 }
 
 export const KNOWN_JS_GLOBALS: ReadonlySet<string> = new Set(["Array", "BigInt", "Boolean", "Buffer", "clearTimeout", "console", "Date", "document", "Error", "globalThis", "JSON", "Map", "Math", "Number", "Object", "performance", "process", "Promise", "RegExp", "Set", "setTimeout", "String", "Symbol", "Uint8Array", "URL", "URLSearchParams", "window", "AbortController", "AbortSignal", "clearInterval", "crypto", "fetch", "Headers", "queueMicrotask", "Request", "Response", "setInterval", "structuredClone", "TextDecoder", "TextEncoder", "Worker", "atob", "btoa", "decodeURI", "decodeURIComponent", "encodeURI", "encodeURIComponent", "isFinite", "isNaN", "parseFloat", "parseInt", "cancelAnimationFrame", "CustomEvent", "localStorage", "location", "navigator", "requestAnimationFrame", "sessionStorage"]);
@@ -275,4 +282,259 @@ export const astReferencesAny = (node: unknown, names: ReadonlySet<string>): boo
     }
   }
   return false;
+};
+
+export const nextTempName = (prefix: string, ctx: LiftCtx): string => {
+  const n = ctx.tempIdx;
+  ctx.tempIdx = n + 1;
+  return `${prefix}${n}`;
+};
+
+export const liftDestructuringPrelude = (pattern: Node, sourceVar: string, isConst: boolean, ctx: LiftCtx, liftExprFn: (expr: Expression, ctx: LiftCtx) => unknown): readonly unknown[] => {
+  const declOp = isConst ? "define" : "let";
+  const prelude = [] as unknown[];
+  if (isObjectBindingPattern(pattern)) {
+    {
+      for (const el of pattern.elements) {
+        if (isBindingElement(el)) {
+          {
+            if (!(((el.dotDotDotToken) === undefined))) {
+              {
+                (ctx.warnings).push(`Unsupported object rest destructuring: ${el.getText(ctx.sf)}`);
+                continue;
+              }
+            }
+            const elName = el.name;
+            const propKey = !(((el.propertyName) === undefined)) ? (isIdentifier(el.propertyName) || isStringLiteral(el.propertyName) ? el.propertyName.text : el.propertyName.getText(ctx.sf)) : (isIdentifier(elName) ? elName.text : elName.getText(ctx.sf));
+            const baseAccess = [".", sourceVar, propKey];
+            const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExprFn(el.initializer, ctx)] : baseAccess;
+            if (isIdentifier(elName)) {
+              (prelude).push([declOp, elName.text, accessExpr]);
+            } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
+              {
+                const subVar = nextTempName("__d", ctx);
+                (prelude).push(["define", subVar, accessExpr]);
+                for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx, liftExprFn)) {
+                  (prelude).push(subStmt);
+                }
+              }
+            }
+          }
+        }
+      }
+      return prelude;
+    }
+  }
+  if (isArrayBindingPattern(pattern)) {
+    {
+      let j = 0;
+      for (const el of pattern.elements) {
+        {
+          if (isBindingElement(el)) {
+            {
+              const elName = el.name;
+              if (!(((el.dotDotDotToken) === undefined))) {
+                if (isIdentifier(elName)) {
+                  (prelude).push([declOp, elName.text, [".call", sourceVar, "slice", j]]);
+                }
+              } else {
+                {
+                  const baseAccess = ["index", sourceVar, j];
+                  const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExprFn(el.initializer, ctx)] : baseAccess;
+                  if (isIdentifier(elName)) {
+                    (prelude).push([declOp, elName.text, accessExpr]);
+                  } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
+                    {
+                      const subVar = nextTempName("__d", ctx);
+                      (prelude).push(["define", subVar, accessExpr]);
+                      for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx, liftExprFn)) {
+                        (prelude).push(subStmt);
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          j += 1;
+        }
+      }
+      return prelude;
+    }
+  }
+  return prelude;
+};
+
+export const extractParamSpecsWithPrelude = (params: NodeArray<ParameterDeclaration>, ctx: LiftCtx, liftExprFn: (expr: Expression, ctx: LiftCtx) => unknown): { readonly params: readonly LionParamSpec[]; readonly prelude: readonly unknown[] } => {
+  const out = [] as LionParamSpec[];
+  const prelude = [] as unknown[];
+  let idx = 0;
+  for (const p of params) {
+    {
+      const pNode = p.name;
+      const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
+      const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
+      const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : (!(((p.initializer) === undefined)) ? "" : "unknown");
+      if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
+        {
+          const synth = `__p${idx}`;
+          const pName = `${synth}${suffix}`;
+          if (!(((p.initializer) === undefined))) {
+            (out).push([pName, pType, liftExprFn(p.initializer, ctx)]);
+          } else {
+            (out).push([pName, pType]);
+          }
+          for (const st of liftDestructuringPrelude(pNode, synth, true, ctx, liftExprFn)) {
+            (prelude).push(st);
+          }
+        }
+      } else {
+        {
+          const rawName = pNode.getText(ctx.sf);
+          const pName = `${prefix}${rawName}${suffix}`;
+          if (!(((p.initializer) === undefined))) {
+            (out).push([pName, pType, liftExprFn(p.initializer, ctx)]);
+          } else {
+            (out).push([pName, pType]);
+          }
+        }
+      }
+      idx += 1;
+    }
+  }
+  return { "params": out, prelude };
+};
+
+export const liftAssignment = (node: BinaryExpression, ctx: LiftCtx, liftExprFn: (expr: Expression, ctx: LiftCtx) => unknown): unknown => {
+  const opKind = node.operatorToken.kind;
+  const rhsBase = liftExprFn(node.right, ctx);
+  const lhs = node.left;
+  const compoundOp = opKind === SyntaxKind.PlusEqualsToken ? "number/add" : (opKind === SyntaxKind.MinusEqualsToken ? "number/subtract" : (opKind === SyntaxKind.AsteriskEqualsToken ? "number/multiply" : ""));
+  const rhs = compoundOp !== "" ? [compoundOp, liftExprFn(lhs, ctx), rhsBase] : rhsBase;
+  if (isIdentifier(lhs)) {
+    return ["set!", lhs.text, rhs];
+  }
+  if (isPropertyAccessExpression(lhs)) {
+    return ["set-prop!", liftExprFn(lhs.expression, ctx), lhs.name.text, rhs];
+  }
+  if (isElementAccessExpression(lhs)) {
+    return ["set-index!", liftExprFn(lhs.expression, ctx), liftExprFn(lhs.argumentExpression, ctx), rhs];
+  }
+  (ctx.warnings).push(`Unsupported assignment target: ${node.getText(ctx.sf)}`);
+  return ["raw", node.getText(ctx.sf)];
+};
+
+export const liftBinaryExpr = (node: BinaryExpression, ctx: LiftCtx, liftExprFn: (expr: Expression, ctx: LiftCtx) => unknown): unknown => {
+  const k = node.operatorToken.kind;
+  if ((k === SyntaxKind.EqualsToken) || (k === SyntaxKind.PlusEqualsToken) || (k === SyntaxKind.MinusEqualsToken) || (k === SyntaxKind.AsteriskEqualsToken)) {
+    return liftAssignment(node, ctx, liftExprFn);
+  }
+  const a = liftExprFn(node.left, ctx);
+  const b = liftExprFn(node.right, ctx);
+  if (k === SyntaxKind.EqualsEqualsEqualsToken) {
+    return ["=", a, b];
+  }
+  if (k === SyntaxKind.ExclamationEqualsEqualsToken) {
+    return ["not", ["=", a, b]];
+  }
+  if (k === SyntaxKind.PlusToken) {
+    return ["number/add", a, b];
+  }
+  if (k === SyntaxKind.MinusToken) {
+    return ["number/subtract", a, b];
+  }
+  if (k === SyntaxKind.AsteriskToken) {
+    return ["number/multiply", a, b];
+  }
+  if (k === SyntaxKind.SlashToken) {
+    return ["number/divide", a, b];
+  }
+  if (k === SyntaxKind.PercentToken) {
+    return ["number/remainder", a, b];
+  }
+  if (k === SyntaxKind.LessThanToken) {
+    return ["number/lessThan", a, b];
+  }
+  if (k === SyntaxKind.LessThanEqualsToken) {
+    return ["number/lessThanOrEqualTo", a, b];
+  }
+  if (k === SyntaxKind.GreaterThanToken) {
+    return ["number/greaterThan", a, b];
+  }
+  if (k === SyntaxKind.GreaterThanEqualsToken) {
+    return ["number/greaterThanOrEqualTo", a, b];
+  }
+  if (k === SyntaxKind.AmpersandAmpersandToken) {
+    return ["and", a, b];
+  }
+  if (k === SyntaxKind.BarBarToken) {
+    return ["or", a, b];
+  }
+  if (k === SyntaxKind.QuestionQuestionToken) {
+    return ["??", a, b];
+  }
+  if (k === SyntaxKind.AmpersandToken) {
+    return ["bit/and", a, b];
+  }
+  if (k === SyntaxKind.BarToken) {
+    return ["bit/or", a, b];
+  }
+  if (k === SyntaxKind.InstanceOfKeyword) {
+    return ["instanceof", a, node.right.getText(ctx.sf)];
+  }
+  if (k === SyntaxKind.InKeyword) {
+    return ["in-op", a, b];
+  }
+  (ctx.warnings).push(`Unsupported binary expression: ${node.getText(ctx.sf)}`);
+  return ["raw", node.getText(ctx.sf)];
+};
+
+export const liftLambdaParams = (params: NodeArray<ParameterDeclaration>, ctx: LiftCtx, liftExprFn: (expr: Expression, ctx: LiftCtx) => unknown): { readonly names: readonly unknown[]; readonly prelude: readonly unknown[] } => {
+  const names = [] as unknown[];
+  const prelude = [] as unknown[];
+  let idx = 0;
+  for (const p of params) {
+    {
+      const pNode = p.name;
+      if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
+        {
+          const synth = `__p${idx}`;
+          if (!(((p.type) === undefined))) {
+            (names).push([synth, p.type.getText(ctx.sf)]);
+          } else {
+            (names).push(synth);
+          }
+          if (!(((p.initializer) === undefined))) {
+            {
+              const srcVar = nextTempName("__d", ctx);
+              (prelude).push(["define", srcVar, ["??", synth, liftExprFn(p.initializer, ctx)]]);
+              for (const st of liftDestructuringPrelude(pNode, srcVar, true, ctx, liftExprFn)) {
+                (prelude).push(st);
+              }
+            }
+          } else {
+            for (const st of liftDestructuringPrelude(pNode, synth, true, ctx, liftExprFn)) {
+              (prelude).push(st);
+            }
+          }
+        }
+      } else {
+        {
+          const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
+          const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
+          const pName = `${prefix}${pNode.getText(ctx.sf)}${suffix}`;
+          const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : "";
+          if (!(((p.initializer) === undefined))) {
+            (names).push([pName, pType, liftExprFn(p.initializer, ctx)]);
+          } else if (pType !== "") {
+            (names).push([pName, pType]);
+          } else {
+            (names).push(pName);
+          }
+        }
+      }
+      idx += 1;
+    }
+  }
+  return { names, prelude };
 };

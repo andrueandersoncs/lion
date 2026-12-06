@@ -72,7 +72,7 @@ const prepare = (work: string, task: Task, attempts: string): unknown => {
 };
 
 const session = async (work: string, options: AgentsOptions): Promise<string> => {
-  const res = await runAgentPromptAsync({ "allowedTools": ["Read", "Glob", "Grep", "Write", "Edit", "Bash"], "cwd": work, "disallowedTools": ["WebSearch", "WebFetch"], "disableSlashCommands": true, ...(options.lionModelAdapter !== undefined ? { "lionModelAdapter": options.lionModelAdapter } : {}), "maxBudgetUsd": options.taskBudget, "maxTurns": options.maxTurns, "model": options.model, "noSessionPersistence": true, "prompt": AGENT_PROMPT, "runner": options.runner ?? "claude", "settingSources": "project", "timeoutSeconds": options.timeoutSeconds });
+  const res = await runAgentPromptAsync({ "allowedTools": ["Read", "Glob", "Grep", "Write", "Edit", "Bash"], "cwd": work, "disallowedTools": ["WebSearch", "WebFetch"], "disableSlashCommands": true, ...(options.lionModelAdapter !== undefined ? { "lionModelAdapter": options.lionModelAdapter } : {}), "maxBudgetUsd": options.taskBudget, "maxTurns": options.maxTurns, "model": options.model, "noSessionPersistence": true, "prompt": AGENT_PROMPT, "runner": options.runner ?? "agy", "settingSources": "project", "timeoutSeconds": options.timeoutSeconds });
   return res.rawStdout;
 };
 

@@ -6,13 +6,13 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
-import { canAcquireConductorLease, detectEvalRegression, shouldRunScheduledSelfEval } from "./ops-kernel.ts";
+import { canAcquireConductorLease, detectEvalRegression, shouldAutoCompactSharedDb, shouldAutoHarvestResearchInbox, shouldEnqueueCeilingSplitTask, shouldRunScheduledSelfEval } from "./ops-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { compactSharedQueue, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
 
 export interface OpsConductorLeaseRecord {
@@ -45,7 +45,11 @@ export interface OpsSelfEvalEntry {
   readonly procPassPct: number;
   readonly procTaskCount: number;
   readonly regressionDetected: boolean;
+  readonly ceilingWarningCount?: number | undefined;
+  readonly enqueuedCeilingTaskId?: string | undefined;
   readonly regressionSummary: string;
+  readonly tightestCeilingSubject?: string | undefined;
+  readonly tightestCeilingUsedPct?: number | undefined;
 }
 
 export interface OpsSelfEvalStatus {
@@ -55,9 +59,60 @@ export interface OpsSelfEvalStatus {
   readonly totalRuns: number;
 }
 
+export interface OpsDbHealth {
+  readonly currentRevision: number;
+  readonly dbBytes: number;
+  readonly lastCompactedAt?: string | undefined;
+  readonly lastCompactedAtMs: number;
+  readonly lastCompactedRevision: number;
+  readonly lastSavedBytes: number;
+  readonly needsCompact: boolean;
+  readonly storePath: string;
+  readonly uncompactedRevisions: number;
+  readonly walBytes: number;
+}
+
+export interface OpsCeilingBudgetEntry {
+  readonly actual: number;
+  readonly ceiling: number;
+  readonly kind: string;
+  readonly subject: string;
+  readonly usedPctBps: number;
+}
+
+export interface OpsCeilingCheckResult {
+  readonly enqueuedTaskId?: string | undefined;
+  readonly tightestSubject?: string | undefined;
+  readonly tightestUsedPctBps: number;
+  readonly warningCount: number;
+}
+
+export interface OpsFrontierMatrixRow {
+  readonly counts: Readonly<Record<string, number>>;
+  readonly domain: string;
+  readonly total: number;
+}
+
+export interface OpsFrontierSummary {
+  readonly coveredNiches: number;
+  readonly domains: readonly string[];
+  readonly levels: readonly string[];
+  readonly rows: readonly OpsFrontierMatrixRow[];
+  readonly totalNiches: number;
+  readonly uncoveredNiches: number;
+}
+
 export const DEFAULT_CONDUCTOR_TTL_MS: number = 30_000;
 
 export const DEFAULT_SELF_EVAL_TOLERANCE_BPS: number = 50;
+
+export const DEFAULT_DB_COMPACT_THRESHOLD_BYTES: number = 67_108_864;
+
+export const DEFAULT_DB_COMPACT_REV_THRESHOLD: number = 200;
+
+export const DEFAULT_DB_COMPACT_COOLDOWN_MS: number = 1_800_000;
+
+export const DEFAULT_CEILING_SPLIT_THRESHOLD_BPS: number = 9800;
 
 /** Resolves the shared cross-worktree PID+TTL Mission Control conductor lease path next to the shared Project DB. */
 export const resolveOpsConductorLeasePath = (repoRoot: string, storePath: string | undefined = undefined): string =>
@@ -302,7 +357,9 @@ export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | 
   const rawPass = peSum !== undefined ? Number((peSum["passRate"] ?? 0)) : 0;
   const procTaskCount = peSum !== undefined ? Number((peSum["taskCount"] ?? 0)) : 0;
   const procPassPct = Number.isFinite(rawPass) ? (rawPass <= 1 ? (rawPass * 100) : rawPass) : 0;
-  return await recordAndCheckOpsSelfEval(repoRoot, storePath, headSha, healthPct, procPassPct, procTaskCount, toleranceBps, true);
+  const entry = await recordAndCheckOpsSelfEval(repoRoot, storePath, headSha, healthPct, procPassPct, procTaskCount, toleranceBps, true);
+  const ceilRes = await checkPolicyCeilingHeadroom(repoRoot, storePath, DEFAULT_CEILING_SPLIT_THRESHOLD_BPS, true);
+  return { ...(entry), "ceilingWarningCount": ceilRes.warningCount, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
 };
 
 /** Evaluates whether Mission Control should launch a change-gated self-improvement eval cycle on the current tick. */
@@ -320,4 +377,240 @@ export const shouldLaunchOpsScheduledSelfEval = (repoRoot: string, selfEvalInter
 /** Formats a concise operator toast notification for a completed self-improvement evaluation entry. */
 export const formatOpsSelfEvalToast = (ev: OpsSelfEvalEntry): { readonly message: string; readonly tone: "ok" | "warn" } => {
   return { "message": (ev.regressionDetected ? `Self-eval regression detected: ${ev.regressionSummary}` : `Self-eval healthy: quality=${ev.healthPct.toFixed(1)}% proc=${ev.procPassPct.toFixed(1)}%`), "tone": (ev.regressionDetected ? "warn" : "ok") };
+};
+
+/** Resolves the sibling compaction telemetry metadata file path for the shared Project DB. */
+export const resolveOpsCompactMetaPath = (repoRoot: string, storePath: string | undefined = undefined): string => {
+  return `${resolveSharedProjectDbPath(repoRoot, storePath)}.compact.json`;
+};
+
+/** Reads lightweight on-disk SQLite size, WAL size, compaction history, and uncompacted revision delta for Mission Control DB health monitoring. */
+export const readOpsDbHealth = (repoRoot: string, storePath: string | undefined = undefined, currentRevision = 0): OpsDbHealth => {
+  const targetPath = resolveSharedProjectDbPath(repoRoot, storePath);
+  const walPath = `${targetPath}-wal`;
+  const dbBytes = existsSync(targetPath) ? (statSync(targetPath)).size : 0;
+  const walBytes = existsSync(walPath) ? (statSync(walPath)).size : 0;
+  const metaPath = resolveOpsCompactMetaPath(repoRoot, storePath);
+  let lastCompactedAt: string | undefined = undefined;
+  let lastCompactedAtMs: number = 0;
+  let lastCompactedRevision: number = 0;
+  let lastSavedBytes: number = 0;
+  if (existsSync(metaPath)) {
+    try {
+      {
+        const parsed = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
+        if ((typeof parsed["lastCompactedAt"]) === "string") {
+          lastCompactedAt = String(parsed["lastCompactedAt"]);
+        }
+        lastCompactedAtMs = Number((parsed["lastCompactedAtMs"] ?? 0));
+        lastCompactedRevision = Number((parsed["lastCompactedRevision"] ?? 0));
+        lastSavedBytes = Number((parsed["lastSavedBytes"] ?? 0));
+      }
+    } catch (_mErr) {
+      undefined;
+    }
+  }
+  const uncompactedRevisions = currentRevision > lastCompactedRevision ? (currentRevision - lastCompactedRevision) : 0;
+  const needsCompact = shouldAutoCompactSharedDb((dbBytes + walBytes), DEFAULT_DB_COMPACT_THRESHOLD_BYTES, uncompactedRevisions, DEFAULT_DB_COMPACT_REV_THRESHOLD, 0, DEFAULT_DB_COMPACT_COOLDOWN_MS, DEFAULT_DB_COMPACT_COOLDOWN_MS);
+  return { currentRevision, dbBytes, lastCompactedAt, lastCompactedAtMs, lastCompactedRevision, lastSavedBytes, needsCompact, "storePath": targetPath, uncompactedRevisions, walBytes };
+};
+
+/** Evaluates whether the active Mission Control Conductor should launch lock-coordinated SQLite compaction + VACUUM on the current tick. */
+export const shouldLaunchOpsAutoCompaction = (repoRoot: string, storePath: string | undefined, currentRevision: number, runningWrites: number, tickNowMs: number, inFlight: boolean): boolean => {
+  if (inFlight) {
+    return false;
+  }
+  const health = readOpsDbHealth(repoRoot, storePath, currentRevision);
+  const elapsedMs = health.lastCompactedAtMs === 0 ? DEFAULT_DB_COMPACT_COOLDOWN_MS : (tickNowMs - health.lastCompactedAtMs);
+  return shouldAutoCompactSharedDb((health.dbBytes + health.walBytes), DEFAULT_DB_COMPACT_THRESHOLD_BYTES, health.uncompactedRevisions, DEFAULT_DB_COMPACT_REV_THRESHOLD, runningWrites, elapsedMs, DEFAULT_DB_COMPACT_COOLDOWN_MS);
+};
+
+/** Runs lock-coordinated compactSharedQueue + VACUUM and persists compaction savings telemetry atomically for Mission Control. */
+export const runOpsScheduledCompaction = async (repoRoot: string, storePath: string | undefined = undefined): Promise<{ readonly afterBytes: number; readonly beforeBytes: number; readonly checkpointRevision: number; readonly deletedObjects: number; readonly savedBytes: number; readonly storePath: string }> => {
+  const res = await compactSharedQueue(repoRoot, storePath);
+  const savedBytes = res.beforeBytes > res.afterBytes ? (res.beforeBytes - res.afterBytes) : 0;
+  const deletedObjects = (res.deletedBlocks + res.deletedManifests) + res.deletedWalObjects;
+  const metaPath = resolveOpsCompactMetaPath(repoRoot, storePath);
+  const tmpPath = `${metaPath}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    {
+      writeFileSync(tmpPath, `${JSON.stringify({ "afterBytes": res.afterBytes, "beforeBytes": res.beforeBytes, "lastCompactedAt": (new Date()).toISOString(), "lastCompactedAtMs": Date.now(), "lastCompactedRevision": res.checkpointRevision, "lastSavedBytes": savedBytes }, null, 2)}\n`, "utf8");
+      renameSync(tmpPath, metaPath);
+    }
+  } catch (_wErr) {
+    undefined;
+  }
+  return { "afterBytes": res.afterBytes, "beforeBytes": res.beforeBytes, "checkpointRevision": res.checkpointRevision, deletedObjects, savedBytes, "storePath": res.storePath };
+};
+
+/** Parses bun run policy --budget table lines and extracts actionable tooling-file and legacy-file entries with integer usedPctBps (e.g. 98.7% -> 9870). */
+export const parsePolicyBudgetTightFiles = (budgetOutput: string): readonly OpsCeilingBudgetEntry[] => {
+  const out = [] as OpsCeilingBudgetEntry[];
+  for (const line of budgetOutput.split("\n")) {
+    {
+      const m = (/^(\S+)\s+(tooling-file|legacy-file)\s+(\d+)\s*\/\s*(\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)%$/).exec(line.trim());
+      if ((m !== null) && (m[1] !== undefined)) {
+        out.push({ "actual": Number(m[3]), "ceiling": Number(m[4]), "kind": String(m[2]), "subject": String(m[1]), "usedPctBps": Math.round((Number(m[6]) * 100)) });
+      }
+    }
+  }
+  out.sort(((a, b) => b.usedPctBps - a.usedPctBps));
+  return out;
+};
+
+/** Runs a non-blocking bun CLI command and resolves its stdout text (or empty string on failure/timeout). */
+const runTextSubprocess = async (repoRoot: string, args: readonly string[], timeoutMs: number): Promise<string> => {
+  return new Promise(((resolve) => {
+  const child = spawn("bun", [...(args)], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const chunks = [] as string[];
+  let settled: boolean = false;
+  const finish = (txt: string) => {
+  if (!(settled)) {
+    settled = true;
+    clearTimeout("timer");
+    resolve(txt);
+  }
+};
+  const timer = setTimeout((() => {
+  child.kill("SIGTERM");
+  return finish("");
+}), timeoutMs);
+  if (child.stdout !== null) {
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", ((ch: string) => chunks.push(ch)));
+  }
+  child.on("error", (() => finish("")));
+  return child.on("close", ((code: number | null) => finish((code === 0 ? chunks.join("") : ""))));
+}));
+};
+
+/** Inspects bun run policy --budget for tooling/legacy files at or above thresholdBps (default 98.0%) and proactively enqueues at most one deduplicated fix-ceiling-* modularization work/task. */
+export const checkPolicyCeilingHeadroom = async (repoRoot: string, storePath: string | undefined = undefined, thresholdBps: number = DEFAULT_CEILING_SPLIT_THRESHOLD_BPS, autoEnqueue = true, budgetOutputOverride: string | undefined = undefined): Promise<OpsCeilingCheckResult> => {
+  const rawOut = budgetOutputOverride !== undefined ? budgetOutputOverride : (await runTextSubprocess(repoRoot, ["run", "policy", "--budget"], 60_000));
+  const entries = parsePolicyBudgetTightFiles(rawOut);
+  const hot = entries.filter(((e) => e.usedPctBps >= thresholdBps));
+  const top = hot[0];
+  let enqueuedTaskId: string | undefined = undefined;
+  if (autoEnqueue && (top !== undefined)) {
+    try {
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  const existing = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?st", "?_ts"]]);
+  const openIds = new Set() as Set<string>;
+  for (const r of existing) {
+    {
+      const rst = String((r["st"] ?? ""));
+      if ((rst === "open") || (rst === "claimed") || (rst === "merging")) {
+        openIds.add(String((r["id"] ?? "")));
+      }
+    }
+  }
+  for (const item of hot) {
+    {
+      const base = ((item.subject.toLowerCase()).replace(/^packages\/[^\/]+\/src\/(?:tests\/)?/, "")).replace(/[^a-z0-9]+/g, "-");
+      const slug = (base.replace(/^-+|-+$/g, "")).slice(0, 36);
+      const tid = `fix-ceiling-${slug}`;
+      const hasOpen = openIds.has(tid);
+      if (shouldEnqueueCeilingSplitTask(item.usedPctBps, thresholdBps, hasOpen)) {
+        const pctStr = ((item.usedPctBps / 100)).toFixed(1);
+        await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": tid, "magnitude": "M", "title": `Proactively split ${item.subject} (${item.actual}/${item.ceiling} lines, ${pctStr}% ceiling) into cohesive helper module` });
+        enqueuedTaskId = tid;
+        break;
+      }
+    }
+  }
+}));
+    } catch (_cqErr) {
+      undefined;
+    }
+  }
+  return { enqueuedTaskId, "tightestSubject": (top !== undefined ? top.subject : undefined), "tightestUsedPctBps": (top !== undefined ? top.usedPctBps : 0), "warningCount": hot.length };
+};
+
+/** Formats a concise operator notice summarizing shared SQLite compaction byte savings and GCd objects. */
+export const formatOpsCompactDbMessage = (res: { readonly afterBytes: number; readonly beforeBytes: number; readonly deletedObjects: number }): string => {
+  return `Compacted shared DB: ${((res.beforeBytes / 1_048_576)).toFixed(1)} MB -> ${((res.afterBytes / 1_048_576)).toFixed(1)} MB (GCd ${res.deletedObjects} objects)`;
+};
+
+/** Chooses whether scheduled research should run research-scout harvest (when inbox is empty and uncovered frontier niches remain under charter budget caps) or research-runner execute. */
+export const decideOpsScheduledResearchSpawn = (queuedInbox: number, uncoveredNiches: number, runningResearch: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, researchRunner: string, researchModel: string): { readonly args: readonly string[]; readonly kind: "research" | "scout" } => {
+  if (shouldAutoHarvestResearchInbox(queuedInbox, uncoveredNiches, runningResearch, spentTodayCents, dailyCapCents, spentWeekCents, weeklyCapCents)) {
+    return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout" };
+  } else {
+    return { "args": ["run", "research-runner", "execute", "--runner", researchRunner, "--model", researchModel], "kind": "research" };
+  }
+};
+
+/** Reads the 9x6 MAP-Elites research frontier taxonomy matrix from research/frontier/taxonomy.json. */
+export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
+  const taxPath = join(repoRoot, "research/frontier/taxonomy.json");
+  const domains = [] as string[];
+  const levels = [] as string[];
+  const countsMap = new Map<string, number>();
+  if (existsSync(taxPath)) {
+    try {
+      {
+        const tax = JSON.parse(readFileSync(taxPath, "utf8")) as unknown[];
+        for (const form of tax) {
+          {
+            if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+              continue;
+            }
+            for (const atom of form.slice(1)) {
+              {
+                if (!(Array.isArray(atom))) {
+                  continue;
+                }
+                const rel = atom[0];
+                if (rel === "research_domain") {
+                  {
+                    const d = String(atom[1]);
+                    if (!(domains.includes(d))) {
+                      domains.push(d);
+                    }
+                  }
+                }
+                if (rel === "abstraction_level") {
+                  {
+                    const lv = String(atom[1]);
+                    if (!(levels.includes(lv))) {
+                      levels.push(lv);
+                    }
+                  }
+                }
+                if (rel === "explored_run") {
+                  {
+                    const k = `${String(atom[2])}::${String(atom[3])}`;
+                    countsMap.set(k, ((countsMap.get(k) ?? 0) + 1));
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (taxErr) {
+      undefined;
+    }
+  }
+  const rows = [] as OpsFrontierMatrixRow[];
+  let coveredNiches: number = 0;
+  for (const d of domains) {
+    {
+      const counts = {  } as Record<string, number>;
+      let total: number = 0;
+      for (const lv of levels) {
+        {
+          const c = countsMap.get(`${d}::${lv}`) ?? 0;
+          counts[lv] = c;
+          total += c;
+          if (c > 0) {
+            coveredNiches += 1;
+          }
+        }
+      }
+      rows.push({ counts, "domain": d, total });
+    }
+  }
+  const totalNiches = domains.length * levels.length;
+  return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };
 };

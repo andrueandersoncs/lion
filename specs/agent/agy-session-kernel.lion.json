@@ -1,0 +1,159 @@
+{
+  "module": "agent-agy-session-kernel",
+  "target": "packages/agent/src/agy-session-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure state-transition and incremental delta-usage kernel governing persistent bidirectional Agy stream-json sessions, --resume crash recovery, context-compaction resets, and --json-schema flag gating.",
+  "imports": [],
+  "interfaces": {},
+  "constants": [],
+  "functions": [
+    {
+      "name": "computeAgyUsageDelta",
+      "export": true,
+      "doc": "Computes non-negative incremental per-turn token usage from cumulative Agy stream-json conversation counters so BudgetPool never double-counts across turns.",
+      "params": [
+        ["curr", "number"],
+        ["prev", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThan", "curr", "prev"], ["number/subtract", "curr", "prev"]],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "selectAgySessionAction",
+      "export": true,
+      "doc": "Selects whether the persistent Agy adapter should continue on the live stdin pipe, resume via --resume <conversation_id>, or reset to a fresh conversation.",
+      "params": [
+        ["isAlive", "boolean"],
+        ["hasConvId", "boolean"],
+        ["msgCount", "number"],
+        ["sentMsgCount", "number"],
+        ["sysMatches", "boolean"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["boolean/not", "sysMatches"],
+            ["number/lessThanOrEqualTo", "sentMsgCount", 0],
+            ["number/lessThan", "msgCount", "sentMsgCount"]
+          ],
+          ["quote", "reset"]
+        ],
+        ["isAlive", ["quote", "continue"]],
+        ["hasConvId", ["quote", "resume"]],
+        ["else", ["quote", "reset"]]
+      ]
+    },
+    {
+      "name": "shouldIncludeAgyJsonSchema",
+      "export": true,
+      "doc": "Returns true iff structured JSON schema enforcement is enabled and the provided JSON schema string is non-empty.",
+      "params": [
+        ["enabled", "boolean"],
+        ["schemaLen", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enabled",
+        ["number/greaterThan", "schemaLen", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "computeAgyUsageDelta is always non-negative for all integer counters",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?curr", "?prev"],
+          [
+            "and",
+            ["schema/fits?", "?curr", "value/integer?"],
+            ["schema/fits?", "?prev", "value/integer?"],
+            ["number/lessThan", ["computeAgyUsageDelta", "?curr", "?prev"], 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeAgyUsageDelta returns zero whenever curr <= prev",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?curr", "?prev"],
+          [
+            "and",
+            ["schema/fits?", "?curr", "value/integer?"],
+            ["schema/fits?", "?prev", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?curr", "?prev"],
+            ["not", ["=", ["computeAgyUsageDelta", "?curr", "?prev"], 0]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectAgySessionAction always resets on compaction or system-prompt change",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?alive", "?conv", "?msg", "?sent", "?sys"],
+          [
+            "and",
+            ["schema/fits?", "?alive", "value/boolean?"],
+            ["schema/fits?", "?conv", "value/boolean?"],
+            ["schema/fits?", "?msg", "value/integer?"],
+            ["schema/fits?", "?sent", "value/integer?"],
+            ["schema/fits?", "?sys", "value/boolean?"],
+            ["or", ["not", "?sys"], ["number/lessThan", "?msg", "?sent"]],
+            ["not", ["=", ["selectAgySessionAction", "?alive", "?conv", "?msg", "?sent", "?sys"], ["quote", "reset"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectAgySessionAction never selects continue when child process is not alive",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?conv", "?msg", "?sent", "?sys"],
+          [
+            "and",
+            ["schema/fits?", "?conv", "value/boolean?"],
+            ["schema/fits?", "?msg", "value/integer?"],
+            ["schema/fits?", "?sent", "value/integer?"],
+            ["schema/fits?", "?sys", "value/boolean?"],
+            ["=", ["selectAgySessionAction", false, "?conv", "?msg", "?sent", "?sys"], ["quote", "continue"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldIncludeAgyJsonSchema returns false whenever disabled or empty",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?en", "?len"],
+          [
+            "and",
+            ["schema/fits?", "?en", "value/boolean?"],
+            ["schema/fits?", "?len", "value/integer?"],
+            ["shouldIncludeAgyJsonSchema", "?en", "?len"],
+            ["or", ["not", "?en"], ["number/lessThanOrEqualTo", "?len", 0]]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "agent-trace-memory-stage7",
+      "2026-12-06",
+      "Persistent Bidirectional Agy Stream-JSON, 69% Prompt Cache Reuse in Lion Agent, Live jaz-eval Proposal Staging, and 4-Module LOC Headroom",
+      "Stage 7 upgrades @lionlang/agent to persistent bidirectional agy --input-format stream-json --output-format stream-json --json-schema sessions with --resume recovery and a 5-theorem verified Lion kernel (lifting --runner lion prompt cache reuse from 0% -> 69.1%, halving uncached input tokens, and cutting wall-clock time -27.5% from 37.0s -> 26.8s), wires bun run jaz-eval --stage-proposals directly into Mission Control's SQLite curation queue (-61.8% live metaOptimize cost), retires all remaining --runner claude branches across metrics and TLA+ specs, and trims 4 near-1000-LOC metrics modules below 730 LOC — still with 0 LOC changed in @lionlang/core.",
+      [
+        "quote",
+        ["agents", "antigravity", "gemini-4-neon", "caching", "verification", "memory"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "In [Stage 6](/blog/agent-trace-memory-stage6.html), live paired dogfooding on `gemini-4-neon-low` surfaced one clear bottleneck: `--runner lion` already solved the 3-bug TypeScript task in fewer turns than raw `--runner agy` (`4` vs `5`), yet ran `1.52x` slower wall-clock (`37.0 s` vs `24.3 s`) because spawning a fresh stateless `agy` subprocess per turn caused `0%` prompt cache reuse (`46,184` fresh input tokens vs `64%` cache reuse in `agy`). Stage 7 fixes that bottleneck at the root using `agy`'s native bidirectional NDJSON protocol (`--input-format stream-json --output-format stream-json`), grammar-constrained `--json-schema` turns, `--resume <conversation_id>` recovery, and a new 5-theorem verified Lion kernel (`specs/agent/agy-session-kernel.lion.json`) — still with **`0 LOC` changed in `@lionlang/core`** and **`0` `package.json`/`bun.lock` changes**.",
+              "On the identical live 3-bug TypeScript pricing benchmark (`gemini-4-neon-low`), persistent `--runner lion` jumped from **`0% -> 69.1%` prompt cache reuse** (`51,665` `cacheReadTokens`, beating raw `--runner agy`'s `64.0%`), halved uncached input tokens (`46,184 -> 23,150`, `-49.9%`), and dropped wall-clock time **`-27.5%` (`37.0 s -> 26.8 s`)** while preserving full workspace confinement, atomic `multi-edit`, `11` lossless `ATIF-v1.6` steps, `queriedBeforeFirstEdit: true`, and `0` bounces. Stage 7 also wires `bun run jaz-eval --stage-proposals [--store <path>]` directly into Mission Control's SQLite curation queue, retires every remaining `--runner claude` branch across `@lionlang/metrics` and `headless-tla-model.lion.json`, and trims four near-1000-LOC metrics modules (`spec-lift`, `merge-queue-cli`, `research-execute`, `quality-analysis`) down to `669–726 LOC`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Lion Agent Cache Hit",
+                "note": "Up from 0% in Stage 6 (51,665 cached tokens; beats raw agy's 64.0%)",
+                "value": "69.1%"
+              },
+              {
+                "label": "Wall-Clock & Input",
+                "note": "37.0s -> 26.8s (-27.5%) and 46,184 -> 23,150 uncached tokens (-49.9%)",
+                "value": "-27.5% time"
+              },
+              {
+                "label": "Live jaz-eval Staging",
+                "note": "trace-memory 0% -> 100% ($0.0321, 64.2% cache) -> Mission Control approve",
+                "value": "1 -> approved"
+              },
+              {
+                "label": "4-Module LOC Trim",
+                "note": "spec-lift 726, merge-queue 669, research-exec 710, quality 718; 7/7 mutants",
+                "value": "-1,110 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Formally verified persistent Agy stream-json + --json-schema adapter"
+          },
+          {
+            "kind": "prose",
+            "text": "Empirical probing of `/Applications/Gemini.app/Contents/Helpers/agy` confirmed two critical wire-protocol facts: (1) `--input-format stream-json --output-format stream-json` accepts incremental `{\"event\":\"user\",\"message\":{\"role\":\"user\",\"content\":...}}` NDJSON turns over a single warm stdin pipe while still staying isolated in `os.tmpdir()`, and (2) `result.usage` counters in multi-turn and `--resume` sessions are cumulative across the conversation. `specs/agent/agy-session-kernel.lion.json` proves 5 universal Lion SMT theorems (`proof/valid? = true`) over `computeAgyUsageDelta(curr, prev)` (non-negative incremental token deltas so `BudgetPool` never double-counts), `selectAgySessionAction(isAlive, hasConvId, msgCount, sentMsgCount, sysMatches)` (always resetting on system-prompt change or context compaction, continuing only while the child is alive, and resuming via `--resume` if the child exited), and `shouldIncludeAgyJsonSchema(enabled, schemaLen)`. `specs/agent/models.lion.json` wires `AGY_LION_TURN_JSON_SCHEMA`, `formatAgyStreamInputLine`, `buildAgyPersistentArgs`, stale-child event guards (`if (activeChild !== ch) return` — caught directly by our multi-turn compaction-reset property test!), and deterministic `ModelAdapter.close?.()` disposal called in `dogfood-runner.ts` and `jaz-eval-cli.ts`."
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"usage_delta\", [\"lambda\", [\"curr\", \"prev\"], [\"cond\", [[\"number/greaterThan\", \"curr\", \"prev\"], [\"number/subtract\", \"curr\", \"prev\"]], [\"else\", 0]]]],\n  [\"define\", \"session_action\", [\"lambda\", [\"alive\", \"has_conv\", \"msgs\", \"sent\", \"sys_ok\"], [\"cond\", [[\"or\", [\"boolean/not\", \"sys_ok\"], [\"number/lessThanOrEqualTo\", \"sent\", 0], [\"number/lessThan\", \"msgs\", \"sent\"]], \"reset\"], [\"alive\", \"continue\"], [\"has_conv\", \"resume\"], [\"else\", \"reset\"]]]],\n  [\"array/make\", [\"usage_delta\", 12780, 10291], [\"usage_delta\", 500, 1000], [\"session_action\", true, true, 4, 2, true], [\"session_action\", false, true, 4, 2, true], [\"session_action\", true, true, 1, 4, true]]\n]",
+            "kind": "code",
+            "label": "Incremental Agy usage deltas and compaction-safe session transitions modeled in Lion JSON",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Live jaz-eval --stage-proposals -> Mission Control curation loop"
+          },
+          {
+            "kind": "prose",
+            "text": "`specs/metrics/jaz-eval-entry.lion.json` and `specs/metrics/jaz-eval-cli.lion.json` add `--stage-proposals` and `--store <path>` plus exported `stageMetaOptimizeProposalToStore`, committing promoted winners via `buildMetaOptimizeProposalProgram` into the shared SQLite WAL Project DB as pending human-curated `curation_proposal` rows (`allowAutoApply: false`). Live runs on `gemini-4-neon-low` verified both sides of the fail-closed contract: (1) `bun run jaz-eval --suite trace-memory --provider agy --model gemini-4-neon-low --tasks 2 --rounds 1 --stage-proposals` jumped from `0% -> 100%` (`deltaPassRate: +1.0`, `compiledWorkflowHitRate: 1.0`, `73,052` cached tokens / `64.2%` hit rate, `$0.0321`), staged `prop:proc:meta:trace-memory-20261204` (`opsPendingBeforeApprove: 1`), and promoted cleanly into `selectPromptGuardrailsForTask` after Mission Control approval (`approvedAndInjected: true`); and (2) `bun run jaz-eval --suite meta-optimize --provider agy --model gemini-4-neon-low --rounds 1 --stage-proposals` cut live cost `-61.8%` (`$0.1791 -> $0.0685`, `180,201` cached tokens) and correctly staged `0` proposals when the held-out candidate regressed (`promoted: false`)."
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Zero remaining Claude runner paths and 4-module LOC headroom"
+          },
+          {
+            "kind": "prose",
+            "text": "Stage 7 retires every remaining `--runner claude` execution branch across `specs/metrics/agent-runner.lion.json` (`AgentRunnerKind = \"agy\" | \"cmd\" | \"lion\" | \"lion-agent\"`; legacy `claude` inputs normalize cleanly to `agy`), `specs/metrics/worker-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`, `specs/metrics/capability-cli.lion.json`, `specs/metrics/corpus-run.lion.json`, `packages/metrics/skill-eval.ts`, `specs/agent/models.lion.json` (`claude-call-` -> `agy-call-`), and `packages/agent/src/headless-tla-model.lion.json` (upgrading `run_claude` -> `run_lion_stream` with all 4 TLA+ invariant/BMC/liveness/refinement proofs passing). In parallel, four metrics modules sitting 6–26 lines below the `1,000`-LOC policy ceiling were split into acyclic leaf helper specs: `spec-lift.ts` (`987 -> 726`), `merge-queue-cli.ts` (`994 -> 669`), `research-execute.ts` (`978 -> 710`), and `quality-analysis.ts` (`974 -> 718`), reclaiming `-1,110 LOC` from the ceiling files with zero import cycles and `7/7` targeted mutations killed (`0` missed, `0` stale)."
+          },
+          {
+            "code": "bun run worker --runner lion --model gemini-4-neon-medium --once --task <id>\nbun run jaz-eval --suite trace-memory --provider agy --model gemini-4-neon-low --tasks 2 --rounds 1 --stage-proposals --json\nbun run ops --port 3040",
+            "kind": "code",
+            "label": "Running persistent stream-json --runner lion workers and live jaz-eval --stage-proposals into Mission Control",
+            "lang": "shell"
+          },
+          {
+            "kind": "callout",
+            "text": "Upfront caveats and tradeoffs: (1) Even at `69.1%` prompt cache reuse (`26.8 s`), `--runner lion` remains ~`6.6 s` (`1.33x`) behind raw `--runner agy` (`20.2 s`) on the 5-turn TS benchmark because `agy`'s internal tool loop avoids an extra JSON round-trip per tool call — trading `6.6 s` for strict `os.tmpdir()` process isolation, atomic confined `multi-edit`, lossless `ATIF-v1.6` trajectories, and Datalog trace memory; (2) persistent child processes call `child.unref()` between turns and `adapter.close?.()` on task exit, with `if (activeChild !== ch) return` guards preventing late `SIGTERM` close events from racing a fresh post-compaction child; (3) `models.ts` sits at `913 / 1000 LOC` (`87` lines of headroom) and is a good candidate for extracting `agy-stream-transport.lion.json` if expanded further; and (4) `@lionlang/core`, `package.json`, and `bun.lock` remain completely untouched (`0 LOC` diff).",
+            "title": "Tradeoffs & Measured Caveats",
+            "tone": "info"
+          }
+        ]
+      ]
+    ]
+  ]
+]

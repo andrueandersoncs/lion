@@ -13,6 +13,7 @@
  * - [prove] decideWriteLockAction enforces mutual exclusion, dead-PID reclaim, and bounded wait liveness (proved: true, proof/valid?: true)
  * - [prove] computeWriteLockWaitMs stays strictly within [25, 250] ms across negative, nominal, and saturating inputs (proved: true, proof/valid?: true)
  * - [prove] classifyMergeCommitFailure partitions single-item rejection vs multi-item batch bisection (proved: true, proof/valid?: true)
+ * - [prove] isProdProjectDbWriteBlocked fails closed on writable test-runner writes to the live repo DB and never blocks read-only, isolated, override, or non-test callers (proved: true, proof/valid?: true)
  */
 
 export type MergeCommitFailureAction = "reject_single" | "bisect_batch";
@@ -125,3 +126,7 @@ export const computeWriteLockWaitMs = (attempt: number, jitterMs: number): numbe
 /** Routes a failed onBatchMerged CAS-race commit either to single-item rejection (batchLength <= 1) or batch bisection (batchLength >= 2) so no item ever strands in [testing]. */
 export const classifyMergeCommitFailure = (batchLength: number): MergeCommitFailureAction =>
   batchLength <= 1 ? "reject_single" : "bisect_batch";
+
+/** Fail-closed guard preventing test runners (VITEST/BUN_TEST/NODE_ENV=test) from mutating the live repository's shared lion-project.sqlite unless readOnly is true or LION_ALLOW_PROD_DB_IN_TESTS=1 is explicitly set. */
+export const isProdProjectDbWriteBlocked = (inTestRunner: boolean, readOnly: boolean, allowOverride: boolean, targetMatchesProd: boolean): boolean =>
+  inTestRunner && !(readOnly) && !(allowOverride) && targetMatchesProd;

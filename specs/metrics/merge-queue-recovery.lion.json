@@ -45,8 +45,17 @@
         "dismissMergeItem",
         "enqueueMergeItem",
         "extractTaskIdFromMergeItem",
+        "pruneOrphanMergeRejections",
         "queryRows",
         "reopenOrQuarantineWorkTask"
+      ]
+    },
+    {
+      "from": "./research-runner-kernel.ts",
+      "names": [
+        "assertBranchIsolatedSafety",
+        "isResearchBranchCoveredByTarget",
+        "shouldPruneMergedResearchBranch"
       ]
     },
     {
@@ -59,7 +68,7 @@
   "interfaces": {
     "MergeQueueBranchState": "{\n  readonly ahead: number;\n  readonly exists: boolean;\n  readonly mergedIntoTarget: boolean;\n}",
     "MergeQueueLockHandle": "{\n  readonly acquired: boolean;\n  readonly lockPath: string;\n}",
-    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
+    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly prunedRejections?: readonly string[] | undefined;\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
     "AutoPushResult": "{\n  readonly error?: string | undefined;\n  readonly pushed: boolean;\n}"
   },
   "constants": [],
@@ -234,7 +243,7 @@
     {
       "name": "isResearchRunCoveredOnTarget",
       "export": true,
-      "doc": "Returns true iff branch is a research/auto/<date>-<slug> branch whose research/runs/<slug>/report.md is already landed on targetBranch.",
+      "doc": "Returns true iff branch is a strictly isolated research/auto/<date>-<slug> branch whose report.md landed on targetBranch after merge-base and every newly added research/ file on branch already exists on targetBranch (never falsely dropping follow-up runs on the same slug).",
       "params": [
         [
           "repoRoot",
@@ -254,18 +263,19 @@
       "body": [
         "begin",
         [
+          "define",
+          "isSafe",
+          [
+            "assertBranchIsolatedSafety",
+            "branch",
+            true
+          ]
+        ],
+        [
           "if",
           [
             "not",
-            [
-              ".call",
-              "branch",
-              "startsWith",
-              [
-                "quote",
-                "research/auto/"
-              ]
-            ]
+            "isSafe"
           ],
           [
             "return",
@@ -318,6 +328,22 @@
         ],
         [
           "define",
+          "reportRel",
+          [
+            "template",
+            [
+              "quote",
+              "research/runs/"
+            ],
+            "slug",
+            [
+              "quote",
+              "/report.md"
+            ]
+          ]
+        ],
+        [
+          "define",
           "catRes",
           [
             "gitExec",
@@ -337,12 +363,266 @@
                 "targetBranch",
                 [
                   "quote",
-                  ":research/runs/"
+                  ":"
                 ],
-                "slug",
+                "reportRel"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "catRes",
+              "ok"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "mbRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "merge-base"
+              ],
+              "targetBranch",
+              "branch"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mbSha",
+          [
+            "if",
+            [
+              ".",
+              "mbRes",
+              "ok"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "mbRes",
+                "stdout"
+              ],
+              "trim"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "reportAtMergeBase",
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "mbSha",
+                "length"
+              ],
+              0
+            ],
+            true,
+            [
+              ".",
+              [
+                "gitExec",
+                "repoRoot",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "cat-file"
+                  ],
+                  [
+                    "quote",
+                    "-e"
+                  ],
+                  [
+                    "template",
+                    "mbSha",
+                    [
+                      "quote",
+                      ":"
+                    ],
+                    "reportRel"
+                  ]
+                ]
+              ],
+              "ok"
+            ]
+          ]
+        ],
+        [
+          "if",
+          "reportAtMergeBase",
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "addRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "diff"
+              ],
+              [
+                "quote",
+                "--name-only"
+              ],
+              [
+                "quote",
+                "--diff-filter=A"
+              ],
+              [
+                "template",
+                "targetBranch",
                 [
                   "quote",
-                  "/report.md"
+                  "..."
+                ],
+                "branch"
+              ],
+              [
+                "quote",
+                "--"
+              ],
+              [
+                "quote",
+                "research/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "allAddedOnTarget",
+          [
+            ".",
+            "addRes",
+            "ok"
+          ],
+          "boolean"
+        ],
+        [
+          "if",
+          "allAddedOnTarget",
+          [
+            "for-of",
+            "rawPath",
+            [
+              ".call",
+              [
+                ".",
+                "addRes",
+                "stdout"
+              ],
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "p",
+                [
+                  ".call",
+                  "rawPath",
+                  "trim"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "p",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "continue"
+                ]
+              ],
+              [
+                "define",
+                "chk",
+                [
+                  "gitExec",
+                  "repoRoot",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "cat-file"
+                    ],
+                    [
+                      "quote",
+                      "-e"
+                    ],
+                    [
+                      "template",
+                      "targetBranch",
+                      [
+                        "quote",
+                        ":"
+                      ],
+                      "p"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "chk",
+                    "ok"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "allAddedOnTarget",
+                    false
+                  ],
+                  [
+                    "break"
+                  ]
                 ]
               ]
             ]
@@ -351,9 +631,15 @@
         [
           "return",
           [
-            ".",
-            "catRes",
-            "ok"
+            "isResearchBranchCoveredByTarget",
+            "isSafe",
+            [
+              ".",
+              "catRes",
+              "ok"
+            ],
+            "reportAtMergeBase",
+            "allAddedOnTarget"
           ]
         ]
       ]
@@ -870,6 +1156,17 @@
         ],
         [
           "define",
+          "prunedRejections",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
           "readH",
           [
             "ts/await",
@@ -898,6 +1195,18 @@
         [
           "let",
           "taskRows",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "readonly Record<string, unknown>[]"
+          ],
+          "readonly Record<string, unknown>[]"
+        ],
+        [
+          "let",
+          "rejRows",
           [
             "as",
             [
@@ -1011,6 +1320,15 @@
                     ]
                   ]
                 ]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "readH", "session"], "database"], "relations"], "has", ["quote", "work/merge_rejection"]],
+              [
+                "set!",
+                "rejRows",
+                ["ts/await", ["queryRows", [".", "readH", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_rejection"], ["quote", "?branch"], ["quote", "?_iid"], ["quote", "?_ep"], ["quote", "?_rsn"], ["quote", "?_cf"], ["quote", "?_ts"]]]]]
               ]
             ],
             [
@@ -2130,6 +2448,37 @@
           ]
         ],
         [
+          "define",
+          "liveRejectedBranches",
+          ["new", "Set<string>"]
+        ],
+        [
+          "for-of",
+          "row",
+          "itemRows",
+          [
+            "if",
+            ["=", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]], ["quote", "rejected"]],
+            [".call", "liveRejectedBranches", "add", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "branch"]], ["quote", ""]]]]
+          ]
+        ],
+        [
+          "let",
+          "hasOrphanRejections",
+          false,
+          "boolean"
+        ],
+        [
+          "for-of",
+          "rj",
+          "rejRows",
+          [
+            "if",
+            ["not", [".call", "liveRejectedBranches", "has", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "branch"]], ["quote", ""]]]]],
+            ["set!", "hasOrphanRejections", true]
+          ]
+        ],
+        [
           "if",
           [
             "or",
@@ -2168,7 +2517,8 @@
                 "length"
               ],
               0
-            ]
+            ],
+            "hasOrphanRejections"
           ],
           [
             "ts/await",
@@ -2272,6 +2622,17 @@
                         }
                       ]
                     ]
+                  ],
+                  [
+                    "define",
+                    "prRes",
+                    ["ts/await", ["pruneOrphanMergeRejections", [".", "h", "session"]]]
+                  ],
+                  [
+                    "for-of",
+                    "pbr",
+                    [".", "prRes", "pruned"],
+                    [".call", "prunedRejections", "push", "pbr"]
                   ]
                 ]
               ]
@@ -2300,10 +2661,24 @@
             "if",
             "lockHeld",
             [
-              "pruneSupersededWorkerBranches",
-              "repoRoot",
-              "targetBranch",
-              "taskStatusById"
+              "array/make",
+              [
+                "spread",
+                [
+                  "pruneSupersededWorkerBranches",
+                  "repoRoot",
+                  "targetBranch",
+                  "taskStatusById"
+                ]
+              ],
+              [
+                "spread",
+                [
+                  "pruneMergedResearchBranches",
+                  "repoRoot",
+                  "targetBranch"
+                ]
+              ]
             ],
             [
               "as",
@@ -2320,6 +2695,7 @@
             "closedReconciles": "closedReconciles",
             "prunedBranches": "prunedBranches",
             "prunedPhantoms": "prunedPhantoms",
+            "prunedRejections": "prunedRejections",
             "recoveredTesting": "recoveredTesting",
             "supersededMerged": "supersededMerged"
           }
@@ -2901,6 +3277,357 @@
                 ],
                 "isTaskDone",
                 "isSupersededEpoch"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "delRes",
+                  [
+                    "gitExec",
+                    "repoRoot",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        "-D"
+                      ],
+                      "br"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "delRes",
+                    "ok"
+                  ],
+                  [
+                    ".call",
+                    "pruned",
+                    "push",
+                    "br"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "pruned"
+        ]
+      ]
+    },
+    {
+      "name": "pruneMergedResearchBranches",
+      "export": true,
+      "doc": "Safely deletes local research/auto/* branches that are not checked out in any active worktree and are verified merged into targetBranch (ancestor) or strictly covered on targetBranch.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "pruned",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "listRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "for-each-ref"
+              ],
+              [
+                "quote",
+                "--format=%(refname:short)"
+              ],
+              [
+                "quote",
+                "refs/heads/research/auto/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".",
+                "listRes",
+                "ok"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "listRes",
+                  "stdout"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            "pruned"
+          ]
+        ],
+        [
+          "define",
+          "branches",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".",
+                  "listRes",
+                  "stdout"
+                ],
+                "split",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "l",
+                    "string"
+                  ]
+                ],
+                [
+                  ".call",
+                  "l",
+                  "trim"
+                ]
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "l",
+                  "string"
+                ]
+              ],
+              [
+                "assertBranchIsolatedSafety",
+                "l",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "branches",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            "pruned"
+          ]
+        ],
+        [
+          "define",
+          "activeWtBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "wtRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "list"
+              ],
+              [
+                "quote",
+                "--porcelain"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "wtRes",
+            "ok"
+          ],
+          [
+            "for-of",
+            "rawLine",
+            [
+              ".call",
+              [
+                ".",
+                "wtRes",
+                "stdout"
+              ],
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "line",
+                [
+                  ".call",
+                  "rawLine",
+                  "trim"
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "line",
+                  "startsWith",
+                  [
+                    "quote",
+                    "branch refs/heads/"
+                  ]
+                ],
+                [
+                  ".call",
+                  "activeWtBranches",
+                  "add",
+                  [
+                    ".call",
+                    "line",
+                    "slice",
+                    18
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "br",
+          "branches",
+          [
+            "block",
+            [
+              "define",
+              "hasActiveWorktree",
+              [
+                ".call",
+                "activeWtBranches",
+                "has",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "bState",
+              [
+                "inspectBranchState",
+                "repoRoot",
+                "targetBranch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "isCovered",
+              [
+                "if",
+                [
+                  ".",
+                  "bState",
+                  "mergedIntoTarget"
+                ],
+                false,
+                [
+                  "isResearchRunCoveredOnTarget",
+                  "repoRoot",
+                  "targetBranch",
+                  "br"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "shouldPruneMergedResearchBranch",
+                [
+                  "assertBranchIsolatedSafety",
+                  "br",
+                  true
+                ],
+                "hasActiveWorktree",
+                [
+                  ".",
+                  "bState",
+                  "mergedIntoTarget"
+                ],
+                "isCovered"
               ],
               [
                 "block",
@@ -3618,7 +4345,8 @@
                       ]
                     ]
                   ]
-                ]
+                ],
+                ["ts/await", ["pruneOrphanMergeRejections", [".", "h", "session"]]]
               ]
             ]
           ]
@@ -3627,10 +4355,24 @@
           "define",
           "prunedBranches",
           [
-            "pruneSupersededWorkerBranches",
-            "repoRoot",
-            "targetBranch",
-            "taskStatusById"
+            "array/make",
+            [
+              "spread",
+              [
+                "pruneSupersededWorkerBranches",
+                "repoRoot",
+                "targetBranch",
+                "taskStatusById"
+              ]
+            ],
+            [
+              "spread",
+              [
+                "pruneMergedResearchBranches",
+                "repoRoot",
+                "targetBranch"
+              ]
+            ]
           ]
         ],
         [

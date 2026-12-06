@@ -99,6 +99,7 @@ export interface ShellAdapter {
 }
 
 export interface ModelAdapter {
+  readonly close?: () => void;
   readonly generate: (
     request: AgentModelRequest
   ) => Effect.Effect<AgentModelResponse, Error>;

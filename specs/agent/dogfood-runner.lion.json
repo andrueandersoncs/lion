@@ -49,6 +49,8 @@
         "createFireworksModelAdapter",
         "createSubqModelAdapter",
         "DEFAULT_AGENT_SYSTEM_PROMPT",
+        "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+        "SUBQ_DEFAULT_CONTEXT_LIMIT",
         "SUBQ_SAVANT_PRICING_PER_MILLION"
       ]
     },
@@ -60,6 +62,7 @@
         "createNodeWorkspace"
       ],
       "typeNames": [
+        "AgentAutoCompactMode",
         "AgentModelPricing",
         "ModelAdapter",
         "ShellAdapter",
@@ -68,10 +71,99 @@
     }
   ],
   "interfaces": {
-    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"fireworks\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly autoCompactMode?: AgentAutoCompactMode | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly compactThreshold?: number | undefined;\n  readonly contextLimit?: number | undefined;\n  readonly contextWindow?: number | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"fireworks\" | \"subq\" | undefined;\n  readonly quarantined?: boolean | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
     "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
   },
   "functions": [
+    {
+      "name": "clampDogfoodMaxTurns",
+      "export": true,
+      "doc": "Clamps autonomous @lionlang/agent worktree maxTurns into [1, 100].",
+      "params": [
+        [
+          "n",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/min",
+        100,
+        [
+          "number/max",
+          1,
+          "n"
+        ]
+      ]
+    },
+    {
+      "name": "clampDogfoodBudgetCents",
+      "export": true,
+      "doc": "Clamps autonomous @lionlang/agent worktree USD budget in cents into [5, 5000] ($0.05..$50.00).",
+      "params": [
+        [
+          "cents",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/min",
+        5000,
+        [
+          "number/max",
+          5,
+          "cents"
+        ]
+      ]
+    },
+    {
+      "name": "computeDogfoodReconcileMaxSteps",
+      "export": true,
+      "doc": "Computes reconcileUntilIdle maxSteps from maxTurns so multi-turn infer + parallel tool waves never prematurely terminate at the default 16-step cap.",
+      "params": [
+        [
+          "maxTurns",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "clamped",
+          [
+            "clampDogfoodMaxTurns",
+            "maxTurns"
+          ]
+        ],
+        [
+          "define",
+          "scaled",
+          [
+            "number/multiply",
+            "clamped",
+            4
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/lessThan",
+              "scaled",
+              16
+            ],
+            16
+          ],
+          [
+            "else",
+            "scaled"
+          ]
+        ]
+      ]
+    },
     {
       "name": "resolveDogfoodModelAdapter",
       "export": false,
@@ -508,37 +600,22 @@
           "define",
           "maxTurns",
           [
-            ".call",
-            [
-              "global",
-              "Math"
-            ],
-            "max",
-            1,
+            "clampDogfoodMaxTurns",
             [
               ".call",
               [
                 "global",
                 "Math"
               ],
-              "min",
-              60,
+              "floor",
               [
-                ".call",
+                "??",
                 [
-                  "global",
-                  "Math"
+                  ".",
+                  "options",
+                  "maxTurns"
                 ],
-                "floor",
-                [
-                  "??",
-                  [
-                    ".",
-                    "options",
-                    "maxTurns"
-                  ],
-                  20
-                ]
+                20
               ]
             ]
           ]
@@ -547,31 +624,40 @@
           "define",
           "maxBudgetUsd",
           [
-            ".call",
+            "number/divide",
             [
-              "global",
-              "Math"
-            ],
-            "max",
-            0.05,
-            [
-              ".call",
+              "clampDogfoodBudgetCents",
               [
-                "global",
-                "Math"
-              ],
-              "min",
-              25,
-              [
-                "??",
+                ".call",
                 [
-                  ".",
-                  "options",
-                  "maxBudgetUsd"
+                  "global",
+                  "Math"
                 ],
-                2
+                "round",
+                [
+                  "number/multiply",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "maxBudgetUsd"
+                    ],
+                    15
+                  ],
+                  100
+                ]
               ]
-            ]
+            ],
+            100
+          ]
+        ],
+        [
+          "define",
+          "reconcileMaxSteps",
+          [
+            "computeDogfoodReconcileMaxSteps",
+            "maxTurns"
           ]
         ],
         [
@@ -581,9 +667,22 @@
             "createBudgetPool",
             {
               "maxCalls": [
-                "number/multiply",
-                "maxTurns",
-                2
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                [
+                  "number/multiply",
+                  "maxTurns",
+                  2
+                ],
+                [
+                  "number/add",
+                  "maxTurns",
+                  16
+                ]
               ],
               "maxCostUsd": "maxBudgetUsd"
             }
@@ -949,6 +1048,22 @@
                     ]
                   ],
                   [
+                    "prop",
+                    "autoCompactMode",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "autoCompactMode"
+                      ],
+                      [
+                        "quote",
+                        "overflow_only"
+                      ]
+                    ]
+                  ],
+                  [
                     "when",
                     [
                       "!=",
@@ -967,13 +1082,57 @@
                   ],
                   [
                     "prop",
+                    "compactThreshold",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "compactThreshold"
+                      ],
+                      "SUBQ_DEFAULT_COMPACT_THRESHOLD"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "contextLimit",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "contextLimit"
+                      ],
+                      "SUBQ_DEFAULT_CONTEXT_LIMIT"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "contextWindow",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "contextWindow"
+                      ],
+                      1000000
+                    ]
+                  ],
+                  [
+                    "prop",
                     "hooks",
                     "hooks"
                   ],
                   [
                     "prop",
+                    "maxToolOutputChars",
+                    24000
+                  ],
+                  [
+                    "prop",
                     "maxToolSteps",
-                    "maxTurns"
+                    "reconcileMaxSteps"
                   ],
                   [
                     "prop",
@@ -1325,7 +1484,10 @@
                     ".",
                     "options",
                     "prompt"
-                  ]
+                  ],
+                  {
+                    "maxSteps": "reconcileMaxSteps"
+                  }
                 ]
               ]
             ],
@@ -1448,6 +1610,54 @@
                     "\n"
                   ]
                 ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "modelAdapter"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "!=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "resolved",
+                    "model"
+                  ],
+                  "close"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  ".",
+                  "resolved",
+                  "model"
+                ],
+                "close"
+              ],
+              "call",
+              [
+                "undefined"
               ]
             ]
           ]
@@ -1681,5 +1891,185 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "clampDogfoodMaxTurns always stays inside [1, 100] and is idempotent",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?n"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "clampDogfoodMaxTurns",
+                  "?n"
+                ],
+                1
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampDogfoodMaxTurns",
+                  "?n"
+                ],
+                100
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "clampDogfoodMaxTurns",
+                    [
+                      "clampDogfoodMaxTurns",
+                      "?n"
+                    ]
+                  ],
+                  [
+                    "clampDogfoodMaxTurns",
+                    "?n"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampDogfoodBudgetCents always stays inside [5, 5000] cents and is idempotent",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?c"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "clampDogfoodBudgetCents",
+                  "?c"
+                ],
+                5
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampDogfoodBudgetCents",
+                  "?c"
+                ],
+                5000
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "clampDogfoodBudgetCents",
+                    [
+                      "clampDogfoodBudgetCents",
+                      "?c"
+                    ]
+                  ],
+                  [
+                    "clampDogfoodBudgetCents",
+                    "?c"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeDogfoodReconcileMaxSteps always stays in [16, 400] and covers >= 4x maxTurns for all valid turns",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?n"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "computeDogfoodReconcileMaxSteps",
+                  "?n"
+                ],
+                16
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeDogfoodReconcileMaxSteps",
+                  "?n"
+                ],
+                400
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?n",
+                  1
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?n",
+                  100
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    "computeDogfoodReconcileMaxSteps",
+                    "?n"
+                  ],
+                  [
+                    "number/multiply",
+                    "?n",
+                    4
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
 }

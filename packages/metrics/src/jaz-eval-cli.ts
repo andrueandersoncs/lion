@@ -14,6 +14,8 @@ import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse
 import type { CompiledWorkflowGraph } from "@lionlang/agent/workflow-compiler";
 import { evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
 import { REPOSITORY } from "./sources.ts";
+import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { buildMetaOptimizeProposalProgram, type MetaOptimizeProposalInput } from "./worker-memory-loop.ts";
 
 export interface JazEvalCliOptions {
   readonly budgetUsd: number;
@@ -25,6 +27,8 @@ export interface JazEvalCliOptions {
   readonly provider: "agy" | "dry-run" | "fireworks" | "subq";
   readonly rounds: number;
   readonly seed: number;
+  readonly stageProposals?: boolean | undefined;
+  readonly storePath?: string | undefined;
   readonly suite: "all" | "far-recall" | "meta-optimize" | "trace-memory";
   readonly tasks: number;
   readonly unknownFlags: readonly string[];
@@ -108,6 +112,7 @@ export interface JazLiveEvalReport {
   readonly provider: string;
   readonly schemaVersion: "jaz-live-eval-v1";
   readonly seed: number;
+  readonly stagedProposals?: readonly StagedProposalRecord[] | undefined;
   readonly timestamp: string;
   readonly totalCostUsd: number;
   readonly traceMemory?: {
@@ -127,6 +132,13 @@ export interface JazLiveEvalReport {
     readonly treatmentPassRate: number;
     readonly treatmentWorstSeed: number;
   };
+}
+
+export interface StagedProposalRecord {
+  readonly memoryId?: string | undefined;
+  readonly proposalId?: string | undefined;
+  readonly staged: boolean;
+  readonly suite: string;
 }
 
 export const SUBQ_DEFAULT_PRICING: AgentModelPricing = { "cachedInput": 0.2, "input": 1, "output": 4 };
@@ -190,7 +202,11 @@ export const createAgyEvalAdapter = (model: string, toolGuide: string, costTrack
   (costTracker)["lastCanonicalModel"] = model;
   return res;
 }));
-}), "summarize": inner.summarize };
+}), "summarize": inner.summarize, "close": (() => {
+  if (inner.close !== undefined) {
+    inner.close.call(undefined);
+  }
+}) };
 };
 
 /** Builds deterministic long-horizon far-recall tasks where an early policy token sits before a lossy compaction boundary and 30 distractor turns. */
@@ -303,20 +319,36 @@ const createDryRunBillingAdapter = (): ModelAdapter => {
 };
 
 const proposeMetaCandidateLive = async (provider: "agy" | "dry-run" | "fireworks" | "subq", model: string, iteration: number, failedExamples: readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[], costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): Promise<MetaOptimizeCandidate> => {
-  const prompt = `You are a meta-optimizer improving a Lion agent's billing solver.\nFailed train runs:\n${JSON.stringify(failedExamples)}\nThe true billing rule is:\n- tier="gold": 20% discount (multiply base by 80, integer-divide by 100 using number/floor)\n- tier="silver": 10% discount (multiply base by 90, integer-divide by 100 using number/floor)\n- tier="bronze": 0% discount\n- if surge=true, add 150 after discount.\n\nReturn ONLY JSON with:\n{"id":"live-meta-v1","prompt":"<concise system prompt telling solver to call lion-eval with [\\"calc_billing_net\\", tier, base, surge] and return the integer>","helperDefinitions":[["define","calc_billing_net",["lambda",["tier","base","surge"],<valid Lion expression using string/equals?, cond, number/multiply, number/divide, number/floor, number/add>],{"persist":true}]]}`;
+  const prompt = `You are a meta-optimizer improving a Lion agent's billing solver.\nFailed train runs:\n${JSON.stringify(failedExamples)}\nThe true billing rule is:\n- tier="gold": 20% discount (multiply base by 80, integer-divide by 100 using number/floor)\n- tier="silver": 10% discount (multiply base by 90, integer-divide by 100 using number/floor)\n- tier="bronze": 0% discount\n- if surge=true, add 150 after discount.\n\nPut the raw JSON object directly inside the \`answer\` string field of your response, with shape:\n{"id":"live-meta-v1","prompt":"<concise system prompt telling solver to call lion-eval with [\\"calc_billing_net\\", tier, base, surge] and return the integer>","helperDefinitions":[["define","calc_billing_net",["lambda",["tier","base","surge"],<valid Lion expression using string/equals?, cond, number/multiply, number/divide, number/floor, number/add>],{"persist":true}]]}`;
   let rawReply: string = "";
   if ((provider === "subq") || (provider === "fireworks")) {
     {
-      const agyAdapter = createAgyEvalAdapter(model, "Return ONLY the requested JSON object.", costTracker);
-      const agyRes = await Effect.runPromise(agyAdapter.generate({ "decisions": [], "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "notes": [], "turnSeq": 1 }));
-      rawReply = agyRes.text ?? "";
+      const agyAdapter = createAgyEvalAdapter(model, "Return ONLY the requested JSON object inside answer.", costTracker);
+      try {
+        {
+          const agyRes = await Effect.runPromise(agyAdapter.generate({ "decisions": [], "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "notes": [], "turnSeq": 1 }));
+          rawReply = agyRes.text ?? "";
+        }
+      } finally {
+        if (agyAdapter.close !== undefined) {
+          agyAdapter.close.call(undefined);
+        }
+      }
     }
   } else {
     {
-      const agyMeta = createAgyModelAdapter({ "enableShellExec": false, "modelId": model });
-      const agyRes = await Effect.runPromise(agyMeta.generate({ "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "systemPrompt": "Return ONLY valid JSON with prompt and helperDefinitions.", "decisions": [], "notes": [], "turnSeq": 1 }));
-      costTracker["calls"] = costTracker.calls + 1;
-      rawReply = agyRes.text ?? "";
+      const agyMeta = createAgyModelAdapter({ "enableShellExec": false, "modelId": model, "persistent": false });
+      try {
+        {
+          const agyRes = await Effect.runPromise(agyMeta.generate({ "decisions": [], "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "notes": [], "systemPrompt": "Return ONLY valid JSON with prompt and helperDefinitions inside the answer field.", "turnSeq": 1 }));
+          (costTracker)["calls"] = (costTracker.calls + 1);
+          rawReply = agyRes.text ?? "";
+        }
+      } finally {
+        if (agyMeta.close !== undefined) {
+          agyMeta.close.call(undefined);
+        }
+      }
     }
   }
   const trimmed = rawReply.trim();
@@ -347,6 +379,19 @@ const resolveLiveAdapter = (provider: "agy" | "dry-run" | "fireworks" | "subq", 
   return { "adapter": createAgyEvalAdapter(model, toolGuide, costTracker), "pricing": AGY_NEON_PRICING_PER_MILLION };
 };
 
+/** Commits a kernel-gated metaOptimize/jaz-eval winner as a pending human-curated curation_proposal into the shared SQLite Project DB so Mission Control can 1-click Approve or Reject it. */
+export const stageMetaOptimizeProposalToStore = async (input: MetaOptimizeProposalInput, storePath: string | undefined = undefined, repoRoot: string = REPOSITORY): Promise<StagedProposalRecord> => {
+  return await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  const existing = new Set<string>(h.session.database.relations.keys());
+  const built = buildMetaOptimizeProposalProgram(input, existing);
+  if (!(built.staged)) {
+    return { "staged": false, "suite": input.suite };
+  }
+  await Effect.runPromise(h.session.commit(built.program));
+  return { ...(built.memoryId !== undefined ? { "memoryId": built.memoryId } : {}), ...(built.proposalId !== undefined ? { "proposalId": built.proposalId } : {}), "staged": true, "suite": input.suite };
+}));
+};
+
 /** Executes the JAZ Stage-3 paired multi-seed evaluation suite (far-recall, meta-optimize, and ATIF replay) and writes/prints the report. */
 export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLiveEvalReport> => {
   if (options.unknownFlags.length > 0) {
@@ -354,7 +399,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   }
   if (options.help) {
     {
-      console.log("Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]");
+      console.log("Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--stage-proposals] [--store path.sqlite] [--dry-run] [--json]");
       return { "budgetCapUsd": options.budgetUsd, "budgetSnapshot": (createBudgetPool({ "maxCalls": 0, "maxCostUsd": options.budgetUsd })).getSnapshot(), "live": !(options.dryRun), "model": options.model, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": 0 };
     }
   }
@@ -379,6 +424,12 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
       const baseModelInfo = isLive ? resolveLiveAdapter(options.provider, options.model, baselineGuide, costTracker) : { "adapter": createDryRunFarRecallAdapter(false), "pricing": AGY_NEON_PRICING_PER_MILLION };
       const jazModelInfo = isLive ? resolveLiveAdapter(options.provider, options.model, jazToolGuide, costTracker) : { "adapter": createDryRunFarRecallAdapter(true), "pricing": AGY_NEON_PRICING_PER_MILLION };
       const suiteRes = await evaluateAgentCandidates({ "baseline": { "blockedTools": ["lion-eval", "log-search", "log-read", "log-describe", "memory-query", "subagent-invoke"], "id": "baseline-compacted-only", "maxStepsPerTask": 3, "model": baseModelInfo.adapter, "pricingPerMillionTokens": baseModelInfo.pricing, "systemPrompt": "Answer concisely from visible conversation context only. Never invent tokens not shown in context; reply UNKNOWN if missing." }, budgetPool, "candidates": [{ "id": "jaz-reified-retrieval", "maxStepsPerTask": 5, "model": jazModelInfo.adapter, "pricingPerMillionTokens": jazModelInfo.pricing, "systemPrompt": "You have access to Lion's immutable L2 journal via log-search, log-read, and lion-eval even across compaction boundaries. Always search the journal before answering historical recall questions." }], "maxCostRatio": 10, "minHeldOutFloor": 0.5, "resample": { "replicates": 500, "seed": options.seed }, "roundsPerTask": options.rounds, "setupJournal": ((task: MetaOptimizeTask) => (caseById.get(task.id))?.setupForms ?? []), "tasks": evalTasks });
+      if (baseModelInfo.adapter.close !== undefined) {
+        baseModelInfo.adapter.close.call(undefined);
+      }
+      if (jazModelInfo.adapter.close !== undefined) {
+        jazModelInfo.adapter.close.call(undefined);
+      }
       const v = suiteRes.verdicts[0];
       if (v !== undefined) {
         farRecallReport = { "baselineCostUsd": suiteRes.baseline.costUsd, "baselinePassRate": suiteRes.baseline.heldOutPassRate, "baselineWorstSeed": suiteRes.baseline.worstSeedPassRate, "deltaPassRate": v.permutation.delta, "holmAdjustedPValue": v.holmAdjustedPValue, "paretoFrontierIds": suiteRes.paretoFrontier.map(((m) => m.candidateId)), "permutationPValue": v.permutation.pValue, "promotionAllowed": v.promotionAllowed, "rejectionReasons": v.rejectionReasons, "roundsPerTask": options.rounds, "taskCount": cases.length, "treatmentCostUsd": v.metrics.costUsd, "treatmentPassRate": v.metrics.heldOutPassRate, "treatmentWorstSeed": v.metrics.worstSeedPassRate };
@@ -421,6 +472,9 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   }
   return { "helperDefinitions": [["define", "calc_billing_net", ["lambda", ["tier", "base", "surge"], ["number/add", ["number/floor", ["number/divide", ["number/multiply", "base", ["cond", [["string/equals?", "tier", "gold"], 80], [["string/equals?", "tier", "silver"], 90], ["else", 100]]], 100]], ["cond", ["surge", 150], ["else", 0]]]], { "persist": true }]], "id": "dry-meta-winner", "prompt": "Call lion-eval with [\"calc_billing_net\", tier, base, surge] and return ONLY the resulting integer." };
 }), "requireNonRegressionPerSeed": true, "roundsPerTask": Math.min(2, options.rounds), "solverModel": solverInfo.adapter, "trainTasks": billing.train.map(toMetaTask) });
+      if (solverInfo.adapter.close !== undefined) {
+        solverInfo.adapter.close.call(undefined);
+      }
       const helpers = metaHost.listPersistedHelpers();
       const metaRunsQuery = metaHost.queryMemory(["query", ["meta_optimization_run", "?run_id", "?win", "?b", "?w", "?c"]]);
       const metaRunCount = metaRunsQuery.ok && Array.isArray(metaRunsQuery.value) ? ((metaRunsQuery.value as readonly unknown[])).length : 0;
@@ -449,6 +503,12 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
       const tmBaseInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmBaseGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(false), "pricing": AGY_NEON_PRICING_PER_MILLION };
       const tmTreatInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmToolGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(true), "pricing": AGY_NEON_PRICING_PER_MILLION };
       const tmSuiteRes = await evaluateAgentCandidates({ "baseline": { "blockedTools": ["lion-eval", "log-search", "log-read", "log-describe", "memory-query", "subagent-invoke"], "id": "baseline-no-trace-memory", "maxStepsPerTask": 3, "model": tmBaseInfo.adapter, "pricingPerMillionTokens": tmBaseInfo.pricing, "systemPrompt": "Answer strictly from visible messages. Never trust contaminated traces or invent codes; return UNKNOWN if no verified SAFE code is present." }, budgetPool, "candidates": [{ "id": "trace-memory-and-workflow", "maxStepsPerTask": 5, "model": tmTreatInfo.adapter, "pricingPerMillionTokens": tmTreatInfo.pricing, "systemPrompt": "You have Lion's screened trace-memory database via lion-eval. Query failure_guardrail joined with trace_screening(clean_pass, contaminated=false) to retrieve the verified SAFE remediation code." }], "maxCostRatio": 10, "minHeldOutFloor": 0.5, "resample": { "replicates": 500, "seed": options.seed }, "roundsPerTask": options.rounds, "setupJournal": ((task: MetaOptimizeTask) => (tmCaseById.get(task.id))?.setupForms ?? []), "tasks": tmEvalTasks });
+      if (tmBaseInfo.adapter.close !== undefined) {
+        tmBaseInfo.adapter.close.call(undefined);
+      }
+      if (tmTreatInfo.adapter.close !== undefined) {
+        tmTreatInfo.adapter.close.call(undefined);
+      }
       let wfHits = 0;
       for (const tc of tmCases) {
         {
@@ -466,9 +526,26 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
       }
     }
   }
+  const stagedProposals = [] as StagedProposalRecord[];
+  if (options.stageProposals === true) {
+    {
+      if ((metaReport !== undefined) && metaReport.promoted) {
+        {
+          const metaStaged = await stageMetaOptimizeProposalToStore({ "baselinePassRate": metaReport.baselineHeldOutRate, "candidateId": (metaReport.winningId ?? "meta-winner"), "deltaPassRate": (metaReport.winningHeldOutRate - metaReport.baselineHeldOutRate), "guidance": `jaz-eval metaOptimize winner ${metaReport.winningId ?? "meta-winner"} (helpers: ${metaReport.persistedHelpers.join(", ")})`, "helperNames": metaReport.persistedHelpers, "isHostAttested": true, "model": costTracker.lastCanonicalModel, "promotionAllowed": metaReport.promoted, "sourceRunId": `jaz-eval:meta:${options.seed}`, "suite": "meta-optimize", "treatmentPassRate": metaReport.winningHeldOutRate }, options.storePath);
+          stagedProposals.push(metaStaged);
+        }
+      }
+      if ((traceMemoryReport !== undefined) && traceMemoryReport.promotionAllowed) {
+        {
+          const tmStaged = await stageMetaOptimizeProposalToStore({ "baselinePassRate": traceMemoryReport.baselinePassRate, "candidateId": `trace-memory-${options.seed}`, "deltaPassRate": traceMemoryReport.deltaPassRate, "guidance": `jaz-eval trace-memory verified improvement (+${((traceMemoryReport.deltaPassRate * 100)).toFixed(1)}% pts, compiledWorkflowHitRate=${traceMemoryReport.compiledWorkflowHitRate})`, "helperNames": [], "isHostAttested": true, "model": costTracker.lastCanonicalModel, "promotionAllowed": traceMemoryReport.promotionAllowed, "sourceRunId": `jaz-eval:trace:${options.seed}`, "suite": "trace-memory", "treatmentPassRate": traceMemoryReport.treatmentPassRate }, options.storePath);
+          stagedProposals.push(tmStaged);
+        }
+      }
+    }
+  }
   const snap = budgetPool.getSnapshot();
   const totalCostUsd = costTracker.totalCostUsd > 0 ? costTracker.totalCostUsd : snap.usedCostUsd;
-  const report = { ...(atifReplayReport !== undefined ? { "atifReplay": atifReplayReport } : {}), budgetCapUsd, "budgetSnapshot": snap, ...(farRecallReport !== undefined ? { "farRecall": farRecallReport } : {}), "live": isLive, ...(metaReport !== undefined ? { "metaOptimize": metaReport } : {}), "model": costTracker.lastCanonicalModel, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": Math.round((totalCostUsd * 1_000_000)) / 1_000_000, ...(traceMemoryReport !== undefined ? { "traceMemory": traceMemoryReport } : {}) } as JazLiveEvalReport;
+  const report = { ...(atifReplayReport !== undefined ? { "atifReplay": atifReplayReport } : {}), budgetCapUsd, "budgetSnapshot": snap, ...(farRecallReport !== undefined ? { "farRecall": farRecallReport } : {}), "live": isLive, ...(metaReport !== undefined ? { "metaOptimize": metaReport } : {}), "model": costTracker.lastCanonicalModel, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": Math.round((totalCostUsd * 1_000_000)) / 1_000_000, ...(traceMemoryReport !== undefined ? { "traceMemory": traceMemoryReport } : {}), ...(stagedProposals.length > 0 ? { stagedProposals } : {}) } as JazLiveEvalReport;
   if (options.outPath !== undefined) {
     {
       const targetPath = resolve(REPOSITORY, options.outPath);

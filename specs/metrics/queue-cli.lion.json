@@ -61,6 +61,7 @@
     {
       "from": "./project-db-collectors.ts",
       "names": [
+        "assertSafeProjectDbWritePath",
         "resolveSharedProjectDbPath"
       ]
     },
@@ -558,6 +559,12 @@
           ]
         ],
         [
+          "assertSafeProjectDbWritePath",
+          "storePath",
+          "readOnly",
+          "repoRoot"
+        ],
+        [
           "mkdirSync",
           [
             "dirname",
@@ -838,6 +845,12 @@
             "repoRoot",
             "overrideStorePath"
           ]
+        ],
+        [
+          "assertSafeProjectDbWritePath",
+          "storeKey",
+          false,
+          "repoRoot"
         ],
         [
           "define",
@@ -1166,6 +1179,12 @@
           ]
         ],
         [
+          "assertSafeProjectDbWritePath",
+          "targetPath",
+          false,
+          "repoRoot"
+        ],
+        [
           "define",
           "beforeBytes",
           [
@@ -1365,52 +1384,91 @@
           ]
         ],
         [
-          "try",
+          "begin",
           [
-            "block",
+            "define",
+            "vacLockPath",
             [
-              "define",
-              "vacStore",
+              "template",
               [
-                "ts/await",
+                ".",
+                "res",
+                "storePath"
+              ],
+              [
+                "quote",
+                ".write.lock"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "heldVacLock",
+            [
+              "ts/await",
+              [
+                "acquireSharedWriteLock",
+                "vacLockPath",
+                15000
+              ]
+            ]
+          ],
+          [
+            "try",
+            [
+              "block",
+              [
+                "define",
+                "vacStore",
                 [
-                  ".call",
-                  "Effect",
-                  "runPromise",
+                  "ts/await",
                   [
                     ".call",
-                    "SqliteObjectStore",
-                    "open",
+                    "Effect",
+                    "runPromise",
                     [
-                      ".",
-                      "res",
-                      "storePath"
+                      ".call",
+                      "SqliteObjectStore",
+                      "open",
+                      [
+                        ".",
+                        "res",
+                        "storePath"
+                      ]
                     ]
                   ]
                 ]
-              ]
-            ],
-            [
-              "try",
+              ],
+              [
+                "try",
+                [
+                  ".call",
+                  "vacStore",
+                  "vacuum"
+                ],
+                "_vErr",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 ".call",
                 "vacStore",
-                "vacuum"
-              ],
-              "_vErr",
-              [
-                "undefined"
+                "close"
               ]
             ],
+            "_openErr",
             [
-              ".call",
-              "vacStore",
-              "close"
+              "undefined"
             ]
           ],
-          "_openErr",
           [
-            "undefined"
+            "if",
+            "heldVacLock",
+            [
+              "releasePidLockFile",
+              "vacLockPath"
+            ]
           ]
         ],
         [

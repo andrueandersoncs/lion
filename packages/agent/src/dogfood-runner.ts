@@ -3,6 +3,9 @@
  * First-class autonomous worktree execution harness for dogfooding @lionlang/agent (bun run worker --runner lion & Mission Control) with confined Node workspace + shell, preloaded Lion trace-memory/L0 journal seeding, live tool-call log streaming, BudgetPool enforcement, and lossless ATIF-v1.6 trajectory export.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampDogfoodMaxTurns always stays inside [1, 100] and is idempotent (proved: true, proof/valid?: true)
+ * - [prove] clampDogfoodBudgetCents always stays inside [5, 5000] cents and is idempotent (proved: true, proof/valid?: true)
+ * - [prove] computeDogfoodReconcileMaxSteps always stays in [16, 400] and covers >= 4x maxTurns for all valid turns (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -10,16 +13,20 @@ import type { AgentBoardAdapter } from "./board.ts";
 import { createSqliteSharedBoard } from "./board-sqlite.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
 import { computeBlockedToolsForFork } from "./meta-optimize.ts";
-import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
-import { type AgentModelPricing, createAgentHost, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
+import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_DEFAULT_COMPACT_THRESHOLD, SUBQ_DEFAULT_CONTEXT_LIMIT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
+import { type AgentAutoCompactMode, type AgentModelPricing, createAgentHost, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 
 export interface LionAgentWorktreeTaskOptions {
   readonly agentId?: string | undefined;
   readonly agyBin?: string | undefined;
   readonly allowedTools?: readonly string[] | undefined;
+  readonly autoCompactMode?: AgentAutoCompactMode | undefined;
   readonly blockedTools?: readonly string[] | undefined;
   readonly board?: AgentBoardAdapter | undefined;
   readonly boardStorePath?: string | undefined;
+  readonly compactThreshold?: number | undefined;
+  readonly contextLimit?: number | undefined;
+  readonly contextWindow?: number | undefined;
   readonly cwd: string;
   readonly effort?: string | undefined;
   readonly enableShellExec?: boolean | undefined;
@@ -50,6 +57,24 @@ export interface LionAgentWorktreeTaskResult {
   readonly turns: number;
 }
 
+/** Clamps autonomous @lionlang/agent worktree maxTurns into [1, 100]. */
+export const clampDogfoodMaxTurns = (n: number): number =>
+  Math.min(100, Math.max(1, n));
+
+/** Clamps autonomous @lionlang/agent worktree USD budget in cents into [5, 5000] ($0.05..$50.00). */
+export const clampDogfoodBudgetCents = (cents: number): number =>
+  Math.min(5000, Math.max(5, cents));
+
+/** Computes reconcileUntilIdle maxSteps from maxTurns so multi-turn infer + parallel tool waves never prematurely terminate at the default 16-step cap. */
+export const computeDogfoodReconcileMaxSteps = (maxTurns: number): number => {
+  const clamped = clampDogfoodMaxTurns(maxTurns);
+  const scaled = clamped * 4;
+  if (scaled < 16) {
+    return 16;
+  }
+  return scaled;
+};
+
 const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined } => {
   if (options.modelAdapter !== undefined) {
     return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
@@ -67,9 +92,10 @@ const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { re
 
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
 export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOptions): Promise<LionAgentWorktreeTaskResult> => {
-  const maxTurns = Math.max(1, Math.min(60, Math.floor((options.maxTurns ?? 20))));
-  const maxBudgetUsd = Math.max(0.05, Math.min(25, (options.maxBudgetUsd ?? 2)));
-  const budgetPool = createBudgetPool({ "maxCalls": (maxTurns * 2), "maxCostUsd": maxBudgetUsd });
+  const maxTurns = clampDogfoodMaxTurns(Math.floor((options.maxTurns ?? 20)));
+  const maxBudgetUsd = clampDogfoodBudgetCents(Math.round(((options.maxBudgetUsd ?? 15) * 100))) / 100;
+  const reconcileMaxSteps = computeDogfoodReconcileMaxSteps(maxTurns);
+  const budgetPool = createBudgetPool({ "maxCalls": Math.max((maxTurns * 2), (maxTurns + 16)), "maxCostUsd": maxBudgetUsd });
   const resolved = resolveDogfoodModelAdapter(options);
   const toolCalls = [] as string[];
   const emitLog = options.onLogChunk;
@@ -88,7 +114,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const shell = options.quarantined === true ? undefined : (options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd })));
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : undefined);
-  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, hooks, "maxToolSteps": maxTurns, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
+  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolOutputChars": 24_000, "maxToolSteps": reconcileMaxSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
   if (resolvedBoard !== undefined) {
     try {
       {
@@ -116,7 +142,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   let errMsg = undefined as string | undefined;
   try {
     {
-      const turnRes = await host.submitUserMessage(options.prompt);
+      const turnRes = await host.submitUserMessage(options.prompt, { "maxSteps": reconcileMaxSteps });
       const lastMsg = turnRes.assistantMessages.at(-1);
       finalText = lastMsg?.content ?? "";
       if (emitLog !== undefined) {
@@ -130,6 +156,10 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
       if (emitLog !== undefined) {
         emitLog("stderr", `lion-agent error: ${errMsg}\n`);
       }
+    }
+  } finally {
+    if ((options.modelAdapter === undefined) && (resolved.model.close !== undefined)) {
+      resolved.model.close.call(undefined);
     }
   }
   const atif = host.exportAtif();

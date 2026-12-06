@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { pruneMergedResearchBranches } from "./merge-queue-recovery.ts";
 import { classifyRejectedMergeItem, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -19,6 +20,7 @@ import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
+import { addUserPrinciple, approveTaskQa, failTaskQa, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
 
 export interface ManagedProcRecord {
   child: ChildProcess | null;
@@ -400,6 +402,126 @@ export const runOpsBranchAction = async (repoRoot: string, storePath: string | u
   return retracts.length;
 }));
       return prunedCount === 0 ? "No closed or already-landed rejected merge items to prune." : `Pruned ${prunedCount} closed/already-landed rejected merge item(s)`;
+    }
+  }
+  return undefined;
+};
+
+/** Prunes merged 0-ahead local research/auto/* branches and, when autoLandBranches is enabled, auto-enqueues stranded unmerged 12/12 verified research/auto/* branches into work/merge_item so the speculative merge queue lands and cleans them automatically. */
+export const autoIntegratePendingResearchBranches = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, autoLandBranches: boolean): Promise<boolean> => {
+  let changed: boolean = false;
+  const prunedRes = pruneMergedResearchBranches(repoRoot, "main");
+  if (prunedRes.length > 0) {
+    {
+      clearOpsBranchCache();
+      changed = true;
+    }
+  }
+  if (!(autoLandBranches)) {
+    return changed;
+  }
+  const details = snap.branches.researchBranchDetails ?? [];
+  const toEnqueue = [] as { readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[];
+  for (const rb of details) {
+    {
+      if ((rb.status !== "pending") || (rb.ahead <= 0) || !(assertBranchIsolatedSafety(rb.branch, true))) {
+        continue;
+      }
+      const br = rb.branch;
+      const runRec = snap.researchRuns.find(((r: OpsSnapshot["researchRuns"][number]) => r.branchName === br));
+      const tipSubjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", br]);
+      const tipSubj = tipSubjRes.ok ? tipSubjRes.stdout.trim() : "";
+      const verified12 = ((runRec !== undefined) && runRec.ok && (runRec.passedCount >= runRec.totalCount)) || ((runRec === undefined) && (tipSubj.includes("(12/12 gates)") || tipSubj.includes("(100/100)")));
+      if (!(verified12)) {
+        continue;
+      }
+      let headSha: string = "";
+      let baseSha: string = "";
+      try {
+        {
+          headSha = resolveGitSha(repoRoot, br);
+          baseSha = resolveGitSha(repoRoot, "main");
+        }
+      } catch (shaErr) {
+        continue;
+      }
+      const alreadyTracked = snap.mergeItems.some(((m: OpsSnapshot["mergeItems"][number]) => (m.branch === br) && ((m.status === "queued") || (m.status === "testing") || ((m.status === "rejected") && (m.headSha === headSha)))));
+      if (alreadyTracked) {
+        continue;
+      }
+      toEnqueue.push({ baseSha, "branch": br, headSha, "id": `mq-res-${br.slice(14)}` });
+    }
+  }
+  if (toEnqueue.length > 0) {
+    try {
+      {
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  for (const item of toEnqueue) {
+    await enqueueMergeItem(h.session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": 1, "headSha": item.headSha, "id": item.id, "status": "queued" });
+  }
+}));
+        clearOpsBranchCache();
+        changed = true;
+      }
+    } catch (enqErr) {
+      undefined;
+    }
+  }
+  return changed;
+};
+
+/** Handles human-only Mission Control live QA signoff (approve-qa, fail-qa), intent alignment signals (record-intent-signal), and user principles (add-user-principle, toggle-user-principle). */
+export const handleOpsAlignmentAction = async (repoRoot: string, storePath: string | undefined, type: string, action: Record<string, unknown>, drafts: OpsUiState["drafts"]): Promise<{ readonly drafts?: OpsUiState["drafts"] | undefined; readonly message: string } | undefined> => {
+  if (type === "approve-qa") {
+    {
+      const taskId = (String((action["taskId"] ?? ""))).trim();
+      if (taskId.length === 0) {
+        throw new Error("Missing taskId for approve-qa.");
+      }
+      const note = String((action["note"] ?? (drafts.qaNote ?? "")));
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await approveTaskQa(h.session, taskId, note)));
+      return { "drafts": { ...(drafts), "qaNote": "" }, "message": `Live QA approved — marked ${taskId} done (aligned).` };
+    }
+  }
+  if (type === "fail-qa") {
+    {
+      const taskId = (String((action["taskId"] ?? ""))).trim();
+      if (taskId.length === 0) {
+        throw new Error("Missing taskId for fail-qa.");
+      }
+      const kind = String((action["mismatchKind"] ?? (drafts.qaMismatchKind ?? "wrong_intent")));
+      const note = String((action["note"] ?? (drafts.qaNote ?? "")));
+      const res = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await failTaskQa(h.session, taskId, kind, note)));
+      return { "drafts": { ...(drafts), "qaNote": "" }, "message": `Live QA failed (${res.mismatchKind}) — reopened ${taskId} for worker repair.` };
+    }
+  }
+  if (type === "record-intent-signal") {
+    {
+      const aligned = (action["aligned"] === true) || (action["aligned"] === "true");
+      const taskId = (String((action["taskId"] ?? ""))).trim();
+      const kind = String((action["kind"] ?? (drafts.qaMismatchKind ?? "wrong_intent")));
+      const note = String((action["note"] ?? (drafts.signalNote ?? "")));
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await recordIntentSignal(h.session, taskId, kind, aligned, note)));
+      return { "drafts": { ...(drafts), "signalNote": "" }, "message": (aligned ? "Recorded positive intent alignment signal." : `Recorded misalignment signal (${kind}) into Project DB.`) };
+    }
+  }
+  if (type === "add-user-principle") {
+    {
+      const title = String((action["title"] ?? (drafts.principleTitle ?? "")));
+      const statement = String((action["statement"] ?? (drafts.principleStatement ?? "")));
+      const res = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await addUserPrinciple(h.session, title, statement)));
+      return { "drafts": { ...(drafts), "principleStatement": "", "principleTitle": "" }, "message": `Saved user principle ${res.principleId} (injected into future workers).` };
+    }
+  }
+  if (type === "toggle-user-principle") {
+    {
+      const pid = (String((action["principleId"] ?? ""))).trim();
+      if (pid.length === 0) {
+        throw new Error("Missing principleId for toggle-user-principle.");
+      }
+      const active = (action["active"] === true) || (action["active"] === "true");
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await toggleUserPrinciple(h.session, pid, active)));
+      return { "message": `${active ? "Activated principle " : "Paused principle "}${pid}` };
     }
   }
   return undefined;
