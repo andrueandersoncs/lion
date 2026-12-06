@@ -7029,6 +7029,41 @@
                     "repoRoot",
                     [
                       "quote",
+                      "packages/agent/src/board-ontology.json"
+                    ]
+                  ]
+                ],
+                [
+                  "join",
+                  "repoRoot",
+                  [
+                    "quote",
+                    "packages/agent/src/board-ontology.json"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "join",
+                  "REPOSITORY",
+                  [
+                    "quote",
+                    "packages/agent/src/board-ontology.json"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "existsSync",
+                  [
+                    "join",
+                    "repoRoot",
+                    [
+                      "quote",
                       "packages/metrics/src/message-rules.json"
                     ]
                   ]

@@ -18,6 +18,8 @@ import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
 import { dedupeMergeItemsByBranch, queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import type { BoardSnapshot } from "../../agent/src/board.ts";
+import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 
@@ -240,6 +242,7 @@ export interface OpsTraceMemorySummary {
 }
 
 export interface OpsSnapshot {
+  readonly board?: BoardSnapshot | undefined;
   readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
@@ -570,6 +573,7 @@ export const collectOpsSnapshot = async (options: {
   const verificationGates = [] as WorkVerificationGateRow[];
   const milestones = [] as WorkMilestoneRow[];
   const hbRows = [] as Record<string, unknown>[];
+  let boardSnapshot: BoardSnapshot | undefined = undefined as BoardSnapshot | undefined;
   let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
@@ -645,6 +649,7 @@ export const collectOpsSnapshot = async (options: {
             }
           }
           traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)) };
+          boardSnapshot = collectOpsBoardFromSession(handle.session, handle.storePath);
         }
       } catch (tmErr) {
         undefined;
@@ -795,5 +800,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
+  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot };
 };

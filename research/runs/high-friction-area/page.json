@@ -1,0 +1,289 @@
+{
+  "title": "High-Friction Area: ai (11 Lessons) — Root-Cause & Structural Failure-Class Audit",
+  "summary": [
+    "string/concat",
+    "Demand-pull root-cause audit of all ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai friction lessons"}, "?n"]]]],
+    " ai friction lessons across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total friction lessons"}, "?n"]]]],
+    " repo lessons (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai invariant targets"}, "?n"]]]],
+    " targeting policy/invariants/), weighing ",
+    ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
+    " across 5 independent external publishers. Live host audits across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total lion specs scanned"}, "?n"]]]],
+    " Lion specs expose ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa live 3arg nullish spec anomalies"}, "?n"]]]],
+    " live 3-arg ?? silent-drop bugs accepted with ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa validateSpecAst errors on 3arg nullish and 2arg typeof"}, "?n"]]]],
+    " validator errors, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa redactSessionNonce prod callers"}, "?n"]]]],
+    " production callers for redactSessionNonce (with 8-digit numeric extraSecrets leaking in buildDiagnosticBundle), only ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa cli contract kernel specs"}, "?n"]]]],
+    " cli-contract-kernel spec repo-wide (models.ts and agent-runner.ts diverging on agy --effort), and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa kernel valid formal proofs"}, "?n"]]]],
+    " kernel-verified formal proofs (proof/valid? = true) plus ",
+    ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?_", "?c", "?_"]]]],
+    "/",
+    ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?u", "?_", "?_"]]]],
+    " grounded comprehensiveness. Recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["to_build", "?c"]]]], "outer-package component", "outer-package components"],
+    " (4 Stage 1 + 1 Stage 2; 0 @lionlang/core LOC; unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["unexamined_adoption", "?c"]]]]],
+    ")."
+  ],
+  "names": {
+    "hfa-variadic-nullish-and-interop-arity-guard": "Variadic ?? folding & exhaustive interop arity guard in spec compiler (Stage 1)",
+    "hfa-boundary-universal-redaction-and-fail-closed-telemetry": "Boundary-universal numeric-nonce redaction & fail-closed dogfood telemetry (Stage 1)",
+    "hfa-unified-ai-cli-contract-kernel": "Verified specs/agent/cli-contract-kernel.lion.json for agy & claude across agent/metrics (Stage 1)",
+    "hfa-typed-friction-closure-and-domain-routing-gate": "Typed friction-class closure invariant (>= 4 lessons) & ai demand-pull routing (Stage 1)",
+    "hfa-boundary-contract-fuzzing-and-mutation-suite": "Property-based AI boundary contract fuzzing & mutation anchors (Stage 2)",
+    "hfa-existing-spec-grammar-and-agent-host-id-disambiguation": "Existing spec-grammar-rules & host-universal AgentHost tool-call ID disambiguation (already in Lion)",
+    "hfa-permissive-silent-truncation-spec-compiler": "Permissive silent argument truncation in spec compiler (deferred: breaks composability)",
+    "hfa-per-adapter-duplicated-cli-and-redaction-shims": "Duplicated per-adapter CLI builders & unwired redaction helpers (deferred: high complexity)",
+    "hfa-external-cli-and-redaction-in-core": "External AI CLI probing & file redaction inside @lionlang/core (rejected: conflicts with in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "high-friction-area"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "AI friction lessons targeting policy/invariants/",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai invariant targets"}, "?n"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai friction lessons"}, "?n"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "Vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa non ai invariant targets"}, "?n"]]]],
+                " invariant targets across non-AI lessons; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total policy invariants"}, "?n"]]]],
+                " policy invariants total"
+              ]
+            },
+            {
+              "label": "Live 3-arg ?? silent-drop bugs in specs/",
+              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa live 3arg nullish spec anomalies"}, "?n"]]]],
+              "note": [
+                "string/concat",
+                "Across ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total lion specs scanned"}, "?n"]]]],
+                " specs scanned; validateSpecAst errors: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa validateSpecAst errors on 3arg nullish and 2arg typeof"}, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Formal & comprehensiveness proofs valid",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa kernel valid formal proofs"}, "?n"]]]],
+                " formal + ",
+                ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?_", "?c", "?_"]]]],
+                "/",
+                ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?u", "?_", "?_"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "Break-even >= ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa invariant breakeven min recurrences"}, "?n"]]]],
+                " recurrences; [",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa avoided incidents min"}, "?n"]]]],
+                ", ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa avoided incidents max"}, "?n"]]]],
+                "] avoided incidents"
+              ]
+            },
+            {
+              "label": "Recommended outer-package components",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["to_build", "?c"]]]]],
+              "note": [
+                "string/concat",
+                "0 @lionlang/core LOC; redactSessionNonce prod callers: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa redactSessionNonce prod callers"}, "?n"]]]],
+                "; unexamined adoptions: ",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["unexamined_adoption", "?c"]]]]]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All high-friction-area options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "high-friction-area"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Staged build order (Stage 1 foundations -> Stage 2 fuzzing & mutation)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "high-friction-area"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["stage", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Stage-2 dependencies (what waits for Stage-1 foundations)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "high-friction-area"]],
+              ["builds_on", "?candidate", "?foundation", "?condition"]
+            ],
+            { "order": ["candidate", "foundation"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "hfa-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Typed caveats and tradeoff classes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "high-friction-area"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["candidate", "kind", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required mitigations and gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "high-friction-area"]],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect one option's verdict, caveats, and Lion alternative",
+          "choose": {
+            "candidate": {
+              "label": "Candidate",
+              "options": ["ours"]
+            }
+          },
+          "example": { "candidate": "hfa-variadic-nullish-and-interop-arity-guard" },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Caveats recorded: ",
+              ["words/count", ["array/length", ["find", "?f", ["typed_caveat", "candidate", "?f", "?_", "?_", "?_"]]], ["quote", "caveat"], "caveats"],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "or",
+                ["and", ["typed_caveat", "candidate", "?item", "?kind", "?scope", "?_"], ["=", "?role", ["quote", "caveat"]]],
+                ["and", ["needs_gate", "candidate", "?item", "?kind"], ["=", "?scope", ["quote", "gate"]], ["=", "?role", ["quote", "mitigation"]]],
+                ["and", ["alternative_in_lion", "candidate", "?item"], ["=", "?kind", ["quote", "lion_alternative"]], ["=", "?scope", ["quote", "builtin"]], ["=", "?role", ["quote", "alternative"]]]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assumptions & corroboration",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by evidence",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "hfa-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independently corroborated findings (2+ publishers)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["corroborated", "?question", "?value"],
+              ["backing", "?question", "?value", "?publishers"],
+              ["answer", "?question", "?value", "?statement"],
+              ["string/startsWith", "?statement", ["quote", "hfa-"]]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}

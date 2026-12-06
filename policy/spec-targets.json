@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/board-kernel.lion.json",
+      "target": "packages/agent/src/board-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/board-sqlite.lion.json",
+      "target": "packages/agent/src/board-sqlite.ts"
+    },
+    {
+      "spec": "specs/agent/board.lion.json",
+      "target": "packages/agent/src/board.ts"
+    },
+    {
       "spec": "specs/agent/context-helpers.lion.json",
       "target": "packages/agent/src/context-helpers.ts"
     },
@@ -961,6 +973,10 @@
       "target": "packages/metrics/bench.ts"
     },
     {
+      "spec": "specs/metrics/board-entry.lion.json",
+      "target": "packages/metrics/board.ts"
+    },
+    {
       "spec": "specs/metrics/capability-cli.lion.json",
       "target": "packages/metrics/capability.ts"
     },
@@ -1095,6 +1111,10 @@
     {
       "spec": "specs/metrics/benchmarks.lion.json",
       "target": "packages/metrics/src/benchmarks.ts"
+    },
+    {
+      "spec": "specs/metrics/board-cli.lion.json",
+      "target": "packages/metrics/src/board-cli.ts"
     },
     {
       "spec": "specs/metrics/bongard-induce.lion.json",
@@ -1327,6 +1347,10 @@
     {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-board.lion.json",
+      "target": "packages/metrics/src/ops-board.ts"
     },
     {
       "spec": "specs/metrics/ops-kernel.lion.json",
@@ -2238,6 +2262,9 @@
     }
   ],
   "targets": [
+    "packages/agent/src/board-kernel.ts",
+    "packages/agent/src/board-sqlite.ts",
+    "packages/agent/src/board.ts",
     "packages/agent/src/context-helpers.ts",
     "packages/agent/src/declarative-workflow.ts",
     "packages/agent/src/diagnostics.ts",
@@ -2478,6 +2505,7 @@
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
     "packages/metrics/bench.ts",
+    "packages/metrics/board.ts",
     "packages/metrics/capability.ts",
     "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
@@ -2512,6 +2540,7 @@
     "packages/metrics/src/at-risk.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/benchmarks.ts",
+    "packages/metrics/src/board-cli.ts",
     "packages/metrics/src/bongard-induce.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/capability.ts",
@@ -2570,6 +2599,7 @@
     "packages/metrics/src/mirrors-restatements.ts",
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/ops-board.ts",
     "packages/metrics/src/ops-kernel.ts",
     "packages/metrics/src/ops-server-helpers.ts",
     "packages/metrics/src/ops-server.ts",

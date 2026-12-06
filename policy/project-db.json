@@ -228,6 +228,16 @@
   ],
   [
     "relation",
+    "work/task",
+    ["id", "title", "magnitude", "status", "created_at"],
+    {
+      "certified": true,
+      "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, done, blocked, cancelled)",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
     "work/observation",
     ["agent_id", "path", "observed_hash", "epoch"],
     {
@@ -244,6 +254,50 @@
       "certified": true,
       "description": "Declared read or write path scope lock held by an active agent task",
       "key": ["task_id", "path_prefix"]
+    }
+  ],
+  [
+    "relation",
+    "board/message",
+    [
+      "id",
+      "channel",
+      "author",
+      "kind",
+      "body",
+      "reply_to",
+      "task_id",
+      "path",
+      "created_at_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Immutable-author message posted to the shared Lion agent messaging board (kind: note, question, answer, handoff, claim, decision, blocker, proof, alert, resolution)",
+      "fulltext": ["body"],
+      "key": ["id"],
+      "synonyms": ["board_msg", "post", "announcement"]
+    }
+  ],
+  [
+    "relation",
+    "board/resolved",
+    ["msg_id", "resolved_by", "resolution_msg_id", "resolved_at_ms"],
+    {
+      "certified": true,
+      "description": "Resolution marker closing an open question, blocker, or handoff on the shared board",
+      "key": ["msg_id"],
+      "references": {
+        "msg_id": ["board/message", "id"]
+      }
+    }
+  ],
+  [
+    "relation",
+    "board/open_item",
+    ["msg_id", "channel", "author", "kind", "body", "task_id"],
+    {
+      "certified": true,
+      "description": "Derived unresolved question, blocker, or handoff awaiting resolution"
     }
   ],
   [
@@ -356,6 +410,117 @@
       ["quote", "Run via bun run affected --run or vitest"]
     ],
     ["code/reaches", "?test", "?path"]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "board_notice"],
+      "?msg_id",
+      "?body"
+    ],
+    [
+      "board/message",
+      "?msg_id",
+      "?_ch",
+      "?_author",
+      ["quote", "blocker"],
+      "?body",
+      "?_rep",
+      "?_tid",
+      "?path",
+      "?_ts"
+    ],
+    ["not", ["=", "?path", ["quote", ""]]],
+    ["not", ["board/resolved", "?msg_id", "?_by", "?_rm", "?_rts"]]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "board_notice"],
+      "?msg_id",
+      "?body"
+    ],
+    [
+      "board/message",
+      "?msg_id",
+      "?_ch",
+      "?_author",
+      ["quote", "alert"],
+      "?body",
+      "?_rep",
+      "?_tid",
+      "?path",
+      "?_ts"
+    ],
+    ["not", ["=", "?path", ["quote", ""]]],
+    ["not", ["board/resolved", "?msg_id", "?_by", "?_rm", "?_rts"]]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "board_notice"],
+      "?msg_id",
+      "?body"
+    ],
+    [
+      "board/message",
+      "?msg_id",
+      "?_ch",
+      "?_author",
+      ["quote", "handoff"],
+      "?body",
+      "?_rep",
+      "?_tid",
+      "?path",
+      "?_ts"
+    ],
+    ["not", ["=", "?path", ["quote", ""]]],
+    ["not", ["board/resolved", "?msg_id", "?_by", "?_rm", "?_rts"]]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "board_notice"],
+      "?msg_id",
+      "?body"
+    ],
+    [
+      "board/message",
+      "?msg_id",
+      "?_ch",
+      "?_author",
+      ["quote", "decision"],
+      "?body",
+      "?_rep",
+      "?_tid",
+      "?path",
+      "?_ts"
+    ],
+    ["not", ["=", "?path", ["quote", ""]]]
+  ],
+  [
+    "relation",
+    "board/task_blocker",
+    ["task_id", "msg_id", "author", "body"],
+    {
+      "certified": true,
+      "description": "Cross-domain join deriving unresolved messaging-board blockers linked to tracked work/task IDs"
+    }
+  ],
+  [
+    "rule",
+    ["board/task_blocker", "?task_id", "?msg_id", "?author", "?body"],
+    ["board/open_item", "?msg_id", "?_ch", "?author", ["quote", "blocker"], "?body", "?task_id"],
+    ["not", ["=", "?task_id", ["quote", ""]]],
+    ["work/task", "?task_id", "?_title", "?_mag", "?_st", "?_ts"]
   ],
   [
     "relation",
