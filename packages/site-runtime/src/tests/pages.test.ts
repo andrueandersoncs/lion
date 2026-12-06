@@ -6,7 +6,13 @@
  * A page here is a model: headings at places down a document that can scroll
  * so far, moved the way a browser moves it.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -535,27 +541,67 @@ describe("blog renderer", () => {
     { arbitrary: { runs: 60 } }
   );
 
-  it.prop(
-    "rejects retired raw html and unknown blog block kinds at runtime instead of emitting unescaped markup",
-    {
-      badKind: Arbitrary.map(
-        Arbitrary.all([
-          Arbitrary.schema(
-            Schema.Literals(["html", "raw", "script", "invalid"])
-          ),
-          int(1, 99),
-        ]),
-        ([kind, n]) => (kind === "invalid" ? `unknown-${n}` : kind)
+  const renderBlogSpec = JSON.parse(
+    readFileSync(
+      resolve(
+        import.meta.dirname,
+        "../../../../specs/site-runtime/render-blog.lion.json"
       ),
-      payload: unsafeArb,
+      "utf8"
+    )
+  ) as { readonly types?: { readonly BlogBlock?: string } };
+  const retiredOrUnknownKindArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(
+        Schema.Literals(["html", "raw", "iframe", "script", "invalid"])
+      ),
+      int(1, 99),
+    ]),
+    ([kind, n]) => (kind === "invalid" ? `unknown-${n}` : kind)
+  );
+
+  it.prop(
+    "retires the raw html BlogBlock variant from render-blog spec and rejects retired or unknown block kinds at runtime instead of emitting unescaped markup",
+    {
+      htmlPayload: unsafeArb,
+      retiredKind: retiredOrUnknownKindArb,
+      slug: slugArb,
     },
-    ({ badKind, payload }) => {
+    ({ htmlPayload, retiredKind, slug }) => {
+      const blockType = renderBlogSpec.types?.BlogBlock ?? "";
+      expect(blockType).not.toContain('kind: "html"');
+      for (const activeKind of [
+        "heading",
+        "prose",
+        "metrics",
+        "table",
+        "code",
+        "callout",
+        "list",
+      ] as const) {
+        expect(blockType).toContain(`kind: "${activeKind}"`);
+      }
+
+      const retiredBlock = {
+        html: htmlPayload,
+        kind: retiredKind,
+      } as unknown as BlogBlock;
+      expect(() => renderBlogBlockHtml(retiredBlock)).toThrow(
+        `Unsupported blog block kind: ${retiredKind}`
+      );
       expect(() =>
-        renderBlogBlockHtml({
-          html: payload,
-          kind: badKind,
-        } as unknown as BlogBlock)
-      ).toThrow(`Unsupported blog block kind: ${badKind}`);
+        renderBlogPostHtml({
+          blocks: [
+            { kind: "prose", text: "Verified structured content" },
+            retiredBlock,
+          ],
+          date: "2026-12-06",
+          slug,
+          summary: "Structured blog summary",
+          tags: ["blog"],
+          title: "Structured blog post",
+        })
+      ).toThrow(`Unsupported blog block kind: ${retiredKind}`);
     },
     { arbitrary: { runs: 60 } }
   );
