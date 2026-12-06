@@ -140,7 +140,10 @@ const checkObjectKeys = (section: string, where: string, obj: unknown, errors: s
           const enumHint = (typeof enumVal) === "string" ? SPEC_SCHEMA_ENUM_HINTS[`${fieldKey}=${enumVal}`] : undefined;
           const enumSuffix = enumHint !== undefined ? ` (${enumHint})` : (() => {
   const enumSuggestion = (typeof enumVal) === "string" ? nearestNameInSorted(enumVal, allowedEnum, 3) : null;
-  enumSuggestion !== null ? ` (did you mean "${enumSuggestion}"?)` : ` (allowed: ${allowedEnum.join(", ")})`;
+  if (enumSuggestion !== null) {
+    return ` (did you mean "${enumSuggestion}"?)`;
+  }
+  return ` (allowed: ${allowedEnum.join(", ")})`;
 })();
           errors.push(`${where}: invalid ${fieldKey} ${JSON.stringify(enumVal)}${enumSuffix}`);
           continue;
